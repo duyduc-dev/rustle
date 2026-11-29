@@ -381,16 +381,8 @@ impl Generator {
         self.source_comment(function.line);
         self.mark(function.line);
 
-        // Values that need checking or converting on the way in or out go
-        // through a wrapper: JS would silently turn 2.5 into 2 for an `i32`, and
-        // `Str` is not a type it knows.
-        let converted = function.return_type == Type::String
-            || function
-                .params
-                .iter()
-                .any(|param| matches!(&param.ty, Type::I32 | Type::String));
-        let checked_entry = function.exported && converted;
-        if checked_entry {
+        // JavaScript calls a wrapper, which calls the function itself.
+        if function.exported {
             self.entry_wrapper(function);
             self.line("");
             self.last_comment_line = 0;
@@ -398,19 +390,10 @@ impl Generator {
             self.mark(function.line);
         }
 
-        let exported = function.exported && !checked_entry;
         let name = rust_name(&function.name);
-        if exported {
-            if name.starts_with("__") {
-                // The Rust name had to change, so tell JS the original one.
-                self.line(&format!("#[wasm_bindgen(js_name = \"{}\")]", function.name));
-            } else {
-                self.line("#[wasm_bindgen]");
-            }
-        }
         let params = self.parameters(function);
         let returns = self.type_text(&function.return_type);
-        self.signature(exported, &name, &params, &function.return_type, &returns);
+        self.signature(false, &name, &params, &function.return_type, &returns);
         self.stack_check(&function.name);
         self.share_parameters(&function.params);
         self.block(&function.body);
@@ -471,9 +454,20 @@ impl Generator {
             .collect()
     }
 
-    /// The function JavaScript calls when parameters need checking.
+    /// The function JavaScript calls. It records that a call is under way, and
+    /// checks and converts values: JS would silently turn 2.5 into 2 for an
+    /// `i32`, and `Str` is not a type it knows.
     fn entry_wrapper(&mut self, function: &Function) {
-        self.line("// Called from JavaScript: checks and converts the values.");
+        let converted = function.return_type == Type::String
+            || function
+                .params
+                .iter()
+                .any(|param| matches!(&param.ty, Type::I32 | Type::String));
+        self.line(if converted {
+            "// Called from JavaScript: checks and converts the values."
+        } else {
+            "// Called from JavaScript."
+        });
         self.line(&format!("#[wasm_bindgen(js_name = \"{}\")]", function.name));
         let mut params = Vec::new();
         let mut args = Vec::new();
@@ -513,7 +507,15 @@ impl Generator {
             call = format!("__str_to_js(&{call})");
         }
         self.depth += 1;
-        self.line(&call);
+        self.line("__stops::enter();");
+        if function.return_type == Type::Void {
+            self.line(&format!("{call};"));
+            self.line("__stops::leave();");
+        } else {
+            self.line(&format!("let __result = {call};"));
+            self.line("__stops::leave();");
+            self.line("__result");
+        }
         self.depth -= 1;
         self.line("}");
     }

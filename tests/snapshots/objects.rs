@@ -413,7 +413,10 @@ impl Checked {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "literals")]
 pub fn __export_literals(n: f64) -> js_sys::JsString {
-    __str_to_js(&literals(n))
+    __stops::enter();
+    let __result = __str_to_js(&literals(n));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:21
@@ -431,8 +434,17 @@ fn literals(n: f64) -> Str {
 }
 
 // from objects.ts:29
-#[wasm_bindgen]
-pub fn shorthand(x: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "shorthand")]
+pub fn __export_shorthand(x: f64) -> f64 {
+    __stops::enter();
+    let __result = shorthand(x);
+    __stops::leave();
+    __result
+}
+
+// from objects.ts:29
+fn shorthand(x: f64) -> f64 {
     // from objects.ts:30
     let y: f64 = x * 2.0;
     // from objects.ts:31
@@ -445,7 +457,10 @@ pub fn shorthand(x: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "propertiesInOrder")]
 pub fn __export_propertiesInOrder() -> js_sys::JsString {
-    __str_to_js(&propertiesInOrder())
+    __stops::enter();
+    let __result = __str_to_js(&propertiesInOrder());
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:35
@@ -470,7 +485,10 @@ fn record(log: Array<Str>, text: Str, value: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sharing")]
 pub fn __export_sharing() -> js_sys::JsString {
-    __str_to_js(&sharing())
+    __stops::enter();
+    let __result = __str_to_js(&sharing());
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:48
@@ -507,7 +525,10 @@ fn r#move(mut point: Rc<Point>) {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "identity")]
 pub fn __export_identity() -> js_sys::JsString {
-    __str_to_js(&identity())
+    __stops::enter();
+    let __result = __str_to_js(&identity());
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:65
@@ -528,7 +549,10 @@ fn identity() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "loopOverObjects")]
 pub fn __export_loopOverObjects(n: f64) -> f64 {
-    loopOverObjects(__exact_i32(n))
+    __stops::enter();
+    let __result = loopOverObjects(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:73
@@ -570,7 +594,10 @@ fn loopOverObjects(n: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "compoundFields")]
 pub fn __export_compoundFields(k: f64) -> js_sys::JsString {
-    __str_to_js(&compoundFields(__exact_i32(k)))
+    __stops::enter();
+    let __result = __str_to_js(&compoundFields(__exact_i32(k)));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:96
@@ -607,7 +634,10 @@ fn compoundFields(k: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "zeroByZero")]
 pub fn __export_zeroByZero(k: f64) -> f64 {
-    zeroByZero(__exact_i32(k))
+    __stops::enter();
+    let __result = zeroByZero(__exact_i32(k));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:112
@@ -624,7 +654,10 @@ fn zeroByZero(k: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "fieldOrder")]
 pub fn __export_fieldOrder() -> js_sys::JsString {
-    __str_to_js(&fieldOrder())
+    __stops::enter();
+    let __result = __str_to_js(&fieldOrder());
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:118
@@ -669,7 +702,10 @@ fn change(items: Array<Rc<Totals>>) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "counters")]
 pub fn __export_counters(times: f64) -> js_sys::JsString {
-    __str_to_js(&counters(__exact_i32(times)))
+    __stops::enter();
+    let __result = __str_to_js(&counters(__exact_i32(times)));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:175
@@ -710,7 +746,10 @@ fn remember(order: Rc<Order>) {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "construction")]
 pub fn __export_construction(start: f64) -> js_sys::JsString {
-    __str_to_js(&construction(start))
+    __stops::enter();
+    let __result = __str_to_js(&construction(start));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:218
@@ -725,7 +764,10 @@ fn construction(start: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "constructedAndDropped")]
 pub fn __export_constructedAndDropped() -> js_sys::JsString {
-    __str_to_js(&constructedAndDropped())
+    __stops::enter();
+    let __result = __str_to_js(&constructedAndDropped());
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:229
@@ -741,8 +783,17 @@ fn constructedAndDropped() -> Str {
 }
 
 // from objects.ts:242
-#[wasm_bindgen]
-pub fn noConstructor() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "noConstructor")]
+pub fn __export_noConstructor() -> i32 {
+    __stops::enter();
+    let __result = noConstructor();
+    __stops::leave();
+    __result
+}
+
+// from objects.ts:242
+fn noConstructor() -> i32 {
     // from objects.ts:243
     let a: Rc<Empty> = Empty::new();
     // from objects.ts:244
@@ -768,7 +819,10 @@ fn fee(amount: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "accounts")]
 pub fn __export_accounts(name: js_sys::JsString, amount: f64) -> js_sys::JsString {
-    __str_to_js(&accounts(__str_from_js(name), __exact_i32(amount)))
+    __stops::enter();
+    let __result = __str_to_js(&accounts(__str_from_js(name), __exact_i32(amount)));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:278
@@ -785,7 +839,10 @@ fn accounts(name: Str, amount: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "oddNames")]
 pub fn __export_oddNames() -> js_sys::JsString {
-    __str_to_js(&oddNames())
+    __stops::enter();
+    let __result = __str_to_js(&oddNames());
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:327
@@ -808,7 +865,10 @@ fn oddNames() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "tree")]
 pub fn __export_tree(depth: f64) -> i32 {
-    tree(__exact_i32(depth))
+    __stops::enter();
+    let __result = tree(__exact_i32(depth));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:360
@@ -832,8 +892,17 @@ fn grow(depth: i32) -> Rc<Tree> {
 }
 
 // from objects.ts:372
-#[wasm_bindgen]
-pub fn cycle() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "cycle")]
+pub fn __export_cycle() -> i32 {
+    __stops::enter();
+    let __result = cycle();
+    __stops::leave();
+    __result
+}
+
+// from objects.ts:372
+fn cycle() -> i32 {
     // from objects.ts:374
     let a: Rc<Tree> = Tree::new(1);
     // from objects.ts:375
@@ -850,7 +919,10 @@ pub fn cycle() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "popStack")]
 pub fn __export_popStack(extra: f64) -> i32 {
-    popStack(__exact_i32(extra))
+    __stops::enter();
+    let __result = popStack(__exact_i32(extra));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:395
@@ -879,7 +951,10 @@ fn popStack(extra: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "construct")]
 pub fn __export_construct(index: f64) -> i32 {
-    construct(__exact_i32(index))
+    __stops::enter();
+    let __result = construct(__exact_i32(index));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:413
@@ -892,7 +967,10 @@ fn construct(index: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "addToField")]
 pub fn __export_addToField(amount: f64) -> i32 {
-    addToField(__exact_i32(amount))
+    __stops::enter();
+    let __result = addToField(__exact_i32(amount));
+    __stops::leave();
+    __result
 }
 
 // from objects.ts:417

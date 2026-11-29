@@ -62,7 +62,10 @@ impl Button {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "counter")]
 pub fn __export_counter(times: f64) -> i32 {
-    counter(__exact_i32(times))
+    __stops::enter();
+    let __result = counter(__exact_i32(times));
+    __stops::leave();
+    __result
 }
 
 // from closures.ts:2
@@ -114,8 +117,17 @@ fn applyTwice(f: Rc<dyn Fn(f64) -> f64>, value: f64) -> f64 {
 }
 
 // from closures.ts:28
-#[wasm_bindgen]
-pub fn composed(value: f64, extra: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "composed")]
+pub fn __export_composed(value: f64, extra: f64) -> f64 {
+    __stops::enter();
+    let __result = composed(value, extra);
+    __stops::leave();
+    __result
+}
+
+// from closures.ts:28
+fn composed(value: f64, extra: f64) -> f64 {
     // from closures.ts:29
     let add: Rc<dyn Fn(f64) -> f64> = Rc::new(move |x: f64| -> f64 {
         return x + extra;
@@ -128,7 +140,10 @@ pub fn composed(value: f64, extra: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sumOfEvenSquares")]
 pub fn __export_sumOfEvenSquares(limit: f64) -> i32 {
-    sumOfEvenSquares(__exact_i32(limit))
+    __stops::enter();
+    let __result = sumOfEvenSquares(__exact_i32(limit));
+    __stops::leave();
+    __result
 }
 
 // from closures.ts:34
@@ -162,7 +177,10 @@ fn sumOfEvenSquares(limit: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "report")]
 pub fn __export_report(limit: f64) -> js_sys::JsString {
-    __str_to_js(&report(__exact_i32(limit)))
+    __stops::enter();
+    let __result = __str_to_js(&report(__exact_i32(limit)));
+    __stops::leave();
+    __result
 }
 
 // from closures.ts:45
@@ -188,8 +206,17 @@ fn report(limit: i32) -> Str {
 }
 
 // from closures.ts:58
-#[wasm_bindgen]
-pub fn captured() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "captured")]
+pub fn __export_captured() -> i32 {
+    __stops::enter();
+    let __result = captured();
+    __stops::leave();
+    __result
+}
+
+// from closures.ts:58
+fn captured() -> i32 {
     // from closures.ts:59
     let readers: Array<Rc<dyn Fn() -> i32>> = Array::new();
     // from closures.ts:60
@@ -214,7 +241,10 @@ pub fn captured() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "pressButton")]
 pub fn __export_pressButton(times: f64) -> i32 {
-    pressButton(__exact_i32(times))
+    __stops::enter();
+    let __result = pressButton(__exact_i32(times));
+    __stops::leave();
+    __result
 }
 
 // from closures.ts:89

@@ -20,15 +20,33 @@ struct Box2 {
 }
 
 // from remainder.ts:8
-#[wasm_bindgen]
-pub fn remainder(a: f64, b: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "remainder")]
+pub fn __export_remainder(a: f64, b: f64) -> f64 {
+    __stops::enter();
+    let __result = remainder(a, b);
+    __stops::leave();
+    __result
+}
+
+// from remainder.ts:8
+fn remainder(a: f64, b: f64) -> f64 {
     // from remainder.ts:9
     return __rem(a, b);
 }
 
 // from remainder.ts:12
-#[wasm_bindgen]
-pub fn compound(a: f64, b: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "compound")]
+pub fn __export_compound(a: f64, b: f64) -> f64 {
+    __stops::enter();
+    let __result = compound(a, b);
+    __stops::leave();
+    __result
+}
+
+// from remainder.ts:12
+fn compound(a: f64, b: f64) -> f64 {
     // from remainder.ts:13
     let mut x: f64 = a;
     // from remainder.ts:14
@@ -38,8 +56,17 @@ pub fn compound(a: f64, b: f64) -> f64 {
 }
 
 // from remainder.ts:18
-#[wasm_bindgen]
-pub fn inPlaces(a: f64, b: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "inPlaces")]
+pub fn __export_inPlaces(a: f64, b: f64) -> f64 {
+    __stops::enter();
+    let __result = inPlaces(a, b);
+    __stops::leave();
+    __result
+}
+
+// from remainder.ts:18
+fn inPlaces(a: f64, b: f64) -> f64 {
     // from remainder.ts:19
     let items: Array<f64> = Array::from_vec(vec![a]);
     // from remainder.ts:20
@@ -59,8 +86,17 @@ pub fn inPlaces(a: f64, b: f64) -> f64 {
 }
 
 // from remainder.ts:29
-#[wasm_bindgen]
-pub fn nested(a: f64, b: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "nested")]
+pub fn __export_nested(a: f64, b: f64) -> f64 {
+    __stops::enter();
+    let __result = nested(a, b);
+    __stops::leave();
+    __result
+}
+
+// from remainder.ts:29
+fn nested(a: f64, b: f64) -> f64 {
     // from remainder.ts:30
     return __rem(__rem(a, b), __rem(b, 7.0)) + 10.0 * __rem(a, 3.0);
 }
@@ -69,7 +105,10 @@ pub fn nested(a: f64, b: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "literalDivisor")]
 pub fn __export_literalDivisor(a: f64) -> js_sys::JsString {
-    __str_to_js(&literalDivisor(a))
+    __stops::enter();
+    let __result = __str_to_js(&literalDivisor(a));
+    __stops::leave();
+    __result
 }
 
 // from remainder.ts:33
@@ -82,7 +121,10 @@ fn literalDivisor(a: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "literalDividend")]
 pub fn __export_literalDividend(b: f64) -> js_sys::JsString {
-    __str_to_js(&literalDividend(b))
+    __stops::enter();
+    let __result = __str_to_js(&literalDividend(b));
+    __stops::leave();
+    __result
 }
 
 // from remainder.ts:37
@@ -95,7 +137,10 @@ fn literalDividend(b: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "constants")]
 pub fn __export_constants() -> js_sys::JsString {
-    __str_to_js(&constants())
+    __stops::enter();
+    let __result = __str_to_js(&constants());
+    __stops::leave();
+    __result
 }
 
 // from remainder.ts:42
@@ -108,7 +153,10 @@ fn constants() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "integers")]
 pub fn __export_integers(a: f64, b: f64) -> f64 {
-    integers(__exact_i32(a), b)
+    __stops::enter();
+    let __result = integers(__exact_i32(a), b);
+    __stops::leave();
+    __result
 }
 
 // from remainder.ts:46

@@ -12,8 +12,17 @@ mod __stops;
 use wasm_bindgen::prelude::*;
 
 // from arrays.ts:6
-#[wasm_bindgen]
-pub fn literals() -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "literals")]
+pub fn __export_literals() -> f64 {
+    __stops::enter();
+    let __result = literals();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:6
+fn literals() -> f64 {
     // from arrays.ts:7
     let numbers: Array<f64> = Array::from_vec(vec![1.0, 2.5, 3.0]);
     // from arrays.ts:8
@@ -36,7 +45,10 @@ pub fn literals() -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sumByIndex")]
 pub fn __export_sumByIndex(n: f64) -> f64 {
-    sumByIndex(__exact_i32(n))
+    __stops::enter();
+    let __result = sumByIndex(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:17
@@ -70,8 +82,17 @@ fn sumByIndex(n: i32) -> f64 {
 }
 
 // from arrays.ts:29
-#[wasm_bindgen]
-pub fn indexByNumber(i: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "indexByNumber")]
+pub fn __export_indexByNumber(i: f64) -> f64 {
+    __stops::enter();
+    let __result = indexByNumber(i);
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:29
+fn indexByNumber(i: f64) -> f64 {
     // from arrays.ts:30
     let a: Array<f64> = Array::from_vec(vec![10.0, 20.0, 30.0]);
     // from arrays.ts:31
@@ -82,7 +103,10 @@ pub fn indexByNumber(i: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "widenedElements")]
 pub fn __export_widenedElements(i: f64) -> f64 {
-    widenedElements(__exact_i32(i))
+    __stops::enter();
+    let __result = widenedElements(__exact_i32(i));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:34
@@ -94,8 +118,17 @@ fn widenedElements(i: i32) -> f64 {
 }
 
 // from arrays.ts:39
-#[wasm_bindgen]
-pub fn pushReturnsLength() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "pushReturnsLength")]
+pub fn __export_pushReturnsLength() -> i32 {
+    __stops::enter();
+    let __result = pushReturnsLength();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:39
+fn pushReturnsLength() -> i32 {
     // from arrays.ts:40
     let a: Array<Str> = Array::from_vec(vec![Str::new("x")]);
     // from arrays.ts:41
@@ -108,7 +141,10 @@ pub fn pushReturnsLength() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "assignmentShares")]
 pub fn __export_assignmentShares() -> js_sys::JsString {
-    __str_to_js(&assignmentShares())
+    __stops::enter();
+    let __result = __str_to_js(&assignmentShares());
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:47
@@ -129,7 +165,10 @@ fn assignmentShares() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "functionsShare")]
 pub fn __export_functionsShare() -> js_sys::JsString {
-    __str_to_js(&functionsShare())
+    __stops::enter();
+    let __result = __str_to_js(&functionsShare());
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:55
@@ -164,7 +203,10 @@ fn replace(mut items: Array<f64>) {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "returnedArray")]
 pub fn __export_returnedArray(n: f64) -> f64 {
-    returnedArray(__exact_i32(n))
+    __stops::enter();
+    let __result = returnedArray(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:73
@@ -197,7 +239,10 @@ fn squares(n: i32) -> Array<f64> {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "nested")]
 pub fn __export_nested(size: f64) -> js_sys::JsString {
-    __str_to_js(&nested(__exact_i32(size)))
+    __stops::enter();
+    let __result = __str_to_js(&nested(__exact_i32(size)));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:86
@@ -259,8 +304,17 @@ fn nested(size: i32) -> Str {
 }
 
 // from arrays.ts:111
-#[wasm_bindgen]
-pub fn sameRowTwice() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "sameRowTwice")]
+pub fn __export_sameRowTwice() -> i32 {
+    __stops::enter();
+    let __result = sameRowTwice();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:111
+fn sameRowTwice() -> i32 {
     // from arrays.ts:112
     let row: Array<i32> = Array::from_vec(vec![1]);
     // from arrays.ts:113
@@ -277,7 +331,10 @@ pub fn sameRowTwice() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "compoundElements")]
 pub fn __export_compoundElements(x: f64) -> js_sys::JsString {
-    __str_to_js(&compoundElements(__exact_i32(x)))
+    __stops::enter();
+    let __result = __str_to_js(&compoundElements(__exact_i32(x)));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:121
@@ -318,7 +375,10 @@ fn compoundElements(x: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "zeroDividedByZero")]
 pub fn __export_zeroDividedByZero(x: f64) -> f64 {
-    zeroDividedByZero(__exact_i32(x))
+    __stops::enter();
+    let __result = zeroDividedByZero(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:139
@@ -335,7 +395,10 @@ fn zeroDividedByZero(x: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "indexIsEvaluatedOnce")]
 pub fn __export_indexIsEvaluatedOnce() -> js_sys::JsString {
-    __str_to_js(&indexIsEvaluatedOnce())
+    __stops::enter();
+    let __result = __str_to_js(&indexIsEvaluatedOnce());
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:147
@@ -373,8 +436,17 @@ fn next(calls: Array<i32>) -> i32 {
 }
 
 // from arrays.ts:161
-#[wasm_bindgen]
-pub fn oldValueIsReadFirst() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "oldValueIsReadFirst")]
+pub fn __export_oldValueIsReadFirst() -> i32 {
+    __stops::enter();
+    let __result = oldValueIsReadFirst();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:161
+fn oldValueIsReadFirst() -> i32 {
     // from arrays.ts:162
     let a: Array<i32> = Array::from_vec(vec![1]);
     // from arrays.ts:164
@@ -400,7 +472,10 @@ fn overwrite(a: Array<i32>) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "usesItself")]
 pub fn __export_usesItself() -> js_sys::JsString {
-    __str_to_js(&usesItself())
+    __stops::enter();
+    let __result = __str_to_js(&usesItself());
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:173
@@ -436,8 +511,17 @@ fn usesItself() -> Str {
 }
 
 // from arrays.ts:190
-#[wasm_bindgen]
-pub fn popValues() -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "popValues")]
+pub fn __export_popValues() -> f64 {
+    __stops::enter();
+    let __result = popValues();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:190
+fn popValues() -> f64 {
     // from arrays.ts:191
     let a: Array<f64> = Array::from_vec(vec![1.0, 2.0, 3.0]);
     // from arrays.ts:192
@@ -449,8 +533,17 @@ pub fn popValues() -> f64 {
 }
 
 // from arrays.ts:197
-#[wasm_bindgen]
-pub fn popEmptyWithoutUsingIt() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "popEmptyWithoutUsingIt")]
+pub fn __export_popEmptyWithoutUsingIt() -> i32 {
+    __stops::enter();
+    let __result = popEmptyWithoutUsingIt();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:197
+fn popEmptyWithoutUsingIt() -> i32 {
     // from arrays.ts:198
     let a: Array<f64> = Array::new();
     // from arrays.ts:199
@@ -465,7 +558,10 @@ pub fn popEmptyWithoutUsingIt() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "forOfSeesAddedItems")]
 pub fn __export_forOfSeesAddedItems() -> js_sys::JsString {
-    __str_to_js(&forOfSeesAddedItems())
+    __stops::enter();
+    let __result = __str_to_js(&forOfSeesAddedItems());
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:206
@@ -489,8 +585,17 @@ fn forOfSeesAddedItems() -> Str {
 }
 
 // from arrays.ts:218
-#[wasm_bindgen]
-pub fn forOfStopsWhenShortened() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "forOfStopsWhenShortened")]
+pub fn __export_forOfStopsWhenShortened() -> i32 {
+    __stops::enter();
+    let __result = forOfStopsWhenShortened();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:218
+fn forOfStopsWhenShortened() -> i32 {
     // from arrays.ts:219
     let a: Array<i32> = Array::from_vec(vec![1, 2, 3, 4, 5, 6]);
     // from arrays.ts:220
@@ -507,8 +612,17 @@ pub fn forOfStopsWhenShortened() -> i32 {
 }
 
 // from arrays.ts:228
-#[wasm_bindgen]
-pub fn forOfKeepsTheOriginalList() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "forOfKeepsTheOriginalList")]
+pub fn __export_forOfKeepsTheOriginalList() -> i32 {
+    __stops::enter();
+    let __result = forOfKeepsTheOriginalList();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:228
+fn forOfKeepsTheOriginalList() -> i32 {
     // from arrays.ts:229
     let mut a: Array<i32> = Array::from_vec(vec![1, 2, 3]);
     // from arrays.ts:230
@@ -525,8 +639,17 @@ pub fn forOfKeepsTheOriginalList() -> i32 {
 }
 
 // from arrays.ts:238
-#[wasm_bindgen]
-pub fn forOfVariableIsACopy() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "forOfVariableIsACopy")]
+pub fn __export_forOfVariableIsACopy() -> i32 {
+    __stops::enter();
+    let __result = forOfVariableIsACopy();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:238
+fn forOfVariableIsACopy() -> i32 {
     // from arrays.ts:239
     let a: Array<i32> = Array::from_vec(vec![1, 2]);
     // from arrays.ts:240
@@ -546,7 +669,10 @@ pub fn forOfVariableIsACopy() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "forOfJumps")]
 pub fn __export_forOfJumps(n: f64) -> i32 {
-    forOfJumps(__exact_i32(n))
+    __stops::enter();
+    let __result = forOfJumps(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:248
@@ -597,8 +723,17 @@ fn forOfJumps(n: i32) -> i32 {
 }
 
 // from arrays.ts:272
-#[wasm_bindgen]
-pub fn forOverLiteralAndCall() -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "forOverLiteralAndCall")]
+pub fn __export_forOverLiteralAndCall() -> f64 {
+    __stops::enter();
+    let __result = forOverLiteralAndCall();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:272
+fn forOverLiteralAndCall() -> f64 {
     // from arrays.ts:273
     let mut total: f64 = 0.0;
     // from arrays.ts:274
@@ -616,8 +751,17 @@ pub fn forOverLiteralAndCall() -> f64 {
 }
 
 // from arrays.ts:283
-#[wasm_bindgen]
-pub fn elementAsCounter() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "elementAsCounter")]
+pub fn __export_elementAsCounter() -> i32 {
+    __stops::enter();
+    let __result = elementAsCounter();
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:283
+fn elementAsCounter() -> i32 {
     // from arrays.ts:284
     let counter: Array<i32> = Array::from_vec(vec![0]);
     // from arrays.ts:285
@@ -644,7 +788,10 @@ pub fn elementAsCounter() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "countPrimes")]
 pub fn __export_countPrimes(limit: f64) -> i32 {
-    countPrimes(__exact_i32(limit))
+    __stops::enter();
+    let __result = countPrimes(__exact_i32(limit));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:295
@@ -694,7 +841,10 @@ fn countPrimes(limit: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "Array")]
 pub fn __export_Array(Array: f64) -> i32 {
-    self::Array(__exact_i32(Array))
+    __stops::enter();
+    let __result = self::Array(__exact_i32(Array));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:313
@@ -706,8 +856,17 @@ fn Array(Array: i32) -> i32 {
 }
 
 // from arrays.ts:320
-#[wasm_bindgen]
-pub fn readAt(i: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "readAt")]
+pub fn __export_readAt(i: f64) -> f64 {
+    __stops::enter();
+    let __result = readAt(i);
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:320
+fn readAt(i: f64) -> f64 {
     // from arrays.ts:321
     let a: Array<f64> = Array::from_vec(vec![1.0, 2.0, 3.0]);
     // from arrays.ts:322
@@ -718,7 +877,10 @@ pub fn readAt(i: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "writeAt")]
 pub fn __export_writeAt(i: f64) -> i32 {
-    writeAt(__exact_i32(i))
+    __stops::enter();
+    let __result = writeAt(__exact_i32(i));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:325
@@ -735,7 +897,10 @@ fn writeAt(i: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "addAt")]
 pub fn __export_addAt(i: f64) -> i32 {
-    addAt(__exact_i32(i))
+    __stops::enter();
+    let __result = addAt(__exact_i32(i));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:331
@@ -752,7 +917,10 @@ fn addAt(i: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "popTooMany")]
 pub fn __export_popTooMany(n: f64) -> i32 {
-    popTooMany(__exact_i32(n))
+    __stops::enter();
+    let __result = popTooMany(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:337
@@ -779,7 +947,10 @@ fn popTooMany(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "nestedAt")]
 pub fn __export_nestedAt(y: f64, x: f64) -> i32 {
-    nestedAt(__exact_i32(y), __exact_i32(x))
+    __stops::enter();
+    let __result = nestedAt(__exact_i32(y), __exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:346
@@ -802,7 +973,10 @@ fn nestedAt(y: i32, x: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "loopCondition")]
 pub fn __export_loopCondition(n: f64) -> i32 {
-    loopCondition(__exact_i32(n))
+    __stops::enter();
+    let __result = loopCondition(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:356
@@ -824,7 +998,10 @@ fn loopCondition(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "insideHelper")]
 pub fn __export_insideHelper(i: f64) -> i32 {
-    insideHelper(__exact_i32(i))
+    __stops::enter();
+    let __result = insideHelper(__exact_i32(i));
+    __stops::leave();
+    __result
 }
 
 // from arrays.ts:365
@@ -840,8 +1017,17 @@ fn pick(a: Array<i32>, i: i32) -> i32 {
 }
 
 // from arrays.ts:373
-#[wasm_bindgen]
-pub fn converts(x: f64) -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "converts")]
+pub fn __export_converts(x: f64) -> i32 {
+    __stops::enter();
+    let __result = converts(x);
+    __stops::leave();
+    __result
+}
+
+// from arrays.ts:373
+fn converts(x: f64) -> i32 {
     // from arrays.ts:374
     let y: i32 = __to_i32(x);
     // from arrays.ts:375

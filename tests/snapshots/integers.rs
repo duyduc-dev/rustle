@@ -11,7 +11,10 @@ use wasm_bindgen::prelude::*;
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "arithmetic")]
 pub fn __export_arithmetic(a: f64, b: f64) -> i32 {
-    arithmetic(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = arithmetic(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:5
@@ -24,7 +27,10 @@ fn arithmetic(a: i32, b: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "division")]
 pub fn __export_division(a: f64, b: f64) -> f64 {
-    division(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = division(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:9
@@ -37,7 +43,10 @@ fn division(a: i32, b: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "remainder")]
 pub fn __export_remainder(a: f64, b: f64) -> i32 {
-    remainder(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = remainder(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:14
@@ -54,7 +63,10 @@ fn remainder(a: i32, b: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "compound")]
 pub fn __export_compound(a: f64) -> i32 {
-    compound(__exact_i32(a))
+    __stops::enter();
+    let __result = compound(__exact_i32(a));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:20
@@ -83,7 +95,10 @@ fn compound(a: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "divideByNegativeZero")]
 pub fn __export_divideByNegativeZero(a: f64) -> f64 {
-    divideByNegativeZero(__exact_i32(a))
+    __stops::enter();
+    let __result = divideByNegativeZero(__exact_i32(a));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:32
@@ -93,8 +108,17 @@ fn divideByNegativeZero(a: i32) -> f64 {
 }
 
 // from integers.ts:37
-#[wasm_bindgen]
-pub fn extremes() -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "extremes")]
+pub fn __export_extremes() -> f64 {
+    __stops::enter();
+    let __result = extremes();
+    __stops::leave();
+    __result
+}
+
+// from integers.ts:37
+fn extremes() -> f64 {
     // from integers.ts:38
     let min: i32 = -2147483648;
     // from integers.ts:39
@@ -107,7 +131,10 @@ pub fn extremes() -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "negation")]
 pub fn __export_negation(a: f64) -> i32 {
-    negation(__exact_i32(a))
+    __stops::enter();
+    let __result = negation(__exact_i32(a));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:43
@@ -120,7 +147,10 @@ fn negation(a: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "widening")]
 pub fn __export_widening(a: f64, b: f64) -> f64 {
-    widening(__exact_i32(a), b)
+    __stops::enter();
+    let __result = widening(__exact_i32(a), b);
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:49
@@ -145,7 +175,10 @@ fn half(x: f64) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "comparisons")]
 pub fn __export_comparisons(a: f64, b: f64) -> bool {
-    comparisons(__exact_i32(a), b)
+    __stops::enter();
+    let __result = comparisons(__exact_i32(a), b);
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:60
@@ -158,7 +191,10 @@ fn comparisons(a: i32, b: f64) -> bool {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "literalTypes")]
 pub fn __export_literalTypes(a: f64) -> f64 {
-    literalTypes(__exact_i32(a))
+    __stops::enter();
+    let __result = literalTypes(__exact_i32(a));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:64
@@ -168,8 +204,17 @@ fn literalTypes(a: i32) -> f64 {
 }
 
 // from integers.ts:69
-#[wasm_bindgen]
-pub fn convert(x: f64) -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "convert")]
+pub fn __export_convert(x: f64) -> i32 {
+    __stops::enter();
+    let __result = convert(x);
+    __stops::leave();
+    __result
+}
+
+// from integers.ts:69
+fn convert(x: f64) -> i32 {
     // from integers.ts:70
     return __to_i32(x);
 }
@@ -178,7 +223,10 @@ pub fn convert(x: f64) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "convertInteger")]
 pub fn __export_convertInteger(a: f64) -> i32 {
-    convertInteger(__exact_i32(a))
+    __stops::enter();
+    let __result = convertInteger(__exact_i32(a));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:73
@@ -191,7 +239,10 @@ fn convertInteger(a: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sumRemainders")]
 pub fn __export_sumRemainders(n: f64) -> f64 {
-    sumRemainders(__exact_i32(n))
+    __stops::enter();
+    let __result = sumRemainders(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:79
@@ -216,7 +267,10 @@ fn sumRemainders(n: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "collatzSteps")]
 pub fn __export_collatzSteps(start: f64) -> i32 {
-    collatzSteps(__exact_i32(start))
+    __stops::enter();
+    let __result = collatzSteps(__exact_i32(start));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:87
@@ -246,7 +300,10 @@ fn collatzSteps(start: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "fibI32")]
 pub fn __export_fibI32(n: f64) -> i32 {
-    fibI32(__exact_i32(n))
+    __stops::enter();
+    let __result = fibI32(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:101
@@ -264,7 +321,10 @@ fn fibI32(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "match")]
 pub fn __export_match(r#type: f64, flag: bool) -> i32 {
-    r#match(__exact_i32(r#type), flag)
+    __stops::enter();
+    let __result = r#match(__exact_i32(r#type), flag);
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:108
@@ -282,7 +342,10 @@ fn r#match(r#type: i32, flag: bool) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "twice")]
 pub fn __export_twice(twice: f64) -> i32 {
-    self::twice(__exact_i32(twice))
+    __stops::enter();
+    let __result = self::twice(__exact_i32(twice));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:116
@@ -295,7 +358,10 @@ fn twice(twice: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "reassigned")]
 pub fn __export_reassigned(n: f64) -> i32 {
-    reassigned(__exact_i32(n))
+    __stops::enter();
+    let __result = reassigned(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:120
@@ -310,7 +376,9 @@ fn reassigned(mut n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "noResult")]
 pub fn __export_noResult(n: f64) {
-    noResult(__exact_i32(n))
+    __stops::enter();
+    noResult(__exact_i32(n));
+    __stops::leave();
 }
 
 // from integers.ts:125
@@ -323,7 +391,10 @@ fn noResult(n: i32) {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "add")]
 pub fn __export_add(a: f64, b: f64) -> i32 {
-    add(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = add(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:131
@@ -336,7 +407,10 @@ fn add(a: i32, b: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "subtract")]
 pub fn __export_subtract(a: f64, b: f64) -> i32 {
-    subtract(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = subtract(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:135
@@ -349,7 +423,10 @@ fn subtract(a: i32, b: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "multiply")]
 pub fn __export_multiply(a: f64, b: f64) -> i32 {
-    multiply(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = multiply(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:139
@@ -362,7 +439,10 @@ fn multiply(a: i32, b: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "negate")]
 pub fn __export_negate(a: f64) -> i32 {
-    negate(__exact_i32(a))
+    __stops::enter();
+    let __result = negate(__exact_i32(a));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:143
@@ -375,7 +455,10 @@ fn negate(a: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "modulo")]
 pub fn __export_modulo(a: f64, b: f64) -> i32 {
-    modulo(__exact_i32(a), __exact_i32(b))
+    __stops::enter();
+    let __result = modulo(__exact_i32(a), __exact_i32(b));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:147
@@ -385,8 +468,17 @@ fn modulo(a: i32, b: i32) -> i32 {
 }
 
 // from integers.ts:152
-#[wasm_bindgen]
-pub fn constantOverflow() -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "constantOverflow")]
+pub fn __export_constantOverflow() -> i32 {
+    __stops::enter();
+    let __result = constantOverflow();
+    __stops::leave();
+    __result
+}
+
+// from integers.ts:152
+fn constantOverflow() -> i32 {
     // from integers.ts:153
     let max: i32 = 2147483647;
     // from integers.ts:154
@@ -397,7 +489,10 @@ pub fn constantOverflow() -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "constantModuloZero")]
 pub fn __export_constantModuloZero(n: f64) -> i32 {
-    constantModuloZero(__exact_i32(n))
+    __stops::enter();
+    let __result = constantModuloZero(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:157
@@ -410,7 +505,10 @@ fn constantModuloZero(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "countPastMaximum")]
 pub fn __export_countPastMaximum(start: f64) -> i32 {
-    countPastMaximum(__exact_i32(start))
+    __stops::enter();
+    let __result = countPastMaximum(__exact_i32(start));
+    __stops::leave();
+    __result
 }
 
 // from integers.ts:161

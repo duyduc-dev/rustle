@@ -8,43 +8,97 @@ mod __stops;
 use wasm_bindgen::prelude::*;
 
 // from semantics.ts:6
-#[wasm_bindgen]
-pub fn precedence(a: f64, b: f64, c: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "precedence")]
+pub fn __export_precedence(a: f64, b: f64, c: f64) -> f64 {
+    __stops::enter();
+    let __result = precedence(a, b, c);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:6
+fn precedence(a: f64, b: f64, c: f64) -> f64 {
     // from semantics.ts:7
     return a - (b - c) + __div((a + b) * c, a - -b);
 }
 
 // from semantics.ts:10
-#[wasm_bindgen]
-pub fn grouping(a: f64, b: f64, c: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "grouping")]
+pub fn __export_grouping(a: f64, b: f64, c: f64) -> f64 {
+    __stops::enter();
+    let __result = grouping(a, b, c);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:10
+fn grouping(a: f64, b: f64, c: f64) -> f64 {
     // from semantics.ts:12
     return a + (b + c);
 }
 
 // from semantics.ts:15
-#[wasm_bindgen]
-pub fn comparisonChain(a: f64, b: f64, c: f64) -> bool {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "comparisonChain")]
+pub fn __export_comparisonChain(a: f64, b: f64, c: f64) -> bool {
+    __stops::enter();
+    let __result = comparisonChain(a, b, c);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:15
+fn comparisonChain(a: f64, b: f64, c: f64) -> bool {
     // from semantics.ts:16
     return (a < b) == (b < c);
 }
 
 // from semantics.ts:19
-#[wasm_bindgen]
-pub fn logic(a: bool, b: bool) -> bool {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "logic")]
+pub fn __export_logic(a: bool, b: bool) -> bool {
+    __stops::enter();
+    let __result = logic(a, b);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:19
+fn logic(a: bool, b: bool) -> bool {
     // from semantics.ts:20
     return (a || b) && !(a && b);
 }
 
 // from semantics.ts:23
-#[wasm_bindgen]
-pub fn negate(a: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "negate")]
+pub fn __export_negate(a: f64) -> f64 {
+    __stops::enter();
+    let __result = negate(a);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:23
+fn negate(a: f64) -> f64 {
     // from semantics.ts:24
     return -(-(-a));
 }
 
 // from semantics.ts:27
-#[wasm_bindgen]
-pub fn remainder(a: f64, b: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "remainder")]
+pub fn __export_remainder(a: f64, b: f64) -> f64 {
+    __stops::enter();
+    let __result = remainder(a, b);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:27
+fn remainder(a: f64, b: f64) -> f64 {
     // from semantics.ts:28
     let mut x: f64 = a;
     // from semantics.ts:29
@@ -54,8 +108,17 @@ pub fn remainder(a: f64, b: f64) -> f64 {
 }
 
 // from semantics.ts:33
-#[wasm_bindgen]
-pub fn compound(a: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "compound")]
+pub fn __export_compound(a: f64) -> f64 {
+    __stops::enter();
+    let __result = compound(a);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:33
+fn compound(a: f64) -> f64 {
     // from semantics.ts:34
     let mut x: f64 = a;
     // from semantics.ts:35
@@ -77,29 +140,65 @@ pub fn compound(a: f64) -> f64 {
 }
 
 // from semantics.ts:45
-#[wasm_bindgen]
-pub fn literals(x: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "literals")]
+pub fn __export_literals(x: f64) -> f64 {
+    __stops::enter();
+    let __result = literals(x);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:45
+fn literals(x: f64) -> f64 {
     // from semantics.ts:46
     return x + 1000000.0 + 255.0 + 1e21 + 1.5e-7 + 0.1;
 }
 
 // from semantics.ts:49
-#[wasm_bindgen]
-pub fn huge() -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "huge")]
+pub fn __export_huge() -> f64 {
+    __stops::enter();
+    let __result = huge();
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:49
+fn huge() -> f64 {
     // from semantics.ts:50
     return f64::INFINITY;
 }
 
 // from semantics.ts:53
-#[wasm_bindgen]
-pub fn negativeZero(x: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "negativeZero")]
+pub fn __export_negativeZero(x: f64) -> f64 {
+    __stops::enter();
+    let __result = negativeZero(x);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:53
+fn negativeZero(x: f64) -> f64 {
     // from semantics.ts:54
     return -x * 0.0;
 }
 
 // from semantics.ts:59
-#[wasm_bindgen]
-pub fn continueInFor(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "continueInFor")]
+pub fn __export_continueInFor(n: f64) -> f64 {
+    __stops::enter();
+    let __result = continueInFor(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:59
+fn continueInFor(n: f64) -> f64 {
     // from semantics.ts:60
     let mut total: f64 = 0.0;
     // from semantics.ts:61
@@ -124,8 +223,17 @@ pub fn continueInFor(n: f64) -> f64 {
 }
 
 // from semantics.ts:70
-#[wasm_bindgen]
-pub fn breakAndContinue(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "breakAndContinue")]
+pub fn __export_breakAndContinue(n: f64) -> f64 {
+    __stops::enter();
+    let __result = breakAndContinue(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:70
+fn breakAndContinue(n: f64) -> f64 {
     // from semantics.ts:71
     let mut total: f64 = 0.0;
     // from semantics.ts:72
@@ -155,8 +263,17 @@ pub fn breakAndContinue(n: f64) -> f64 {
 }
 
 // from semantics.ts:84
-#[wasm_bindgen]
-pub fn nestedLoops(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "nestedLoops")]
+pub fn __export_nestedLoops(n: f64) -> f64 {
+    __stops::enter();
+    let __result = nestedLoops(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:84
+fn nestedLoops(n: f64) -> f64 {
     // from semantics.ts:85
     let mut total: f64 = 0.0;
     // from semantics.ts:86
@@ -217,8 +334,17 @@ pub fn nestedLoops(n: f64) -> f64 {
 }
 
 // from semantics.ts:112
-#[wasm_bindgen]
-pub fn bodyShadowsCounter(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "bodyShadowsCounter")]
+pub fn __export_bodyShadowsCounter(n: f64) -> f64 {
+    __stops::enter();
+    let __result = bodyShadowsCounter(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:112
+fn bodyShadowsCounter(n: f64) -> f64 {
     // from semantics.ts:113
     let mut total: f64 = 0.0;
     // from semantics.ts:114
@@ -240,8 +366,17 @@ pub fn bodyShadowsCounter(n: f64) -> f64 {
 }
 
 // from semantics.ts:121
-#[wasm_bindgen]
-pub fn bodyShadowsCounterWithContinue(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "bodyShadowsCounterWithContinue")]
+pub fn __export_bodyShadowsCounterWithContinue(n: f64) -> f64 {
+    __stops::enter();
+    let __result = bodyShadowsCounterWithContinue(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:121
+fn bodyShadowsCounterWithContinue(n: f64) -> f64 {
     // from semantics.ts:122
     let mut total: f64 = 0.0;
     // from semantics.ts:123
@@ -268,8 +403,17 @@ pub fn bodyShadowsCounterWithContinue(n: f64) -> f64 {
 }
 
 // from semantics.ts:133
-#[wasm_bindgen]
-pub fn forWithoutParts(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "forWithoutParts")]
+pub fn __export_forWithoutParts(n: f64) -> f64 {
+    __stops::enter();
+    let __result = forWithoutParts(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:133
+fn forWithoutParts(n: f64) -> f64 {
     // from semantics.ts:134
     let mut i: f64 = 0.0;
     // from semantics.ts:135
@@ -285,8 +429,17 @@ pub fn forWithoutParts(n: f64) -> f64 {
 }
 
 // from semantics.ts:143
-#[wasm_bindgen]
-pub fn forWithAssignment(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "forWithAssignment")]
+pub fn __export_forWithAssignment(n: f64) -> f64 {
+    __stops::enter();
+    let __result = forWithAssignment(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:143
+fn forWithAssignment(n: f64) -> f64 {
     // from semantics.ts:144
     let mut i: f64 = 0.0;
     // from semantics.ts:145
@@ -304,8 +457,17 @@ pub fn forWithAssignment(n: f64) -> f64 {
 }
 
 // from semantics.ts:150
-#[wasm_bindgen]
-pub fn twoCounters(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "twoCounters")]
+pub fn __export_twoCounters(n: f64) -> f64 {
+    __stops::enter();
+    let __result = twoCounters(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:150
+fn twoCounters(n: f64) -> f64 {
     // from semantics.ts:151
     let mut total: f64 = 0.0;
     // from semantics.ts:152
@@ -324,8 +486,17 @@ pub fn twoCounters(n: f64) -> f64 {
 }
 
 // from semantics.ts:160
-#[wasm_bindgen]
-pub fn shadowing(mut n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "shadowing")]
+pub fn __export_shadowing(n: f64) -> f64 {
+    __stops::enter();
+    let __result = shadowing(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:160
+fn shadowing(mut n: f64) -> f64 {
     // from semantics.ts:161
     let x: f64 = n;
     // from semantics.ts:162
@@ -349,8 +520,17 @@ pub fn shadowing(mut n: f64) -> f64 {
 }
 
 // from semantics.ts:174
-#[wasm_bindgen]
-pub fn elseIf(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "elseIf")]
+pub fn __export_elseIf(n: f64) -> f64 {
+    __stops::enter();
+    let __result = elseIf(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:174
+fn elseIf(n: f64) -> f64 {
     // from semantics.ts:175
     if n < 0.0 {
         // from semantics.ts:176
@@ -368,8 +548,17 @@ pub fn elseIf(n: f64) -> f64 {
 }
 
 // from semantics.ts:186
-#[wasm_bindgen]
-pub fn reassignedParams(mut n: f64, mut flag: bool) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "reassignedParams")]
+pub fn __export_reassignedParams(n: f64, flag: bool) -> f64 {
+    __stops::enter();
+    let __result = reassignedParams(n, flag);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:186
+fn reassignedParams(mut n: f64, mut flag: bool) -> f64 {
     // from semantics.ts:187
     n += 1.0;
     // from semantics.ts:188
@@ -384,8 +573,17 @@ pub fn reassignedParams(mut n: f64, mut flag: bool) -> f64 {
 }
 
 // from semantics.ts:195
-#[wasm_bindgen]
-pub fn callsLaterFunction(n: f64) -> bool {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "callsLaterFunction")]
+pub fn __export_callsLaterFunction(n: f64) -> bool {
+    __stops::enter();
+    let __result = callsLaterFunction(n);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:195
+fn callsLaterFunction(n: f64) -> bool {
     // from semantics.ts:196
     doNothing();
     // from semantics.ts:197
@@ -421,8 +619,17 @@ fn doNothing() {
 }
 
 // from semantics.ts:220
-#[wasm_bindgen]
-pub fn r#match(r#type: f64, __self: f64, __None: bool) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "match")]
+pub fn __export_match(r#type: f64, __self: f64, __None: bool) -> f64 {
+    __stops::enter();
+    let __result = r#match(r#type, __self, __None);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:220
+fn r#match(r#type: f64, __self: f64, __None: bool) -> f64 {
     // from semantics.ts:221
     let r#mut: f64 = r#type + __self;
     // from semantics.ts:222
@@ -441,22 +648,49 @@ fn r#loop(r#fn: f64) -> f64 {
 }
 
 // from semantics.ts:232
+// Called from JavaScript.
 #[wasm_bindgen(js_name = "Some")]
-pub fn __Some(__crate: f64) -> f64 {
+pub fn __export_Some(__crate: f64) -> f64 {
+    __stops::enter();
+    let __result = __Some(__crate);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:232
+fn __Some(__crate: f64) -> f64 {
     // from semantics.ts:233
     return __crate + 1.0;
 }
 
 // from semantics.ts:236
+// Called from JavaScript.
 #[wasm_bindgen(js_name = "self")]
-pub fn __self(ret: f64) -> f64 {
+pub fn __export_self(ret: f64) -> f64 {
+    __stops::enter();
+    let __result = __self(ret);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:236
+fn __self(ret: f64) -> f64 {
     // from semantics.ts:237
     return ret + 2.0;
 }
 
 // from semantics.ts:240
-#[wasm_bindgen]
-pub fn main(wasm: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "main")]
+pub fn __export_main(wasm: f64) -> f64 {
+    __stops::enter();
+    let __result = main(wasm);
+    __stops::leave();
+    __result
+}
+
+// from semantics.ts:240
+fn main(wasm: f64) -> f64 {
     // from semantics.ts:241
     return wasm + 3.0;
 }

@@ -14,7 +14,10 @@ use wasm_bindgen::prelude::*;
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "plain")]
 pub fn __export_plain() -> js_sys::JsString {
-    __str_to_js(&plain())
+    __stops::enter();
+    let __result = __str_to_js(&plain());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:5
@@ -27,7 +30,10 @@ fn plain() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "escapes")]
 pub fn __export_escapes() -> js_sys::JsString {
-    __str_to_js(&escapes())
+    __stops::enter();
+    let __result = __str_to_js(&escapes());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:9
@@ -40,7 +46,10 @@ fn escapes() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "unicode")]
 pub fn __export_unicode() -> js_sys::JsString {
-    __str_to_js(&unicode())
+    __stops::enter();
+    let __result = __str_to_js(&unicode());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:13
@@ -53,7 +62,10 @@ fn unicode() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "loneSurrogate")]
 pub fn __export_loneSurrogate() -> js_sys::JsString {
-    __str_to_js(&loneSurrogate())
+    __stops::enter();
+    let __result = __str_to_js(&loneSurrogate());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:18
@@ -66,7 +78,10 @@ fn loneSurrogate() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "replacementCharacter")]
 pub fn __export_replacementCharacter() -> js_sys::JsString {
-    __str_to_js(&replacementCharacter())
+    __stops::enter();
+    let __result = __str_to_js(&replacementCharacter());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:22
@@ -79,7 +94,10 @@ fn replacementCharacter() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "empty")]
 pub fn __export_empty() -> js_sys::JsString {
-    __str_to_js(&empty())
+    __stops::enter();
+    let __result = __str_to_js(&empty());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:26
@@ -92,7 +110,10 @@ fn empty() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "echo")]
 pub fn __export_echo(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&echo(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&echo(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:32
@@ -105,7 +126,10 @@ fn echo(s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "wrap")]
 pub fn __export_wrap(left: js_sys::JsString, s: js_sys::JsString, right: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&wrap(__str_from_js(left), __str_from_js(s), __str_from_js(right)))
+    __stops::enter();
+    let __result = __str_to_js(&wrap(__str_from_js(left), __str_from_js(s), __str_from_js(right)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:36
@@ -118,7 +142,10 @@ fn wrap(left: Str, s: Str, right: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "unitCount")]
 pub fn __export_unitCount(s: js_sys::JsString) -> i32 {
-    unitCount(__str_from_js(s))
+    __stops::enter();
+    let __result = unitCount(__str_from_js(s));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:40
@@ -131,7 +158,10 @@ fn unitCount(s: Str) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "longSurrogates")]
 pub fn __export_longSurrogates(times: f64) -> js_sys::JsString {
-    __str_to_js(&longSurrogates(__exact_i32(times)))
+    __stops::enter();
+    let __result = __str_to_js(&longSurrogates(__exact_i32(times)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:44
@@ -156,7 +186,10 @@ fn longSurrogates(times: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "showNumber")]
 pub fn __export_showNumber(x: f64) -> js_sys::JsString {
-    __str_to_js(&showNumber(x))
+    __stops::enter();
+    let __result = __str_to_js(&showNumber(x));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:54
@@ -169,7 +202,10 @@ fn showNumber(x: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "showAll")]
 pub fn __export_showAll(x: f64, n: f64, flag: bool) -> js_sys::JsString {
-    __str_to_js(&showAll(x, __exact_i32(n), flag))
+    __stops::enter();
+    let __result = __str_to_js(&showAll(x, __exact_i32(n), flag));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:58
@@ -182,7 +218,10 @@ fn showAll(x: f64, n: i32, flag: bool) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "addBeforeText")]
 pub fn __export_addBeforeText(a: f64, b: f64) -> js_sys::JsString {
-    __str_to_js(&addBeforeText(a, b))
+    __stops::enter();
+    let __result = __str_to_js(&addBeforeText(a, b));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:62
@@ -195,7 +234,10 @@ fn addBeforeText(a: f64, b: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "templates")]
 pub fn __export_templates(name: js_sys::JsString, n: f64) -> js_sys::JsString {
-    __str_to_js(&templates(__str_from_js(name), __exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&templates(__str_from_js(name), __exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:67
@@ -208,7 +250,10 @@ fn templates(name: Str, n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "onlyValue")]
 pub fn __export_onlyValue(n: f64) -> js_sys::JsString {
-    __str_to_js(&onlyValue(__exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&onlyValue(__exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:71
@@ -221,7 +266,10 @@ fn onlyValue(n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "multiline")]
 pub fn __export_multiline(x: f64) -> js_sys::JsString {
-    __str_to_js(&multiline(x))
+    __stops::enter();
+    let __result = __str_to_js(&multiline(x));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:75
@@ -234,7 +282,10 @@ fn multiline(x: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "constants")]
 pub fn __export_constants() -> js_sys::JsString {
-    __str_to_js(&constants())
+    __stops::enter();
+    let __result = __str_to_js(&constants());
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:80
@@ -247,7 +298,10 @@ fn constants() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "build")]
 pub fn __export_build(n: f64) -> js_sys::JsString {
-    __str_to_js(&build(__exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&build(__exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:86
@@ -274,7 +328,10 @@ fn build(n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "appendByAssignment")]
 pub fn __export_appendByAssignment(s: js_sys::JsString, n: f64) -> js_sys::JsString {
-    __str_to_js(&appendByAssignment(__str_from_js(s), __exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&appendByAssignment(__str_from_js(s), __exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:95
@@ -299,7 +356,10 @@ fn appendByAssignment(s: Str, n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "prepend")]
 pub fn __export_prepend(s: js_sys::JsString, n: f64) -> js_sys::JsString {
-    __str_to_js(&prepend(__str_from_js(s), __exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&prepend(__str_from_js(s), __exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:103
@@ -324,7 +384,10 @@ fn prepend(s: Str, n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "appendItself")]
 pub fn __export_appendItself(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&appendItself(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&appendItself(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:111
@@ -347,7 +410,10 @@ fn appendItself(mut s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "copiesStayApart")]
 pub fn __export_copiesStayApart(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&copiesStayApart(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&copiesStayApart(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:120
@@ -370,7 +436,10 @@ fn copiesStayApart(s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "callerKeepsItsString")]
 pub fn __export_callerKeepsItsString(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&callerKeepsItsString(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&callerKeepsItsString(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:129
@@ -393,7 +462,10 @@ fn shout(mut s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "same")]
 pub fn __export_same(a: js_sys::JsString, b: js_sys::JsString) -> bool {
-    same(__str_from_js(a), __str_from_js(b))
+    __stops::enter();
+    let __result = same(__str_from_js(a), __str_from_js(b));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:141
@@ -406,7 +478,10 @@ fn same(a: Str, b: Str) -> bool {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "different")]
 pub fn __export_different(a: js_sys::JsString, b: js_sys::JsString) -> bool {
-    different(__str_from_js(a), __str_from_js(b))
+    __stops::enter();
+    let __result = different(__str_from_js(a), __str_from_js(b));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:145
@@ -419,7 +494,10 @@ fn different(a: Str, b: Str) -> bool {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "charAt")]
 pub fn __export_charAt(s: js_sys::JsString, i: f64) -> js_sys::JsString {
-    __str_to_js(&charAt(__str_from_js(s), __exact_i32(i)))
+    __stops::enter();
+    let __result = __str_to_js(&charAt(__str_from_js(s), __exact_i32(i)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:149
@@ -432,7 +510,10 @@ fn charAt(s: Str, i: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "charAtNumber")]
 pub fn __export_charAtNumber(s: js_sys::JsString, i: f64) -> js_sys::JsString {
-    __str_to_js(&charAtNumber(__str_from_js(s), i))
+    __stops::enter();
+    let __result = __str_to_js(&charAtNumber(__str_from_js(s), i));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:153
@@ -445,7 +526,10 @@ fn charAtNumber(s: Str, i: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "reverse")]
 pub fn __export_reverse(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&reverse(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&reverse(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:157
@@ -470,7 +554,10 @@ fn reverse(s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "countOf")]
 pub fn __export_countOf(s: js_sys::JsString, target: js_sys::JsString) -> i32 {
-    countOf(__str_from_js(s), __str_from_js(target))
+    __stops::enter();
+    let __result = countOf(__str_from_js(s), __str_from_js(target));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:165
@@ -498,7 +585,10 @@ fn countOf(s: Str, target: Str) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sliceBoth")]
 pub fn __export_sliceBoth(s: js_sys::JsString, a: f64, b: f64) -> js_sys::JsString {
-    __str_to_js(&sliceBoth(__str_from_js(s), a, b))
+    __stops::enter();
+    let __result = __str_to_js(&sliceBoth(__str_from_js(s), a, b));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:175
@@ -511,7 +601,10 @@ fn sliceBoth(s: Str, a: f64, b: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sliceFrom")]
 pub fn __export_sliceFrom(s: js_sys::JsString, a: f64) -> js_sys::JsString {
-    __str_to_js(&sliceFrom(__str_from_js(s), a))
+    __stops::enter();
+    let __result = __str_to_js(&sliceFrom(__str_from_js(s), a));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:179
@@ -524,7 +617,10 @@ fn sliceFrom(s: Str, a: f64) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "sliceNothing")]
 pub fn __export_sliceNothing(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&sliceNothing(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&sliceNothing(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:183
@@ -537,7 +633,10 @@ fn sliceNothing(s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "chained")]
 pub fn __export_chained(s: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&chained(__str_from_js(s)))
+    __stops::enter();
+    let __result = __str_to_js(&chained(__str_from_js(s)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:187
@@ -550,7 +649,10 @@ fn chained(s: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "lengthArithmetic")]
 pub fn __export_lengthArithmetic(s: js_sys::JsString) -> f64 {
-    lengthArithmetic(__str_from_js(s))
+    __stops::enter();
+    let __result = lengthArithmetic(__str_from_js(s));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:191
@@ -563,7 +665,10 @@ fn lengthArithmetic(s: Str) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "Str")]
 pub fn __export_Str(Str: js_sys::JsString) -> js_sys::JsString {
-    __str_to_js(&self::Str(__str_from_js(Str)))
+    __stops::enter();
+    let __result = __str_to_js(&self::Str(__str_from_js(Str)));
+    __stops::leave();
+    __result
 }
 
 // from strings.ts:196

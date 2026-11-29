@@ -170,3 +170,4 @@ Added after the original brief.
 | 2026-11-29 | M5a: a loop variable that only the `for` update changes is copied into closures instead of shared. Arrow functions are not allowed in the update. |
 | 2026-11-29 | M5a: captured values that can lead to more closures are wrapped in `Captured`, so long chains are freed without deep recursion. |
 | 2026-11-29 | Open problem (since M4d): memory held by a call that the JS engine ends with `RangeError` is never freed, and enough repeats leave the module unusable. |
+| 2026-11-29 | Fixed that open problem: every export goes through a wrapper that records the call, and a call that never finished leads to a fresh instance. This also covers running out of memory inside Wasm. |

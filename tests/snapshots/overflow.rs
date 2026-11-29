@@ -48,7 +48,10 @@ impl Walker {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "plain")]
 pub fn __export_plain(n: f64) -> i32 {
-    plain(__exact_i32(n))
+    __stops::enter();
+    let __result = plain(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from overflow.ts:3
@@ -63,8 +66,17 @@ fn plain(n: i32) -> i32 {
 }
 
 // from overflow.ts:10
-#[wasm_bindgen]
-pub fn remainder(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "remainder")]
+pub fn __export_remainder(n: f64) -> f64 {
+    __stops::enter();
+    let __result = remainder(n);
+    __stops::leave();
+    __result
+}
+
+// from overflow.ts:10
+fn remainder(n: f64) -> f64 {
     // from overflow.ts:11
     if n < 0.0 {
         // from overflow.ts:12
@@ -75,8 +87,17 @@ pub fn remainder(n: f64) -> f64 {
 }
 
 // from overflow.ts:17
-#[wasm_bindgen]
-pub fn divides(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "divides")]
+pub fn __export_divides(n: f64) -> f64 {
+    __stops::enter();
+    let __result = divides(n);
+    __stops::leave();
+    __result
+}
+
+// from overflow.ts:17
+fn divides(n: f64) -> f64 {
     __stack_check();
     // from overflow.ts:18
     if n < 0.0 {
@@ -88,8 +109,17 @@ pub fn divides(n: f64) -> f64 {
 }
 
 // from overflow.ts:24
-#[wasm_bindgen]
-pub fn dividesInPlace(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "dividesInPlace")]
+pub fn __export_dividesInPlace(n: f64) -> f64 {
+    __stops::enter();
+    let __result = dividesInPlace(n);
+    __stops::leave();
+    __result
+}
+
+// from overflow.ts:24
+fn dividesInPlace(n: f64) -> f64 {
     __stack_check();
     // from overflow.ts:25
     let mut m: f64 = n;
@@ -105,8 +135,17 @@ pub fn dividesInPlace(n: f64) -> f64 {
 }
 
 // from overflow.ts:33
-#[wasm_bindgen]
-pub fn converts(n: f64) -> i32 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "converts")]
+pub fn __export_converts(n: f64) -> i32 {
+    __stops::enter();
+    let __result = converts(n);
+    __stops::leave();
+    __result
+}
+
+// from overflow.ts:33
+fn converts(n: f64) -> i32 {
     __stack_check();
     // from overflow.ts:34
     if n < 0.0 {
@@ -121,7 +160,10 @@ pub fn converts(n: f64) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "callsStringHelper")]
 pub fn __export_callsStringHelper(n: f64) -> i32 {
-    callsStringHelper(__exact_i32(n))
+    __stops::enter();
+    let __result = callsStringHelper(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from overflow.ts:40
@@ -148,7 +190,10 @@ fn width(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "mutualOne")]
 pub fn __export_mutualOne(n: f64) -> i32 {
-    mutualOne(__exact_i32(n))
+    __stops::enter();
+    let __result = mutualOne(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from overflow.ts:52
@@ -176,7 +221,10 @@ fn mutualTwo(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "method")]
 pub fn __export_method(n: f64) -> i32 {
-    method(__exact_i32(n))
+    __stops::enter();
+    let __result = method(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from overflow.ts:76
@@ -185,20 +233,51 @@ fn method(n: i32) -> i32 {
     return Walker::new().walk(n);
 }
 
-// from overflow.ts:81
+// from overflow.ts:82
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "holding")]
+pub fn __export_holding(items: f64, n: f64) -> i32 {
+    __stops::enter();
+    let __result = holding(__exact_i32(items), __exact_i32(n));
+    __stops::leave();
+    __result
+}
+
+// from overflow.ts:82
+fn holding(items: i32, n: i32) -> i32 {
+    // from overflow.ts:83
+    let held: Array<i32> = Array::new();
+    // from overflow.ts:84
+    {
+        let mut i: i32 = 0;
+        while i < items {
+            // from overflow.ts:85
+            held.push(i);
+            // from overflow.ts:84
+            i += 1;
+        }
+    }
+    // from overflow.ts:87
+    return plain(n) + held.length();
+}
+
+// from overflow.ts:91
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "fine")]
 pub fn __export_fine(n: f64) -> js_sys::JsString {
-    __str_to_js(&fine(__exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&fine(__exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
-// from overflow.ts:81
+// from overflow.ts:91
 fn fine(n: i32) -> Str {
-    // from overflow.ts:82
+    // from overflow.ts:92
     let items: Array<Str> = Array::from_vec(vec![Str::from(n), Str::new("x")]);
-    // from overflow.ts:83
+    // from overflow.ts:93
     items.push(Str::concat(&[&items.get(0), &items.get(1)]));
-    // from overflow.ts:84
+    // from overflow.ts:94
     return Str::concat(&[&items.get(2), &Str::new(" "), &Str::from(f64::from(n) / 4.0), &Str::new(" "), &Str::from(__to_i32(f64::from(n) + 0.5)), &Str::new(" "), &Str::from(plain(-1))]);
 }
 

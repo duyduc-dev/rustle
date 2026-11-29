@@ -8,8 +8,17 @@ mod __stops;
 use wasm_bindgen::prelude::*;
 
 // from fib.ts:1
-#[wasm_bindgen]
-pub fn fib(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "fib")]
+pub fn __export_fib(n: f64) -> f64 {
+    __stops::enter();
+    let __result = fib(n);
+    __stops::leave();
+    __result
+}
+
+// from fib.ts:1
+fn fib(n: f64) -> f64 {
     // from fib.ts:2
     if n < 2.0 {
         // from fib.ts:3
@@ -20,8 +29,17 @@ pub fn fib(n: f64) -> f64 {
 }
 
 // from fib.ts:8
-#[wasm_bindgen]
-pub fn sumTo(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "sumTo")]
+pub fn __export_sumTo(n: f64) -> f64 {
+    __stops::enter();
+    let __result = sumTo(n);
+    __stops::leave();
+    __result
+}
+
+// from fib.ts:8
+fn sumTo(n: f64) -> f64 {
     // from fib.ts:9
     let mut sum: f64 = 0.0;
     // from fib.ts:10
@@ -39,8 +57,17 @@ pub fn sumTo(n: f64) -> f64 {
 }
 
 // from fib.ts:16
-#[wasm_bindgen]
-pub fn isPrime(n: f64) -> bool {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "isPrime")]
+pub fn __export_isPrime(n: f64) -> bool {
+    __stops::enter();
+    let __result = isPrime(n);
+    __stops::leave();
+    __result
+}
+
+// from fib.ts:16
+fn isPrime(n: f64) -> bool {
     // from fib.ts:17
     if n < 2.0 {
         // from fib.ts:18

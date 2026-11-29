@@ -11,7 +11,10 @@ use wasm_bindgen::prelude::*;
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "literalTimes")]
 pub fn __export_literalTimes(x: f64) -> f64 {
-    literalTimes(__exact_i32(x))
+    __stops::enter();
+    let __result = literalTimes(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:6
@@ -24,7 +27,10 @@ fn literalTimes(x: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "compoundTimes")]
 pub fn __export_compoundTimes(x: f64) -> f64 {
-    compoundTimes(__exact_i32(x))
+    __stops::enter();
+    let __result = compoundTimes(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:10
@@ -41,7 +47,10 @@ fn compoundTimes(x: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "zeroFromVariable")]
 pub fn __export_zeroFromVariable(x: f64) -> f64 {
-    zeroFromVariable(__exact_i32(x))
+    __stops::enter();
+    let __result = zeroFromVariable(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:16
@@ -56,7 +65,10 @@ fn zeroFromVariable(x: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "zeroFromInteger")]
 pub fn __export_zeroFromInteger(x: f64) -> f64 {
-    zeroFromInteger(__exact_i32(x))
+    __stops::enter();
+    let __result = zeroFromInteger(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:21
@@ -71,7 +83,10 @@ fn zeroFromInteger(x: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "divisorFromLoop")]
 pub fn __export_divisorFromLoop(n: f64) -> f64 {
-    divisorFromLoop(__exact_i32(n))
+    __stops::enter();
+    let __result = divisorFromLoop(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:26
@@ -96,7 +111,10 @@ fn divisorFromLoop(n: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "divideAssign")]
 pub fn __export_divideAssign(x: f64) -> f64 {
-    divideAssign(__exact_i32(x))
+    __stops::enter();
+    let __result = divideAssign(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:34
@@ -113,7 +131,10 @@ fn divideAssign(x: i32) -> f64 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "thenConverted")]
 pub fn __export_thenConverted(x: f64) -> i32 {
-    thenConverted(__exact_i32(x))
+    __stops::enter();
+    let __result = thenConverted(__exact_i32(x));
+    __stops::leave();
+    __result
 }
 
 // from float_division.ts:40
@@ -127,15 +148,33 @@ fn thenConverted(x: i32) -> i32 {
 }
 
 // from float_division.ts:47
-#[wasm_bindgen]
-pub fn numberDivisor(x: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "numberDivisor")]
+pub fn __export_numberDivisor(x: f64) -> f64 {
+    __stops::enter();
+    let __result = numberDivisor(x);
+    __stops::leave();
+    __result
+}
+
+// from float_division.ts:47
+fn numberDivisor(x: f64) -> f64 {
     // from float_division.ts:48
     return 2.0 * __div(0.0, x);
 }
 
 // from float_division.ts:51
-#[wasm_bindgen]
-pub fn ordinary(a: f64, b: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "ordinary")]
+pub fn __export_ordinary(a: f64, b: f64) -> f64 {
+    __stops::enter();
+    let __result = ordinary(a, b);
+    __stops::leave();
+    __result
+}
+
+// from float_division.ts:51
+fn ordinary(a: f64, b: f64) -> f64 {
     // from float_division.ts:52
     return __div(a, b) + 1.0 / b + a / 4.0;
 }

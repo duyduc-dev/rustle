@@ -77,6 +77,16 @@ export function method(n: i32): i32 {
   return new Walker().walk(n);
 }
 
+// Holds a lot of memory while a recursion runs out of stack. The JS engine ends
+// the call, and that memory must not stay lost: there would soon be none left.
+export function holding(items: i32, n: i32): i32 {
+  const held: i32[] = [];
+  for (let i: i32 = 0; i < items; i++) {
+    held.push(i);
+  }
+  return plain(n) + held.length;
+}
+
 // Ordinary work that must still be right afterwards.
 export function fine(n: i32): string {
   const items: string[] = [`${n}`, "x"];

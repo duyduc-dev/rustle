@@ -77,8 +77,17 @@ Generated (full file: [tests/snapshots/fib.rs](tests/snapshots/fib.rs)):
 
 ```rust
 // from fib.ts:8
-#[wasm_bindgen]
-pub fn sumTo(n: f64) -> f64 {
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "sumTo")]
+pub fn __export_sumTo(n: f64) -> f64 {
+    __stops::enter();
+    let __result = sumTo(n);
+    __stops::leave();
+    __result
+}
+
+// from fib.ts:8
+fn sumTo(n: f64) -> f64 {
     // from fib.ts:9
     let mut sum: f64 = 0.0;
     // from fib.ts:10
@@ -98,7 +107,7 @@ pub fn sumTo(n: f64) -> f64 {
 
 | TS | Rust | Why |
 |---|---|---|
-| `export function` | `#[wasm_bindgen] pub fn` | callable from JS |
+| `export function` | a function and a `#[wasm_bindgen] pub fn` wrapper | JS calls the wrapper, which notes that a call is under way |
 | `number` | `f64` | same 64-bit float as JS |
 | `let` / `const` | `let mut` if reassigned, else `let` | Rust variables are immutable by default |
 | `===`, `!==` | `==`, `!=` | |
@@ -205,7 +214,7 @@ reports mistakes that mix them. To run a source file in plain Node, use
 
 The generated Rust is in
 [tests/snapshots/integers.rs](tests/snapshots/integers.rs). Exported functions
-with `i32` parameters get a small wrapper that checks the arguments.
+with `i32` parameters check the arguments in their wrapper.
 
 ## Strings
 
@@ -494,13 +503,14 @@ instance** automatically (`wasm_bindgen::handler::schedule_reinit`), at about
 
 ### Running out of stack or memory
 
-The module keeps working after each of these, with the exception described below:
+The module recovers from each of these:
 
 | Case | What happens |
 |---|---|
 | Endless recursion over numbers, `i32` and booleans using `+ - * %` | `RangeError` from the JS engine |
 | Endless recursion that involves strings, arrays, objects, functions, `/` or `toI32` | `recursion is too deep` with a line, or `RangeError` |
 | Pushing to an array until memory runs out | `capacity overflow`, without a line |
+| Running out of memory in other ways | a `RuntimeError` with no report |
 
 The second kind keeps values on a stack inside the Wasm memory. Overflowing that
 used to break the module for good, so those functions start with
@@ -509,12 +519,30 @@ about 1.5x on `fib`.
 
 JS engines allow only some thousands of nested calls, here as in plain JS.
 
-**Open problem.** When the engine itself ends a call with `RangeError`, tsrs gets
-no chance to clean up, and the memory that call held is never freed. Recursive
-functions that use memory recover, because their stack check soon fires and
-replaces the instance. Recursion over plain numbers does not: in a test that held
-4 MB while such a recursion overflowed, the module broke for good after about
-1,000 repeats. Reloading the page fixes it.
+**Calls that are cut off.** When the engine ends a call with `RangeError`, or
+memory runs out inside Wasm, Rust gets no chance to clean up, and the memory the
+call held stays taken. Before this was handled, a module broke for good after
+about 130 such calls holding 32 MB each. Now every exported function records that
+it is running:
+
+```rust
+pub fn enter() {
+    IN_CALL.with(|in_call| {
+        // Still set: the previous call never reached `leave`.
+        if in_call.replace(true) {
+            wasm_bindgen::handler::schedule_reinit();
+        }
+        std::hint::black_box(in_call);
+    });
+}
+```
+
+The call that finds the flag still set runs on the old instance, and the one after
+it gets a fresh one, so cut-off calls cannot pile up. If memory is completely
+full, that one call in between can still fail. A tiny function called 100 million
+times showed no measurable extra cost (about 5.7 ns
+per call before and after). Calls from JavaScript cannot overlap yet; passing JS
+functions in, planned for the browser milestone, will need a counter here.
 
 **Long chains.** Rust frees an object's fields while freeing the object, which
 overflowed the stack for a chain of 20,000 links. Types that can refer to
@@ -556,28 +584,31 @@ two runs:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 608 ms [603-618] | 262 ms [261-265] | Wasm 2.32x faster (see below) |
-| `leibnizPi(500000000)` | 418 ms [417-434] | 383 ms [382-385] | Wasm 1.09x faster |
-| `sumRemainders(200000000)` | 146 ms [146-149] | 208 ms [207-208] | Wasm 1.42x slower |
-| `fibI32(40)` | 606 ms [603-619] | 279 ms [275-350] | Wasm 2.17x faster (see below) |
-| `sumRemaindersI32(200000000)` | 147 ms [146-147] | 135 ms [135-140] | Wasm 1.08x faster |
-| `sumArray(5000)` | 64 ms [64-71] | 34 ms [34-34] | Wasm 1.91x faster |
-| `sieve(5000000)` | 61 ms [55-85] | 24 ms [24-25] | Wasm 2.53x faster |
-| `sortNumbers(1000000)` | 80 ms [77-88] | 65 ms [63-66] | Wasm 1.23x faster |
-| `multiplyMatrices(300)` | 36 ms [35-58] | 94 ms [92-95] | **Wasm 2.6x slower** |
-| `moveParticles(1000)` | 14 ms [13-70] | 18 ms [17-19] | Wasm 1.31x slower |
-| `addVectors(10000000)` | 48 ms [46-68] | 70 ms [69-77] | Wasm 1.46x slower |
-| `buildTrees(10)` | 43 ms [42-45] | 63 ms [62-64] | Wasm 1.48x slower |
-| `walkList(100)` | 47 ms [40-135] | 117 ms [116-122] | **Wasm 2.5x slower** |
-| `buildText(10000000)` | 256 ms [218-420] | 80 ms [79-101] | Wasm 3.20x faster |
-| `countLetters(2000)` | 20 ms [18-21] | 5 ms [5-5] | Wasm 4.18x faster |
-| `formatNumbers(1000000)` | 29 ms [28-30] | 219 ms [216-225] | **Wasm 7.7x slower** |
-| `pipeline(100000, 100)` | 144 ms [142-149] | 48 ms [28-61] | Wasm 3.0x faster |
-| `sumWithForEach(100000, 200)` | 89 ms [89-158] | 14 ms [14-15] | Wasm 6.25x faster |
-| `integrateParabola(50000000)` | 67 ms [64-155] | 36 ms [35-36] | Wasm 1.86x faster |
-| `manyClosures(5000000)` | 17 ms [16-18] | 74 ms [72-75] | **Wasm 4.4x slower** |
+| `fib(40)` | 610 ms [603-641] | 264 ms [262-265] | Wasm 2.31x faster (see below) |
+| `leibnizPi(500000000)` | 422 ms [418-466] | 387 ms [385-391] | Wasm 1.09x faster |
+| `sumRemainders(200000000)` | 146 ms [145-146] | 209 ms [207-213] | Wasm 1.43x slower |
+| `fibI32(40)` | 660 ms [614-679] | 303 ms [288-329] | Wasm 2.18x faster (see below) |
+| `sumRemaindersI32(200000000)` | 146 ms [146-147] | 135 ms [135-141] | Wasm 1.08x faster |
+| `sumArray(5000)` | 64 ms [64-72] | 33 ms [33-36] | Wasm 1.93x faster |
+| `sieve(5000000)` | 67 ms [62-91] | 23 ms [23-24] | Wasm 2.84x faster |
+| `sortNumbers(1000000)` | 77 ms [76-84] | 64 ms [63-65] | Wasm 1.20x faster |
+| `multiplyMatrices(300)` | 35 ms [35-56] | 106 ms [105-107] | **Wasm 3.0x slower** (see below) |
+| `moveParticles(1000)` | 13 ms [13-65] | 18 ms [18-19] | Wasm 1.39x slower |
+| `addVectors(10000000)` | 45 ms [45-48] | 67 ms [67-67] | Wasm 1.47x slower |
+| `buildTrees(10)` | 43 ms [42-45] | 65 ms [63-67] | Wasm 1.51x slower |
+| `walkList(100)` | 28 ms [28-29] | 114 ms [114-118] | **Wasm 4.0x slower** |
+| `buildText(10000000)` | 236 ms [220-427] | 94 ms [77-98] | Wasm 2.51x faster |
+| `countLetters(2000)` | 20 ms [19-22] | 4 ms [4-4] | Wasm 4.61x faster |
+| `formatNumbers(1000000)` | 28 ms [27-29] | 214 ms [213-218] | **Wasm 7.7x slower** |
+| `pipeline(100000, 100)` | 142 ms [140-144] | 32 ms [30-33] | Wasm 4.43x faster |
+| `sumWithForEach(100000, 200)` | 94 ms [90-168] | 16 ms [16-18] | Wasm 5.89x faster |
+| `integrateParabola(50000000)` | 63 ms [62-158] | 34 ms [34-37] | Wasm 1.84x faster |
+| `manyClosures(5000000)` | 17 ms [17-17] | 54 ms [54-55] | **Wasm 3.2x slower** |
 
-Moving a 1,000-character string into Wasm and back costs about 3.6 µs per call.
+`multiplyMatrices` was slow in this run: it gave 92 ms in the other, and 92 to 97
+ms in six further runs.
+
+Moving a 1,000-character string into Wasm and back costs about 3.6 to 3.8 µs per call.
 
 Reproduce with `node bench/bench.mjs`. The code is in
 [examples/](examples/).
@@ -606,12 +637,11 @@ optimizing compiler is very good, and results depend heavily on the code.
 
   It gave the same result as JS on all of 10 million tested pairs, including
   `-0`, infinities, `NaN` and values around 2^63.
-- `i32` is still faster on the `%` loop (135 ms against 208 ms) and gives array
+- `i32` is still faster on the `%` loop (135 ms against 209 ms) and gives array
   indexes a shortcut with no float arithmetic. On `fib` it made no useful
   difference.
 - Array methods with callbacks do well: arrow functions written in place are
-  built into the loop. `pipeline` was 3x faster in the run above and 5x in the
-  other.
+  built into the loop. `pipeline` has measured between 3x and 5x faster.
 - **Creating** closures is slow next to V8, which allocates short-lived objects
   very cheaply. Calling one stored in a variable was not a problem in
   `integrateParabola`, though the compiler may be able to see which function it
@@ -620,8 +650,8 @@ optimizing compiler is very good, and results depend heavily on the code.
   test, not copying the row handle on each access gained only about 6 ms of 98, so
   the main cause is still unknown.
 - Code built around objects is somewhat slower than V8, which is highly tuned
-  for them. Linked lists are the worst case. Plain JS varied between the
-  two runs (28 ms and 47 ms), so the ratio ranged from 2.5x to 4.4x.
+  for them. Linked lists are the worst case. Plain JS has varied between runs
+  (28 ms to 47 ms), so the ratio has ranged from 2.5x to 4.4x.
 - Stack safety has a price. `buildTrees` went from about 51 ms to 63 ms with the
   recursion check and non-recursive freeing. Freeing a plain linked list with a
   generated loop was about 1.6x faster than the general method (110 ms against

@@ -203,7 +203,10 @@ fn list(n: i32) -> Option<Rc<Node>> {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "walk")]
 pub fn __export_walk(n: f64) -> i32 {
-    walk(__exact_i32(n))
+    __stops::enter();
+    let __result = walk(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:25
@@ -227,7 +230,10 @@ fn walk(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "walkWithFor")]
 pub fn __export_walkWithFor(n: f64) -> js_sys::JsString {
-    __str_to_js(&walkWithFor(__exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&walkWithFor(__exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:35
@@ -259,7 +265,10 @@ fn walkWithFor(n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "branches")]
 pub fn __export_branches(pick: f64) -> js_sys::JsString {
-    __str_to_js(&branches(__exact_i32(pick)))
+    __stops::enter();
+    let __result = __str_to_js(&branches(__exact_i32(pick)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:46
@@ -296,7 +305,10 @@ fn choose(pick: i32) -> Option<Str> {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "earlyExits")]
 pub fn __export_earlyExits(n: f64) -> i32 {
-    earlyExits(__exact_i32(n))
+    __stops::enter();
+    let __result = earlyExits(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:65
@@ -344,7 +356,10 @@ fn earlyExits(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "shortCircuit")]
 pub fn __export_shortCircuit(n: f64) -> js_sys::JsString {
-    __str_to_js(&shortCircuit(__exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&shortCircuit(__exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:85
@@ -380,7 +395,10 @@ fn shortCircuit(n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "narrowingByAssignment")]
 pub fn __export_narrowingByAssignment(start: f64) -> js_sys::JsString {
-    __str_to_js(&narrowingByAssignment(__exact_i32(start)))
+    __stops::enter();
+    let __result = __str_to_js(&narrowingByAssignment(__exact_i32(start)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:102
@@ -423,7 +441,10 @@ fn narrowingByAssignment(start: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "loopForgets")]
 pub fn __export_loopForgets(n: f64) -> i32 {
-    loopForgets(__exact_i32(n))
+    __stops::enter();
+    let __result = loopForgets(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:122
@@ -455,7 +476,10 @@ fn loopForgets(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "refill")]
 pub fn __export_refill(rounds: f64) -> i32 {
-    refill(__exact_i32(rounds))
+    __stops::enter();
+    let __result = refill(__exact_i32(rounds));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:137
@@ -490,7 +514,10 @@ fn refill(rounds: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "whileNull")]
 pub fn __export_whileNull(n: f64) -> i32 {
-    whileNull(__exact_i32(n))
+    __stops::enter();
+    let __result = whileNull(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:151
@@ -517,7 +544,10 @@ fn whileNull(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "fallbacks")]
 pub fn __export_fallbacks(pick: f64) -> js_sys::JsString {
-    __str_to_js(&fallbacks(__exact_i32(pick)))
+    __stops::enter();
+    let __result = __str_to_js(&fallbacks(__exact_i32(pick)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:165
@@ -550,7 +580,10 @@ fn note(log: Array<Str>, text: Str) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "numberFallbacks")]
 pub fn __export_numberFallbacks(pick: f64) -> f64 {
-    numberFallbacks(__exact_i32(pick))
+    __stops::enter();
+    let __result = numberFallbacks(__exact_i32(pick));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:180
@@ -586,7 +619,10 @@ fn positive(value: i32) -> Option<i32> {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "comparisons")]
 pub fn __export_comparisons(a: f64, b: f64) -> js_sys::JsString {
-    __str_to_js(&comparisons(__exact_i32(a), __exact_i32(b)))
+    __stops::enter();
+    let __result = __str_to_js(&comparisons(__exact_i32(a), __exact_i32(b)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:199
@@ -607,7 +643,10 @@ fn comparisons(a: i32, b: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "notANumber")]
 pub fn __export_notANumber() -> js_sys::JsString {
-    __str_to_js(&notANumber())
+    __stops::enter();
+    let __result = __str_to_js(&notANumber());
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:207
@@ -626,7 +665,10 @@ fn notANumber() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "identity")]
 pub fn __export_identity() -> js_sys::JsString {
-    __str_to_js(&identity())
+    __stops::enter();
+    let __result = __str_to_js(&identity());
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:214
@@ -656,7 +698,10 @@ fn identity() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "containers")]
 pub fn __export_containers() -> js_sys::JsString {
-    __str_to_js(&containers())
+    __stops::enter();
+    let __result = __str_to_js(&containers());
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:229
@@ -715,7 +760,10 @@ fn containers() -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "linkedList")]
 pub fn __export_linkedList(n: f64) -> js_sys::JsString {
-    __str_to_js(&linkedList(__exact_i32(n)))
+    __stops::enter();
+    let __result = __str_to_js(&linkedList(__exact_i32(n)));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:301
@@ -746,7 +794,10 @@ fn linkedList(n: i32) -> Str {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "Some")]
 pub fn __export_Some(__None: f64) -> i32 {
-    __Some(__exact_i32(__None))
+    __stops::enter();
+    let __result = __Some(__exact_i32(__None));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:313
@@ -761,7 +812,10 @@ fn __Some(__None: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "longList")]
 pub fn __export_longList(n: f64) -> i32 {
-    longList(__exact_i32(n))
+    __stops::enter();
+    let __result = longList(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:320
@@ -781,7 +835,10 @@ fn longList(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "longChainThroughArrays")]
 pub fn __export_longChainThroughArrays(n: f64) -> i32 {
-    longChainThroughArrays(__exact_i32(n))
+    __stops::enter();
+    let __result = longChainThroughArrays(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:333
@@ -806,7 +863,10 @@ fn longChainThroughArrays(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "recursiveSum")]
 pub fn __export_recursiveSum(n: f64) -> i32 {
-    recursiveSum(__exact_i32(n))
+    __stops::enter();
+    let __result = recursiveSum(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:341
@@ -831,7 +891,10 @@ fn sumList(node: Option<Rc<Node>>) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "countDown")]
 pub fn __export_countDown(n: f64) -> i32 {
-    countDown(__exact_i32(n))
+    __stops::enter();
+    let __result = countDown(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:352
@@ -849,7 +912,10 @@ fn countDown(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "describe")]
 pub fn __export_describe(n: f64) -> i32 {
-    describe(__exact_i32(n))
+    __stops::enter();
+    let __result = describe(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:359
@@ -870,7 +936,10 @@ fn describe(n: i32) -> i32 {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "mutual")]
 pub fn __export_mutual(n: f64) -> bool {
-    mutual(__exact_i32(n))
+    __stops::enter();
+    let __result = mutual(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:387
@@ -883,7 +952,10 @@ fn mutual(n: i32) -> bool {
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "missing")]
 pub fn __export_missing(n: f64) -> i32 {
-    missing(__exact_i32(n))
+    __stops::enter();
+    let __result = missing(__exact_i32(n));
+    __stops::leave();
+    __result
 }
 
 // from nullable.ts:391

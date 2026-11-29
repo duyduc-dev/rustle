@@ -82,13 +82,16 @@ let overflowCount = 0;
 for (const [fn, args] of overflows) {
   for (let i = 0; i < 300 && failures.length === 0; i++) {
     overflowCount++;
+    reports.length = 0;
     try {
       wasm[fn](...decode(args));
       failures.push(`${fn}(${show(args)}): expected the stack to run out`);
     } catch (error) {
-      // Our own stop or the engine's limit. "Memory out of bounds" would be a bug.
-      if (!/unreachable|call stack/.test(error.message)) {
-        failures.push(`${fn}(${show(args)}) round ${i + 1}: ${error.message}`);
+      // Our own stop or the engine's limit. "Memory out of bounds" would be a
+      // bug, and so would a trap that reports nothing: that is memory running out.
+      const ours = reports[0]?.endsWith("recursion is too deep");
+      if (!ours && !/call stack/.test(error.message)) {
+        failures.push(`${fn}(${show(args)}) round ${i + 1}: ${error.message} ${reports[0] ?? ""}`);
       }
     }
   }
@@ -100,7 +103,13 @@ for (const [fn, argumentLists] of Object.entries(calls)) {
   for (const args of argumentLists) {
     callCount++;
     const expected = js[fn](...decode(args));
-    const actual = wasm[fn](...decode(args));
+    let actual;
+    try {
+      actual = wasm[fn](...decode(args));
+    } catch (error) {
+      failures.push(`${fn}(${show(args)}): JS returned ${format(expected)}, Wasm failed: ${error.message}`);
+      continue;
+    }
     // Object.is tells -0 from 0 and treats NaN as equal to NaN.
     if (!Object.is(expected, actual)) {
       failures.push(
