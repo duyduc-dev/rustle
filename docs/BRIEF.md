@@ -1,0 +1,138 @@
+# Project brief: TS-like language that compiles to Rust, then to Wasm / native
+
+## 1. Idea
+
+Write code in a TypeScript-like syntax, while the real execution core is Rust.
+
+- Surface: TS-like syntax (function, class, interface, type annotations).
+- Inside: a compiler (written in Rust) translates the code into Rust source.
+  `rustc` then compiles that Rust to:
+  - Wasm (`wasm32-unknown-unknown`) for the browser. Frontend first.
+  - Native binary for the server (no Node.js). Later phase.
+- Goal: performance for CPU-heavy logic, with familiar syntax. This is NOT full
+  TypeScript. It is a restricted, statically typed subset. No `any`, `eval`,
+  prototype tricks, or dynamic property adding in v1.
+- The generated Rust must be simple and readable, with a comment pointing back
+  to the source line (`// from app.ts:12`).
+
+## 2. About the author
+
+- Experienced TypeScript developer, Rust beginner.
+- Knows basic ownership, borrowing, `Vec`, `HashMap`, `String` vs `&str`,
+  `Option`, `Result`.
+- Does NOT know `Rc`/`RefCell`/`Arc`/traits/lifetimes/async well yet.
+- So: keep Rust code simple, avoid lifetimes, macros and unsafe unless
+  necessary, and explain every new Rust concept the first time it appears
+  (short, with a TS comparison).
+
+## 3. Build architecture
+
+Pipeline:
+
+```
+app.ts-like source
+  -> parse (oxc_parser; reject unsupported syntax with clear errors)
+  -> check (own type checker for the subset; v1 requires explicit type annotations)
+  -> typed AST
+  -> codegen (typed AST -> Rust source, with source-line comments)
+  -> cargo / wasm-pack -> .wasm + JS loader (browser)   [later: native binary]
+```
+
+Cargo workspace (working name: `tsrs`):
+
+```
+tsrs/
+  crates/
+    frontend/   # parse via oxc, validate allowed syntax
+    checker/    # types for the subset, diagnostics with spans
+    codegen/    # typed AST -> Rust source (start with string templates)
+    cli/        # `tsrs build <file>`, later `watch` and `serve`
+    rt-core/    # runtime helpers used by generated code (strings, arrays, maps)
+    rt-web/     # browser runtime (DOM via web-sys, batched updates)
+    rt-server/  # (later) fs, http, async on tokio
+  examples/
+  tests/        # snapshot tests: input.ts -> expected.rs, plus run tests
+```
+
+Type mapping (v1):
+
+| Source | Rust |
+|---|---|
+| `number` | `f64` (add `i32`/`u8` etc. as explicit types early) |
+| `boolean` | `bool` |
+| `string` | `Rc<str>` (or `String`; pick one and document why) |
+| `T[]` | `Rc<RefCell<Vec<T>>>` |
+| interface / object type | `struct` |
+| class | `struct` + `impl` (no inheritance in v1) |
+| `T \| null` | `Option<T>` |
+| `A \| B` | generated `enum` |
+| closures | `Rc<dyn Fn(..)>` |
+| `Map<K,V>` | `Rc<RefCell<HashMap<K,V>>>` |
+
+Rules:
+
+- DOM is accessed only through rt-web (JS glue). Keep the JS/Wasm boundary
+  coarse: pass handles/ints, batch DOM updates per frame.
+- Server-only APIs must be a compile error in browser builds, and vice versa.
+- Shared state in the server target will need `Arc<Mutex<..>>` instead of
+  `Rc<RefCell<..>>`. Do not solve it now, but do not block it either.
+
+## 4. Plan (small milestones; stop and show after each)
+
+**M1. Hello wasm**
+- Hand-write Rust `fib(n: f64) -> f64` with `#[wasm_bindgen]`.
+- Build with wasm-pack (`--target web`), load in an HTML page, show `fib(30)`.
+- Acceptance: page runs in the browser; README explains each command.
+
+**M2. Functions end to end**
+- Parse + codegen for: number/boolean, let/const, if/else, while/for, function
+  calls, return.
+- `tsrs build examples/fib.ts` outputs `fib.rs`, then `.wasm`, then runs in browser.
+- Snapshot test: `fib.ts` -> expected `fib.rs`.
+- Benchmark: `fib(40)` and a big numeric loop, plain JS vs generated Wasm.
+  Print the numbers. Be honest if Wasm is not faster.
+
+**M3. Checker v1**
+- Explicit annotations only. Clear errors with `file:line:col`.
+- Reject unsupported syntax with a helpful message.
+
+**M4. Data**
+- Strings, arrays, interfaces/objects, classes, Option (`T | null`).
+
+**M5. Closures + unions**
+- `Rc<dyn Fn>`, generated enums, narrowing via `typeof` and `=== null`.
+
+**M6. Browser/DOM runtime**
+- rt-web: create element, set text, add click listener, batched updates.
+- Demo: a counter component written in the TS-like syntax.
+
+**M7. Developer experience**
+- Watch mode, dev server, Rust-error-to-source mapping where feasible,
+  `wasm-opt` for release.
+
+**Later phase (do not start until told to)**
+- Native target + rt-server (tokio, hyper), async/await, shared modules between
+  browser and server code.
+
+## 5. Working agreement
+
+- Before each milestone, give a 5-10 line plan and wait for OK if it involves a
+  design choice (e.g. `String` vs `Rc<str>`, string templates vs `syn`/`quote`).
+- After each milestone: summarize what was built, how to run it, and which Rust
+  concepts appeared (with short TS comparisons).
+- Show generated Rust next to the source in examples, with comments.
+- Write tests as you go. Commit per milestone with clear messages.
+- If something is harder than expected or the performance claim does not hold,
+  say so plainly.
+- Check current versions of crates/tools (oxc, wasm-bindgen, wasm-pack,
+  web-sys) before pinning, and report the choice.
+
+## Decisions
+
+Added after the original brief.
+
+| Date | Decision |
+|---|---|
+| 2026-11-29 | The repository folder stays `rustle` and is the workspace root (no nested `tsrs/`). The CLI is named `tsrs`. |
+| 2026-11-29 | Compiler crates are created by the milestone that first needs them, with no empty stubs. |
+| 2026-11-29 | Pinned for M1: `wasm-bindgen` 0.2.130, built with wasm-pack 0.15.1 and rustc 1.100.0. |

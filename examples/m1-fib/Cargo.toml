@@ -1,0 +1,13 @@
+[package]
+name = "m1-fib"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+# "cdylib" makes the compiler emit a loadable binary (here: a .wasm file)
+# instead of a library that only other Rust code can use.
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-bindgen = { workspace = true }
