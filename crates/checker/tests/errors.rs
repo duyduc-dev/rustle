@@ -306,6 +306,90 @@ fn string_help_texts() {
 }
 
 #[test]
+fn arrays() {
+    let source = |body: &str| {
+        format!(
+            "function g(a: number[], i: i32[], s: string, n: number, k: i32, b: boolean): void {{ {body} }}"
+        )
+    };
+    let cases = [
+        ("a = i;", "expected `number[]`, found `i32[]`"),
+        ("i = [n];", "expected `i32`, found `number`"),
+        (
+            "i = [1.5];",
+            "`1.5` is not a whole number, so it cannot be an `i32`",
+        ),
+        ("a = [1, b];", "expected `number`, found `boolean`"),
+        (
+            "n = [].length;",
+            "cannot tell the element type of an empty array",
+        ),
+        ("a.push(b);", "expected `number`, found `boolean`"),
+        ("a.push();", "`push` expects 1 argument, found 0"),
+        ("a.push(1, 2);", "`push` expects 1 argument, found 2"),
+        ("n = a.pop(1);", "`pop` expects 0 arguments, found 1"),
+        ("a.map(n);", "method `map` is not supported on `number[]`"),
+        ("n = a[s];", "an index must be a number, found `string`"),
+        ("a[b] = 1;", "an index must be a number, found `boolean`"),
+        ("a[0] = s;", "expected `number`, found `string`"),
+        ("i[0] += n;", "expected `i32`, found `number`"),
+        (
+            "i[0] /= 2;",
+            "`/=` produces a `number`, which cannot be stored in an `i32` element",
+        ),
+        ("s[0] = s;", "strings cannot be changed"),
+        ("n[0] = 1;", "`number` cannot be indexed"),
+        (
+            "if (a) {}",
+            "a condition must be a `boolean`, found `number[]`",
+        ),
+        ("b = a === a;", "comparing arrays is not supported yet"),
+        ("b = a === i;", "comparing arrays is not supported yet"),
+        ("s = s + a;", "cannot turn `number[]` into text"),
+        ("s += a;", "cannot turn `number[]` into text"),
+        ("s = `${a}`;", "cannot turn `number[]` into text"),
+        (
+            "n = a + 1;",
+            "operator `+` needs numbers, found `number[]` and `number`",
+        ),
+        (
+            "a += 1;",
+            "`a` is a `number[]`, so it can only be assigned with `=`",
+        ),
+        (
+            "for (const c of s) {}",
+            "`for ... of` works on arrays, found `string`",
+        ),
+        (
+            "for (const x of a) { s = x; }",
+            "expected `string`, found `number`",
+        ),
+    ];
+    for (body, message) in cases {
+        let found = errors(&source(body));
+        let messages: Vec<&str> = found.iter().map(|e| e.message.as_str()).collect();
+        assert_eq!(messages, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "a = []; a = [n, k]; i = [1, k]; a.push(k); n = a.pop() + i.pop() + a[k] + a[n]; \
+         a[0] += k; i[k]++; k = a.length + i.push(2); for (let x of i) { x += 1; n += x; } \
+         let g: string[][] = [[], [s]]; g[0].push(s); s = g[1][0] + g[0].length;",
+    ));
+}
+
+#[test]
+fn exports_cannot_pass_arrays() {
+    for signature in ["(a: number[]): void {}", "(): string[] { return []; }"] {
+        let found = errors(&format!("export function g{signature}"));
+        assert_eq!(
+            found[0].message,
+            "exported function `g` cannot take or return an array"
+        );
+    }
+    expect_accepted("function g(a: number[]): number[] { return a; }");
+}
+
+#[test]
 fn points_at_the_offending_expression() {
     let error = &errors("function g(n: number): void {\n  if (n) {}\n}")[0];
     assert_eq!((error.line, error.column), (2, 7));

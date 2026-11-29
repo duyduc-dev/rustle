@@ -47,12 +47,12 @@ fn main() -> ExitCode {
 fn build(source_path: &Path) -> Result<(), String> {
     let source = fs::read_to_string(source_path)
         .map_err(|error| format!("cannot read {}: {error}", source_path.display()))?;
-    let Some(stem) = source_path.file_stem() else {
+    let (Some(file_name), Some(stem)) = (source_path.file_name(), source_path.file_stem()) else {
         return Err(format!("{} is not a file", source_path.display()));
     };
     let name = output_name(&stem.to_string_lossy());
-    if name == "__rt" {
-        return Err("a source file cannot be named `__rt`".to_string());
+    if name.starts_with("__") {
+        return Err("a source file name cannot start with `__`".to_string());
     }
 
     // Errors are reported with the path as typed, so editors can open it.
@@ -69,6 +69,10 @@ fn build(source_path: &Path) -> Result<(), String> {
     write(&rust_path, &generated.rust)?;
     if generated.needs_runtime {
         write(&source_dir.join("__rt.rs"), RUNTIME)?;
+    }
+    if let Some(lines) = &generated.stop_lines {
+        let stops = tsrs_codegen::stops_module(&name, &file_name.to_string_lossy(), lines);
+        write(&source_dir.join("__stops.rs"), &stops)?;
     }
     write(
         &crate_dir.join("Cargo.toml"),
@@ -194,7 +198,7 @@ fn page(program: &Program, name: &str) -> String {
                     format!(
                         r#"{{ name: "{}", type: "{}" }}"#,
                         param.name,
-                        type_name(param.ty)
+                        type_name(&param.ty)
                     )
                 })
                 .collect();
@@ -202,7 +206,7 @@ fn page(program: &Program, name: &str) -> String {
                 r#"{{ name: "{}", params: [{}], returns: "{}" }}"#,
                 function.name,
                 params.join(", "),
-                type_name(function.return_type)
+                type_name(&function.return_type)
             )
         })
         .collect();

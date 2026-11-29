@@ -5,8 +5,8 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M4a (strings).** `number`, `i32`, `boolean`, `string`, functions,
-branches and loops are type-checked, compiled, and run in the browser.
+**Status: M4b (arrays).** `number`, `i32`, `boolean`, `string`, arrays,
+functions, branches and loops are type-checked, compiled, and run in the browser.
 
 ## One-time setup
 
@@ -110,16 +110,19 @@ pub fn sumTo(n: f64) -> f64 {
 ## Supported language
 
 - Top level: function declarations only, optionally `export`ed.
-- Types: `number`, `i32`, `boolean`, `string`, and `void` as a return type.
-  Annotations are required on parameters, return types and variables, including
-  loop counters.
+- Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`), and
+  `void` as a return type. Annotations are required on parameters, return types
+  and variables, including loop counters. The variable of `for ... of` is the one
+  exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
-  `++`/`--`, `if`/`else`, `while`, `for`, `break`, `continue`, `return`, blocks,
-  calls.
+  `++`/`--`, `if`/`else`, `while`, `for`, `for ... of`, `break`, `continue`,
+  `return`, blocks, calls.
 - Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, unary `-`, calls
   to functions declared in the same file, and `toI32(x)`.
 - Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
   `s[i]` and `s.slice(start, end)`.
+- Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop` and
+  `for ... of`.
 
 Anything else is rejected with an error.
 
@@ -187,11 +190,11 @@ export function sumRemainders(n: i32): number {
 Two things to know:
 
 - `i32` has no `-0`. Where JS gives `-0` for an integer result, tsrs gives `0`.
-- A stop currently reaches the browser as a bare `RuntimeError: unreachable`,
-  without a message or source line. That is planned for M7.
+- A stop reports its reason and source line. See
+  [When a program stops](#when-a-program-stops).
 
-For editors, [types/tsrs.d.ts](types/tsrs.d.ts) declares `i32` and `toI32`
-(`tsconfig.json` includes it). TypeScript treats `i32` as `number`, so only tsrs
+For editors, [types/tsrs.d.ts](types/tsrs.d.ts) declares `i32` and `toI32`, and
+types `pop()` as always returning a value (`tsconfig.json` includes it). TypeScript treats `i32` as `number`, so only tsrs
 reports mistakes that mix them. To run a source file in plain Node, use
 `node --import ./types/tsrs-runtime.mjs file.ts`. Node does not check overflow.
 
@@ -237,10 +240,72 @@ build that uses strings.
   Numbers are written exactly as JS writes them (`1e+21`, `NaN`).
 - `s[i]` stops the program if `i` is not a valid position. JS would give
   `undefined`.
+- One-character strings, such as `s[i]` and `"a"`, are not allocated on the heap.
 - `<` and other ordering of strings is not supported yet, and `slice` is the only
   method.
 - Strings are **copied** when they cross between JS and Wasm. Unpaired surrogates
   survive the trip.
+
+## Arrays
+
+```ts
+export function indexIsEvaluatedOnce(): string {
+  const a: i32[] = [0, 0, 0];
+  const calls: i32[] = [];
+  a[next(calls)] += 10;
+  // ...
+}
+```
+
+```rust
+let a: Array<i32> = Array::from_vec(vec![0, 0, 0]);
+let calls: Array<i32> = Array::new();
+{
+    // The parts are named so that `next` runs once, in the order JS uses.
+    let __array = a.clone();
+    let __index = next(calls.clone());
+    let __old = __array.get(__index);
+    __array.set(__index, __old + 10);
+}
+```
+
+When no part calls a function, `a[i] += v` is simply
+`a.set(i, a.get(i) + v)`.
+
+- Arrays are **shared**, as in JS. `Array<T>` wraps `Rc<RefCell<Vec<T>>>`, and
+  `a.clone()` copies only a handle to the same items.
+- Element types must match exactly: an `i32[]` is not a `number[]`.
+- `.length` is an `i32`.
+- A bad index, read or written, **stops** the program. JS would return
+  `undefined` or grow the array. So does using the value of `pop()` on an empty
+  array.
+- `for ... of` visits items added during the loop, as in JS.
+- Exported functions cannot take or return arrays.
+- Not yet: other methods (`map`, `indexOf`, `join` and so on) and comparing
+  arrays.
+
+## When a program stops
+
+The reason and source line go to `console.error`, and the JS caller gets a
+`WebAssembly.RuntimeError`:
+
+```
+tsrs stopped at arrays.ts:322: index 5 is out of range for length 3
+```
+
+A stop leaves the Wasm instance's memory in a bad state: before this was handled,
+a test module broke after about 2,700 stops. Now the next call gets a **fresh
+instance** automatically (`wasm_bindgen::handler::schedule_reinit`), at about
+60 µs per stop in a small test module. The line table is in the generated
+`src/__stops.rs`.
+
+Running out of stack or memory is only partly handled. What was tested:
+
+| Case | What happens |
+|---|---|
+| Endless recursion using numbers, or a small array | `RangeError`, no report, and later calls work |
+| Endless recursion that builds strings in each call | `memory access out of bounds`, no report, and **every later call fails**: reload the page |
+| Pushing to an array until memory runs out | reported as `capacity overflow` without a line, and later calls work |
 
 ## A compiler bug worked around
 
@@ -257,58 +322,61 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: arrays, objects, classes, `null`, closures, `Math.*`, `console.log`,
-  `**`, bitwise operators, `? :`, other integer types.
+- Not yet: objects, classes, `null`, closures, `Math.*`, `console.log`, `**`,
+  bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
-- Very deep recursion overflows the stack in both JS and Wasm, but the error
-  differs.
+- Very deep recursion overflows the stack in both JS and Wasm. See
+  [When a program stops](#when-a-program-stops).
 
 ## Performance
 
 Plain JS (the same `.ts` file, run by Node) against the generated Wasm.
 Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-11-29. Median of 7
-runs after 2 warm-up runs, minimum and maximum in brackets:
+runs after 2 warm-up runs, minimum and maximum in brackets. This is the first of
+two runs, which agreed closely:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 636 ms [625-667] | 552 ms [546-568] | Wasm 1.15x faster |
-| `leibnizPi(500000000)` | 440 ms [432-460] | 413 ms [409-551] | Wasm 1.06x faster |
-| `sumRemainders(200000000)` | 156 ms [150-186] | 3078 ms [3049-3149] | **Wasm 20x slower** |
-| `fibI32(40)` | 620 ms [618-626] | 361 ms [360-361] | Wasm 1.72x faster |
-| `sumRemaindersI32(200000000)` | 151 ms [149-162] | 140 ms [139-140] | Wasm 1.08x faster |
-| `buildText(10000000)` | 273 ms [237-392] | 200 ms [198-205] | Wasm 1.37x faster |
-| `countLetters(2000)` | 21 ms [19-21] | 338 ms [336-345] | **Wasm 16x slower** |
-| `formatNumbers(1000000)` | 28 ms [28-30] | 215 ms [215-225] | **Wasm 7.6x slower** |
+| `fib(40)` | 630 ms [628-639] | 284 ms [273-298] | Wasm 2.22x faster (see below) |
+| `leibnizPi(500000000)` | 436 ms [434-452] | 405 ms [398-526] | Wasm 1.08x faster |
+| `sumRemainders(200000000)` | 152 ms [150-157] | 3071 ms [3059-3496] | **Wasm 20x slower** |
+| `fibI32(40)` | 630 ms [621-646] | 298 ms [291-306] | Wasm 2.11x faster (see below) |
+| `sumRemaindersI32(200000000)` | 152 ms [151-153] | 141 ms [140-141] | Wasm 1.08x faster |
+| `sumArray(5000)` | 68 ms [67-75] | 38 ms [38-38] | Wasm 1.79x faster |
+| `sieve(5000000)` | 71 ms [59-97] | 25 ms [24-25] | Wasm 2.84x faster |
+| `sortNumbers(1000000)` | 80 ms [79-84] | 66 ms [65-75] | Wasm 1.22x faster |
+| `multiplyMatrices(300)` | 38 ms [37-60] | 96 ms [95-97] | **Wasm 2.5x slower** |
+| `buildText(10000000)` | 261 ms [238-391] | 78 ms [77-79] | Wasm 3.36x faster |
+| `countLetters(2000)` | 21 ms [19-22] | 5 ms [4-5] | Wasm 4.51x faster |
+| `formatNumbers(1000000)` | 29 ms [28-30] | 221 ms [220-222] | **Wasm 7.6x slower** |
 
-Moving a 1,000-character string into Wasm and back costs about 3.8 µs per call.
+Moving a 1,000-character string into Wasm and back costs about 3.7 µs per call.
 
 Reproduce with `node bench/bench.mjs`. The code is in
 [examples/](examples/).
 
+**The `fib` speedup is not a better compiler.** Both `fib` results roughly halved
+when the stop handler was added. The compiled `fib` function is identical with and
+without it, and with V8's basic compiler alone both take about 805 ms. Any Wasm
+startup function, even an empty one, has the same effect: V8 optimizes the module
+differently. Do not expect it elsewhere.
+
 **What this means.** Compiling to Wasm is not a speed win by itself. V8's
-optimizing compiler is very good at simple numeric code and at strings.
+optimizing compiler is very good, and results depend heavily on the code.
 
 - With `number`, gains are small, and `%` is a trap: V8 notices whole numbers and
   uses integer remainder, while Wasm has no float remainder instruction, so every
   `%` calls a library routine.
-- `i32` removes that penalty, and helped the recursive benchmark the most.
+- `i32` removes that penalty, and gives array indexes a shortcut with no float
+  arithmetic.
 - Fractional values change the picture: in a one-off experiment, JS took 4574 ms
   for `(i + 0.5) % 7`, slower than Wasm's 3060 ms for the whole-number loop.
-- Appending to a string is fast. **Reading characters is slow**, because each
-  `text[i] === "a"` currently allocates two strings: one for `text[i]` and one for
-  `"a"`. A hand-edited version of the generated code shows what removing them
-  would gain:
-
-  | `countLetters(2000)` variant | Time |
-  |---|---|
-  | Generated today | 327 ms |
-  | Literal `"a"` created once | 138 ms |
-  | No allocation at all | 7 ms |
-  | Plain JS | 21 ms |
-
-- Formatting numbers is also much slower. It allocates several times per line,
-  which is the likely cause but has not been measured.
+- Arrays of numbers are fast. Arrays inside arrays are not. In a hand-edited
+  test, not copying the row handle on each access gained only about 6 ms of 98, so
+  the main cause is still unknown.
+- Formatting numbers as text is much slower. Removing temporary strings did not
+  change it, and the cause has not been measured.
 
 **Cost of overflow checks.** Measured by rebuilding the same generated code with
 checks turned off:
@@ -337,8 +405,8 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
   and the message shown, plus programs that must be accepted.
 - **Run tests** (`crates/cli/tests`): functions in `tests/run/*.ts` and
   `examples/fib.ts` are called in plain JS and in Wasm. Results must be
-  identical, and listed failures must stop.
-- **Runtime library** (`crates/rt-core`): `Str` tested natively.
+  identical, and listed failures must stop with the expected message.
+- **Runtime library** (`crates/rt-core`): `Str` and `Array` tested natively.
 
 Checks:
 

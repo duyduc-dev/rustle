@@ -1,6 +1,7 @@
 //! Turns the checked tree into Rust source text, using plain string building.
 
 mod names;
+mod stops;
 
 use std::path::Path;
 
@@ -9,10 +10,12 @@ use tsrs_checker::typed::{
 };
 
 pub use names::rust_name;
+pub use stops::stops_module;
 
 /// `toI32(x)` in the generated code.
 const TO_I32: &str = "
 /// `toI32(x)`: drops the fraction. Stops if the result does not fit in an `i32`.
+#[track_caller]
 fn __to_i32(value: f64) -> i32 {
     let whole = value.trunc();
     // `NaN` fails both comparisons.
@@ -27,6 +30,7 @@ fn __to_i32(value: f64) -> i32 {
 /// Guards `i32` parameters of exported functions.
 const EXACT_I32: &str = "
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
+#[track_caller]
 fn __exact_i32(value: f64) -> i32 {
     if value.fract() == 0.0 && value >= -2147483648.0 && value <= 2147483647.0 {
         value as i32
@@ -52,6 +56,7 @@ fn __div(a: f64, b: f64) -> f64 {
 /// Moves strings between JavaScript and `Str`.
 const STR_FROM_JS: &str = "
 /// Copies a JavaScript string into a `Str`.
+#[track_caller]
 fn __str_from_js(value: js_sys::JsString) -> Str {
     if !value.is_string() {
         panic!(\"expected a string\");
@@ -88,6 +93,9 @@ pub struct Generated {
     pub rust: String,
     /// The file uses the runtime library, as `mod __rt`.
     pub needs_runtime: bool,
+    /// Set when the file has exports and therefore uses `mod __stops`. Pairs of
+    /// (line in `rust`, line in the source), for `stops_module`.
+    pub stop_lines: Option<Vec<(u32, u32)>>,
 }
 
 pub fn generate(program: &Program) -> Generated {
@@ -109,6 +117,9 @@ pub fn generate(program: &Program) -> Generated {
         uses_str_from_js: false,
         uses_str_to_js: false,
         uses_div: false,
+        uses_array: false,
+        lines_written: 0,
+        source_lines: Vec::new(),
         file_name,
     };
 
@@ -124,7 +135,8 @@ pub fn generate(program: &Program) -> Generated {
     // stop at run time, like any other `i32` error.
     generator.line("#![allow(arithmetic_overflow, unconditional_panic)]");
     let header_end = generator.out.len();
-    if program.functions.iter().any(|function| function.exported) {
+    let has_exports = program.functions.iter().any(|function| function.exported);
+    if has_exports {
         generator.line("");
         generator.line("use wasm_bindgen::prelude::*;");
     }
@@ -147,15 +159,35 @@ pub fn generate(program: &Program) -> Generated {
     if generator.uses_str_to_js {
         generator.out.push_str(STR_TO_JS);
     }
-    // Only now is it known whether the file mentions strings.
-    if generator.uses_str {
-        generator
-            .out
-            .insert_str(header_end, "\nmod __rt;\nuse __rt::Str;\n");
+    // Only now is it known which runtime types the file mentions.
+    let mut header = String::new();
+    let runtime_types: Vec<&str> = [(generator.uses_array, "Array"), (generator.uses_str, "Str")]
+        .iter()
+        .filter_map(|&(used, name)| used.then_some(name))
+        .collect();
+    if !runtime_types.is_empty() {
+        header.push_str("\nmod __rt;\n");
+        for name in &runtime_types {
+            header.push_str(&format!("use __rt::{name};\n"));
+        }
     }
+    if has_exports {
+        header.push_str("\nmod __stops;\n");
+    }
+    generator.out.insert_str(header_end, &header);
+    // The inserted lines push everything recorded so far further down.
+    let inserted = header.matches('\n').count() as u32;
+    let stop_lines = has_exports.then(|| {
+        generator
+            .source_lines
+            .iter()
+            .map(|&(rust, source)| (rust + inserted, source))
+            .collect()
+    });
     Generated {
         rust: generator.out,
-        needs_runtime: generator.uses_str,
+        needs_runtime: !runtime_types.is_empty(),
+        stop_lines,
     }
 }
 
@@ -182,6 +214,9 @@ struct Generator {
     uses_str_from_js: bool,
     uses_str_to_js: bool,
     uses_div: bool,
+    uses_array: bool,
+    lines_written: u32,
+    source_lines: Vec<(u32, u32)>,
 }
 
 impl Generator {
@@ -193,6 +228,13 @@ impl Generator {
             self.out.push_str(text);
         }
         self.out.push('\n');
+        self.lines_written += 1;
+    }
+
+    /// Records that the Rust written from here on comes from this source line.
+    fn mark(&mut self, source_line: usize) {
+        self.source_lines
+            .push((self.lines_written + 1, source_line as u32));
     }
 
     /// Writes `// from file.ts:12`, once per source line.
@@ -207,6 +249,7 @@ impl Generator {
         self.loop_count = 0;
         self.last_comment_line = 0;
         self.source_comment(function.line);
+        self.mark(function.line);
 
         // Values that need checking or converting on the way in or out go
         // through a wrapper: JS would silently turn 2.5 into 2 for an `i32`, and
@@ -215,13 +258,14 @@ impl Generator {
             || function
                 .params
                 .iter()
-                .any(|param| matches!(param.ty, Type::I32 | Type::String));
+                .any(|param| matches!(&param.ty, Type::I32 | Type::String));
         let checked_entry = function.exported && converted;
         if checked_entry {
             self.entry_wrapper(function);
             self.line("");
             self.last_comment_line = 0;
             self.source_comment(function.line);
+            self.mark(function.line);
         }
 
         let exported = function.exported && !checked_entry;
@@ -242,12 +286,12 @@ impl Generator {
                 format!(
                     "{mutable}{}: {}",
                     rust_name(&param.name),
-                    self.type_text(param.ty)
+                    self.type_text(&param.ty)
                 )
             })
             .collect();
-        let returns = self.type_text(function.return_type);
-        self.signature(exported, &name, &params, function.return_type, returns);
+        let returns = self.type_text(&function.return_type);
+        self.signature(exported, &name, &params, &function.return_type, &returns);
         self.block(&function.body);
         self.line("}");
     }
@@ -260,7 +304,7 @@ impl Generator {
         let mut args = Vec::new();
         for param in &function.params {
             let name = rust_name(&param.name);
-            match param.ty {
+            match &param.ty {
                 Type::I32 => {
                     self.uses_exact_i32 = true;
                     params.push(format!("{name}: f64"));
@@ -279,11 +323,11 @@ impl Generator {
         }
         let wrapper = format!("__export_{}", function.name);
         let returns = if function.return_type == Type::String {
-            "js_sys::JsString"
+            "js_sys::JsString".to_string()
         } else {
-            self.type_text(function.return_type)
+            self.type_text(&function.return_type)
         };
-        self.signature(true, &wrapper, &params, function.return_type, returns);
+        self.signature(true, &wrapper, &params, &function.return_type, &returns);
         // A parameter may share the function's name and would hide it. `self::`
         // means "the item in this module".
         let hidden = function.params.iter().any(|p| p.name == function.name);
@@ -304,7 +348,7 @@ impl Generator {
         public: bool,
         name: &str,
         params: &[String],
-        return_type: Type,
+        return_type: &Type,
         returns: &str,
     ) {
         let visibility = if public { "pub " } else { "" };
@@ -329,6 +373,7 @@ impl Generator {
 
     fn statement(&mut self, statement: &Stmt) {
         self.source_comment(statement.line);
+        self.mark(statement.line);
         match &statement.kind {
             StmtKind::Let {
                 name,
@@ -338,7 +383,7 @@ impl Generator {
             } => {
                 let mutable = if *mutable { "mut " } else { "" };
                 let value = self.expression(value);
-                let ty = self.type_text(*ty);
+                let ty = self.type_text(ty);
                 self.line(&format!(
                     "let {mutable}{}: {ty} = {value};",
                     rust_name(name)
@@ -370,8 +415,39 @@ impl Generator {
                 let value = self.expression(value);
                 self.line(&format!("{} {operator} {value};", rust_name(name)));
             }
+            StmtKind::AssignElement {
+                object,
+                index,
+                op,
+                value,
+            } => self.element_assignment(object, index, *op, value),
+            StmtKind::ForOf {
+                name,
+                mutable,
+                iterable,
+                body,
+            } => {
+                let mutable = if *mutable { "mut " } else { "" };
+                let iterable = self.borrowed(iterable);
+                self.line(&format!(
+                    "for {mutable}{} in {iterable}.iter() {{",
+                    rust_name(name)
+                ));
+                // `break` and `continue` mean the same here as in the source.
+                self.loops.push(LoopLabels {
+                    on_break: None,
+                    on_continue: None,
+                });
+                self.block(body);
+                self.loops.pop();
+                self.line("}");
+            }
             StmtKind::Call(call) => {
-                let call = self.expression(call);
+                let call = match &call.kind {
+                    // Popping an empty array is fine if the result is not used.
+                    ExprKind::Pop(array) => format!("{}.remove_last()", self.borrowed(array)),
+                    _ => self.expression(call),
+                };
                 self.line(&format!("{call};"));
             }
             StmtKind::If {
@@ -384,7 +460,13 @@ impl Generator {
                 condition,
                 update,
                 body,
-            } => self.loop_statement(init, condition.as_ref(), update.as_deref(), body),
+            } => self.loop_statement(
+                statement.line,
+                init,
+                condition.as_ref(),
+                update.as_deref(),
+                body,
+            ),
             StmtKind::Block(body) => {
                 self.line("{");
                 self.block(body);
@@ -416,6 +498,44 @@ impl Generator {
         }
     }
 
+    fn element_assignment(&mut self, object: &Expr, index: &Expr, op: AssignOp, value: &Expr) {
+        let Some(op) = binary_op(op) else {
+            let object = self.borrowed(object);
+            let index = self.expression(index);
+            let value = self.expression(value);
+            self.line(&format!("{object}.set({index}, {value});"));
+            return;
+        };
+        // `a[i] += v` reads the element, then evaluates `v`, then writes. If any
+        // part calls a function, name the parts so each is evaluated only once.
+        if ![object, index, value].into_iter().any(has_effects) {
+            let old = element_at(object.clone(), index.clone(), &value.ty);
+            let new = combine(op, old, value.clone());
+            let object = self.borrowed(object);
+            let index = self.expression(index);
+            let new = self.expression(&new);
+            self.line(&format!("{object}.set({index}, {new});"));
+            return;
+        }
+        let array = variable("__array", object.ty.clone());
+        let position = variable("__index", index.ty.clone());
+        let old = variable("__old", value.ty.clone());
+        self.line("{");
+        self.depth += 1;
+        let object = self.expression(object);
+        self.line(&format!("let __array = {object};"));
+        let index = self.expression(index);
+        self.line(&format!("let __index = {index};"));
+        let read = element_at(array, position, &value.ty);
+        let read = self.expression(&read);
+        self.line(&format!("let __old = {read};"));
+        let new = combine(op, old, value.clone());
+        let new = self.expression(&new);
+        self.line(&format!("__array.set(__index, {new});"));
+        self.depth -= 1;
+        self.line("}");
+    }
+
     fn if_chain(&mut self, condition: &Expr, then_body: &[Stmt], else_body: Option<&[Stmt]>) {
         let condition = self.expression(condition);
         self.line(&format!("if {condition} {{"));
@@ -425,16 +545,17 @@ impl Generator {
             // An `else` holding only another `if` is written as `else if`.
             if let [
                 Stmt {
+                    line,
                     kind:
                         StmtKind::If {
                             condition,
                             then_body,
                             else_body,
                         },
-                    ..
                 },
             ] = body
             {
+                self.mark(*line);
                 let condition = self.expression(condition);
                 self.line(&format!("}} else if {condition} {{"));
                 self.block(then_body);
@@ -461,6 +582,7 @@ impl Generator {
     /// ```
     fn loop_statement(
         &mut self,
+        line: usize,
         init: &[Stmt],
         condition: Option<&Expr>,
         update: Option<&Stmt>,
@@ -482,6 +604,9 @@ impl Generator {
         self.loop_count += 1;
         let loop_label = format!("'loop{}", self.loop_count);
         let body_label = format!("'body{}", self.loop_count);
+
+        // A stop in the condition belongs to the line of the loop.
+        self.mark(line);
 
         let header = match condition {
             // `loop` tells Rust the loop only ends through `break` or `return`.
@@ -568,6 +693,14 @@ fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
                 value,
                 ..
             } => target == name || uses_name(value, name),
+            StmtKind::AssignElement {
+                object,
+                index,
+                value,
+                ..
+            } => [object, index, value]
+                .into_iter()
+                .any(|part| uses_name(part, name)),
             StmtKind::Call(call) => uses_name(call, name),
             _ => false,
         },
@@ -575,30 +708,99 @@ fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
     })
 }
 
-/// Does the expression mention this variable or function?
-fn uses_name(expr: &Expr, name: &str) -> bool {
+/// The expressions directly inside this one.
+fn children(expr: &Expr) -> Vec<&Expr> {
     match &expr.kind {
-        ExprKind::Number(_) | ExprKind::Integer(_) | ExprKind::Boolean(_) => false,
-        ExprKind::Variable(variable) => variable == name,
-        ExprKind::Unary { operand, .. } => uses_name(operand, name),
-        ExprKind::Binary { left, right, .. } => uses_name(left, name) || uses_name(right, name),
-        ExprKind::Call { callee, args } => {
-            callee == name || args.iter().any(|arg| uses_name(arg, name))
-        }
-        ExprKind::Widen(inner)
+        ExprKind::Number(_)
+        | ExprKind::Integer(_)
+        | ExprKind::Boolean(_)
+        | ExprKind::String(_)
+        | ExprKind::Variable(_) => Vec::new(),
+        ExprKind::Unary { operand: inner, .. }
+        | ExprKind::Widen(inner)
         | ExprKind::ToI32(inner)
         | ExprKind::ToStr(inner)
-        | ExprKind::Length(inner) => uses_name(inner, name),
-        ExprKind::String(_) => false,
-        ExprKind::Concat(parts) => parts.iter().any(|part| uses_name(part, name)),
-        ExprKind::CharAt { object, index } => uses_name(object, name) || uses_name(index, name),
-        ExprKind::Slice { object, start, end } => {
-            uses_name(object, name)
-                || [start, end]
-                    .into_iter()
-                    .flatten()
-                    .any(|bound| uses_name(bound, name))
+        | ExprKind::Length(inner)
+        | ExprKind::Pop(inner) => vec![inner],
+        ExprKind::Binary { left, right, .. } => vec![left, right],
+        ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
+            vec![object, index]
         }
+        ExprKind::Push { object, value } => vec![object, value],
+        ExprKind::Call { args: parts, .. }
+        | ExprKind::Concat(parts)
+        | ExprKind::ArrayLiteral(parts) => parts.iter().collect(),
+        ExprKind::Slice { object, start, end } => [Some(object), start.as_ref(), end.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(|child| &**child)
+            .collect(),
+    }
+}
+
+/// Does the expression mention this variable or function?
+fn uses_name(expr: &Expr, name: &str) -> bool {
+    let here = match &expr.kind {
+        ExprKind::Variable(variable) => variable == name,
+        ExprKind::Call { callee, .. } => callee == name,
+        _ => false,
+    };
+    here || children(expr)
+        .into_iter()
+        .any(|child| uses_name(child, name))
+}
+
+/// Can evaluating this change something: does it call a function or a method that
+/// modifies an array?
+fn has_effects(expr: &Expr) -> bool {
+    matches!(
+        expr.kind,
+        ExprKind::Call { .. } | ExprKind::Push { .. } | ExprKind::Pop(_)
+    ) || children(expr).into_iter().any(has_effects)
+}
+
+/// The operator inside a compound assignment: `+` for `+=`.
+fn binary_op(op: AssignOp) -> Option<BinaryOp> {
+    match op {
+        AssignOp::Set => None,
+        AssignOp::Add => Some(BinaryOp::Add),
+        AssignOp::Subtract => Some(BinaryOp::Subtract),
+        AssignOp::Multiply => Some(BinaryOp::Multiply),
+        AssignOp::Divide => Some(BinaryOp::Divide),
+        AssignOp::Remainder => Some(BinaryOp::Remainder),
+    }
+}
+
+fn variable(name: &str, ty: Type) -> Expr {
+    Expr {
+        ty,
+        kind: ExprKind::Variable(name.to_string()),
+    }
+}
+
+fn element_at(object: Expr, index: Expr, ty: &Type) -> Expr {
+    Expr {
+        ty: ty.clone(),
+        kind: ExprKind::ElementAt {
+            object: Box::new(object),
+            index: Box::new(index),
+        },
+    }
+}
+
+/// `old op value`. On strings, `+` joins text.
+fn combine(op: BinaryOp, old: Expr, value: Expr) -> Expr {
+    Expr {
+        ty: old.ty.clone(),
+        kind: if old.ty == Type::String {
+            ExprKind::Concat(vec![old, value])
+        } else {
+            ExprKind::Binary {
+                op,
+                left: Box::new(old),
+                right: Box::new(value),
+            }
+        },
     }
 }
 
@@ -623,9 +825,9 @@ impl Generator {
             ExprKind::Integer(value) => value.to_string(),
             ExprKind::Boolean(value) => value.to_string(),
             ExprKind::Variable(name) => {
-                // Using a `Str` variable by value would move it away, so the new
-                // owner gets a (cheap) clone.
-                if expr.ty == Type::String {
+                // Using a `Str` or `Array` variable by value would move it away,
+                // so the new owner gets a clone. That copies only a handle.
+                if matches!(expr.ty, Type::String | Type::Array(_)) {
                     format!("{}.clone()", rust_name(name))
                 } else {
                     rust_name(name)
@@ -648,6 +850,19 @@ impl Generator {
                 self.uses_div = true;
                 let left = self.expression(left);
                 format!("__div({left}, {})", self.expression(right))
+            }
+            ExprKind::Binary {
+                op: op @ (BinaryOp::Equal | BinaryOp::NotEqual),
+                left,
+                right,
+            } if literal_text(left).is_some() != literal_text(right).is_some() => {
+                // `s == "a"` compares directly, without building a `Str` for "a".
+                // Equality is symmetric, so the literal can always go last.
+                let (value, text) = match literal_text(right) {
+                    Some(text) => (left, text),
+                    None => (right, literal_text(left).expect("one side is a literal")),
+                };
+                format!("{} {} {text:?}", self.borrowed(value), symbol(*op))
             }
             ExprKind::Binary { op, left, right } => {
                 let own = binary_precedence(*op);
@@ -684,6 +899,25 @@ impl Generator {
                 format!("Str::from({})", self.expression(inner))
             }
             ExprKind::Length(object) => format!("{}.length()", self.borrowed(object)),
+            ExprKind::ArrayLiteral(items) => {
+                self.uses_array = true;
+                if items.is_empty() {
+                    "Array::new()".to_string()
+                } else {
+                    let items: Vec<String> =
+                        items.iter().map(|item| self.expression(item)).collect();
+                    format!("Array::from_vec(vec![{}])", items.join(", "))
+                }
+            }
+            ExprKind::ElementAt { object, index } => {
+                let object = self.borrowed(object);
+                format!("{object}.get({})", self.expression(index))
+            }
+            ExprKind::Push { object, value } => {
+                let object = self.borrowed(object);
+                format!("{object}.push({})", self.expression(value))
+            }
+            ExprKind::Pop(object) => format!("{}.pop()", self.borrowed(object)),
             ExprKind::CharAt { object, index } => {
                 let object = self.borrowed(object);
                 format!("{object}.get({})", self.expression(index))
@@ -724,8 +958,8 @@ impl Generator {
         format!("Str::concat(&[{}])", parts.join(", "))
     }
 
-    fn type_text(&mut self, ty: Type) -> &'static str {
-        match ty {
+    fn type_text(&mut self, ty: &Type) -> String {
+        let name = match ty {
             Type::Number => "f64",
             Type::I32 => "i32",
             Type::Boolean => "bool",
@@ -733,13 +967,26 @@ impl Generator {
                 self.uses_str = true;
                 "Str"
             }
+            Type::Array(element) => {
+                self.uses_array = true;
+                return format!("Array<{}>", self.type_text(element));
+            }
             Type::Void => "()",
-        }
+        };
+        name.to_string()
     }
 
     fn wrap(&mut self, expr: &Expr, parens: bool) -> String {
         let text = self.expression(expr);
         if parens { format!("({text})") } else { text }
+    }
+}
+
+/// The text of a string literal that can be written as a Rust literal.
+fn literal_text(expr: &Expr) -> Option<String> {
+    match &expr.kind {
+        ExprKind::String(units) => String::from_utf16(units).ok(),
+        _ => None,
     }
 }
 
@@ -824,7 +1071,11 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::ToStr(_)
         | ExprKind::Length(_)
         | ExprKind::CharAt { .. }
-        | ExprKind::Slice { .. } => ATOM,
+        | ExprKind::Slice { .. }
+        | ExprKind::ArrayLiteral(_)
+        | ExprKind::ElementAt { .. }
+        | ExprKind::Push { .. }
+        | ExprKind::Pop(_) => ATOM,
     }
 }
 

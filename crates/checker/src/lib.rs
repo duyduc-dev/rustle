@@ -39,8 +39,12 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         .iter()
         .map(|function| {
             let signature = Signature {
-                params: function.params.iter().map(|param| param.ty).collect(),
-                return_type: function.return_type,
+                params: function
+                    .params
+                    .iter()
+                    .map(|param| param.ty.clone())
+                    .collect(),
+                return_type: function.return_type.clone(),
             };
             (function.name.clone(), signature)
         })
@@ -95,13 +99,27 @@ impl Checker {
 
     fn function(&mut self, function: &ast::Function) -> typed::Function {
         self.function_name = function.name.clone();
-        self.return_type = function.return_type;
+        self.return_type = function.return_type.clone();
         self.reassigned = function.reassigned.clone();
         self.variables = function
             .params
             .iter()
-            .map(|param| (param.id, param.ty))
+            .map(|param| (param.id, param.ty.clone()))
             .collect();
+
+        let mut types = function.params.iter().map(|param| &param.ty);
+        let passes_array = types.any(|ty| matches!(ty, Type::Array(_)))
+            || matches!(function.return_type, Type::Array(_));
+        if function.exported && passes_array {
+            self.fail_with_help::<()>(
+                function.pos,
+                format!(
+                    "exported function `{}` cannot take or return an array",
+                    function.name
+                ),
+                "exports pass numbers, booleans and strings only: remove `export`",
+            );
+        }
 
         let body = self.block(&function.body);
 
@@ -124,11 +142,11 @@ impl Checker {
                 .iter()
                 .map(|param| typed::Param {
                     name: param.name.clone(),
-                    ty: param.ty,
+                    ty: param.ty.clone(),
                     mutable: self.reassigned.contains(&param.id),
                 })
                 .collect(),
-            return_type: function.return_type,
+            return_type: function.return_type.clone(),
             body,
             line: function.pos.line,
         }
@@ -153,12 +171,12 @@ impl Checker {
                 value,
             } => {
                 // Recorded first, so later uses are checked even if this fails.
-                self.variables.insert(*id, *ty);
+                self.variables.insert(*id, ty.clone());
                 typed::StmtKind::Let {
                     name: name.clone(),
-                    ty: *ty,
+                    ty: ty.clone(),
                     mutable: self.reassigned.contains(id),
-                    value: self.expect(value, *ty)?,
+                    value: self.expect(value, ty)?,
                 }
             }
             StmtKind::Assign {
@@ -166,11 +184,43 @@ impl Checker {
                 name,
                 op,
                 value,
-            } => typed::StmtKind::Assign {
-                name: name.clone(),
-                op: *op,
-                value: self.assigned_value(pos, *id, name, *op, value)?,
-            },
+            } => {
+                let target = self.variables[id].clone();
+                typed::StmtKind::Assign {
+                    name: name.clone(),
+                    op: *op,
+                    value: self.assigned_value(pos, &target, Some(name), *op, value)?,
+                }
+            }
+            StmtKind::AssignElement {
+                object,
+                index,
+                op,
+                value,
+            } => self.element_assignment(pos, object, index, *op, value)?,
+            StmtKind::ForOf {
+                id,
+                name,
+                iterable,
+                body,
+            } => {
+                let iterable_pos = iterable.pos;
+                let iterable = self.iterable(iterable)?;
+                let Type::Array(element) = &iterable.ty else {
+                    let found = type_name(&iterable.ty);
+                    return self.fail(
+                        iterable_pos,
+                        format!("`for ... of` works on arrays, found `{found}`"),
+                    );
+                };
+                self.variables.insert(*id, (**element).clone());
+                typed::StmtKind::ForOf {
+                    name: name.clone(),
+                    mutable: self.reassigned.contains(id),
+                    iterable,
+                    body: self.block(body),
+                }
+            }
             StmtKind::Call(call) => typed::StmtKind::Call(self.call_statement(call)?),
             StmtKind::If {
                 condition,
@@ -223,44 +273,82 @@ impl Checker {
         })
     }
 
-    /// The right-hand side of `=`, `+=`, `++` and friends.
+    /// The right-hand side of `=`, `+=`, `++` and friends, stored in something
+    /// of type `target`. `name` is set when that is a variable, not an element.
     fn assigned_value(
         &mut self,
         pos: Pos,
-        id: BindingId,
-        name: &str,
+        target: &Type,
+        name: Option<&str>,
         op: ast::AssignOp,
         value: &ast::Expr,
     ) -> Option<typed::Expr> {
-        let target = self.variables[&id];
-        if target == Type::String && op != ast::AssignOp::Set {
-            if op != ast::AssignOp::Add {
-                return self.fail(
-                    pos,
-                    format!("`{name}` is a `string`, so it can only be assigned with `=` or `+=`"),
-                );
-            }
-            // As with `+`, numbers and booleans are turned into text.
-            return self.text(value);
+        if op == ast::AssignOp::Set {
+            return self.expect(value, target);
         }
-        if op != ast::AssignOp::Set {
-            if target == Type::Boolean {
-                return self.fail(
-                    pos,
-                    format!("`{name}` is a `boolean`, so it can only be assigned with `=`"),
-                );
+        let kind = type_name(target);
+        // How error messages refer to the thing assigned to.
+        let subject = match name {
+            Some(name) => format!("`{name}` is a `{kind}`, so it"),
+            None => format!("a `{kind}` element"),
+        };
+        match target {
+            Type::String if op == ast::AssignOp::Add => {
+                // As with `+`, numbers and booleans are turned into text.
+                self.text(value)
             }
-            if target == Type::I32 && op == ast::AssignOp::Divide {
-                return self.fail_with_help(
-                    pos,
-                    format!(
-                        "`/=` produces a `number`, which cannot be stored in the `i32` variable `{name}`"
+            Type::String => self.fail(
+                pos,
+                format!("{subject} can only be assigned with `=` or `+=`"),
+            ),
+            Type::I32 if op == ast::AssignOp::Divide => {
+                let (place, help) = match name {
+                    Some(name) => (
+                        format!("the `i32` variable `{name}`"),
+                        format!("write `{name} = toI32({name} / ...)`"),
                     ),
-                    format!("write `{name} = toI32({name} / ...)`"),
-                );
+                    None => (
+                        "an `i32` element".to_string(),
+                        "assign `toI32(...)` of the division with `=`".to_string(),
+                    ),
+                };
+                self.fail_with_help(
+                    pos,
+                    format!("`/=` produces a `number`, which cannot be stored in {place}"),
+                    help,
+                )
             }
+            Type::Number | Type::I32 => self.expect(value, target),
+            _ => self.fail(pos, format!("{subject} can only be assigned with `=`")),
         }
-        self.expect(value, target)
+    }
+
+    fn element_assignment(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        index: &ast::Expr,
+        op: ast::AssignOp,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let object = self.value(object, None);
+        let index = self.index_value(index);
+        let element = match object.as_ref().map(|object| &object.ty) {
+            Some(Type::Array(element)) => (**element).clone(),
+            Some(Type::String) => return self.fail(pos, "strings cannot be changed"),
+            Some(other) => {
+                let found = type_name(other);
+                return self.fail(pos, format!("`{found}` cannot be indexed"));
+            }
+            None => return None,
+        };
+        let value = self.assigned_value(pos, &element, None, op, value);
+        Some(typed::StmtKind::AssignElement {
+            object: object?,
+            index: index?,
+            op,
+            value: value?,
+        })
     }
 
     /// `Option<Option<..>>`: the outer `None` means an error was reported, the
@@ -270,12 +358,12 @@ impl Checker {
         pos: Pos,
         value: Option<&ast::Expr>,
     ) -> Option<Option<typed::Expr>> {
-        let expected = self.return_type;
+        let expected = self.return_type.clone();
         match value {
             None if expected == Type::Void => Some(None),
             None => self.fail(
                 pos,
-                format!("`return` needs a value of type `{}`", type_name(expected)),
+                format!("`return` needs a value of type `{}`", type_name(&expected)),
             ),
             Some(value) if expected == Type::Void => {
                 // `return log();` is fine when `log` returns nothing either.
@@ -291,7 +379,7 @@ impl Checker {
                 );
                 self.fail(value.pos, message)
             }
-            Some(value) => Some(Some(self.expect(value, expected)?)),
+            Some(value) => Some(Some(self.expect(value, &expected)?)),
         }
     }
 }
@@ -338,12 +426,14 @@ fn has_break(statements: &[ast::Stmt]) -> bool {
 }
 
 /// How a type is written in source.
-pub fn type_name(ty: Type) -> &'static str {
-    match ty {
+pub fn type_name(ty: &Type) -> String {
+    let name = match ty {
+        Type::Array(element) => return format!("{}[]", type_name(element)),
         Type::Number => "number",
         Type::I32 => "i32",
         Type::Boolean => "boolean",
         Type::String => "string",
         Type::Void => "void",
-    }
+    };
+    name.to_string()
 }

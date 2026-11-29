@@ -45,7 +45,9 @@ pub struct Param {
     pub ty: Type,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+// Not `Copy`: an array type holds its element type, so copying one is an explicit
+// `.clone()`.
+#[derive(Debug, Clone, PartialEq)]
 pub enum Type {
     /// A 64-bit float, like a JS number.
     Number,
@@ -53,6 +55,8 @@ pub enum Type {
     I32,
     Boolean,
     String,
+    /// `T[]`, holding `T`.
+    Array(Box<Type>),
     /// Only valid as a return type.
     Void,
 }
@@ -79,6 +83,13 @@ pub enum StmtKind {
         op: AssignOp,
         value: Expr,
     },
+    /// `object[index] = value`, and `object[index] += value` and friends.
+    AssignElement {
+        object: Expr,
+        index: Expr,
+        op: AssignOp,
+        value: Expr,
+    },
     /// A function call whose result is ignored.
     Call(Expr),
     If {
@@ -93,6 +104,13 @@ pub enum StmtKind {
         // `Box` puts the value on the heap. A type cannot directly contain
         // itself in Rust, because its size would be infinite.
         update: Option<Box<Stmt>>,
+        body: Vec<Stmt>,
+    },
+    /// `for (const name of iterable)`
+    ForOf {
+        id: BindingId,
+        name: String,
+        iterable: Expr,
         body: Vec<Stmt>,
     },
     Block(Vec<Stmt>),
@@ -115,6 +133,8 @@ pub enum ExprKind {
     Boolean(bool),
     /// A string literal, as UTF-16 code units.
     String(Vec<u16>),
+    /// `[a, b, c]`
+    Array(Vec<Expr>),
     /// `` `a${x}b` ``. There is always one more text than there are values.
     Template {
         texts: Vec<Vec<u16>>,

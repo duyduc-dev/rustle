@@ -1,9 +1,11 @@
 // Calls each exported function in plain JS (Node strips the TS types) and in the
 // Wasm that tsrs built from the same file.
 //
-// The cases file has two parts:
-//   calls: both must return identical results
-//   stops: the Wasm must stop with an error (JS has no `i32` to overflow)
+// The cases file has up to three parts:
+//   calls:    both must return identical results
+//   stops:    the Wasm must stop with an error (where JS would carry on)
+//   messages: stops whose exact report is checked. `marker` names the source line
+//             ending in `// stop: <marker>`.
 //
 // usage: node compare.mjs <source.ts> <pkg directory> <cases.json>
 
@@ -19,7 +21,13 @@ const load = (path) => import(pathToFileURL(resolve(path)).href);
 const js = await load(sourcePath);
 const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
-const { calls, stops = {} } = JSON.parse(readFileSync(casesPath, "utf8"));
+const { calls, stops = {}, messages = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
+const sourceLines = readFileSync(sourcePath, "utf8").split("\n");
+
+// The Wasm reports why it stopped through `console.error`.
+const reports = [];
+const printError = console.error;
+console.error = (message) => reports.push(String(message));
 
 // JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"}.
 const decode = (args) => args.map((arg) => (arg?.num === undefined ? arg : Number(arg.num)));
@@ -29,19 +37,43 @@ for (const exported of Object.keys(js)) {
   if (!(exported in calls)) failures.push(`no test cases for ${exported}`);
 }
 
+/** Calls the Wasm expecting a stop. Returns its report. */
+function stop(fn, args) {
+  reports.length = 0;
+  try {
+    const result = wasm[fn](...decode(args));
+    failures.push(`${fn}(${show(args)}): expected Wasm to stop, but it returned ${result}`);
+  } catch (error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) {
+      failures.push(`${fn}(${show(args)}): unexpected error ${error}`);
+    } else if (reports.length !== 1 || !reports[0].startsWith(`tsrs stopped at ${name}.ts:`)) {
+      failures.push(`${fn}(${show(args)}): expected one stop report, got ${show(reports)}`);
+    }
+  }
+  return reports[0];
+}
+
 let stopCount = 0;
 for (const [fn, argumentLists] of Object.entries(stops)) {
   for (const args of argumentLists) {
     stopCount++;
-    try {
-      const result = wasm[fn](...decode(args));
-      failures.push(`${fn}(${args.join(", ")}): expected Wasm to stop, but it returned ${result}`);
-    } catch (error) {
-      if (!(error instanceof WebAssembly.RuntimeError)) {
-        failures.push(`${fn}(${args.join(", ")}): unexpected error ${error}`);
-      }
-    }
+    stop(fn, args);
   }
+}
+
+for (const { fn, args, marker, reason } of messages) {
+  stopCount++;
+  const line = sourceLines.findIndex((text) => text.endsWith(`// stop: ${marker}`)) + 1;
+  const expected = `tsrs stopped at ${name}.ts:${line}: ${reason}`;
+  const actual = stop(fn, args);
+  if (actual !== expected) failures.push(`${fn}(${show(args)}): expected "${expected}", got "${actual}"`);
+}
+
+// Many stops in a row must not wear the module out.
+const [firstStop] = Object.entries(stops);
+if (firstStop && failures.length === 0) {
+  const [fn, [args]] = firstStop;
+  for (let i = 0; i < 5000 && failures.length === 0; i++) stop(fn, args);
 }
 
 // These run after the stops, which also shows the module keeps working.
@@ -72,7 +104,7 @@ function show(value) {
 }
 
 if (failures.length > 0) {
-  console.error(failures.join("\n"));
+  printError(failures.slice(0, 20).join("\n"));
   process.exit(1);
 }
 console.log(`${callCount} calls match, ${stopCount} stop as expected`);

@@ -50,6 +50,13 @@ pub enum StmtKind {
         op: AssignOp,
         value: Expr,
     },
+    /// `object[index] op value`
+    AssignElement {
+        object: Expr,
+        index: Expr,
+        op: AssignOp,
+        value: Expr,
+    },
     /// A function call whose result is ignored.
     Call(Expr),
     If {
@@ -63,19 +70,27 @@ pub enum StmtKind {
         update: Option<Box<Stmt>>,
         body: Vec<Stmt>,
     },
+    /// `for (const name of iterable)`
+    ForOf {
+        name: String,
+        mutable: bool,
+        iterable: Expr,
+        body: Vec<Stmt>,
+    },
     Block(Vec<Stmt>),
     Break,
     Continue,
     Return(Option<Expr>),
 }
 
-#[derive(Debug)]
+// `Clone` lets codegen build `a[i] + v` out of the parts of `a[i] += v`.
+#[derive(Debug, Clone)]
 pub struct Expr {
     pub ty: Type,
     pub kind: ExprKind,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum ExprKind {
     /// A literal of type `number`.
     Number(f64),
@@ -106,8 +121,22 @@ pub enum ExprKind {
     Concat(Vec<Expr>),
     /// A number or boolean turned into a string.
     ToStr(Box<Expr>),
-    /// `s.length`
+    /// `s.length` of a string or an array.
     Length(Box<Expr>),
+    /// `[a, b, c]`
+    ArrayLiteral(Vec<Expr>),
+    /// `array[index]`
+    ElementAt {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// `array.push(value)`
+    Push {
+        object: Box<Expr>,
+        value: Box<Expr>,
+    },
+    /// `array.pop()`
+    Pop(Box<Expr>),
     /// `s[index]`
     CharAt {
         object: Box<Expr>,

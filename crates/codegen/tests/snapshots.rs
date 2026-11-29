@@ -45,6 +45,11 @@ fn semantics() {
 }
 
 #[test]
+fn arrays() {
+    check("tests/run/arrays.ts");
+}
+
+#[test]
 fn strings() {
     check("tests/run/strings.ts");
 }

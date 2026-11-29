@@ -9,3 +9,9 @@ type i32 = number;
  * `NaN` or does not fit.
  */
 declare function toI32(value: number): i32;
+
+// TypeScript says `pop()` may return `undefined`. tsrs stops the program on an
+// empty array instead, so a value used from `pop()` is always there.
+interface Array<T> {
+  pop(): T;
+}

@@ -47,6 +47,7 @@
             if (input.type === "checkbox") return input.checked;
             return params[index].type === "string" ? input.value : Number(input.value);
           });
+          stopMessage = "";
           try {
             const start = performance.now();
             const result = wasm[name](...args);
@@ -57,13 +58,21 @@
             output.textContent = `= ${shown} (${ms} ms)`;
           } catch (error) {
             output.textContent =
-              error instanceof WebAssembly.RuntimeError
-                ? "stopped: i32 overflow, % 0, a bad value, or an index out of range"
+              error instanceof WebAssembly.RuntimeError && stopMessage
+                ? stopMessage
                 : `${error}`;
           }
         });
         return form;
       }
+
+      // tsrs reports why it stopped through `console.error`. Keep the latest.
+      let stopMessage = "";
+      const printError = console.error;
+      console.error = (message, ...rest) => {
+        stopMessage = String(message);
+        printError(message, ...rest);
+      };
 
       const status = document.getElementById("status");
       try {

@@ -11,7 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use oxc_ast::ast::{
-    self as js, AssignmentTarget, BindingPattern, Expression, ForStatementInit,
+    self as js, AssignmentTarget, BindingPattern, Expression, ForStatementInit, ForStatementLeft,
     SimpleAssignmentTarget, Statement, TSType, VariableDeclarationKind,
 };
 use oxc_span::{GetSpan, Span};
@@ -70,6 +70,8 @@ const RESERVED_EXPORTS: &[&str] = &[
     "wasmInstance",
     "wasmModule",
 ];
+
+const BAD_TARGET: &str = "only variables and array elements can be assigned to";
 
 /// Functions that exist without being declared in the file.
 const BUILTINS: &[&str] = &["toI32"];
@@ -296,8 +298,25 @@ impl Lowerer {
             TSType::TSBooleanKeyword(_) => Ok(Type::Boolean),
             TSType::TSStringKeyword(_) => Ok(Type::String),
             TSType::TSTypeReference(reference) if is_i32(reference) => Ok(Type::I32),
+            TSType::TSArrayType(array) => {
+                let element = self.value_type(&array.element_type)?;
+                Ok(Type::Array(Box::new(element)))
+            }
+            // `Array<T>` is the same as `T[]`.
+            TSType::TSTypeReference(reference)
+                if is_named(reference, "Array")
+                    && reference
+                        .type_arguments
+                        .as_ref()
+                        .is_some_and(|arguments| arguments.params.len() == 1) =>
+            {
+                let arguments = reference.type_arguments.as_ref().expect("just checked");
+                let element = self.value_type(&arguments.params[0])?;
+                Ok(Type::Array(Box::new(element)))
+            }
             other => Err(self.error(other.span(), "unsupported type").with_help(
-                "the types supported so far are `number`, `i32`, `boolean` and `string`",
+                "the types supported so far are `number`, `i32`, `boolean`, `string` and arrays \
+                 of these",
             )),
         }
     }
@@ -417,6 +436,7 @@ impl Lowerer {
                 body: self.loop_body(&node.body)?,
             },
             Statement::ForStatement(node) => self.for_loop(node)?,
+            Statement::ForOfStatement(node) => self.for_of(node)?,
             Statement::BreakStatement(node) => {
                 self.check_jump(span, "break", node.label.is_some())?;
                 StmtKind::Break
@@ -433,7 +453,6 @@ impl Lowerer {
                 let message = match other {
                     Statement::DoWhileStatement(_) => "`do ... while` is not supported yet",
                     Statement::ForInStatement(_) => "`for ... in` is not supported",
-                    Statement::ForOfStatement(_) => "`for ... of` is not supported yet",
                     Statement::SwitchStatement(_) => "`switch` is not supported yet",
                     Statement::ThrowStatement(_) | Statement::TryStatement(_) => {
                         "exceptions are not supported"
@@ -502,6 +521,51 @@ impl Lowerer {
             init,
             condition,
             update,
+            body,
+        })
+    }
+
+    fn for_of(&mut self, node: &js::ForOfStatement) -> Lowered<StmtKind> {
+        if node.r#await {
+            return Err(self.error(node.span, "`for await` is not supported"));
+        }
+        let ForStatementLeft::VariableDeclaration(declaration) = &node.left else {
+            return Err(self.error(
+                node.left.span(),
+                "declare the loop variable here: `for (const item of items)`",
+            ));
+        };
+        let supported = matches!(
+            declaration.kind,
+            VariableDeclarationKind::Let | VariableDeclarationKind::Const
+        );
+        if !supported || declaration.declare {
+            return Err(self.error(declaration.span, "use `const` or `let` here"));
+        }
+        let declarator = &declaration.declarations[0];
+        let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+            return Err(self.error(declarator.span, "destructuring is not supported yet"));
+        };
+        if declarator.type_annotation.is_some() {
+            return Err(self.error(
+                declarator.span,
+                "the loop variable of `for ... of` cannot have a type annotation",
+            ));
+        }
+        let name = id.name.as_str();
+        self.scopes.push(HashMap::new());
+        self.predeclare(declaration)?;
+        // The variable is declared but not yet set while the list is evaluated,
+        // so `for (const a of a)` is an error, as in JS.
+        let iterable = self.expression(&node.right)?;
+        self.mark_initialized(name);
+        let binding = self.variable(name, id.span)?;
+        let body = self.loop_body(&node.body)?;
+        self.scopes.pop();
+        Ok(StmtKind::ForOf {
+            id: binding.id,
+            name: name.to_string(),
+            iterable,
             body,
         })
     }
@@ -578,9 +642,6 @@ impl Lowerer {
         let kind = match expression {
             Expression::ParenthesizedExpression(node) => return self.effect(&node.expression),
             Expression::AssignmentExpression(node) => {
-                let AssignmentTarget::AssignmentTargetIdentifier(target) = &node.left else {
-                    return Err(self.error(span, "only plain variables can be assigned to"));
-                };
                 let op = match node.operator {
                     AssignmentOperator::Assign => AssignOp::Set,
                     AssignmentOperator::Addition => AssignOp::Add,
@@ -595,14 +656,24 @@ impl Lowerer {
                         ));
                     }
                 };
-                let value = self.expression(&node.right)?;
-                self.assignment(target.name.as_str(), target.span, op, value)?
+                match &node.left {
+                    AssignmentTarget::AssignmentTargetIdentifier(target) => {
+                        let value = self.expression(&node.right)?;
+                        self.assignment(target.name.as_str(), target.span, op, value)?
+                    }
+                    AssignmentTarget::ComputedMemberExpression(member) if !member.optional => {
+                        // Lowered in the order JS evaluates them.
+                        StmtKind::AssignElement {
+                            object: self.expression(&member.object)?,
+                            index: self.expression(&member.expression)?,
+                            op,
+                            value: self.expression(&node.right)?,
+                        }
+                    }
+                    _ => return Err(self.error(span, BAD_TARGET)),
+                }
             }
             Expression::UpdateExpression(node) => {
-                let SimpleAssignmentTarget::AssignmentTargetIdentifier(target) = &node.argument
-                else {
-                    return Err(self.error(span, "only plain variables can be assigned to"));
-                };
                 let op = match node.operator {
                     UpdateOperator::Increment => AssignOp::Add,
                     UpdateOperator::Decrement => AssignOp::Subtract,
@@ -611,7 +682,22 @@ impl Lowerer {
                     pos,
                     kind: ExprKind::Number(1.0),
                 };
-                self.assignment(target.name.as_str(), target.span, op, one)?
+                match &node.argument {
+                    SimpleAssignmentTarget::AssignmentTargetIdentifier(target) => {
+                        self.assignment(target.name.as_str(), target.span, op, one)?
+                    }
+                    SimpleAssignmentTarget::ComputedMemberExpression(member)
+                        if !member.optional =>
+                    {
+                        StmtKind::AssignElement {
+                            object: self.expression(&member.object)?,
+                            index: self.expression(&member.expression)?,
+                            op,
+                            value: one,
+                        }
+                    }
+                    _ => return Err(self.error(span, BAD_TARGET)),
+                }
             }
             Expression::CallExpression(_) => StmtKind::Call(self.expression(expression)?),
             Expression::SequenceExpression(_) => {
@@ -725,6 +811,19 @@ impl Lowerer {
                 ExprKind::String(node.value.encode_utf16().collect())
             }
             Expression::TemplateLiteral(node) => self.template(node)?,
+            Expression::ArrayExpression(node) => {
+                let mut elements = Vec::new();
+                for element in &node.elements {
+                    let Some(expression) = element.as_expression() else {
+                        return Err(self.error(
+                            element.span(),
+                            "spread `...` and empty slots are not supported in arrays",
+                        ));
+                    };
+                    elements.push(self.expression(expression)?);
+                }
+                ExprKind::Array(elements)
+            }
             Expression::StaticMemberExpression(node) => {
                 let property = node.property.name.as_str();
                 if node.optional {
@@ -763,7 +862,6 @@ impl Lowerer {
                     Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                         "function expressions and closures are not supported yet"
                     }
-                    Expression::ArrayExpression(_) => "arrays are not supported yet",
                     Expression::ObjectExpression(_) => "objects are not supported yet",
                     Expression::TSAsExpression(_) | Expression::TSTypeAssertion(_) => {
                         "type assertions are not supported"
@@ -866,6 +964,12 @@ impl Lowerer {
 
 /// Is this the type name `i32`?
 fn is_i32(reference: &js::TSTypeReference) -> bool {
-    reference.type_arguments.is_none()
-        && matches!(&reference.type_name, js::TSTypeName::IdentifierReference(id) if id.name == "i32")
+    reference.type_arguments.is_none() && is_named(reference, "i32")
+}
+
+fn is_named(reference: &js::TSTypeReference, name: &str) -> bool {
+    matches!(
+        &reference.type_name,
+        js::TSTypeName::IdentifierReference(id) if id.name == name
+    )
 }

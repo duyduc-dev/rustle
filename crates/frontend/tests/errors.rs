@@ -115,12 +115,31 @@ fn rejects_unsupported_syntax() {
 
 #[test]
 fn rejects_unsupported_string_syntax() {
-    let message = "only plain variables can be assigned to";
-    expect_error(
-        "function f(s: string): void { s[0] = \"x\"; }",
-        &format!("t.ts:1:31: error: {message}"),
-    );
     expect_body_error("n = tag`x`;", "tagged templates are not supported");
+}
+
+#[test]
+fn rejects_unsupported_array_syntax() {
+    let message = "spread `...` and empty slots are not supported in arrays";
+    expect_body_error("let a: number[] = [1, , 2];", message);
+    expect_body_error("let a: number[] = [...a];", message);
+    expect_body_error(
+        "n.length = 0;",
+        "only variables and array elements can be assigned to",
+    );
+    expect_body_error("let a: readonly number[] = [];", "unsupported type");
+    expect_body_error(
+        "for (n of [1]) {}",
+        "declare the loop variable here: `for (const item of items)`",
+    );
+    expect_body_error(
+        "for (const a of a) {}",
+        "`a` is used before its declaration",
+    );
+    expect_body_error(
+        "for (const x of [1]) { x = 2; }",
+        "cannot assign to `x` because it is a constant",
+    );
 }
 
 #[test]
@@ -169,7 +188,7 @@ fn renders_the_source_line_a_caret_and_help() {
         "t.ts:1:15: error: unsupported type\n  \
          1 | function f(s: symbol): void {}\n    \
          |               ^\n    \
-         = help: the types supported so far are `number`, `i32`, `boolean` and `string`"
+         = help: the types supported so far are `number`, `i32`, `boolean`, `string` and arrays of these"
     );
 }
 

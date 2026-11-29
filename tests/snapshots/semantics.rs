@@ -3,6 +3,8 @@
 #![allow(unreachable_code, unused_comparisons)]
 #![allow(arithmetic_overflow, unconditional_panic)]
 
+mod __stops;
+
 use wasm_bindgen::prelude::*;
 
 // from semantics.ts:6

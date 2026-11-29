@@ -38,6 +38,12 @@ fn semantics_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn arrays_match_js_or_stop() {
+    compare_with_js("tests/run/arrays.ts", "tests/run/arrays.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn strings_match_js_or_stop() {
     compare_with_js("tests/run/strings.ts", "tests/run/strings.cases.json");
 }

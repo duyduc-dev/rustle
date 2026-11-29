@@ -3,6 +3,8 @@
 #![allow(unreachable_code, unused_comparisons)]
 #![allow(arithmetic_overflow, unconditional_panic)]
 
+mod __stops;
+
 use wasm_bindgen::prelude::*;
 
 // from integers.ts:5
@@ -430,6 +432,7 @@ fn countPastMaximum(start: i32) -> i32 {
 }
 
 /// `toI32(x)`: drops the fraction. Stops if the result does not fit in an `i32`.
+#[track_caller]
 fn __to_i32(value: f64) -> i32 {
     let whole = value.trunc();
     // `NaN` fails both comparisons.
@@ -441,6 +444,7 @@ fn __to_i32(value: f64) -> i32 {
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
+#[track_caller]
 fn __exact_i32(value: f64) -> i32 {
     if value.fract() == 0.0 && value >= -2147483648.0 && value <= 2147483647.0 {
         value as i32

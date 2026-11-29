@@ -152,3 +152,8 @@ Added after the original brief.
 | 2026-11-29 | M4a: pinned `ryu-js` 1.0.4 and `js-sys` 0.3.107. The runtime source is copied into each generated crate. |
 | 2026-11-29 | M4a: works around LLVM issue 246503 (`c * (0.0 / x)` miscompiled) by emitting `__div(a, b)`. Remove once `rustc` ships a fixed LLVM. |
 | 2026-11-29 | M4a finding: string indexing is about 16x slower than V8 and number formatting about 7.6x slower. Appending is faster. |
+| 2026-11-29 | M4b: one-character strings are stored without allocating, and `s === "x"` builds no string. |
+| 2026-11-29 | M4b (pulled forward from M7): stops report the source line, and the Wasm instance is replaced after each stop. |
+| 2026-11-29 | M4b: `for ... of` takes its element type from the array. `types/tsrs.d.ts` types `pop()` as `T`. |
+| 2026-11-29 | M4b: indexes go through an `Index` trait with an integer shortcut for `i32`. |
+| 2026-11-29 | M4b open problem: endless recursion that builds strings in each call leaves the module unusable until reload. |

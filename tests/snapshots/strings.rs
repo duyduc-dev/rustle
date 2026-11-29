@@ -6,6 +6,8 @@
 mod __rt;
 use __rt::Str;
 
+mod __stops;
+
 use wasm_bindgen::prelude::*;
 
 // from strings.ts:5
@@ -541,7 +543,7 @@ pub fn __export_chained(s: js_sys::JsString) -> js_sys::JsString {
 // from strings.ts:187
 fn chained(s: Str) -> Str {
     // from strings.ts:188
-    return Str::concat(&[&s.slice_from(1.0).slice(0.0, -1.0).get(0.0), &Str::new("abc").get(1.0), &s.slice_from(-2.0), &Str::from(Str::concat(&[&s, &s]).length())]);
+    return Str::concat(&[&s.slice_from(1.0).slice(0.0, -1.0).get(0), &Str::new("abc").get(1), &s.slice_from(-2.0), &Str::from(Str::concat(&[&s, &s]).length())]);
 }
 
 // from strings.ts:191
@@ -571,6 +573,7 @@ fn Str(Str: Str) -> Str {
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
+#[track_caller]
 fn __exact_i32(value: f64) -> i32 {
     if value.fract() == 0.0 && value >= -2147483648.0 && value <= 2147483647.0 {
         value as i32
@@ -580,6 +583,7 @@ fn __exact_i32(value: f64) -> i32 {
 }
 
 /// Copies a JavaScript string into a `Str`.
+#[track_caller]
 fn __str_from_js(value: js_sys::JsString) -> Str {
     if !value.is_string() {
         panic!("expected a string");
