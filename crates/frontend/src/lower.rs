@@ -1,7 +1,7 @@
 //! Converts oxc's syntax tree into ours ("lowering").
 //!
 //! This is also where unsupported syntax is rejected and where every name is
-//! resolved to its declaration. Types are NOT checked yet (that is M3).
+//! resolved to its declaration. Types are checked later, by `tsrs-checker`.
 //!
 //! oxc's types carry a lifetime (`Statement<'a>`): the compiler's way of
 //! tracking that a node borrows from the arena and must not outlive it. We only
@@ -20,7 +20,8 @@ use oxc_syntax::operator::{
 };
 
 use crate::ast::{
-    AssignOp, BinaryOp, BindingId, Expr, Function, Param, Program, Stmt, StmtKind, Type, UnaryOp,
+    AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Stmt, StmtKind,
+    Type, UnaryOp,
 };
 use crate::diagnostic::{Diagnostic, LineIndex};
 
@@ -47,6 +48,9 @@ const RESERVED_EXPORTS: &[&str] = &[
     "wasmInstance",
     "wasmModule",
 ];
+
+/// Functions that exist without being declared in the file.
+const BUILTINS: &[&str] = &["toI32"];
 
 // `Result<T, E>` is either `Ok(T)` or `Err(E)`. The `?` operator used below
 // returns early on `Err`, much like an exception propagating, but visibly.
@@ -77,7 +81,7 @@ pub(crate) fn lower(
 ) -> Lowered<Program> {
     let mut lowerer = Lowerer {
         positions,
-        function_names: HashSet::new(),
+        function_names: BUILTINS.iter().map(|name| name.to_string()).collect(),
         scopes: Vec::new(),
         next_id: 0,
         reassigned: HashSet::new(),
@@ -143,8 +147,8 @@ impl Lowerer {
         self.positions.diagnostic(span.start as usize, message)
     }
 
-    fn line(&self, span: Span) -> usize {
-        self.positions.line(span.start as usize)
+    fn position(&self, span: Span) -> Pos {
+        self.positions.position(span.start as usize)
     }
 
     fn check_name(&self, name: &str, span: Span) -> Lowered<()> {
@@ -157,6 +161,9 @@ impl Lowerer {
         }
         if name == "_" || name.starts_with("__") {
             return Err(self.error(span, format!("`{name}` is a reserved name")));
+        }
+        if BUILTINS.contains(&name) {
+            return Err(self.error(span, format!("`{name}` is a built-in function")));
         }
         Ok(())
     }
@@ -179,6 +186,7 @@ impl Lowerer {
             return Err(self.error(node.span, message));
         }
 
+        let pos = self.position(node.id.as_ref().map_or(node.span, |id| id.span));
         let Some(body) = &node.body else {
             return Err(self.error(node.span, format!("function `{name}` needs a body")));
         };
@@ -219,7 +227,7 @@ impl Lowerer {
             params,
             return_type,
             body: statements,
-            line: self.line(node.span),
+            pos,
             reassigned: self.reassigned.clone(),
         })
     }
@@ -264,10 +272,10 @@ impl Lowerer {
         match ty {
             TSType::TSNumberKeyword(_) => Ok(Type::Number),
             TSType::TSBooleanKeyword(_) => Ok(Type::Boolean),
-            other => Err(self.error(
-                other.span(),
-                "unsupported type: only `number` and `boolean` are supported so far",
-            )),
+            TSType::TSTypeReference(reference) if is_i32(reference) => Ok(Type::I32),
+            other => Err(self
+                .error(other.span(), "unsupported type")
+                .with_help("the types supported so far are `number`, `i32` and `boolean`")),
         }
     }
 
@@ -351,7 +359,7 @@ impl Lowerer {
     /// several (`let a: number = 1, b: number = 2;`).
     fn statement(&mut self, statement: &Statement, out: &mut Vec<Stmt>) -> Lowered<()> {
         let span = statement.span();
-        let line = self.line(span);
+        let pos = self.position(span);
         let kind = match statement {
             Statement::EmptyStatement(_) => return Ok(()),
             Statement::VariableDeclaration(declaration) => {
@@ -415,7 +423,7 @@ impl Lowerer {
                 return Err(self.error(span, message));
             }
         };
-        out.push(Stmt { line, kind });
+        out.push(Stmt { pos, kind });
         Ok(())
     }
 
@@ -528,7 +536,7 @@ impl Lowerer {
             self.mark_initialized(name);
             let binding = self.variable(name, id.span)?;
             out.push(Stmt {
-                line: self.line(declarator.span),
+                pos: self.position(declarator.span),
                 kind: StmtKind::Let {
                     id: binding.id,
                     name: name.to_string(),
@@ -543,7 +551,7 @@ impl Lowerer {
     /// An expression in statement position: an assignment, `++`/`--`, or a call.
     fn effect(&mut self, expression: &Expression) -> Lowered<Stmt> {
         let span = expression.span();
-        let line = self.line(span);
+        let pos = self.position(span);
         let kind = match expression {
             Expression::ParenthesizedExpression(node) => return self.effect(&node.expression),
             Expression::AssignmentExpression(node) => {
@@ -576,7 +584,11 @@ impl Lowerer {
                     UpdateOperator::Increment => AssignOp::Add,
                     UpdateOperator::Decrement => AssignOp::Subtract,
                 };
-                self.assignment(target.name.as_str(), target.span, op, Expr::Number(1.0))?
+                let one = Expr {
+                    pos,
+                    kind: ExprKind::Number(1.0),
+                };
+                self.assignment(target.name.as_str(), target.span, op, one)?
             }
             Expression::CallExpression(_) => StmtKind::Call(self.expression(expression)?),
             Expression::SequenceExpression(_) => {
@@ -588,7 +600,7 @@ impl Lowerer {
                 );
             }
         };
-        Ok(Stmt { line, kind })
+        Ok(Stmt { pos, kind })
     }
 
     fn assignment(
@@ -607,6 +619,7 @@ impl Lowerer {
         }
         self.reassigned.insert(binding.id);
         Ok(StmtKind::Assign {
+            id: binding.id,
             name: name.to_string(),
             op,
             value,
@@ -617,13 +630,18 @@ impl Lowerer {
 
     fn expression(&mut self, expression: &Expression) -> Lowered<Expr> {
         let span = expression.span();
-        match expression {
-            Expression::ParenthesizedExpression(node) => self.expression(&node.expression),
-            Expression::NumericLiteral(node) => Ok(Expr::Number(node.value)),
-            Expression::BooleanLiteral(node) => Ok(Expr::Boolean(node.value)),
+        let kind = match expression {
+            Expression::ParenthesizedExpression(node) => {
+                return self.expression(&node.expression);
+            }
+            Expression::NumericLiteral(node) => ExprKind::Number(node.value),
+            Expression::BooleanLiteral(node) => ExprKind::Boolean(node.value),
             Expression::Identifier(node) => {
-                self.variable(node.name.as_str(), node.span)?;
-                Ok(Expr::Variable(node.name.to_string()))
+                let binding = self.variable(node.name.as_str(), node.span)?;
+                ExprKind::Variable {
+                    id: binding.id,
+                    name: node.name.to_string(),
+                }
             }
             Expression::UnaryExpression(node) => {
                 let op = match node.operator {
@@ -636,10 +654,10 @@ impl Lowerer {
                         ));
                     }
                 };
-                Ok(Expr::Unary {
+                ExprKind::Unary {
                     op,
                     operand: Box::new(self.expression(&node.argument)?),
-                })
+                }
             }
             Expression::BinaryExpression(node) => {
                 let op = match node.operator {
@@ -667,7 +685,7 @@ impl Lowerer {
                         ));
                     }
                 };
-                self.binary(op, &node.left, &node.right)
+                self.binary(op, &node.left, &node.right)?
             }
             Expression::LogicalExpression(node) => {
                 let op = match node.operator {
@@ -677,9 +695,9 @@ impl Lowerer {
                         return Err(self.error(span, "operator `??` is not supported yet"));
                     }
                 };
-                self.binary(op, &node.left, &node.right)
+                self.binary(op, &node.left, &node.right)?
             }
-            Expression::CallExpression(node) => self.call(node),
+            Expression::CallExpression(node) => self.call(node)?,
             other => {
                 let message = match other {
                     Expression::AssignmentExpression(_) | Expression::UpdateExpression(_) => {
@@ -708,20 +726,24 @@ impl Lowerer {
                     Expression::TSNonNullExpression(_) => "the `!` operator is not supported yet",
                     _ => "this expression is not supported",
                 };
-                Err(self.error(span, message))
+                return Err(self.error(span, message));
             }
-        }
+        };
+        Ok(Expr {
+            pos: self.position(span),
+            kind,
+        })
     }
 
-    fn binary(&mut self, op: BinaryOp, left: &Expression, right: &Expression) -> Lowered<Expr> {
-        Ok(Expr::Binary {
+    fn binary(&mut self, op: BinaryOp, left: &Expression, right: &Expression) -> Lowered<ExprKind> {
+        Ok(ExprKind::Binary {
             op,
             left: Box::new(self.expression(left)?),
             right: Box::new(self.expression(right)?),
         })
     }
 
-    fn call(&mut self, node: &js::CallExpression) -> Lowered<Expr> {
+    fn call(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
         if node.optional {
             return Err(self.error(node.span, "optional calls `?.()` are not supported"));
         }
@@ -748,9 +770,15 @@ impl Lowerer {
             };
             args.push(self.expression(expression)?);
         }
-        Ok(Expr::Call {
+        Ok(ExprKind::Call {
             callee: name.to_string(),
             args,
         })
     }
+}
+
+/// Is this the type name `i32`?
+fn is_i32(reference: &js::TSTypeReference) -> bool {
+    reference.type_arguments.is_none()
+        && matches!(&reference.type_name, js::TSTypeName::IdentifierReference(id) if id.name == "i32")
 }

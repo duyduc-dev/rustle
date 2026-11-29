@@ -11,7 +11,7 @@ use oxc_parser::Parser;
 use oxc_span::SourceType;
 
 /// Parses one source file. `file_name` is only used in error messages and in the
-/// `// from file.ts:12` comments of the generated code.
+/// `// from file.ts:12` comments of the generated code. Types are not checked.
 ///
 /// Stops at the first error.
 pub fn parse(file_name: &str, source: &str) -> Result<ast::Program, Diagnostic> {

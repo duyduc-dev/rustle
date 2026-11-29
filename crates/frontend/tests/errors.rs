@@ -60,12 +60,11 @@ fn requires_annotations() {
 fn rejects_unsupported_types() {
     expect_error(
         "function f(s: string): void {}",
-        "t.ts:1:15: error: unsupported type: only `number` and `boolean` are supported so far",
+        "t.ts:1:15: error: unsupported type",
     );
-    expect_body_error(
-        "let x: void = 1;",
-        "unsupported type: only `number` and `boolean` are supported so far",
-    );
+    expect_body_error("let x: void = 1;", "unsupported type");
+    expect_body_error("let x: Foo = 1;", "unsupported type");
+    expect_body_error("let x: i32<number> = 1;", "unsupported type");
 }
 
 #[test]
@@ -136,6 +135,28 @@ fn rejects_bad_names() {
 #[test]
 fn allows_reserved_export_names_on_private_functions() {
     assert!(parse("t.ts", "function wasm(): void {}").is_ok());
+}
+
+#[test]
+fn rejects_redeclaring_builtins() {
+    expect_error(
+        "function toI32(x: number): number { return x; }",
+        "t.ts:1:10: error: `toI32` is a built-in function",
+    );
+    expect_body_error("let toI32: number = 1;", "`toI32` is a built-in function");
+}
+
+#[test]
+fn renders_the_source_line_a_caret_and_help() {
+    let source = "function f(s: string): void {}";
+    let error = parse("t.ts", source).unwrap_err();
+    assert_eq!(
+        error.render(source),
+        "t.ts:1:15: error: unsupported type\n  \
+         1 | function f(s: string): void {}\n    \
+         |               ^\n    \
+         = help: the types supported so far are `number`, `i32` and `boolean`"
+    );
 }
 
 #[test]

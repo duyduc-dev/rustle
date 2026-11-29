@@ -13,4 +13,5 @@ oxc_parser = "=0.160.0"
 oxc_span = "=0.160.0"
 oxc_syntax = "=0.160.0"
 tsrs-frontend = { path = "crates/frontend" }
+tsrs-checker = { path = "crates/checker" }
 tsrs-codegen = { path = "crates/codegen" }

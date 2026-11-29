@@ -5,4 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+tsrs-checker = { workspace = true }
+
+[dev-dependencies]
 tsrs-frontend = { workspace = true }

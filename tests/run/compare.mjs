@@ -1,8 +1,13 @@
 // Calls each exported function in plain JS (Node strips the TS types) and in the
-// Wasm that tsrs built from the same file, and requires identical results.
+// Wasm that tsrs built from the same file.
+//
+// The cases file has two parts:
+//   calls: both must return identical results
+//   stops: the Wasm must stop with an error (JS has no `i32` to overflow)
 //
 // usage: node compare.mjs <source.ts> <pkg directory> <cases.json>
 
+import "../../types/tsrs-runtime.mjs";
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,19 +19,38 @@ const load = (path) => import(pathToFileURL(resolve(path)).href);
 const js = await load(sourcePath);
 const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
-const cases = JSON.parse(readFileSync(casesPath, "utf8"));
+const { calls, stops = {} } = JSON.parse(readFileSync(casesPath, "utf8"));
+
+// JSON cannot hold NaN or Infinity, so they are written as strings.
+const decode = (args) => args.map((arg) => (typeof arg === "string" ? Number(arg) : arg));
 
 const failures = [];
 for (const exported of Object.keys(js)) {
-  if (!(exported in cases)) failures.push(`no test cases for ${exported}`);
+  if (!(exported in calls)) failures.push(`no test cases for ${exported}`);
 }
 
-let count = 0;
-for (const [fn, argumentLists] of Object.entries(cases)) {
+let stopCount = 0;
+for (const [fn, argumentLists] of Object.entries(stops)) {
   for (const args of argumentLists) {
-    count++;
-    const expected = js[fn](...args);
-    const actual = wasm[fn](...args);
+    stopCount++;
+    try {
+      const result = wasm[fn](...decode(args));
+      failures.push(`${fn}(${args.join(", ")}): expected Wasm to stop, but it returned ${result}`);
+    } catch (error) {
+      if (!(error instanceof WebAssembly.RuntimeError)) {
+        failures.push(`${fn}(${args.join(", ")}): unexpected error ${error}`);
+      }
+    }
+  }
+}
+
+// These run after the stops, which also shows the module keeps working.
+let callCount = 0;
+for (const [fn, argumentLists] of Object.entries(calls)) {
+  for (const args of argumentLists) {
+    callCount++;
+    const expected = js[fn](...decode(args));
+    const actual = wasm[fn](...decode(args));
     // Object.is tells -0 from 0 and treats NaN as equal to NaN.
     if (!Object.is(expected, actual)) {
       failures.push(
@@ -44,4 +68,4 @@ if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
-console.log(`${count} calls match`);
+console.log(`${callCount} calls match, ${stopCount} stop as expected`);

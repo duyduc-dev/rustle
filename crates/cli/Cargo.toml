@@ -6,4 +6,5 @@ publish = false
 
 [dependencies]
 tsrs-frontend = { workspace = true }
+tsrs-checker = { workspace = true }
 tsrs-codegen = { workspace = true }

@@ -1,5 +1,7 @@
 use std::fmt;
 
+use crate::ast::Pos;
+
 /// An error that points at a place in the source file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Diagnostic {
@@ -7,6 +9,46 @@ pub struct Diagnostic {
     pub line: usize,
     pub column: usize,
     pub message: String,
+    /// A suggestion for fixing the error.
+    pub help: Option<String>,
+}
+
+impl Diagnostic {
+    pub fn new(file: &str, pos: Pos, message: impl Into<String>) -> Self {
+        Diagnostic {
+            file: file.to_string(),
+            line: pos.line,
+            column: pos.column,
+            message: message.into(),
+            help: None,
+        }
+    }
+
+    pub fn with_help(mut self, help: impl Into<String>) -> Self {
+        self.help = Some(help.into());
+        self
+    }
+
+    /// The message followed by the source line, a caret under the column and
+    /// the help text, if any.
+    pub fn render(&self, source: &str) -> String {
+        let mut out = self.to_string();
+        let number = self.line.to_string();
+        let margin = " ".repeat(number.len());
+        if let Some(text) = source.lines().nth(self.line - 1) {
+            // Tabs are copied so the caret lines up however wide they are shown.
+            let padding: String = text
+                .chars()
+                .take(self.column - 1)
+                .map(|c| if c == '\t' { '\t' } else { ' ' })
+                .collect();
+            out.push_str(&format!("\n  {number} | {text}\n  {margin} | {padding}^"));
+        }
+        if let Some(help) = &self.help {
+            out.push_str(&format!("\n  {margin} = help: {help}"));
+        }
+        out
+    }
 }
 
 // `Display` is the trait behind `{}` in format strings, like `toString()` in TS.
@@ -43,14 +85,10 @@ impl LineIndex {
         }
     }
 
-    /// 1-based line number of a byte offset.
-    pub(crate) fn line(&self, offset: usize) -> usize {
+    /// The line and column of a byte offset.
+    pub(crate) fn position(&self, offset: usize) -> Pos {
         // Counts the lines that start at or before the offset (binary search).
-        self.line_starts.partition_point(|&start| start <= offset)
-    }
-
-    pub(crate) fn diagnostic(&self, offset: usize, message: impl Into<String>) -> Diagnostic {
-        let line = self.line(offset);
+        let line = self.line_starts.partition_point(|&start| start <= offset);
         let line_start = self.line_starts[line - 1];
         // Columns count characters, not bytes.
         let column = self
@@ -58,11 +96,10 @@ impl LineIndex {
             .get(line_start..offset)
             .map_or(0, |text| text.chars().count())
             + 1;
-        Diagnostic {
-            file: self.file.clone(),
-            line,
-            column,
-            message: message.into(),
-        }
+        Pos { line, column }
+    }
+
+    pub(crate) fn diagnostic(&self, offset: usize, message: impl Into<String>) -> Diagnostic {
+        Diagnostic::new(&self.file, self.position(offset), message)
     }
 }

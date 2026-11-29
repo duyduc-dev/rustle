@@ -19,3 +19,20 @@ export function sumRemainders(n: number): number {
   }
   return total;
 }
+
+// The same loop with an integer counter.
+export function sumRemaindersI32(n: i32): number {
+  let total: number = 0;
+  for (let i: i32 = 0; i < n; i++) {
+    total += i % 7;
+  }
+  return total;
+}
+
+// Recursive calls and `i32` arithmetic.
+export function fibI32(n: i32): i32 {
+  if (n < 2) {
+    return n;
+  }
+  return fibI32(n - 1) + fibI32(n - 2);
+}

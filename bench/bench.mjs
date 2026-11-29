@@ -5,6 +5,7 @@
 // Each measurement runs in a fresh Node process, so one implementation cannot
 // affect how the other is optimized.
 
+import "../types/tsrs-runtime.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -15,6 +16,8 @@ const CASES = [
   { file: "fib", fn: "fib", args: [40] },
   { file: "loops", fn: "leibnizPi", args: [500_000_000] },
   { file: "loops", fn: "sumRemainders", args: [200_000_000] },
+  { file: "loops", fn: "fibI32", args: [40] },
+  { file: "loops", fn: "sumRemaindersI32", args: [200_000_000] },
 ];
 const WARMUP_RUNS = 2;
 const TIMED_RUNS = 7;

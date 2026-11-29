@@ -1,0 +1,11 @@
+{
+  // For editors only: tsrs does not read this file.
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "esnext",
+    "strict": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["types/tsrs.d.ts", "examples/*.ts", "tests/run/*.ts"]
+}

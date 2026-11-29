@@ -6,7 +6,9 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-use tsrs_frontend::ast::{Program, Type};
+use tsrs_checker::type_name;
+use tsrs_checker::typed::Program;
+use tsrs_frontend::Diagnostic;
 
 const USAGE: &str = "usage: tsrs build <file.ts>";
 
@@ -39,17 +41,15 @@ fn main() -> ExitCode {
 fn build(source_path: &Path) -> Result<(), String> {
     let source = fs::read_to_string(source_path)
         .map_err(|error| format!("cannot read {}: {error}", source_path.display()))?;
-    let (Some(file_name), Some(stem)) = (source_path.file_name(), source_path.file_stem()) else {
+    let Some(stem) = source_path.file_stem() else {
         return Err(format!("{} is not a file", source_path.display()));
     };
-    let file_name = file_name.to_string_lossy();
     let name = output_name(&stem.to_string_lossy());
 
     // Errors are reported with the path as typed, so editors can open it.
-    let mut program = tsrs_frontend::parse(&source_path.to_string_lossy(), &source)
-        .map_err(|diagnostic| diagnostic.to_string())?;
-    // Comments in the generated code only need the file name.
-    program.file_name = file_name.into_owned();
+    let parsed = tsrs_frontend::parse(&source_path.to_string_lossy(), &source)
+        .map_err(|error| error.render(&source))?;
+    let program = tsrs_checker::check(&parsed).map_err(|errors| report(&errors, &source))?;
     let rust = tsrs_codegen::generate(&program);
 
     let crate_dir = PathBuf::from("build").join(&name);
@@ -81,8 +81,8 @@ fn build(source_path: &Path) -> Result<(), String> {
         })?;
     if !status.success() {
         return Err(format!(
-            "wasm-pack failed. If rustc rejected {}, it is most likely a type error in \
-             your source: tsrs does not check types yet (planned for M3).",
+            "wasm-pack failed. If rustc rejected {}, that is a bug in tsrs: please \
+             keep the source file that caused it.",
             rust_path.display()
         ));
     }
@@ -96,6 +96,17 @@ fn build(source_path: &Path) -> Result<(), String> {
     );
     println!("  open http://127.0.0.1:8080");
     Ok(())
+}
+
+/// All type errors as one block of text.
+fn report(errors: &[Diagnostic], source: &str) -> String {
+    let rendered: Vec<String> = errors.iter().map(|error| error.render(source)).collect();
+    let plural = if errors.len() == 1 { "" } else { "s" };
+    format!(
+        "{}\n\n{} error{plural}",
+        rendered.join("\n\n"),
+        errors.len()
+    )
 }
 
 fn write(path: &Path, content: &str) -> Result<(), String> {
@@ -135,6 +146,8 @@ wasm-bindgen = "={WASM_BINDGEN_VERSION}"
 
 # Favor speed over compile time.
 [profile.release]
+# `i32` arithmetic stops with an error instead of silently wrapping around.
+overflow-checks = true
 opt-level = 3
 lto = true
 codegen-units = 1
@@ -177,12 +190,4 @@ fn page(program: &Program, name: &str) -> String {
     PAGE_TEMPLATE
         .replace("__MODULE__", name)
         .replace("/*__FUNCTIONS__*/", &functions.join(",\n        "))
-}
-
-fn type_name(ty: Type) -> &'static str {
-    match ty {
-        Type::Number => "number",
-        Type::Boolean => "boolean",
-        Type::Void => "void",
-    }
 }

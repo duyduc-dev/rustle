@@ -644,7 +644,15 @@ dependencies = [
 name = "tsrs"
 version = "0.1.0"
 dependencies = [
+ "tsrs-checker",
  "tsrs-codegen",
+ "tsrs-frontend",
+]
+
+[[package]]
+name = "tsrs-checker"
+version = "0.1.0"
+dependencies = [
  "tsrs-frontend",
 ]
 
@@ -652,6 +660,7 @@ dependencies = [
 name = "tsrs-codegen"
 version = "0.1.0"
 dependencies = [
+ "tsrs-checker",
  "tsrs-frontend",
 ]
 

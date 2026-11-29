@@ -29,7 +29,7 @@
           const label = document.createElement("label");
           const input = document.createElement("input");
           input.type = param.type === "boolean" ? "checkbox" : "text";
-          if (param.type === "number") input.value = "10";
+          if (param.type !== "boolean") input.value = "10";
           label.append(`${param.name}: ${param.type} `, input);
           form.append(label);
           return input;
@@ -51,7 +51,10 @@
             const shown = returns === "void" ? "done" : result;
             output.textContent = `= ${shown} (${ms} ms)`;
           } catch (error) {
-            output.textContent = `${error}`;
+            output.textContent =
+              error instanceof WebAssembly.RuntimeError
+                ? "stopped: i32 overflow, % 0, or a value that is not an i32"
+                : `${error}`;
           }
         });
         return form;

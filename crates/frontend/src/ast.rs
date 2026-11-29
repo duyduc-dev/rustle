@@ -10,6 +10,14 @@ use std::collections::HashSet;
 /// variables with the same name in different scopes get different ids.
 pub type BindingId = usize;
 
+/// A place in the source file, both numbers starting at 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pos {
+    pub line: usize,
+    /// Counted in characters, not bytes.
+    pub column: usize,
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub file_name: String,
@@ -23,7 +31,8 @@ pub struct Function {
     pub params: Vec<Param>,
     pub return_type: Type,
     pub body: Vec<Stmt>,
-    pub line: usize,
+    /// Where the function's name is.
+    pub pos: Pos,
     /// Variables and parameters that are assigned to after their declaration.
     /// Rust needs `mut` on exactly these.
     pub reassigned: HashSet<BindingId>,
@@ -38,7 +47,10 @@ pub struct Param {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Type {
+    /// A 64-bit float, like a JS number.
     Number,
+    /// A 32-bit signed integer.
+    I32,
     Boolean,
     /// Only valid as a return type.
     Void,
@@ -46,8 +58,7 @@ pub enum Type {
 
 #[derive(Debug)]
 pub struct Stmt {
-    /// 1-based source line.
-    pub line: usize,
+    pub pos: Pos,
     pub kind: StmtKind,
 }
 
@@ -62,6 +73,7 @@ pub enum StmtKind {
     },
     /// `x = v`, `x += v`, and also `x++` (stored as `x += 1`).
     Assign {
+        id: BindingId,
         name: String,
         op: AssignOp,
         value: Expr,
@@ -89,10 +101,21 @@ pub enum StmtKind {
 }
 
 #[derive(Debug)]
-pub enum Expr {
+pub struct Expr {
+    pub pos: Pos,
+    pub kind: ExprKind,
+}
+
+#[derive(Debug)]
+pub enum ExprKind {
+    /// A numeric literal. Whether it is an `i32` or a `number` depends on where
+    /// it is used, which the checker decides.
     Number(f64),
     Boolean(bool),
-    Variable(String),
+    Variable {
+        id: BindingId,
+        name: String,
+    },
     Unary {
         op: UnaryOp,
         operand: Box<Expr>,

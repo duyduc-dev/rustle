@@ -13,7 +13,8 @@ fn check(source: &str) {
     let source_path = root.join(source);
     let file_name = source_path.file_name().unwrap().to_str().unwrap();
     let text = fs::read_to_string(&source_path).unwrap();
-    let program = tsrs_frontend::parse(file_name, &text).unwrap_or_else(|error| panic!("{error}"));
+    let parsed = tsrs_frontend::parse(file_name, &text).unwrap_or_else(|error| panic!("{error}"));
+    let program = tsrs_checker::check(&parsed).unwrap_or_else(|errors| panic!("{errors:?}"));
     let actual = tsrs_codegen::generate(&program);
 
     let snapshot_path = root
@@ -41,4 +42,9 @@ fn fib() {
 #[test]
 fn semantics() {
     check("tests/run/semantics.ts");
+}
+
+#[test]
+fn integers() {
+    check("tests/run/integers.ts");
 }

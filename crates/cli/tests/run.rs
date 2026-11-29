@@ -38,6 +38,12 @@ fn semantics_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn integers_match_js_or_stop() {
+    compare_with_js("tests/run/integers.ts", "tests/run/integers.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn fib_example_matches_js() {
     compare_with_js("examples/fib.ts", "tests/run/fib.cases.json");
 }

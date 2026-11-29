@@ -141,3 +141,8 @@ Added after the original brief.
 | 2026-11-29 | M2: snapshots are plain `.rs` files (no `insta`); the CLI uses only the standard library. |
 | 2026-11-29 | M2: `oxc` crates pinned to exactly 0.160.0. |
 | 2026-11-29 | M2 finding: `number` as `f64` makes `%`-heavy loops about 20x slower than V8. Explicit integer types are needed for performance (not yet scheduled). |
+| 2026-11-29 | M3: `i32` added. Overflow, `% 0` and invalid conversions stop the program instead of wrapping. |
+| 2026-11-29 | M3: `/` always gives `number`; `i32` converts to `number` automatically, the reverse needs `toI32`. |
+| 2026-11-29 | M3: type annotations stay required on all variables. |
+| 2026-11-29 | M3: the checker produces a separate typed tree, the only input `codegen` accepts. |
+| 2026-11-29 | M3 finding: overflow checks are nearly free in a tight loop but cost about 1.5-1.7x on recursive `i32` code. |
