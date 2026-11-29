@@ -17,7 +17,7 @@
 
 use tsrs_frontend::ast::{self, BinaryOp, BindingId, ExprKind, Pos, Type, TypeTag, UnaryOp};
 
-use crate::narrow::{both, kinds_of, narrowed_type, tag_kind};
+use crate::narrow::{both, kind_test, kinds_of, narrowed_type, tag_kind};
 use crate::{Checker, type_name, typed};
 
 impl Checker {
@@ -130,7 +130,7 @@ impl Checker {
             type_name(target),
             type_name(&checked.ty)
         );
-        if involves_union(&checked.ty) && kinds_of(&checked.ty) & kinds_of(target) != 0 {
+        if involves_union(&checked.ty) && !kinds_of(&checked.ty).is_disjoint(&kinds_of(target)) {
             return self.needs_narrowing(expr.pos, expr, message, Some(target));
         }
         if matches!(&checked.ty, Type::Nullable(inner) if **inner == *target) {
@@ -169,6 +169,13 @@ impl Checker {
         message: String,
         needed: Option<&Type>,
     ) -> Option<T> {
+        // A union of objects is told apart by `kind`.
+        let kind = match needed {
+            Some(Type::Object(member)) => self.tag_of(member).map(str::to_string),
+            _ => None,
+        };
+        let objects = matches!(&expr.kind, ExprKind::Variable { id, .. }
+            if matches!(without_null(&self.variables[id]), Type::Tagged(_)));
         let tag = needed.and_then(|ty| match ty {
             Type::Number | Type::I32 => Some("number"),
             Type::String => Some("string"),
@@ -178,6 +185,12 @@ impl Checker {
         let help = self
             .closure_help(expr)
             .unwrap_or_else(|| match (&expr.kind, tag) {
+                (ExprKind::Variable { name, .. }, _) if objects => match kind {
+                    Some(kind) => {
+                        format!("check which it is first: `if ({name}.kind === \"{kind}\")`")
+                    }
+                    None => "check which it is first, with its `kind`".to_string(),
+                },
                 (ExprKind::Variable { name, .. }, Some(tag)) => {
                     format!("check what it holds first: `if (typeof {name} === \"{tag}\")`")
                 }
@@ -196,7 +209,7 @@ impl Checker {
             ty: declared.clone(),
             kind: self.variable_kind(id, name),
         };
-        let Some(&kinds) = self.narrowed.get(&id) else {
+        let Some(kinds) = self.narrowed.get(&id) else {
             return variable;
         };
         let ty = narrowed_type(&declared, kinds);
@@ -271,7 +284,7 @@ impl Checker {
                 format!("a condition must be a `boolean`, found `{found}`"),
             );
         }
-        if matches!(checked.ty, Type::Union(_)) {
+        if matches!(checked.ty, Type::Union(_) | Type::Tagged(_)) {
             let message = format!(
                 "a condition must be a `boolean`, found `{}`",
                 type_name(&checked.ty)
@@ -526,7 +539,7 @@ impl Checker {
         let (members, nullable) = members_of(&checked.ty);
         let found = members
             .iter()
-            .find(|member| kinds_of(member) == tag_kind(tag));
+            .find(|member| kinds_of(member).contains(&tag_kind(tag)));
         let asked = match tag {
             TypeTag::Number => "number",
             TypeTag::String => "string",
@@ -584,7 +597,7 @@ impl Checker {
             }
         };
         let wanted = wanted.filter(|ty| involves_union(ty));
-        if wanted.is_some() || matches!(inner, Type::Union(_)) {
+        if wanted.is_some() || involves_union(&inner) {
             return self.union_coalesce(checked_left, right, &inner, wanted);
         }
         let nullable = |ty: &Type| Type::Nullable(Box::new(ty.clone()));
@@ -626,7 +639,7 @@ impl Checker {
         target: &Type,
     ) -> Option<typed::Expr> {
         let plain = |ty: &Type| members_of(ty).0.iter().all(|m| PRIMITIVES.contains(m));
-        let other_kind = kinds_of(&checked.ty) & !kinds_of(target) != 0;
+        let other_kind = !kinds_of(&checked.ty).is_subset(&kinds_of(target));
         if other_kind && plain(&checked.ty) && plain(target) {
             let message = format!(
                 "expected `{}`, found `{}`",
@@ -741,7 +754,7 @@ impl Checker {
                 ty: (**element).clone(),
                 kind: typed::ExprKind::ElementAt { object, index },
             }),
-            Type::Union(_) => {
+            Type::Union(_) | Type::Tagged(_) => {
                 let message = format!("`{}` cannot be indexed", type_name(&object.ty));
                 self.needs_narrowing(pos, object_ast, message, Some(&Type::String))
             }
@@ -768,6 +781,12 @@ impl Checker {
         }
         let found = type_name(&object.ty);
         let message = format!("method `{method}` is not supported on `{found}`");
+        if let Type::Tagged(members) = &object.ty {
+            // A property every member has may hold a function.
+            let members = members.clone();
+            let callee = self.shared_field(pos, object_ast, object, &members, method)?;
+            return self.apply_value(pos, method, callee, args);
+        }
         if matches!(object.ty, Type::Union(_)) {
             // `slice` is the one method a member of a union can have.
             let needed = (method == "slice").then_some(&Type::String);
@@ -899,6 +918,12 @@ impl Checker {
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
         if matches!(op, Equal | NotEqual)
+            && let Some((object, tag)) = kind_test(left, right)
+            && let Some(result) = self.kind_comparison(pos, op, object, &tag)
+        {
+            return result;
+        }
+        if matches!(op, Equal | NotEqual)
             && (matches!(left.kind, ExprKind::Null) || matches!(right.kind, ExprKind::Null))
         {
             return self.null_comparison(pos, op, left, right);
@@ -977,6 +1002,10 @@ impl Checker {
             if matches!(a, Type::Union(_)) || matches!(b, Type::Union(_)) {
                 return self.fail_with_help(pos, message, CHECK_FIRST);
             }
+            if matches!(a, Type::Tagged(_)) || matches!(b, Type::Tagged(_)) {
+                let help = "check which each one is first, with its `kind`";
+                return self.fail_with_help(pos, message, help);
+            }
             return self.fail(pos, message);
         }
         let comparable = both_boolean || both_numeric || both_string || same_object;
@@ -991,6 +1020,10 @@ impl Checker {
             );
             if matches!(a, Type::Union(_)) || matches!(b, Type::Union(_)) {
                 return self.fail_with_help(pos, message, CHECK_FIRST);
+            }
+            if matches!(a, Type::Tagged(_)) || matches!(b, Type::Tagged(_)) {
+                let help = "check which each one is first, with its `kind`";
+                return self.fail_with_help(pos, message, help);
             }
             return self.fail(pos, message);
         }
@@ -1018,6 +1051,46 @@ impl Checker {
                 right: Box::new(right),
             },
         })
+    }
+
+    /// `object.kind === "..."` where `object` is declared as a union: a question
+    /// about which member it holds. `None` if it is something else, to be
+    /// checked as an ordinary comparison.
+    fn kind_comparison(
+        &mut self,
+        pos: Pos,
+        op: BinaryOp,
+        object: &ast::Expr,
+        tag: &str,
+    ) -> Option<Option<typed::Expr>> {
+        let Some(whole) = self.raw(object, None) else {
+            return Some(None);
+        };
+        let members = match without_null(&whole.ty) {
+            Type::Tagged(members) => members.clone(),
+            _ => return None,
+        };
+        // It must be known not to be `null` here.
+        if let ExprKind::Variable { id, name } = &object.kind {
+            let current = self.read(*id, name).ty;
+            if matches!(current, Type::Nullable(_)) {
+                return Some(self.may_be_null(object, &current));
+            }
+        } else if matches!(whole.ty, Type::Nullable(_)) {
+            return Some(self.may_be_null(object, &whole.ty));
+        }
+        let Some(member) = self.member_with_tag(&members, tag) else {
+            let message = format!("{} is never \"{tag}\"", describe_kind(object));
+            return Some(self.fail(pos, message));
+        };
+        Some(Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::IsType {
+                value: Box::new(whole),
+                member: Type::Object(member),
+                negated: op == BinaryOp::NotEqual,
+            },
+        }))
     }
 
     /// `value === null` and `value !== null`
@@ -1131,15 +1204,15 @@ const PRIMITIVES: [Type; 4] = [Type::Number, Type::I32, Type::String, Type::Bool
 const CHECK_FIRST: &str = "check what a union holds first, with `typeof`";
 
 fn involves_union(ty: &Type) -> bool {
-    matches!(without_null(ty), Type::Union(_))
+    matches!(without_null(ty), Type::Union(_) | Type::Tagged(_))
 }
 
 /// The types a value may be apart from `null`, and whether it may be `null`.
-fn members_of(ty: &Type) -> (&[Type], bool) {
-    let inner = without_null(ty);
-    let members = match inner {
-        Type::Union(members) => members,
-        single => std::slice::from_ref(single),
+fn members_of(ty: &Type) -> (Vec<Type>, bool) {
+    let members = match without_null(ty) {
+        Type::Union(members) => members.clone(),
+        Type::Tagged(names) => names.iter().cloned().map(Type::Object).collect(),
+        single => vec![single.clone()],
     };
     (members, matches!(ty, Type::Nullable(_)))
 }
@@ -1209,6 +1282,14 @@ fn describe(expr: &ast::Expr) -> String {
             _ => format!("property `{property}`"),
         },
         _ => "this value".to_string(),
+    }
+}
+
+/// How an error message refers to the `kind` of an expression.
+fn describe_kind(object: &ast::Expr) -> String {
+    match &object.kind {
+        ExprKind::Variable { name, .. } => format!("`{name}.kind`"),
+        _ => "this `kind`".to_string(),
     }
 }
 

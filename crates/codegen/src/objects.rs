@@ -2,7 +2,7 @@
 //! be changed through any handle to the object, and no handle ever holds a
 //! borrow while other code runs.
 
-use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Field, Function, TypeDecl};
+use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Field, Function, Type, TypeDecl};
 
 use crate::recursion::CyclicTypes;
 
@@ -30,7 +30,7 @@ impl Generator {
         self.depth += 1;
         for field in &declaration.fields {
             let ty = self.type_text(&field.ty);
-            let cell = self.cell_kind(&field.ty);
+            let cell = self.field_cell(&declaration.name, &field.ty);
             self.line(&format!("{}: {cell}<{ty}>,", rust_name(&field.name)));
         }
         self.depth -= 1;
@@ -59,6 +59,15 @@ impl Generator {
         self.line("}");
     }
 
+    /// What holds a field of this type in the struct `owner`.
+    fn field_cell(&mut self, owner: &str, ty: &Type) -> &'static str {
+        if matches!(ty, Type::Tagged(_)) && self.cyclic_types.continues_chain(owner, ty) {
+            self.uses_chained = true;
+            return "Chained";
+        }
+        self.cell_kind(ty)
+    }
+
     /// Rust frees an object's fields as part of freeing the object, so a long
     /// chain would be freed by deeply nested calls and overflow the stack. These
     /// types hand the fields that can continue a chain to the runtime instead.
@@ -67,6 +76,8 @@ impl Generator {
         let chained: Vec<&Field> = declaration
             .fields
             .iter()
+            // A union field in a chain frees itself, being a `Chained`.
+            .filter(|field| !matches!(field.ty, Type::Tagged(_)))
             .filter(|field| self.cyclic_types.continues_chain(owner, &field.ty))
             .collect();
         if chained.is_empty() {
@@ -133,7 +144,7 @@ impl Generator {
         let fields: Vec<String> = fields
             .iter()
             .map(|(field, value)| {
-                let cell = self.cell_kind(&value.ty);
+                let cell = self.field_cell(name, &value.ty);
                 let value = self.expression(value);
                 format!("{}: {cell}::new({value})", rust_name(field))
             })

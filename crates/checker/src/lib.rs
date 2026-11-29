@@ -11,6 +11,7 @@ mod closures;
 mod expressions;
 mod narrow;
 mod objects;
+mod switch;
 pub mod typed;
 
 use std::collections::{HashMap, HashSet};
@@ -48,6 +49,10 @@ struct Checker {
     constructor: Option<objects::Construction>,
     /// What is known about variables at this point.
     narrowed: narrow::Narrowed,
+    /// The `switch` statements found to always match a case.
+    exhaustive: HashSet<usize>,
+    /// For each other `switch`, the `kind`s it has no `case` for.
+    unmatched: HashMap<usize, Vec<String>>,
     /// Variables kept in a shared cell: captured by a closure and assigned.
     shared: HashSet<BindingId>,
     /// Variables a closure assigns, which can therefore never be narrowed.
@@ -83,6 +88,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         class: None,
         constructor: None,
         narrowed: narrow::Narrowed::new(),
+        exhaustive: HashSet::new(),
+        unmatched: HashMap::new(),
         shared: HashSet::new(),
         assigned_by_closures: HashSet::new(),
     };
@@ -101,6 +108,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     if checker.errors.is_empty() {
         Ok(typed::Program {
             file_name: program.file_name.clone(),
+            union_names: program.union_names.clone(),
             types,
             functions,
         })
@@ -157,6 +165,7 @@ impl Checker {
                     | Type::Object(_)
                     | Type::Nullable(_)
                     | Type::Union(_)
+                    | Type::Tagged(_)
                     | Type::Function { .. }
             )
         };
@@ -174,14 +183,17 @@ impl Checker {
 
         let body = self.block(&function.body);
 
-        if function.return_type != Type::Void && !always_returns(&function.body) {
+        if function.return_type != Type::Void
+            && !always_returns_in(&self.exhaustive, &function.body)
+        {
+            let help = self.missing_return_help(&function.body);
             self.fail_with_help::<()>(
                 function.pos,
                 format!(
                     "function `{}` does not return a value on every path",
                     function.name
                 ),
-                "add a `return` at the end of the function",
+                help,
             );
         }
 
@@ -192,6 +204,21 @@ impl Checker {
             return_type: function.return_type.clone(),
             body,
             line: function.pos.line,
+        }
+    }
+
+    /// How to give a function a value on every path.
+    fn missing_return_help(&self, body: &[ast::Stmt]) -> String {
+        let plain = "add a `return` at the end of the function".to_string();
+        let Some(StmtKind::Switch { id, .. }) = body.last().map(|last| &last.kind) else {
+            return plain;
+        };
+        match self.unmatched.get(id) {
+            Some(tags) => format!(
+                "the `switch` has no `case` for {}: add it, or a `return` after the `switch`",
+                tags.join(" or ")
+            ),
+            None => plain,
         }
     }
 
@@ -313,8 +340,9 @@ impl Checker {
 
                 // What follows is reached only from the branches that do not
                 // jump away.
-                let else_jumps = else_body.as_deref().is_some_and(narrow::jumps_away);
-                self.narrowed = match (narrow::jumps_away(then_body), else_jumps) {
+                let jumps = |body: &[ast::Stmt]| narrow::jumps_away(&self.exhaustive, body);
+                let else_jumps = else_body.as_deref().is_some_and(jumps);
+                self.narrowed = match (jumps(then_body), else_jumps) {
                     (true, _) => after_else,
                     (false, true) => after_then,
                     (false, false) => narrow::either(&after_then, &after_else),
@@ -407,6 +435,7 @@ impl Checker {
                 }
             }
             StmtKind::Block(body) => typed::StmtKind::Block(self.block(body)),
+            StmtKind::Switch { id, subject, cases } => self.switch(pos, *id, subject, cases)?,
             StmtKind::Break => typed::StmtKind::Break,
             StmtKind::Continue => typed::StmtKind::Continue,
             StmtKind::Return(_) if self.constructor.is_some() => {
@@ -462,12 +491,14 @@ impl Checker {
             };
             return self.fail_with_help(pos, format!("`{name}` may be `null`"), help);
         }
-        if matches!(held, Type::Union(_)) {
+        if matches!(held, Type::Union(_) | Type::Tagged(_)) {
             let message = format!("`{name}` is a `{}` here", type_name(&held));
             let help = if by_closure {
                 format!("an arrow function assigns `{name}`, so a check cannot narrow it")
-            } else {
+            } else if matches!(held, Type::Union(_)) {
                 "check what it holds first, with `typeof`".to_string()
+            } else {
+                "check which it is first, with its `kind`".to_string()
             };
             return self.fail_with_help(pos, message, help);
         }
@@ -609,18 +640,20 @@ impl Checker {
 ///
 /// This must not be more generous than `rustc`, or accepted code would fail to
 /// compile.
-fn always_returns(statements: &[ast::Stmt]) -> bool {
+fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) -> bool {
+    let returns = |body: &[ast::Stmt]| always_returns_in(exhaustive, body);
     statements.iter().any(|statement| match &statement.kind {
         StmtKind::Return(_) => true,
-        StmtKind::Block(body) => always_returns(body),
+        StmtKind::Block(body) => returns(body),
         StmtKind::If {
             then_body,
             else_body: Some(else_body),
             ..
-        } => always_returns(then_body) && always_returns(else_body),
+        } => returns(then_body) && returns(else_body),
         StmtKind::Loop {
             condition, body, ..
         } => is_endless(condition.as_ref()) && !has_break(body),
+        StmtKind::Switch { id, cases, .. } => switch::switch_returns(exhaustive, *id, cases),
         _ => false,
     })
 }
@@ -651,7 +684,7 @@ pub fn type_name(ty: &Type) -> String {
         Type::Array(element) => {
             let element_name = type_name(element);
             return match **element {
-                Type::Nullable(_) | Type::Union(_) | Type::Function { .. } => {
+                Type::Nullable(_) | Type::Union(_) | Type::Tagged(_) | Type::Function { .. } => {
                     format!("({element_name})[]")
                 }
                 _ => format!("{element_name}[]"),
@@ -668,6 +701,7 @@ pub fn type_name(ty: &Type) -> String {
             let members: Vec<String> = members.iter().map(type_name).collect();
             return members.join(" | ");
         }
+        Type::Tagged(names) => return names.join(" | "),
         Type::Function { params, returns } => {
             let params: Vec<String> = params.iter().map(type_name).collect();
             return format!("({}) => {}", params.join(", "), type_name(returns));

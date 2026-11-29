@@ -9,6 +9,8 @@ pub use tsrs_frontend::ast::{AssignOp, BinaryOp, Type, UnaryOp};
 #[derive(Debug)]
 pub struct Program {
     pub file_name: String,
+    /// The `type` names given to unions of objects, with their members.
+    pub union_names: Vec<(String, Vec<String>)>,
     pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
 }
@@ -17,6 +19,8 @@ pub struct Program {
 #[derive(Debug)]
 pub struct TypeDecl {
     pub name: String,
+    /// The value of its `kind` property, if it has a literal one.
+    pub tag: Option<String>,
     /// Source line of the name.
     pub line: usize,
     pub fields: Vec<Field>,
@@ -86,6 +90,15 @@ pub enum ArrayMethod {
     FindIndex,
 }
 
+/// The cases of a `switch` that share one body.
+#[derive(Debug, Clone)]
+pub struct Case {
+    /// The members of the union that lead here.
+    pub members: Vec<String>,
+    pub is_default: bool,
+    pub body: Vec<Stmt>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Stmt {
     pub line: usize,
@@ -151,6 +164,14 @@ pub enum StmtKind {
         body: Vec<Stmt>,
     },
     Block(Vec<Stmt>),
+    /// `switch (subject.kind)`
+    Switch {
+        /// The variable, with its declared type.
+        subject: Expr,
+        cases: Vec<Case>,
+        /// Some case always matches.
+        exhaustive: bool,
+    },
     Break,
     Continue,
     Return(Option<Expr>),
@@ -240,6 +261,13 @@ pub enum ExprKind {
     Unwrap(Box<Expr>),
     /// An `i32 | null` used as a `number | null`.
     WidenNullable(Box<Expr>),
+    /// The `kind` of an object, or of whichever object a union holds.
+    Kind(Box<Expr>),
+    /// A property that every member of a union of objects has.
+    SharedField {
+        object: Box<Expr>,
+        field: String,
+    },
     /// A value seen as another type, where a union is involved: put into a
     /// union, taken out of one after a check, or moved between two. The type of
     /// the whole says what it becomes.

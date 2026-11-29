@@ -6,7 +6,7 @@
 use tsrs_frontend::ast::{self, BindingId, ExprKind, Pos, Type};
 
 use crate::typed::ArrayMethod as Method;
-use crate::{Checker, always_returns, narrow, type_name, typed};
+use crate::{Checker, always_returns_in, narrow, type_name, typed};
 
 impl Checker {
     /// How to read or write this variable.
@@ -40,7 +40,9 @@ impl Checker {
             self.variables.insert(param.id, param.ty.clone());
         }
         let body = self.block(&arrow.body);
-        let complete = arrow.return_type == Type::Void || always_returns(&arrow.body);
+        let complete =
+            arrow.return_type == Type::Void || always_returns_in(&self.exhaustive, &arrow.body);
+        let help = self.missing_return_help(&arrow.body);
 
         self.return_type = outer_return;
         self.function_name = outer_name;
@@ -51,7 +53,7 @@ impl Checker {
             return self.fail_with_help(
                 arrow.pos,
                 "this arrow function does not return a value on every path",
-                "add a `return` at the end of the function",
+                help,
             );
         }
         let captures = arrow

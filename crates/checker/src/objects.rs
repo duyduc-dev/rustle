@@ -16,6 +16,7 @@ use crate::{Checker, Place, Signature, type_name, typed};
 /// What code outside a type declaration needs to know about it.
 pub(crate) struct TypeInfo {
     kind: TypeKind,
+    tag: Option<String>,
     fields: Vec<FieldInfo>,
     methods: HashMap<String, MethodInfo>,
     constructor_params: Vec<Type>,
@@ -51,6 +52,7 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
         .map(|declaration| {
             let info = TypeInfo {
                 kind: declaration.kind,
+                tag: declaration.tag.clone(),
                 fields: declaration
                     .fields
                     .iter()
@@ -112,6 +114,7 @@ impl Checker {
         self.class = None;
         typed::TypeDecl {
             name: declaration.name.clone(),
+            tag: declaration.tag.clone(),
             line: declaration.pos.line,
             fields: declaration
                 .fields
@@ -303,6 +306,64 @@ impl Checker {
         Some(found)
     }
 
+    /// The `kind` of an object type, if it declares one.
+    pub(crate) fn tag_of(&self, name: &str) -> Option<&str> {
+        self.types[name].tag.as_deref()
+    }
+
+    /// Which of these types has this `kind`.
+    pub(crate) fn member_with_tag(&self, members: &[String], tag: &str) -> Option<String> {
+        members
+            .iter()
+            .find(|member| self.tag_of(member) == Some(tag))
+            .cloned()
+    }
+
+    /// A property read from a union of objects, which every member must have,
+    /// with the same type.
+    pub(crate) fn shared_field(
+        &mut self,
+        pos: Pos,
+        object_ast: &ast::Expr,
+        object: typed::Expr,
+        members: &[String],
+        property: &str,
+    ) -> Option<typed::Expr> {
+        let found: Vec<Option<Type>> = members
+            .iter()
+            .map(|member| {
+                let fields = &self.types[member].fields;
+                let field = fields.iter().find(|field| field.name == property);
+                field.map(|field| field.ty.clone())
+            })
+            .collect();
+        if let Some(Some(first)) = found.first()
+            && found.iter().all(|ty| ty.as_ref() == Some(first))
+        {
+            return Some(typed::Expr {
+                ty: first.clone(),
+                kind: typed::ExprKind::SharedField {
+                    object: Box::new(object),
+                    field: property.to_string(),
+                },
+            });
+        }
+        let union = type_name(&object.ty);
+        let message = if found.iter().all(Option::is_some) {
+            format!("property `{property}` has a different type in each of `{union}`")
+        } else {
+            format!("property `{property}` does not exist on `{union}`")
+        };
+        // Say which member has it, if one does.
+        let owner = members.iter().zip(&found).find(|(_, ty)| ty.is_some());
+        match owner {
+            Some((owner, _)) => {
+                self.needs_narrowing(pos, object_ast, message, Some(&Type::Object(owner.clone())))
+            }
+            None => self.fail(pos, message),
+        }
+    }
+
     pub(crate) fn this(&mut self, pos: Pos) -> Option<typed::Expr> {
         if self.building() {
             return self.fail(pos, "`this` cannot be used until every field has a value");
@@ -340,6 +401,14 @@ impl Checker {
         let object = self.value(object, None)?;
         match &object.ty {
             Type::Nullable(_) => self.may_be_null(object_ast, &object.ty),
+            Type::Object(owner) if property == "kind" && self.tag_of(owner).is_some() => {
+                Some(kind_of(object))
+            }
+            Type::Tagged(_) if property == "kind" => Some(kind_of(object)),
+            Type::Tagged(members) => {
+                let members = members.clone();
+                self.shared_field(pos, object_ast, object, &members, property)
+            }
             Type::String | Type::Array(_) if property == "length" => Some(typed::Expr {
                 ty: Type::I32,
                 kind: typed::ExprKind::Length(Box::new(object)),
@@ -425,6 +494,20 @@ impl Checker {
         if matches!(object.ty, Type::Nullable(_)) {
             return self.may_be_null(object_ast, &object.ty);
         }
+        if field == "kind" {
+            let tagged = match &object.ty {
+                Type::Object(owner) => self.tag_of(owner).is_some(),
+                other => matches!(other, Type::Tagged(_)),
+            };
+            if tagged {
+                return self.fail(pos, "`kind` cannot be changed");
+            }
+        }
+        if matches!(object.ty, Type::Tagged(_)) {
+            let union = type_name(&object.ty);
+            let message = format!("`{field}` of a `{union}` cannot be assigned");
+            return self.needs_narrowing(pos, object_ast, message, None);
+        }
         let Type::Object(owner) = object.ty.clone() else {
             let found = type_name(&object.ty);
             let message = if field == "length" {
@@ -456,6 +539,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let name = match expected {
             Some(Type::Object(name)) => name.clone(),
+            Some(Type::Tagged(members)) => self.literal_member(pos, properties, members)?,
             Some(other) => {
                 let found = type_name(other);
                 return self.fail(pos, format!("expected `{found}`, found an object"));
@@ -475,11 +559,30 @@ impl Checker {
             );
         }
         let fields = self.types[&name].fields.clone();
+        let tag = self.types[&name].tag.clone();
         let mut given = HashSet::new();
+        let mut tag_given = false;
         // Check every property before giving up on any of them.
         let mut checked = Vec::new();
         for property in properties {
             let property_name = &property.name;
+            // The `kind` is part of the type, so it is not stored.
+            if property_name == "kind"
+                && let Some(tag) = &tag
+            {
+                if tag_given {
+                    self.fail::<()>(property.pos, "property `kind` is given twice");
+                    checked.push(None);
+                } else if literal_text(&property.value).as_ref() != Some(tag) {
+                    self.fail::<()>(
+                        property.value.pos,
+                        format!("the `kind` of a `{name}` is always \"{tag}\""),
+                    );
+                    checked.push(None);
+                }
+                tag_given = true;
+                continue;
+            }
             let Some(field) = fields.iter().find(|field| field.name == *property_name) else {
                 self.fail::<()>(
                     property.pos,
@@ -499,11 +602,14 @@ impl Checker {
             let value = self.expect(&property.value, &field.ty);
             checked.push(value.map(|value| (property_name.clone(), value)));
         }
-        let missing: Vec<String> = fields
+        let mut missing: Vec<String> = fields
             .iter()
             .filter(|field| !given.contains(&field.name))
             .map(|field| format!("`{}`", field.name))
             .collect();
+        if tag.is_some() && !tag_given {
+            missing.insert(0, "`kind`".to_string());
+        }
         if !missing.is_empty() {
             return self.fail(
                 pos,
@@ -517,6 +623,43 @@ impl Checker {
                 fields: checked.into_iter().collect::<Option<Vec<_>>>()?,
             },
         })
+    }
+
+    /// Which member of a union an object literal is, going by its `kind`.
+    fn literal_member(
+        &mut self,
+        pos: Pos,
+        properties: &[Property],
+        members: &[String],
+    ) -> Option<String> {
+        let union = members.join(" | ");
+        let kind = properties.iter().find(|property| property.name == "kind");
+        let Some(kind) = kind else {
+            let example = self
+                .tag_of(&members[0])
+                .expect("members have one")
+                .to_string();
+            return self.fail_with_help(
+                pos,
+                format!("this object needs a `kind` to say which of `{union}` it is"),
+                format!("add one, such as `kind: \"{example}\"`"),
+            );
+        };
+        let found = literal_text(&kind.value).and_then(|text| self.member_with_tag(members, &text));
+        match found {
+            Some(member) => Some(member),
+            None => {
+                let tags: Vec<String> = members
+                    .iter()
+                    .filter_map(|member| self.tag_of(member))
+                    .map(|tag| format!("\"{tag}\""))
+                    .collect();
+                self.fail(
+                    kind.value.pos,
+                    format!("the `kind` here must be written as {}", tags.join(" or ")),
+                )
+            }
+        }
     }
 
     pub(crate) fn new_object(
@@ -576,6 +719,21 @@ impl Checker {
                 args,
             },
         })
+    }
+}
+
+fn kind_of(object: typed::Expr) -> typed::Expr {
+    typed::Expr {
+        ty: Type::String,
+        kind: typed::ExprKind::Kind(Box::new(object)),
+    }
+}
+
+/// The text of a string written in the source.
+fn literal_text(expr: &ast::Expr) -> Option<String> {
+    match &expr.kind {
+        ExprKind::String(units) => String::from_utf16(units).ok(),
+        _ => None,
     }
 }
 

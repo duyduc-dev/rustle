@@ -23,6 +23,8 @@ pub struct Program {
     pub file_name: String,
     /// Interfaces and classes.
     pub types: Vec<TypeDecl>,
+    /// The `type` names given to unions of objects, with their members.
+    pub union_names: Vec<(String, Vec<String>)>,
     pub functions: Vec<Function>,
 }
 
@@ -38,6 +40,10 @@ pub enum TypeKind {
 pub struct TypeDecl {
     pub name: String,
     pub kind: TypeKind,
+    /// The value of a property declared as `kind: "..."`, which is the same in
+    /// every object of this type and tells the members of a union apart. It is
+    /// not one of the `fields`.
+    pub tag: Option<String>,
     pub pos: Pos,
     pub fields: Vec<Field>,
     /// Only classes have one, and it is optional.
@@ -130,6 +136,9 @@ pub enum Type {
     /// `A | B`: two or more of `number`, `i32`, `string` and `boolean`, always
     /// in that order, and never both number types.
     Union(Vec<Type>),
+    /// Two or more object types told apart by their `kind`, by name, in
+    /// alphabetical order.
+    Tagged(Vec<String>),
     /// `(a: A, b: B) => R`
     Function {
         params: Vec<Type>,
@@ -199,9 +208,26 @@ pub enum StmtKind {
         body: Vec<Stmt>,
     },
     Block(Vec<Stmt>),
+    /// `switch (subject.kind)`, where `subject` is a variable.
+    Switch {
+        /// Different for every `switch` in the file.
+        id: usize,
+        subject: Box<Expr>,
+        cases: Vec<Case>,
+    },
     Break,
     Continue,
     Return(Option<Expr>),
+}
+
+/// The cases that share one body, such as `case "a": case "b": ...`.
+#[derive(Debug)]
+pub struct Case {
+    pub tags: Vec<(String, Pos)>,
+    /// `default:` is one of the labels. Only the last case can have it.
+    pub is_default: bool,
+    pub body: Vec<Stmt>,
+    pub pos: Pos,
 }
 
 #[derive(Debug)]

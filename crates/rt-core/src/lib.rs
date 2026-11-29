@@ -395,6 +395,41 @@ impl<T: 'static> Drop for Captured<T> {
     }
 }
 
+/// A field holding a union of objects through which its own object can be
+/// reached again, such as the rest of a list. It is read and written like
+/// `Field`, but frees what it holds through `release`, so that long chains do not
+/// overflow the stack.
+// The `Option` is only ever empty while the value is being freed.
+pub struct Chained<T: 'static> {
+    value: RefCell<Option<T>>,
+}
+
+impl<T: Clone + 'static> Chained<T> {
+    pub fn new(value: T) -> Chained<T> {
+        Chained {
+            value: RefCell::new(Some(value)),
+        }
+    }
+
+    pub fn get(&self) -> T {
+        let value = self.value.borrow();
+        value.as_ref().expect("present until dropped").clone()
+    }
+
+    pub fn set(&self, value: T) {
+        // The old value is freed after the borrow has ended.
+        let _old = self.value.replace(Some(value));
+    }
+}
+
+impl<T: 'static> Drop for Chained<T> {
+    fn drop(&mut self) {
+        if let Some(value) = self.value.get_mut().take() {
+            release(value);
+        }
+    }
+}
+
 /// How many `release` calls may be nested before the rest is put aside.
 const NESTED_RELEASES: u32 = 200;
 
@@ -761,6 +796,29 @@ mod tests {
         }
         // A test thread has a small stack: nested drops would overflow it.
         drop(head);
+    }
+
+    #[test]
+    fn long_chains_through_a_union_are_freed() {
+        #[derive(Clone)]
+        enum List {
+            Item(Rc<Chained<List>>),
+            End,
+        }
+        let mut head = List::End;
+        for _ in 0..200_000 {
+            head = List::Item(Rc::new(Chained::new(head)));
+        }
+        // A test thread has a small stack: nested drops would overflow it.
+        assert!(matches!(head, List::Item(_)));
+        drop(head);
+    }
+
+    #[test]
+    fn a_chained_field_is_read_and_written() {
+        let field = Chained::new(Str::new("a"));
+        field.set(Str::new("b"));
+        assert_eq!(field.get(), "b");
     }
 
     #[test]

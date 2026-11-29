@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use oxc_ast::ast::{self as js, ClassElement, PropertyKey, TSAccessibility, TSSignature, TSType};
 use oxc_span::{GetSpan, Span};
 
-use crate::ast::{Field, Function, Method, TypeDecl, TypeKind};
+use crate::ast::{Field, Function, Method, Type, TypeDecl, TypeKind};
 use crate::lower::{FunctionKind, Lowered, Lowerer};
 
 /// Names a type cannot have, because the generated Rust already uses them: its
@@ -16,6 +16,7 @@ const RESERVED_TYPES: &[&str] = &[
     "Box",
     "Captured",
     "Cell",
+    "Chained",
     "Field",
     // The enums generated for unions.
     "I32OrBoolean",
@@ -62,6 +63,9 @@ const RESERVED_TYPES: &[&str] = &[
     "wasm_bindgen",
 ];
 
+/// Names that already mean a type.
+const BUILT_IN_TYPES: &[&str] = &["Array", "boolean", "i32", "number", "string", "void"];
+
 /// A type declaration as `oxc` parsed it.
 // `<'a, 'b>` are lifetimes: this only borrows nodes from the parsed tree.
 pub(crate) enum TypeSource<'a, 'b> {
@@ -76,6 +80,8 @@ impl Lowerer {
     pub(crate) fn register_type(&mut self, source: &TypeSource) -> Lowered<()> {
         let (id, kind) = match source {
             TypeSource::Interface(node) => (&node.id, TypeKind::Interface),
+            // `type X = { ... }` declares an object type, like an interface.
+            // Anything else is another name for a type.
             TypeSource::Alias(node) => (&node.id, TypeKind::Interface),
             TypeSource::Class(node) => {
                 let Some(id) = &node.id else {
@@ -86,20 +92,98 @@ impl Lowerer {
         };
         let name = id.name.as_str();
         self.check_name(name, id.span)?;
-        if RESERVED_TYPES.contains(&name) {
-            return Err(self.error(id.span, format!("`{name}` is a reserved type name")));
+        // A name for another type does not appear in the generated Rust, unless
+        // it names a union of objects, which is checked once that is known.
+        let only_names = matches!(source, TypeSource::Alias(node)
+            if !matches!(node.type_annotation, TSType::TSTypeLiteral(_)));
+        let reserved = if only_names {
+            BUILT_IN_TYPES
+        } else {
+            RESERVED_TYPES
+        };
+        if reserved.contains(&name) {
+            return Err(self
+                .error(id.span, format!("`{name}` is a reserved type name"))
+                .with_help("the generated Rust already uses this name: pick another"));
         }
         if kind == TypeKind::Class && self.function_names.contains(name) {
             return Err(self.error(id.span, format!("`{name}` is declared twice")));
         }
-        if self.types.insert(name.to_string(), kind).is_some() {
+        if self.types.contains_key(name) || self.pending_aliases.contains(name) {
             return Err(self.error(id.span, format!("type `{name}` is declared twice")));
+        }
+        let members = match source {
+            TypeSource::Alias(node) => match &node.type_annotation {
+                TSType::TSTypeLiteral(literal) => Some(&literal.members),
+                _ => {
+                    self.pending_aliases.insert(name.to_string());
+                    return Ok(());
+                }
+            },
+            TypeSource::Interface(node) => Some(&node.body.body),
+            TypeSource::Class(_) => None,
+        };
+        self.types.insert(name.to_string(), kind);
+        // Needed before any union is looked at.
+        if let Some(tag) = members.and_then(|members| members.iter().find_map(kind_tag)) {
+            self.tags.insert(name.to_string(), tag);
         }
         Ok(())
     }
 
-    pub(crate) fn type_declaration(&mut self, source: &TypeSource) -> Lowered<TypeDecl> {
-        match source {
+    /// Works out what every `type` name stands for. One may use another that
+    /// comes later, so this goes round until nothing more can be worked out.
+    pub(crate) fn resolve_aliases(&mut self, sources: &[TypeSource]) -> Lowered<()> {
+        while !self.pending_aliases.is_empty() {
+            let mut progressed = false;
+            let mut stuck = None;
+            for source in sources {
+                let TypeSource::Alias(node) = source else {
+                    continue;
+                };
+                let name = node.id.name.as_str();
+                if !self.pending_aliases.contains(name) {
+                    continue;
+                }
+                if node.type_parameters.is_some() {
+                    return Err(self.error(node.span, "generic types are not supported yet"));
+                }
+                self.waiting.set(false);
+                match self.value_type(&node.type_annotation) {
+                    Ok(ty) => {
+                        if matches!(without_null(&ty), Type::Tagged(_))
+                            && RESERVED_TYPES.contains(&name)
+                        {
+                            let message = format!("`{name}` is a reserved type name");
+                            let help = "the generated Rust already uses this name: pick another";
+                            return Err(self.error(node.id.span, message).with_help(help));
+                        }
+                        if let Type::Tagged(members) = without_null(&ty)
+                            && !self.union_names.iter().any(|(_, known)| known == members)
+                        {
+                            self.union_names.push((name.to_string(), members.clone()));
+                        }
+                        self.pending_aliases.remove(name);
+                        self.aliases.insert(name.to_string(), ty);
+                        progressed = true;
+                    }
+                    // It uses a name that is not worked out yet.
+                    Err(_) if self.waiting.get() => stuck = Some((node.id.span, name)),
+                    Err(error) => return Err(error),
+                }
+            }
+            if !progressed && let Some((span, name)) = stuck {
+                return Err(self
+                    .error(span, format!("type `{name}` refers to itself"))
+                    .with_help("only an object type can contain itself, in a property"));
+            }
+        }
+        Ok(())
+    }
+
+    /// `None` for a `type` that only names another type.
+    pub(crate) fn type_declaration(&mut self, source: &TypeSource) -> Lowered<Option<TypeDecl>> {
+        let declaration = match source {
             TypeSource::Interface(node) => {
                 if node.type_parameters.is_some() {
                     return Err(self.error(node.span, "generic types are not supported yet"));
@@ -117,15 +201,13 @@ impl Lowerer {
                     return Err(self.error(node.span, "generic types are not supported yet"));
                 }
                 let TSType::TSTypeLiteral(literal) = &node.type_annotation else {
-                    return Err(self.error(
-                        node.span,
-                        "only object types can be named with `type` so far",
-                    ));
+                    return Ok(None);
                 };
                 self.object_type(node.id.name.as_str(), node.id.span, &literal.members)
             }
             TypeSource::Class(node) => self.class(node),
-        }
+        };
+        declaration.map(Some)
     }
 
     fn object_type(
@@ -153,6 +235,16 @@ impl Lowerer {
                     format!("property `{field_name}` needs a type annotation"),
                 ));
             };
+            if literal_string(&annotation.type_annotation).is_some() {
+                if field_name != "kind" {
+                    return Err(self.error(
+                        annotation.type_annotation.span(),
+                        "only a property named `kind` can have a literal type",
+                    ));
+                }
+                // Recorded when the type was registered.
+                continue;
+            }
             fields.push(Field {
                 ty: self.value_type(&annotation.type_annotation)?,
                 name: field_name,
@@ -165,6 +257,7 @@ impl Lowerer {
         Ok(TypeDecl {
             name: name.to_string(),
             kind: TypeKind::Interface,
+            tag: self.tags.get(name).cloned(),
             pos: self.position(span),
             fields,
             constructor: None,
@@ -272,6 +365,7 @@ impl Lowerer {
         Ok(TypeDecl {
             name: class_name.to_string(),
             kind: TypeKind::Class,
+            tag: None,
             pos: self.position(id.span),
             fields,
             constructor,
@@ -331,6 +425,12 @@ impl Lowerer {
                 format!("field `{name}` needs a type annotation"),
             ));
         };
+        if literal_string(&annotation.type_annotation).is_some() {
+            return Err(self.error(
+                annotation.type_annotation.span(),
+                "only interfaces and object types can have a literal `kind`",
+            ));
+        }
         let ty = self.value_type(&annotation.type_annotation)?;
         let initializer = match &property.value {
             Some(value) => {
@@ -357,5 +457,38 @@ impl Lowerer {
             private: property.accessibility == Some(TSAccessibility::Private),
             initializer,
         })
+    }
+}
+
+/// The text of a type such as `"circle"`.
+fn literal_string(ty: &TSType) -> Option<String> {
+    let TSType::TSLiteralType(literal) = ty else {
+        return None;
+    };
+    let js::TSLiteral::StringLiteral(string) = &literal.literal else {
+        return None;
+    };
+    string.value.as_str().map(str::to_string)
+}
+
+/// The tag, if this member of an object type is `kind: "..."`.
+fn kind_tag(member: &TSSignature) -> Option<String> {
+    let TSSignature::TSPropertySignature(property) = member else {
+        return None;
+    };
+    let PropertyKey::StaticIdentifier(key) = &property.key else {
+        return None;
+    };
+    let annotation = property.type_annotation.as_ref()?;
+    if key.name.as_str() != "kind" {
+        return None;
+    }
+    literal_string(&annotation.type_annotation)
+}
+
+fn without_null(ty: &Type) -> &Type {
+    match ty {
+        Type::Nullable(inner) => inner,
+        other => other,
     }
 }

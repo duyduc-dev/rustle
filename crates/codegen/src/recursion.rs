@@ -244,6 +244,12 @@ fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>) -> bool {
                 divides |= expressions(body, found);
             }
             StmtKind::Block(body) => divides |= expressions(body, found),
+            StmtKind::Switch { subject, cases, .. } => {
+                found.push(subject);
+                for case in cases {
+                    divides |= expressions(&case.body, found);
+                }
+            }
             StmtKind::Return(value) => found.extend(value),
             StmtKind::Break | StmtKind::Continue => {}
         }
@@ -277,6 +283,7 @@ pub(crate) fn holds_functions(ty: &Type, holding: &HashSet<String>) -> bool {
     match ty {
         Type::Function { .. } => true,
         Type::Object(name) => holding.contains(name),
+        Type::Tagged(names) => names.iter().any(|name| holding.contains(name)),
         Type::Array(inner) | Type::Nullable(inner) => holds_functions(inner, holding),
         _ => false,
     }
@@ -296,7 +303,7 @@ pub(crate) fn types_in_cycles(program: &Program) -> CyclicTypes {
             let mentioned = declaration
                 .fields
                 .iter()
-                .filter_map(|field| object_inside(&field.ty))
+                .flat_map(|field| objects_inside(&field.ty))
                 .map(str::to_string)
                 .collect();
             (declaration.name.clone(), mentioned)
@@ -312,22 +319,24 @@ impl CyclicTypes {
     }
 
     /// Can this field of `owner` hold more objects that lead back to `owner`?
-    /// Only a nullable or array field can: any other would have to hold an
-    /// object that existed first.
+    /// Only a nullable, array or union field can: any other would have to hold an
+    /// object that existed first. A union may have a member that ends the chain.
     pub(crate) fn continues_chain(&self, owner: &str, field: &Type) -> bool {
-        if !matches!(field, Type::Nullable(_) | Type::Array(_)) {
+        if !matches!(field, Type::Nullable(_) | Type::Array(_) | Type::Tagged(_)) {
             return false;
         }
-        object_inside(field)
-            .is_some_and(|held| held == owner || reaches(&self.mentions, held, owner))
+        objects_inside(field)
+            .into_iter()
+            .any(|held| held == owner || reaches(&self.mentions, held, owner))
     }
 }
 
-/// The object type a type holds, however deeply.
-fn object_inside(ty: &Type) -> Option<&str> {
+/// The object types a type holds, however deeply.
+fn objects_inside(ty: &Type) -> Vec<&str> {
     match ty {
-        Type::Object(name) => Some(name),
-        Type::Array(inner) | Type::Nullable(inner) => object_inside(inner),
-        _ => None,
+        Type::Object(name) => vec![name],
+        Type::Tagged(names) => names.iter().map(String::as_str).collect(),
+        Type::Array(inner) | Type::Nullable(inner) => objects_inside(inner),
+        _ => Vec::new(),
     }
 }

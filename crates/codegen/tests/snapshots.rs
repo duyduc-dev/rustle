@@ -93,3 +93,8 @@ fn closures() {
 fn unions() {
     check("examples/unions.ts");
 }
+
+#[test]
+fn shapes() {
+    check("examples/shapes.ts");
+}

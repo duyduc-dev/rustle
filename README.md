@@ -5,10 +5,10 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M5b (simple unions).** Numbers, `i32`, booleans, strings, arrays,
-interfaces, classes, nullable values, unions such as `number | string`, functions,
-closures, branches and loops are type-checked, compiled, and run in the browser.
-Next: unions of objects.
+**Status: M5c, which completes closures and unions.** Numbers, `i32`, booleans,
+strings, arrays, interfaces, classes, nullable values, unions (of simple types and
+of objects), functions, closures, branches, `switch` and loops are type-checked,
+compiled, and run in the browser. Next: the browser DOM.
 
 ## One-time setup
 
@@ -116,20 +116,22 @@ fn sumTo(n: f64) -> f64 {
 | `for (...)` | `{ init; while cond { body; update; } }` | Rust has no three-part `for` |
 | `continue` in `for` | `break 'body1` (leave a labeled block) | so the update still runs |
 | `while (true)`, `for (;;)` | `loop` | |
+| `switch (x.kind)` | `match x` | no fall-through; see [Object unions](#object-unions-and-switch) |
 | a name such as `match` or `type` | `r#match`, `r#type` | Rust keywords |
 
 ## Supported language
 
-- Top level: functions (optionally `export`ed), interfaces, `type` aliases of
-  object types, and classes.
+- Top level: functions (optionally `export`ed), interfaces, `type` aliases and
+  classes.
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
-  unions of `number`, `i32`, `string` and `boolean`, and `void` as a return type. Annotations are required on parameters, return types
+  unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
+  `kind`, and `void` as a return type. Annotations are required on parameters, return types
   (of arrow functions too) and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
-  `++`/`--`, `if`/`else`, `while`, `for`, `for ... of`, `break`, `continue`,
-  `return`, blocks, calls.
+  `++`/`--`, `if`/`else`, `switch` on a `kind`, `while`, `for`, `for ... of`,
+  `break`, `continue`, `return`, blocks, calls.
 - Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `null`,
   unary `-`, `typeof x === "..."`, arrow functions, calls to functions declared in
   the same file and to function values, and `toI32(x)`.
@@ -475,8 +477,8 @@ what `typeof` asks. `as_number()` and `as_string()` are generated next to the
 - `??` with a fallback of another type needs a union to put the result in:
   `const label: number | string = count ?? "none";`
 - Exported functions cannot take or return unions.
-- Not yet: unions with objects, arrays or functions, literal types such as
-  `"a" | "b"`, and naming a union with `type`.
+- Not yet: unions mixing objects with simple types, unions with arrays or
+  functions, and literal types such as `"a" | "b"`.
 
 **Where TypeScript may disagree.** `tsc` and `tsrs` track types a little
 differently. `tsc` follows loops and closures more closely, so it can decide that
@@ -484,6 +486,86 @@ a branch never runs and report `never` errors there, where `tsrs` sees nothing
 wrong. In the other direction, `tsc` assumes a function call leaves a captured
 variable's type alone, even when the function assigns it. `tsrs` does not assume
 that.
+
+## Object unions and `switch`
+
+```ts
+interface Circle {
+  kind: "circle";
+  name: string;
+  radius: number;
+}
+
+interface Square {
+  kind: "square";
+  name: string;
+  side: number;
+}
+
+type Shape = Circle | Square;
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return 3.14159 * shape.radius * shape.radius;
+    case "square":
+      return shape.side * shape.side;
+  }
+}
+```
+
+```rust
+/// `Circle | Square`
+#[derive(Clone)]
+enum Shape {
+    Circle(Rc<Circle>),
+    Square(Rc<Square>),
+}
+
+struct Circle {
+    name: Field<Str>,
+    radius: Cell<f64>,
+}
+
+fn area(shape: Shape) -> f64 {
+    match shape {
+        Shape::Circle(_) => {
+            return 3.14159 * shape.as_Circle().radius.get() * shape.as_Circle().radius.get();
+        }
+        Shape::Square(_) => {
+            return shape.as_Square().side.get() * shape.as_Square().side.get();
+        }
+    }
+}
+```
+
+| TS | Rust |
+|---|---|
+| `type Shape = Circle \| Square` | `enum Shape`, one variant for each member |
+| `kind: "circle"` | not stored: the variant says which it is |
+| `{ kind: "circle", ... }` as a `Shape` | `Shape::Circle(Rc::new(Circle { ... }))` |
+| `shape.kind === "circle"` | `matches!(shape, Shape::Circle(_))` |
+| a checked variable | `shape.as_Circle()`, which lends the object |
+| a property every member has | a method on the `enum`: `shape.get_name()` |
+| `switch (shape.kind)` | `match shape` |
+
+- Each member is an interface or object type with its own `kind: "..."`. Classes
+  cannot be members yet.
+- An object literal for a union needs its `kind` written as a string.
+- A property can be read without a check if **every** member has it with the same
+  type. Changing one needs a check first.
+- `kind` cannot be changed.
+- **`switch`** works only on `variable.kind`. Cases may share a body
+  (`case "a": case "b":`). Each body must end with `break`, `return` or
+  `continue`, except the last, and `default` comes last. A function may end with
+  a `switch` that covers every `kind` and returns from each case.
+- `break` leaves the `switch`, and `continue` goes on with the loop around it, as
+  in TypeScript.
+- Not yet: comparing two union values with `===`, and `switch` on other values.
+
+A union may contain itself, such as a list or a syntax tree. A field that leads
+back to its owner becomes a `Chained`, so that a list of a million items is freed
+without overflowing the stack.
 
 ## Closures
 
@@ -611,7 +693,7 @@ functions in, planned for the browser milestone, will need a counter here.
 **Long chains.** Rust frees an object's fields while freeing the object, which
 overflowed the stack for a chain of 20,000 links. Types that can refer to
 themselves now free their chains without deep recursion, and a chain of a million
-works. The same applies to chains of closures that capture each other: without
+works, including chains that go through a union. The same applies to chains of closures that capture each other: without
 the runtime's `Captured` wrapper, freeing 10,000 of them overflowed the stack and
 could break the module. **Calling** a chain is still limited by the engine, to
 between 10,000 and 20,000 links in Node, much as in plain JS. Objects and
@@ -632,7 +714,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: unions of objects, `Math.*`, `console.log`, `**`,
+- Not yet: `Math.*`, `console.log`, `**`,
   bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
@@ -669,10 +751,13 @@ two runs:
 | `integrateParabola(50000000)` | 63 ms [62-158] | 34 ms [34-37] | Wasm 1.84x faster |
 | `manyClosures(5000000)` | 17 ms [17-17] | 54 ms [54-55] | **Wasm 3.2x slower** |
 | `sumMixed(100000, 200)` | 44 ms [23-143] | 28 ms [28-28] | Wasm 1.6x faster (see below) |
+| `totalArea(1000, 20000)` | 56 ms [55-59] | 44 ms [34-55] | Wasm 1.3x faster (see below) |
 
-`sumMixed` reads a list of `number | string`. It was added later and measured on
-its own; the generated code of the other benchmarks has not changed since. Plain
-JS ranged widely, so treat its ratio as rough.
+`sumMixed` reads a list of `number | string`, and `totalArea` runs a `switch` over
+a list of shapes 20 million times. Both were added later and measured on their
+own; the generated code of the other benchmarks has not changed since. Plain JS
+ranged widely on `sumMixed`, and Wasm on `totalArea` (medians from 33 to 44 ms in
+three runs), so treat both ratios as rough.
 
 `multiplyMatrices` was slow in this run: it gave 92 ms in the other, and 92 to 97
 ms in six further runs.

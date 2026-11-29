@@ -5,9 +5,10 @@ mod names;
 mod objects;
 mod recursion;
 mod stops;
+mod switch;
 mod unions;
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use tsrs_checker::typed::{
@@ -178,6 +179,29 @@ pub fn generate(program: &Program) -> Generated {
         uses_same: false,
         uses_captured: false,
         unions: BTreeMap::new(),
+        union_names: program.union_names.clone(),
+        type_names: program
+            .types
+            .iter()
+            .map(|declaration| declaration.name.clone())
+            .collect(),
+        tags: program
+            .types
+            .iter()
+            .filter_map(|declaration| Some((declaration.name.clone(), declaration.tag.clone()?)))
+            .collect(),
+        field_types: program
+            .types
+            .iter()
+            .flat_map(|declaration| {
+                declaration.fields.iter().map(|field| {
+                    let key = (declaration.name.clone(), field.name.clone());
+                    (key, field.ty.clone())
+                })
+            })
+            .collect(),
+        kinds_asked: BTreeSet::new(),
+        uses_chained: false,
         holding_functions: recursion::types_holding_functions(program),
         class: None,
         recursive: recursion::functions_to_check(program),
@@ -259,6 +283,7 @@ pub fn generate(program: &Program) -> Generated {
     let runtime_types: Vec<&str> = [
         (generator.uses_array, "Array"),
         (generator.uses_captured, "Captured"),
+        (generator.uses_chained, "Chained"),
         (generator.uses_field, "Field"),
         (generator.uses_str, "Str"),
     ]
@@ -306,10 +331,13 @@ fn take_marks(text: &str) -> (String, Vec<(u32, u32)>) {
     (clean, found)
 }
 
-/// How `break` and `continue` must be written inside one particular loop.
+/// How `break` and `continue` must be written inside one particular loop or
+/// `switch`.
+#[derive(Clone)]
 struct LoopLabels {
+    /// Set when `break` must name what it leaves.
     on_break: Option<String>,
-    /// Set when `continue` has to leave a labeled block instead.
+    /// Set when `continue` must be written another way, as this statement.
     on_continue: Option<String>,
 }
 
@@ -338,6 +366,16 @@ struct Generator {
     uses_captured: bool,
     /// The enums for the unions in the file, by name.
     unions: BTreeMap<String, unions::UnionUse>,
+    /// The names the source gives unions of objects.
+    union_names: Vec<(String, Vec<String>)>,
+    type_names: HashSet<String>,
+    /// The `kind` of each object type that has one.
+    tags: HashMap<String, String>,
+    /// The type of each field, by object type and field name.
+    field_types: HashMap<(String, String), Type>,
+    /// Object types whose `kind` is read.
+    kinds_asked: BTreeSet<String>,
+    uses_chained: bool,
     /// The object types through which a function can be reached.
     holding_functions: HashSet<String>,
     /// The class whose methods are being written.
@@ -649,14 +687,22 @@ impl Generator {
                 let mutable = if *mutable { "mut " } else { "" };
                 let iterable_type = iterable.ty.clone();
                 let iterable = self.borrowed(iterable);
+                // Inside a `switch`, `continue` may have to name this loop.
+                let label = continues_in_switch(body).then(|| {
+                    self.loop_count += 1;
+                    format!("'loop{}", self.loop_count)
+                });
+                let before = label
+                    .as_ref()
+                    .map_or(String::new(), |label| format!("{label}: "));
                 self.line(&format!(
-                    "for {mutable}{} in {iterable}.iter() {{",
+                    "{before}for {mutable}{} in {iterable}.iter() {{",
                     rust_name(name)
                 ));
-                // `break` and `continue` mean the same here as in the source.
+                // Otherwise `break` and `continue` mean the same as in the source.
                 self.loops.push(LoopLabels {
                     on_break: None,
-                    on_continue: None,
+                    on_continue: label.map(|label| format!("continue {label};")),
                 });
                 if *shared {
                     // A new cell each time around.
@@ -712,6 +758,11 @@ impl Generator {
                 self.block(body);
                 self.line("}");
             }
+            StmtKind::Switch {
+                subject,
+                cases,
+                exhaustive,
+            } => self.switch(subject, cases, *exhaustive),
             StmtKind::Break => {
                 let label = self.loops.last().and_then(|l| l.on_break.clone());
                 match label {
@@ -722,9 +773,7 @@ impl Generator {
             StmtKind::Continue => {
                 let label = self.loops.last().and_then(|l| l.on_continue.clone());
                 match label {
-                    // Leaving the labeled block skips the rest of the body but
-                    // still runs the `for` update that follows it.
-                    Some(label) => self.line(&format!("break {label};")),
+                    Some(statement) => self.line(&statement),
                     None => self.line("continue;"),
                 }
             }
@@ -872,7 +921,10 @@ impl Generator {
         let has_tail = update.is_some() || !rebind.is_empty();
         let labeled_body = has_tail && contains_jump(body, Jump::Continue);
         // Inside a labeled block, Rust requires `break` to name its target.
-        let labeled_loop = labeled_body && contains_jump(body, Jump::Break);
+        let breaks_by_name = labeled_body && contains_jump(body, Jump::Break);
+        // And so does `continue`, which a `switch` may put inside such a block.
+        let continues_by_name = !labeled_body && continues_in_switch(body);
+        let labeled_loop = breaks_by_name || continues_by_name;
         self.loop_count += 1;
         let loop_label = format!("'loop{}", self.loop_count);
         let body_label = format!("'body{}", self.loop_count);
@@ -894,9 +946,16 @@ impl Generator {
         } else {
             self.line(&format!("{header} {{"));
         }
+        let on_continue = if labeled_body {
+            // Leaving the labeled block skips the rest of the body but still
+            // runs the update that follows it.
+            Some(format!("break {body_label};"))
+        } else {
+            continues_by_name.then(|| format!("continue {loop_label};"))
+        };
         self.loops.push(LoopLabels {
-            on_break: labeled_loop.then_some(loop_label),
-            on_continue: labeled_body.then(|| body_label.clone()),
+            on_break: breaks_by_name.then_some(loop_label),
+            on_continue,
         });
         self.depth += 1;
 
@@ -959,7 +1018,30 @@ fn contains_jump(body: &[Stmt], jump: Jump) -> bool {
                     .is_some_and(|body| contains_jump(body, jump))
         }
         StmtKind::Block(body) => contains_jump(body, jump),
+        // A `break` in a `switch` leaves only that, but `continue` goes on to
+        // the loop.
+        StmtKind::Switch { cases, .. } => {
+            jump == Jump::Continue && cases.iter().any(|case| contains_jump(&case.body, jump))
+        }
         // Jumps inside a nested loop belong to that loop.
+        _ => false,
+    })
+}
+
+/// Is there a `continue` for this loop inside a `switch`?
+fn continues_in_switch(body: &[Stmt]) -> bool {
+    body.iter().any(|statement| match &statement.kind {
+        StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        } => {
+            continues_in_switch(then_body) || else_body.as_deref().is_some_and(continues_in_switch)
+        }
+        StmtKind::Block(body) => continues_in_switch(body),
+        StmtKind::Switch { cases, .. } => cases
+            .iter()
+            .any(|case| contains_jump(&case.body, Jump::Continue)),
         _ => false,
     })
 }
@@ -1033,6 +1115,8 @@ fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Unwrap(inner)
         | ExprKind::WidenNullable(inner)
         | ExprKind::Convert(inner)
+        | ExprKind::Kind(inner)
+        | ExprKind::SharedField { object: inner, .. }
         | ExprKind::IsType { value: inner, .. }
         | ExprKind::IsNull { value: inner, .. } => vec![inner],
         ExprKind::Coalesce { left, right } => vec![left, right],
@@ -1157,7 +1241,9 @@ impl Generator {
             // gets a clone. That copies only a handle.
             ExprKind::Variable(name) => match &expr.ty {
                 Type::String | Type::Array(_) => format!("{}.clone()", rust_name(name)),
-                Type::Union(_) if !is_copy(&expr.ty) => format!("{}.clone()", rust_name(name)),
+                Type::Union(_) | Type::Tagged(_) if !is_copy(&expr.ty) => {
+                    format!("{}.clone()", rust_name(name))
+                }
                 Type::Nullable(inner) if !is_copy(inner) => {
                     format!("{}.clone()", rust_name(name))
                 }
@@ -1208,6 +1294,8 @@ impl Generator {
                 }
             }
             ExprKind::Convert(inner) => self.conversion(inner, &expr.ty),
+            ExprKind::Kind(object) => self.kind(object),
+            ExprKind::SharedField { object, field } => self.shared_field(object, field, &expr.ty),
             ExprKind::IsType {
                 value,
                 member,
@@ -1415,6 +1503,12 @@ impl Generator {
 
     /// A `&Rc<..>` to an object.
     fn reference(&mut self, expr: &Expr) -> String {
+        // Taking an object out of a union already gives a reference.
+        if let ExprKind::Convert(value) = &expr.kind
+            && let Some(lent) = self.lent_object(value, &expr.ty)
+        {
+            return lent;
+        }
         match &expr.kind {
             // In a method, `self` already is a reference.
             ExprKind::This if !self.this_is_local => "self".to_string(),
@@ -1437,6 +1531,10 @@ impl Generator {
             ExprKind::This if self.this_is_local => "this".to_string(),
             ExprKind::This => "self".to_string(),
             ExprKind::Variable(name) => rust_name(name),
+            ExprKind::Convert(value) => match self.lent_object(value, &expr.ty) {
+                Some(lent) => lent,
+                None => self.expression(expr),
+            },
             // `as_ref` looks inside the `Option` without taking the value out.
             ExprKind::Unwrap(inner) if !is_copy(&expr.ty) => {
                 format!("{}.as_ref().unwrap()", self.borrowed(inner))
@@ -1488,6 +1586,10 @@ impl Generator {
                 return format!("Rc<dyn Fn({}){returns}>", params.join(", "));
             }
             Type::Union(members) => return self.union_type(members),
+            Type::Tagged(_) => {
+                let members = unions::members_of(ty).expect("a union");
+                return self.union_type(&members);
+            }
             Type::Void => "()",
         };
         name.to_string()
@@ -1643,6 +1745,8 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::WidenNullable(_)
         | ExprKind::IsNull { .. }
         | ExprKind::Convert(_)
+        | ExprKind::Kind(_)
+        | ExprKind::SharedField { .. }
         | ExprKind::IsType { .. }
         | ExprKind::Coalesce { .. } => ATOM,
     }

@@ -20,8 +20,8 @@ use oxc_syntax::operator::{
 };
 
 use crate::ast::{
-    Arrow, AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Property,
-    Stmt, StmtKind, Type, TypeKind, TypeTag, UnaryOp,
+    Arrow, AssignOp, BinaryOp, BindingId, Case, Expr, ExprKind, Function, Param, Pos, Program,
+    Property, Stmt, StmtKind, Type, TypeKind, TypeTag, UnaryOp,
 };
 use crate::diagnostic::{Diagnostic, LineIndex};
 use crate::types::TypeSource;
@@ -101,6 +101,19 @@ pub(crate) struct Lowerer {
     pub(crate) next_id: BindingId,
     reassigned: HashSet<BindingId>,
     loop_depth: usize,
+    /// How many `switch` statements surround the code, inside the innermost
+    /// function.
+    switch_depth: usize,
+    switch_count: usize,
+    /// The `kind` of each object type that declares one.
+    pub(crate) tags: HashMap<String, String>,
+    /// `type` names not worked out yet.
+    pub(crate) pending_aliases: HashSet<String>,
+    /// What each other `type` name stands for.
+    pub(crate) aliases: HashMap<String, Type>,
+    pub(crate) union_names: Vec<(String, Vec<String>)>,
+    /// Set when a type could not be lowered only because it uses a pending name.
+    pub(crate) waiting: std::cell::Cell<bool>,
     /// The arrow functions being lowered, innermost last.
     closures: Vec<Closure>,
     captured: HashSet<BindingId>,
@@ -130,6 +143,13 @@ pub(crate) fn lower(
         next_id: 0,
         reassigned: HashSet::new(),
         loop_depth: 0,
+        switch_depth: 0,
+        switch_count: 0,
+        tags: HashMap::new(),
+        pending_aliases: HashSet::new(),
+        aliases: HashMap::new(),
+        union_names: Vec::new(),
+        waiting: std::cell::Cell::new(false),
         closures: Vec::new(),
         captured: HashSet::new(),
         assigned_by_closures: HashSet::new(),
@@ -207,11 +227,12 @@ pub(crate) fn lower(
     for source in &type_declarations {
         lowerer.register_type(source)?;
     }
+    lowerer.resolve_aliases(&type_declarations)?;
 
     // Second pass: lower the members and bodies.
     let mut types = Vec::new();
     for source in &type_declarations {
-        types.push(lowerer.type_declaration(source)?);
+        types.extend(lowerer.type_declaration(source)?);
     }
     let mut functions = Vec::new();
     for (function, name, exported) in declarations {
@@ -221,6 +242,7 @@ pub(crate) fn lower(
     Ok(Program {
         file_name: file_name.to_string(),
         types,
+        union_names: std::mem::take(&mut lowerer.union_names),
         functions,
     })
 }
@@ -397,6 +419,13 @@ impl Lowerer {
                     return Err(self.error(reference.span, "unsupported type"));
                 };
                 let name = id.name.as_str();
+                if let Some(named) = self.aliases.get(name) {
+                    return Ok(named.clone());
+                }
+                if self.pending_aliases.contains(name) {
+                    self.waiting.set(true);
+                    return Err(self.error(id.span, format!("type `{name}` is not ready")));
+                }
                 if !self.types.contains_key(name) {
                     return Err(self.error(id.span, format!("cannot find type `{name}`")));
                 }
@@ -405,6 +434,12 @@ impl Lowerer {
             TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
             TSType::TSUnionType(union) => self.union_type(union),
             TSType::TSFunctionType(function) => self.function_type(function),
+            TSType::TSLiteralType(literal) => Err(self
+                .error(
+                    literal.span,
+                    "a literal type is only supported for the `kind` of an object type",
+                )
+                .with_help("use `string`, or give each object type one `kind`")),
             TSType::TSTypeLiteral(literal) => Err(self
                 .error(literal.span, "unsupported type")
                 .with_help("declare an interface for an object type")),
@@ -432,7 +467,7 @@ impl Lowerer {
                 }
                 other => self.value_type(other)?,
             };
-            // A union in parentheses joins the surrounding one.
+            // A union in parentheses, or named with `type`, joins this one.
             let lowered = match lowered {
                 Type::Nullable(inner) => {
                     has_null = true;
@@ -442,29 +477,34 @@ impl Lowerer {
             };
             match lowered {
                 Type::Union(inner) => members.extend(inner),
+                Type::Tagged(names) => members.extend(names.into_iter().map(Type::Object)),
                 other => members.push(other),
             }
         }
         // The same order however it was written, so that equal unions are equal.
         let order = |ty: &Type| match ty {
-            Type::Number => 0,
-            Type::I32 => 1,
-            Type::String => 2,
-            Type::Boolean => 3,
-            _ => 4,
+            Type::Number => (0, String::new()),
+            Type::I32 => (1, String::new()),
+            Type::String => (2, String::new()),
+            Type::Boolean => (3, String::new()),
+            Type::Object(name) => (4, name.clone()),
+            _ => (5, String::new()),
         };
         members.sort_by_key(order);
         members.dedup();
         let ty = match members.len() {
             0 => return Err(self.error(union.span, "a type cannot be only `null`")),
             1 => members.remove(0),
+            _ if members.iter().all(|m| matches!(m, Type::Object(_))) => {
+                self.tagged_union(union.span, members)?
+            }
             _ => {
-                if members.iter().any(|member| order(member) == 4) {
+                if members.iter().any(|member| order(member).0 >= 4) {
                     return Err(self
                         .error(
                             union.span,
-                            "only `number`, `i32`, `string` and `boolean` can be combined in a \
-                             union so far",
+                            "a union can combine either `number`, `i32`, `string` and `boolean`, \
+                             or object types with a `kind`",
                         )
                         .with_help("`T | null` works with any type"));
                 }
@@ -485,6 +525,36 @@ impl Lowerer {
         } else {
             ty
         })
+    }
+
+    /// A union of object types, which must each have a different `kind`.
+    fn tagged_union(&self, span: Span, members: Vec<Type>) -> Lowered<Type> {
+        let mut names = Vec::new();
+        let mut taken: HashMap<&str, &str> = HashMap::new();
+        for member in &members {
+            let Type::Object(name) = member else {
+                unreachable!("the caller passes objects");
+            };
+            if self.types.get(name) == Some(&TypeKind::Class) {
+                return Err(self.error(span, format!("class `{name}` cannot be in a union yet")));
+            }
+            let Some(tag) = self.tags.get(name) else {
+                return Err(self
+                    .error(
+                        span,
+                        format!("`{name}` cannot be in a union without a `kind`"),
+                    )
+                    .with_help("add a property such as `kind: \"circle\";` to each member"));
+            };
+            if let Some(other) = taken.insert(tag, name) {
+                return Err(self.error(
+                    span,
+                    format!("`{other}` and `{name}` have the same `kind`, \"{tag}\""),
+                ));
+            }
+            names.push(name.clone());
+        }
+        Ok(Type::Tagged(names))
     }
 
     /// `(a: A) => R`
@@ -660,6 +730,7 @@ impl Lowerer {
                 update: None,
                 body: self.loop_body(&node.body)?,
             },
+            Statement::SwitchStatement(node) => self.switch(node)?,
             Statement::ForStatement(node) => self.for_loop(node)?,
             Statement::ForOfStatement(node) => self.for_of(node)?,
             Statement::BreakStatement(node) => {
@@ -678,7 +749,6 @@ impl Lowerer {
                 let message = match other {
                     Statement::DoWhileStatement(_) => "`do ... while` is not supported yet",
                     Statement::ForInStatement(_) => "`for ... in` is not supported",
-                    Statement::SwitchStatement(_) => "`switch` is not supported yet",
                     Statement::ThrowStatement(_) | Statement::TryStatement(_) => {
                         "exceptions are not supported"
                     }
@@ -692,6 +762,91 @@ impl Lowerer {
         };
         out.push(Stmt { pos, kind });
         Ok(())
+    }
+
+    /// `switch (value.kind) { case "a": ... }`
+    fn switch(&mut self, node: &js::SwitchStatement) -> Lowered<StmtKind> {
+        let subject = match node.discriminant.without_parentheses() {
+            Expression::StaticMemberExpression(member)
+                if !member.optional && member.property.name.as_str() == "kind" =>
+            {
+                match member.object.without_parentheses() {
+                    object @ Expression::Identifier(_) => Some(object),
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        let Some(subject) = subject else {
+            return Err(self
+                .error(
+                    node.discriminant.span(),
+                    "`switch` is only supported on the `kind` of a variable",
+                )
+                .with_help("write `switch (shape.kind)`, or use `if`"));
+        };
+        let subject = self.expression(subject)?;
+        if node.cases.is_empty() {
+            return Err(self.error(node.span, "this `switch` has no cases"));
+        }
+        let id = self.switch_count;
+        self.switch_count += 1;
+
+        let mut cases = Vec::new();
+        let mut tags = Vec::new();
+        let mut is_default = false;
+        let mut first = None;
+        let last = node.cases.len() - 1;
+        for (index, case) in node.cases.iter().enumerate() {
+            let pos = *first.get_or_insert_with(|| self.position(case.span));
+            match &case.test {
+                None => is_default = true,
+                Some(test) => {
+                    let text = match test.without_parentheses() {
+                        Expression::StringLiteral(literal) => literal.value.as_str(),
+                        _ => None,
+                    };
+                    let Some(text) = text else {
+                        return Err(self.error(test.span(), "each `case` must be a string"));
+                    };
+                    tags.push((text.to_string(), self.position(test.span())));
+                }
+            }
+            // A label without statements shares the next one's body.
+            if case.consequent.is_empty() && index != last {
+                continue;
+            }
+            if is_default && index != last {
+                return Err(self.error(case.span, "`default` must come last"));
+            }
+            self.scopes.push(HashMap::new());
+            self.switch_depth += 1;
+            let body = self.statements(&case.consequent);
+            self.switch_depth -= 1;
+            self.scopes.pop();
+            cases.push(Case {
+                tags: std::mem::take(&mut tags),
+                is_default: std::mem::take(&mut is_default),
+                body: body?,
+                pos,
+            });
+            first = None;
+        }
+        Ok(StmtKind::Switch {
+            id,
+            subject: Box::new(subject),
+            cases,
+        })
+    }
+
+    /// Statements that share the innermost scope.
+    fn statements(&mut self, statements: &[Statement]) -> Lowered<Vec<Stmt>> {
+        self.predeclare_all(statements)?;
+        let mut out = Vec::new();
+        for statement in statements {
+            self.statement(statement, &mut out)?;
+        }
+        Ok(out)
     }
 
     /// The body of an `if` or a loop: its own scope, braces or not.
@@ -809,7 +964,9 @@ impl Lowerer {
         if labeled {
             return Err(self.error(span, "labels are not supported"));
         }
-        if self.loop_depth == 0 {
+        // `break` also leaves a `switch`.
+        let leaves_switch = keyword == "break" && self.switch_depth > 0;
+        if self.loop_depth == 0 && !leaves_switch {
             return Err(self.error(span, format!("`{keyword}` is only allowed inside a loop")));
         }
         Ok(())
@@ -1296,9 +1453,11 @@ impl Lowerer {
         self.scopes.push(HashMap::new());
         // `break` and `continue` cannot leave a function.
         let outer_loops = std::mem::take(&mut self.loop_depth);
+        let outer_switches = std::mem::take(&mut self.switch_depth);
         let inside = self.arrow_inside(node, &return_type);
         // Restored even after an error, so lowering can carry on.
         self.loop_depth = outer_loops;
+        self.switch_depth = outer_switches;
         let closure = self.closures.pop().expect("pushed above");
         self.scopes.truncate(closure.first_scope);
         let (params, body) = inside?;

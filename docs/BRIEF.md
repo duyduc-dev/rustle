@@ -174,3 +174,6 @@ Added after the original brief.
 | 2026-11-29 | M5b: unions of `number`, `i32`, `string` and `boolean` (optionally `null`) become one generated `enum` per set of members. `number \| i32` is rejected. |
 | 2026-11-29 | M5b: narrowing now tracks which kinds a variable can still hold. Before a check, a union can only be stored, passed on, checked or put in a template literal. |
 | 2026-11-29 | M5b: unions with objects, literal types and `type` names for unions are left for M5c. |
+| 2026-11-29 | M5c: unions of object types told apart by a literal `kind` become an `enum` of `Rc` handles, named after the `type` that declares them. `kind` is not stored. |
+| 2026-11-29 | M5c: `type` names any type. `switch` works on `variable.kind` only, without fall-through, with `default` last. |
+| 2026-11-29 | M5c: a union field that leads back to its owner is a `Chained`, freed without deep recursion. M5 is complete. |

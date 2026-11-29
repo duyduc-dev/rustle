@@ -167,9 +167,10 @@ fn rejects_unsupported_type_declarations() {
         ),
         ("interface A { x; }", "property `x` needs a type annotation"),
         ("interface A { x: i32; x: i32; }", "`x` is declared twice"),
+        ("type A = B; type B = A;", "type `B` refers to itself"),
         (
-            "type A = number;",
-            "only object types can be named with `type` so far",
+            "type A = number; interface A {}",
+            "type `A` is declared twice",
         ),
         (
             "interface A {} interface A {}",
@@ -272,7 +273,8 @@ fn rejects_unsupported_null_syntax() {
 
 #[test]
 fn rejects_unsupported_unions() {
-    let mixed = "only `number`, `i32`, `string` and `boolean` can be combined in a union so far";
+    let mixed = "a union can combine either `number`, `i32`, `string` and `boolean`, or object \
+                 types with a `kind`";
     expect_body_error("let a: number | number[] = 1;", mixed);
     expect_body_error("let a: (() => void) | string = \"\";", mixed);
     expect_body_error(
@@ -280,7 +282,10 @@ fn rejects_unsupported_unions() {
         "`number` and `i32` cannot be in one union: `typeof` calls both \"number\"",
     );
     expect_body_error("let a: null | null = null;", "a type cannot be only `null`");
-    expect_body_error("let a: \"x\" | \"y\" = \"x\";", "unsupported type");
+    expect_body_error(
+        "let a: \"x\" | \"y\" = \"x\";",
+        "a literal type is only supported for the `kind` of an object type",
+    );
     expect_body_error(
         "const t: string = typeof n;",
         "`typeof` can only be used in a check such as `typeof value === \"string\"`",
@@ -466,4 +471,88 @@ fn knows_what_closures_capture() {
         function.assigned_by_closures.iter().collect::<Vec<_>>(),
         [&1]
     );
+}
+
+#[test]
+fn rejects_unsupported_object_unions() {
+    let shapes = "interface C { kind: \"c\"; } interface P { x: number; } class K {}";
+    let cases = [
+        (
+            "type U = C | P;",
+            "`P` cannot be in a union without a `kind`",
+        ),
+        ("type U = C | K;", "class `K` cannot be in a union yet"),
+        (
+            "interface D { kind: \"c\"; } type U = C | D;",
+            "`C` and `D` have the same `kind`, \"c\"",
+        ),
+        (
+            "interface D { name: \"x\"; }",
+            "only a property named `kind` can have a literal type",
+        ),
+        (
+            "class L { kind: \"l\"; constructor() { this.kind = \"l\"; } }",
+            "only interfaces and object types can have a literal `kind`",
+        ),
+        (
+            "interface D { kind: \"d\" | \"e\"; }",
+            "a literal type is only supported for the `kind` of an object type",
+        ),
+        (
+            "interface D { kind: \"d\"; } type Result = C | D;",
+            "`Result` is a reserved type name",
+        ),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(message(&format!("{shapes} {source}")), expected, "{source}");
+    }
+}
+
+#[test]
+fn rejects_unsupported_switch_syntax() {
+    let subject = "`switch` is only supported on the `kind` of a variable";
+    expect_body_error("switch (n) { default: break; }", subject);
+    expect_body_error("switch (a.b.kind) { default: break; }", subject);
+    expect_body_error("switch (n.kind) {}", "this `switch` has no cases");
+    expect_body_error(
+        "switch (n.kind) { case 1: break; }",
+        "each `case` must be a string",
+    );
+    expect_body_error(
+        "switch (n.kind) { default: return; case \"a\": return; }",
+        "`default` must come last",
+    );
+    expect_body_error(
+        "switch (n.kind) { case \"a\": continue; }",
+        "`continue` is only allowed inside a loop",
+    );
+    expect_body_error(
+        "switch (n.kind) { case \"a\": const f: () => void = (): void => { break; }; }",
+        "`break` is only allowed inside a loop",
+    );
+}
+
+#[test]
+fn type_names_are_followed() {
+    let program = parse(
+        "t.ts",
+        "type Shape = Round | B; type Round = A | C; interface A { kind: \"a\"; } \
+         interface B { kind: \"b\"; } type C = { kind: \"c\" }; type Id = number | string; \
+         function f(s: Shape | null, i: Id): void {}",
+    )
+    .unwrap();
+    let types: Vec<String> = program.functions[0]
+        .params
+        .iter()
+        .map(|param| format!("{:?}", param.ty))
+        .collect();
+    assert_eq!(
+        types,
+        [
+            "Nullable(Tagged([\"A\", \"B\", \"C\"]))",
+            "Union([Number, String])"
+        ]
+    );
+    let tags: Vec<_> = program.types.iter().map(|t| t.tag.clone()).collect();
+    assert_eq!(tags, ["a", "b", "c"].map(|tag| Some(tag.to_string())));
 }
