@@ -7,6 +7,7 @@
 //! all. A check that fails records an error and returns `None`. Whoever uses
 //! that result gives up quietly (with `?`), so one mistake is reported once.
 
+mod closures;
 mod expressions;
 mod narrow;
 mod objects;
@@ -47,6 +48,10 @@ struct Checker {
     constructor: Option<objects::Construction>,
     /// `T | null` variables known not to be null at this point.
     narrowed: narrow::Narrowed,
+    /// Variables kept in a shared cell: captured by a closure and assigned.
+    shared: HashSet<BindingId>,
+    /// Variables a closure assigns, which can therefore never be narrowed.
+    assigned_by_closures: HashSet<BindingId>,
 }
 
 /// Checks a whole file. On failure, returns every type error, in source order.
@@ -78,6 +83,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         class: None,
         constructor: None,
         narrowed: narrow::Narrowed::new(),
+        shared: HashSet::new(),
+        assigned_by_closures: HashSet::new(),
     };
 
     let types = program
@@ -126,9 +133,11 @@ impl Checker {
 
     /// Resets what is known about variables, for a new function body.
     fn enter(&mut self, function: &ast::Function) {
-        self.function_name = function.name.clone();
+        self.function_name = format!("function `{}`", function.name);
         self.return_type = function.return_type.clone();
         self.reassigned = function.reassigned.clone();
+        self.shared = &function.captured & &function.reassigned;
+        self.assigned_by_closures = function.assigned_by_closures.clone();
         self.narrowed.clear();
         self.variables = function
             .params
@@ -141,12 +150,18 @@ impl Checker {
         self.enter(function);
 
         let mut types = function.params.iter().map(|param| &param.ty);
-        let shared = |ty: &Type| matches!(ty, Type::Array(_) | Type::Object(_) | Type::Nullable(_));
+        let shared = |ty: &Type| {
+            matches!(
+                ty,
+                Type::Array(_) | Type::Object(_) | Type::Nullable(_) | Type::Function { .. }
+            )
+        };
         if function.exported && (types.any(shared) || shared(&function.return_type)) {
             self.fail_with_help::<()>(
                 function.pos,
                 format!(
-                    "exported function `{}` cannot take or return an array, an object or `null`",
+                    "exported function `{}` cannot take or return an array, an object, a \
+                     function or `null`",
                     function.name
                 ),
                 "exports pass numbers, booleans and strings only: remove `export`",
@@ -169,21 +184,24 @@ impl Checker {
         typed::Function {
             name: function.name.clone(),
             exported: function.exported,
-            params: self.params(function),
+            params: self.params(&function.params),
             return_type: function.return_type.clone(),
             body,
             line: function.pos.line,
         }
     }
 
-    fn params(&self, function: &ast::Function) -> Vec<typed::Param> {
-        function
-            .params
+    fn params(&self, params: &[ast::Param]) -> Vec<typed::Param> {
+        params
             .iter()
-            .map(|param| typed::Param {
-                name: param.name.clone(),
-                ty: param.ty.clone(),
-                mutable: self.reassigned.contains(&param.id),
+            .map(|param| {
+                let shared = self.shared.contains(&param.id);
+                typed::Param {
+                    name: param.name.clone(),
+                    ty: param.ty.clone(),
+                    mutable: self.reassigned.contains(&param.id) && !shared,
+                    shared,
+                }
             })
             .collect()
     }
@@ -213,7 +231,8 @@ impl Checker {
                 typed::StmtKind::Let {
                     name: name.clone(),
                     ty: ty.clone(),
-                    mutable: self.reassigned.contains(id),
+                    mutable: self.reassigned.contains(id) && !self.shared.contains(id),
+                    shared: self.shared.contains(id),
                     value: checked?,
                 }
             }
@@ -263,7 +282,8 @@ impl Checker {
                 self.narrowed = entry;
                 typed::StmtKind::ForOf {
                     name: name.clone(),
-                    mutable: self.reassigned.contains(id),
+                    mutable: self.reassigned.contains(id) && !self.shared.contains(id),
+                    shared: self.shared.contains(id),
                     iterable,
                     body: checked_body,
                 }
@@ -307,11 +327,39 @@ impl Checker {
                 update,
                 body,
             } => {
-                let init = self.block(init);
-
                 // The loop body may run again after any of its assignments.
                 let mut in_body = narrow::Narrowed::new();
                 narrow::assigned(body, &mut in_body);
+
+                // A loop variable that only the update changes stays the same for
+                // as long as the closures of one round can see it, so they can
+                // simply copy it.
+                for statement in init {
+                    if let ast::StmtKind::Let { id, .. } = &statement.kind
+                        && !in_body.contains(id)
+                        && !self.assigned_by_closures.contains(id)
+                    {
+                        self.shared.remove(id);
+                    }
+                }
+
+                let mut init = self.block(init);
+                // A shared loop variable is replaced by a new cell each time
+                // around, so it must be `mut`.
+                let mut rebind = Vec::new();
+                for statement in &mut init {
+                    if let typed::StmtKind::Let {
+                        name,
+                        shared: true,
+                        mutable,
+                        ..
+                    } = &mut statement.kind
+                    {
+                        *mutable = true;
+                        rebind.push(name.clone());
+                    }
+                }
+
                 let mut in_loop = in_body.clone();
                 if let Some(update) = update {
                     narrow::assigned(std::slice::from_ref(&**update), &mut in_loop);
@@ -340,6 +388,7 @@ impl Checker {
                     &entry | &fails
                 };
                 typed::StmtKind::Loop {
+                    rebind,
                     init,
                     condition: match checked_condition {
                         Some(checked) => Some(checked?),
@@ -370,6 +419,10 @@ impl Checker {
 
     /// After `x = value`, records whether `x` is now known not to be null.
     fn note_assigned(&mut self, id: BindingId, value: &ast::Expr, checked: Option<&typed::Expr>) {
+        // A closure may change it at any call, so nothing is ever known about it.
+        if self.assigned_by_closures.contains(&id) {
+            return;
+        }
         // If the value was rejected, assume it was fine, to avoid more errors.
         let present = match checked {
             Some(checked) => {
@@ -397,6 +450,7 @@ impl Checker {
         let Type::Nullable(inner) = &target else {
             return Some(typed::StmtKind::Assign {
                 name: name.to_string(),
+                shared: self.shared.contains(&id),
                 op,
                 value: self.assigned_value(pos, &target, &place, op, value)?,
             });
@@ -406,25 +460,28 @@ impl Checker {
             self.note_assigned(id, value, checked.as_ref());
             return Some(typed::StmtKind::Assign {
                 name: name.to_string(),
+                shared: self.shared.contains(&id),
                 op,
                 value: checked?,
             });
         }
         // `x += v` on a narrowed variable is `x = x + v`.
         if !self.narrowed.contains(&id) {
-            return self.fail_with_help(
-                pos,
-                format!("`{name}` may be `null`"),
-                format!("check it first: `if ({name} !== null) {{ ... }}`"),
-            );
+            let help = if self.assigned_by_closures.contains(&id) {
+                format!("an arrow function assigns `{name}`, so a check cannot narrow it")
+            } else {
+                format!("check it first: `if ({name} !== null) {{ ... }}`")
+            };
+            return self.fail_with_help(pos, format!("`{name}` may be `null`"), help);
         }
         let added = self.assigned_value(pos, inner, &place, op, value)?;
         let current = typed::Expr {
             ty: target.clone(),
-            kind: typed::ExprKind::Variable(name.to_string()),
+            kind: self.variable_kind(id, name),
         };
         Some(typed::StmtKind::Assign {
             name: name.to_string(),
+            shared: self.shared.contains(&id),
             op: ast::AssignOp::Set,
             value: expressions::updated(current, op, added),
         })
@@ -535,14 +592,17 @@ impl Checker {
             ),
             Some(value) if expected == Type::Void => {
                 // `return log();` is fine when `log` returns nothing either.
-                if let ExprKind::Call { .. } | ExprKind::MethodCall { .. } = value.kind {
+                if let ExprKind::Call { .. }
+                | ExprKind::MethodCall { .. }
+                | ExprKind::Apply { .. } = value.kind
+                {
                     let call = self.call_statement(value)?;
                     if call.ty == Type::Void {
                         return Some(Some(call));
                     }
                 }
                 let message = format!(
-                    "function `{}` returns `void`, so `return` cannot have a value",
+                    "{} returns `void`, so `return` cannot have a value",
                     self.function_name
                 );
                 self.fail(value.pos, message)
@@ -598,11 +658,21 @@ pub fn type_name(ty: &Type) -> String {
         Type::Array(element) => {
             let element_name = type_name(element);
             return match **element {
-                Type::Nullable(_) => format!("({element_name})[]"),
+                Type::Nullable(_) | Type::Function { .. } => format!("({element_name})[]"),
                 _ => format!("{element_name}[]"),
             };
         }
-        Type::Nullable(inner) => return format!("{} | null", type_name(inner)),
+        Type::Nullable(inner) => {
+            let inner_name = type_name(inner);
+            return match **inner {
+                Type::Function { .. } => format!("({inner_name}) | null"),
+                _ => format!("{inner_name} | null"),
+            };
+        }
+        Type::Function { params, returns } => {
+            let params: Vec<String> = params.iter().map(type_name).collect();
+            return format!("({}) => {}", params.join(", "), type_name(returns));
+        }
         Type::Object(name) => return name.clone(),
         Type::Number => "number",
         Type::I32 => "i32",

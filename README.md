@@ -5,9 +5,9 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M4d (`T | null`), which completes the data milestone.** Numbers,
-`i32`, booleans, strings, arrays, interfaces, classes, nullable values,
-functions, branches and loops are type-checked, compiled, and run in the browser.
+**Status: M5a (closures).** Numbers, `i32`, booleans, strings, arrays,
+interfaces, classes, nullable values, functions, closures, branches and loops are
+type-checked, compiled, and run in the browser. Next: unions.
 
 ## One-time setup
 
@@ -113,18 +113,20 @@ pub fn sumTo(n: f64) -> f64 {
 - Top level: functions (optionally `export`ed), interfaces, `type` aliases of
   object types, and classes.
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
-  interfaces, classes, `T | null`, and `void` as a return type. Annotations are required on parameters, return types
-  and variables, including loop counters. The variable of `for ... of` is the one
+  interfaces, classes, function types (`(x: number) => string`), `T | null`, and
+  `void` as a return type. Annotations are required on parameters, return types
+  (of arrow functions too) and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
   `++`/`--`, `if`/`else`, `while`, `for`, `for ... of`, `break`, `continue`,
   `return`, blocks, calls.
 - Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `null`,
-  unary `-`, calls to functions declared in the same file, and `toI32(x)`.
+  unary `-`, arrow functions, calls to functions declared in the same file and to
+  function values, and `toI32(x)`.
 - Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
   `s[i]` and `s.slice(start, end)`.
-- Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop` and
-  `for ... of`.
+- Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
+  `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` and `for ... of`.
 
 Anything else is rejected with an error.
 
@@ -284,7 +286,7 @@ When no part calls a function, `a[i] += v` is simply
   array.
 - `for ... of` visits items added during the loop, as in JS.
 - Exported functions cannot take or return arrays.
-- Not yet: other methods (`map`, `indexOf`, `join` and so on) and comparing
+- Not yet: other methods (`sort`, `indexOf`, `join` and so on) and comparing
   arrays.
 
 ## Objects and classes
@@ -410,6 +412,71 @@ if (next !== null) {
 Not supported: `undefined`, `?.`, other unions, and nullable parameters or
 results on exported functions.
 
+## Closures
+
+```ts
+function makeCounter(): () => i32 {
+  let count: i32 = 0;
+  return (): i32 => {
+    count++;
+    return count;
+  };
+}
+```
+
+```rust
+fn makeCounter() -> Rc<dyn Fn() -> i32> {
+    // `count` is changed by the closure, so both share it through a cell.
+    let count: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    return {
+        // The closure takes its own handle.
+        let count = Rc::clone(&count);
+        Rc::new(move || -> i32 {
+            count.set(count.get() + 1);
+            return count.get();
+        })
+    };
+}
+```
+
+An arrow function written straight into an array method needs no handle. It stays
+an ordinary Rust closure that borrows what it uses:
+
+```ts
+return values.map((n: i32): i32 => n * n);
+```
+
+```rust
+return values.map(|n: i32, _: i32| -> i32 {
+    return n * n;
+});
+```
+
+| TS | Rust | TS comparison |
+|---|---|---|
+| `(x: number) => number` | `Rc<dyn Fn(f64) -> f64>` | a shared reference to any function of that shape |
+| a stored arrow function | `Rc::new(move \|x\| ...)` | `move`: the closure keeps its own copies and handles |
+| a captured variable that is never reassigned | copied or cloned into the closure | same behaviour |
+| a captured variable that is reassigned | `Rc<Cell<T>>` or `Rc<Field<T>>` | JS closures see the variable, not a snapshot |
+| `array.map(x => ...)` | `array.map(\|x, _\| ...)` | the runtime always passes the index |
+
+- Closures behave **as in JS**: changes show on both sides, and each round of a
+  `for` loop has its own variable.
+- Function types must match exactly. `(x: i32) => i32` is not
+  `(x: number) => number`.
+- Array methods look at the length once, as in JS. If a callback shortens the
+  array, `forEach`, `filter`, `reduce` and `some` end early as JS does, while
+  `map` and `findIndex` **stop**: JS would produce holes or pass `undefined`.
+- `find` is missing because it returns `undefined`. Use `findIndex`.
+- A check cannot narrow a variable that an arrow function assigns, because any
+  call might set it back to `null`. Copy it into a `const` first.
+- An arrow function cannot call itself. Use a declared function for recursion.
+- **Memory leak:** a function stored inside something it captures, such as
+  `this.onClick = (): void => { this.count++; }`, is never freed.
+- Exported functions cannot take or return functions.
+- Not yet: `function` expressions, nested function declarations, generic and
+  optional parameters, `sort`.
+
 ## When a program stops
 
 The reason and source line go to `console.error`, and the JS caller gets a
@@ -427,12 +494,12 @@ instance** automatically (`wasm_bindgen::handler::schedule_reinit`), at about
 
 ### Running out of stack or memory
 
-None of these leaves the module unusable:
+The module keeps working after each of these, with the exception described below:
 
 | Case | What happens |
 |---|---|
 | Endless recursion over numbers, `i32` and booleans using `+ - * %` | `RangeError` from the JS engine |
-| Endless recursion that involves strings, arrays, objects, `/` or `toI32` | `recursion is too deep` with a line, or `RangeError` |
+| Endless recursion that involves strings, arrays, objects, functions, `/` or `toI32` | `recursion is too deep` with a line, or `RangeError` |
 | Pushing to an array until memory runs out | `capacity overflow`, without a line |
 
 The second kind keeps values on a stack inside the Wasm memory. Overflowing that
@@ -442,10 +509,21 @@ about 1.5x on `fib`.
 
 JS engines allow only some thousands of nested calls, here as in plain JS.
 
+**Open problem.** When the engine itself ends a call with `RangeError`, tsrs gets
+no chance to clean up, and the memory that call held is never freed. Recursive
+functions that use memory recover, because their stack check soon fires and
+replaces the instance. Recursion over plain numbers does not: in a test that held
+4 MB while such a recursion overflowed, the module broke for good after about
+1,000 repeats. Reloading the page fixes it.
+
 **Long chains.** Rust frees an object's fields while freeing the object, which
 overflowed the stack for a chain of 20,000 links. Types that can refer to
 themselves now free their chains without deep recursion, and a chain of a million
-works. Objects in a **cycle** are still never freed.
+works. The same applies to chains of closures that capture each other: without
+the runtime's `Captured` wrapper, freeing 10,000 of them overflowed the stack and
+could break the module. **Calling** a chain is still limited by the engine, to
+between 10,000 and 20,000 links in Node, much as in plain JS. Objects and
+functions in a **cycle** are never freed.
 
 ## A compiler bug worked around
 
@@ -462,7 +540,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: closures, `Math.*`, `console.log`, `**`,
+- Not yet: unions other than `T | null`, `Math.*`, `console.log`, `**`,
   bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
@@ -478,22 +556,26 @@ two runs:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 607 ms [605-652] | 268 ms [263-291] | Wasm 2.27x faster (see below) |
-| `leibnizPi(500000000)` | 420 ms [418-440] | 384 ms [383-405] | Wasm 1.09x faster |
-| `sumRemainders(200000000)` | 146 ms [145-147] | 207 ms [207-273] | Wasm 1.42x slower |
-| `fibI32(40)` | 610 ms [605-622] | 288 ms [287-290] | Wasm 2.12x faster (see below) |
-| `sumRemaindersI32(200000000)` | 145 ms [145-147] | 136 ms [135-136] | Wasm 1.07x faster |
-| `sumArray(5000)` | 64 ms [64-72] | 37 ms [36-37] | Wasm 1.76x faster |
-| `sieve(5000000)` | 59 ms [55-91] | 24 ms [24-24] | Wasm 2.49x faster |
-| `sortNumbers(1000000)` | 76 ms [75-77] | 63 ms [63-63] | Wasm 1.19x faster |
-| `multiplyMatrices(300)` | 36 ms [35-64] | 92 ms [92-92] | **Wasm 2.6x slower** |
-| `moveParticles(1000)` | 13 ms [13-65] | 17 ms [17-18] | Wasm 1.30x slower |
-| `addVectors(10000000)` | 46 ms [46-48] | 69 ms [68-73] | Wasm 1.49x slower |
-| `buildTrees(10)` | 44 ms [42-47] | 62 ms [62-65] | Wasm 1.43x slower |
-| `walkList(100)` | 40 ms [39-42] | 119 ms [119-120] | **Wasm 3.0x slower** |
-| `buildText(10000000)` | 254 ms [226-370] | 81 ms [79-82] | Wasm 3.13x faster |
-| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.41x faster |
-| `formatNumbers(1000000)` | 27 ms [27-28] | 213 ms [212-214] | **Wasm 7.8x slower** |
+| `fib(40)` | 608 ms [603-618] | 262 ms [261-265] | Wasm 2.32x faster (see below) |
+| `leibnizPi(500000000)` | 418 ms [417-434] | 383 ms [382-385] | Wasm 1.09x faster |
+| `sumRemainders(200000000)` | 146 ms [146-149] | 208 ms [207-208] | Wasm 1.42x slower |
+| `fibI32(40)` | 606 ms [603-619] | 279 ms [275-350] | Wasm 2.17x faster (see below) |
+| `sumRemaindersI32(200000000)` | 147 ms [146-147] | 135 ms [135-140] | Wasm 1.08x faster |
+| `sumArray(5000)` | 64 ms [64-71] | 34 ms [34-34] | Wasm 1.91x faster |
+| `sieve(5000000)` | 61 ms [55-85] | 24 ms [24-25] | Wasm 2.53x faster |
+| `sortNumbers(1000000)` | 80 ms [77-88] | 65 ms [63-66] | Wasm 1.23x faster |
+| `multiplyMatrices(300)` | 36 ms [35-58] | 94 ms [92-95] | **Wasm 2.6x slower** |
+| `moveParticles(1000)` | 14 ms [13-70] | 18 ms [17-19] | Wasm 1.31x slower |
+| `addVectors(10000000)` | 48 ms [46-68] | 70 ms [69-77] | Wasm 1.46x slower |
+| `buildTrees(10)` | 43 ms [42-45] | 63 ms [62-64] | Wasm 1.48x slower |
+| `walkList(100)` | 47 ms [40-135] | 117 ms [116-122] | **Wasm 2.5x slower** |
+| `buildText(10000000)` | 256 ms [218-420] | 80 ms [79-101] | Wasm 3.20x faster |
+| `countLetters(2000)` | 20 ms [18-21] | 5 ms [5-5] | Wasm 4.18x faster |
+| `formatNumbers(1000000)` | 29 ms [28-30] | 219 ms [216-225] | **Wasm 7.7x slower** |
+| `pipeline(100000, 100)` | 144 ms [142-149] | 48 ms [28-61] | Wasm 3.0x faster |
+| `sumWithForEach(100000, 200)` | 89 ms [89-158] | 14 ms [14-15] | Wasm 6.25x faster |
+| `integrateParabola(50000000)` | 67 ms [64-155] | 36 ms [35-36] | Wasm 1.86x faster |
+| `manyClosures(5000000)` | 17 ms [16-18] | 74 ms [72-75] | **Wasm 4.4x slower** |
 
 Moving a 1,000-character string into Wasm and back costs about 3.6 µs per call.
 
@@ -524,15 +606,22 @@ optimizing compiler is very good, and results depend heavily on the code.
 
   It gave the same result as JS on all of 10 million tested pairs, including
   `-0`, infinities, `NaN` and values around 2^63.
-- `i32` is still faster on the `%` loop (136 ms against 207 ms) and gives array
+- `i32` is still faster on the `%` loop (135 ms against 208 ms) and gives array
   indexes a shortcut with no float arithmetic. On `fib` it made no useful
   difference.
+- Array methods with callbacks do well: arrow functions written in place are
+  built into the loop. `pipeline` was 3x faster in the run above and 5x in the
+  other.
+- **Creating** closures is slow next to V8, which allocates short-lived objects
+  very cheaply. Calling one stored in a variable was not a problem in
+  `integrateParabola`, though the compiler may be able to see which function it
+  is there.
 - Arrays of numbers are fast. Arrays inside arrays are not. In a hand-edited
   test, not copying the row handle on each access gained only about 6 ms of 98, so
   the main cause is still unknown.
 - Code built around objects is somewhat slower than V8, which is highly tuned
   for them. Linked lists are the worst case. Plain JS varied between the
-  two runs (28 ms and 40 ms), so the ratio ranged from 3.0x to 4.5x.
+  two runs (28 ms and 47 ms), so the ratio ranged from 2.5x to 4.4x.
 - Stack safety has a price. `buildTrees` went from about 51 ms to 63 ms with the
   recursion check and non-recursive freeing. Freeing a plain linked list with a
   generated loop was about 1.6x faster than the general method (110 ms against
@@ -587,7 +676,7 @@ crates/checker/     check types, build the typed tree
 crates/codegen/     typed tree -> Rust source
 crates/rt-core/     runtime library used by generated code
 crates/cli/         the `tsrs` command
-examples/           fib.ts, loops.ts, and m1-fib/ (hand-written Rust from M1)
+examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots and run tests
 bench/              JS vs Wasm benchmark
 types/              declarations for editors, and a shim to run files in Node

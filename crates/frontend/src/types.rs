@@ -14,6 +14,7 @@ const RESERVED_TYPES: &[&str] = &[
     "Array",
     "ArrayIter",
     "Box",
+    "Captured",
     "Cell",
     "Field",
     "Index",

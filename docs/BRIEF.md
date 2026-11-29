@@ -164,3 +164,9 @@ Added after the original brief.
 | 2026-11-29 | M4d: recursive functions that keep values in Wasm memory check the stack; purely numeric ones do not. |
 | 2026-11-29 | M4d: types that can refer to themselves implement `Drop` so long chains are freed without deep recursion. This closes the open M4b problem. |
 | 2026-11-29 | `%` on two `number` values takes an integer shortcut for whole numbers (`__rem`). The `%` benchmark went from 20x slower than Node to 1.4x slower. |
+| 2026-11-29 | M5 is split into three steps: closures with array methods, simple unions, object unions with a `kind` field. |
+| 2026-11-29 | M5a: function values are `Rc<dyn Fn>`. A captured variable that is reassigned lives in a shared cell, so closures behave as in JS. Arrow functions written into array methods stay plain Rust closures. |
+| 2026-11-29 | M5a: arrow functions need annotations. Variables that a closure assigns are never narrowed. `find` is left out because it returns `undefined`. |
+| 2026-11-29 | M5a: a loop variable that only the `for` update changes is copied into closures instead of shared. Arrow functions are not allowed in the update. |
+| 2026-11-29 | M5a: captured values that can lead to more closures are wrapped in `Captured`, so long chains are freed without deep recursion. |
+| 2026-11-29 | Open problem (since M4d): memory held by a call that the JS engine ends with `RangeError` is never freed, and enough repeats leave the module unusable. |

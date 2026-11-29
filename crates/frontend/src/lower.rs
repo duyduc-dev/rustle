@@ -20,8 +20,8 @@ use oxc_syntax::operator::{
 };
 
 use crate::ast::{
-    AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Property, Stmt,
-    StmtKind, Type, TypeKind, UnaryOp,
+    Arrow, AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Property,
+    Stmt, StmtKind, Type, TypeKind, UnaryOp,
 };
 use crate::diagnostic::{Diagnostic, LineIndex};
 use crate::types::TypeSource;
@@ -101,6 +101,19 @@ pub(crate) struct Lowerer {
     pub(crate) next_id: BindingId,
     reassigned: HashSet<BindingId>,
     loop_depth: usize,
+    /// The arrow functions being lowered, innermost last.
+    closures: Vec<Closure>,
+    captured: HashSet<BindingId>,
+    assigned_by_closures: HashSet<BindingId>,
+    arrow_count: usize,
+}
+
+/// What is being learned about one arrow function.
+struct Closure {
+    /// Scopes from this position on belong to the arrow function.
+    first_scope: usize,
+    captures: Vec<(BindingId, String)>,
+    uses_this: bool,
 }
 
 pub(crate) fn lower(
@@ -117,6 +130,10 @@ pub(crate) fn lower(
         next_id: 0,
         reassigned: HashSet::new(),
         loop_depth: 0,
+        closures: Vec::new(),
+        captured: HashSet::new(),
+        assigned_by_closures: HashSet::new(),
+        arrow_count: 0,
     };
 
     if let Some(directive) = program.directives.first() {
@@ -279,6 +296,8 @@ impl Lowerer {
 
         self.in_class = kind != FunctionKind::Plain;
         self.reassigned.clear();
+        self.captured.clear();
+        self.assigned_by_closures.clear();
         self.next_id = 0;
         self.scopes.push(HashMap::new());
 
@@ -307,6 +326,8 @@ impl Lowerer {
             body: statements,
             pos,
             reassigned: self.reassigned.clone(),
+            captured: self.captured.clone(),
+            assigned_by_closures: self.assigned_by_closures.clone(),
         })
     }
 
@@ -383,6 +404,7 @@ impl Lowerer {
             }
             TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
             TSType::TSUnionType(union) => self.nullable_type(union),
+            TSType::TSFunctionType(function) => self.function_type(function),
             TSType::TSTypeLiteral(literal) => Err(self
                 .error(literal.span, "unsupported type")
                 .with_help("declare an interface for an object type")),
@@ -413,6 +435,34 @@ impl Lowerer {
                 .error(union.span, "only `T | null` unions are supported so far")
                 .with_help("`undefined` is not supported: use `null`")),
         }
+    }
+
+    /// `(a: A) => R`
+    fn function_type(&self, function: &js::TSFunctionType) -> Lowered<Type> {
+        if function.type_parameters.is_some() || function.this_param.is_some() {
+            return Err(self.error(function.span, "generic and `this` types are not supported"));
+        }
+        if function.params.rest.is_some() {
+            return Err(self.error(function.span, "rest parameters are not supported"));
+        }
+        let mut params = Vec::new();
+        for param in &function.params.items {
+            let Some(annotation) = &param.type_annotation else {
+                return Err(self.error(
+                    param.span,
+                    "every parameter in a function type needs a type annotation",
+                ));
+            };
+            if param.optional {
+                return Err(self.error(param.span, "optional parameters are not supported yet"));
+            }
+            params.push(self.value_type(&annotation.type_annotation)?);
+        }
+        let returns = self.return_type(&function.return_type.type_annotation)?;
+        Ok(Type::Function {
+            params,
+            returns: Box::new(returns),
+        })
     }
 
     fn return_type(&self, ty: &TSType) -> Lowered<Type> {
@@ -470,21 +520,52 @@ impl Lowerer {
     }
 
     fn find(&self, name: &str) -> Option<Binding> {
+        self.locate(name).map(|(_, binding)| binding)
+    }
+
+    /// The binding of a name, with the position of the scope that declares it.
+    fn locate(&self, name: &str) -> Option<(usize, Binding)> {
         self.scopes
             .iter()
+            .enumerate()
             .rev()
-            .find_map(|scope| scope.get(name).copied())
+            .find_map(|(depth, scope)| scope.get(name).map(|binding| (depth, *binding)))
+    }
+
+    /// Records that `name` was used. Every arrow function between the use and the
+    /// declaration captures it.
+    fn note_use(&mut self, name: &str) {
+        let Some((depth, binding)) = self.locate(name) else {
+            return;
+        };
+        for closure in &mut self.closures {
+            if depth < closure.first_scope {
+                self.captured.insert(binding.id);
+                if !closure.captures.iter().any(|(id, _)| *id == binding.id) {
+                    closure.captures.push((binding.id, name.to_string()));
+                }
+            }
+        }
     }
 
     /// Looks up a name used as a variable.
-    fn variable(&self, name: &str, span: Span) -> Lowered<Binding> {
-        match self.find(name) {
-            Some(binding) if binding.initialized => Ok(binding),
-            Some(_) => Err(self.error(span, format!("`{name}` is used before its declaration"))),
-            None if self.function_names.contains(name) => Err(self.error(
-                span,
-                format!("`{name}` is a function and can only be called (closures come in M5)"),
-            )),
+    fn variable(&mut self, name: &str, span: Span) -> Lowered<Binding> {
+        match self.locate(name) {
+            Some((_, binding)) if binding.initialized => {
+                self.note_use(name);
+                Ok(binding)
+            }
+            Some((depth, _)) => {
+                let error = self.error(span, format!("`{name}` is used before its declaration"));
+                let outside = self.closures.last().is_some_and(|c| depth < c.first_scope);
+                if outside {
+                    return Err(error.with_help(
+                        "an arrow function cannot use itself or later variables: declare a \
+                         top-level function for recursion",
+                    ));
+                }
+                Err(error)
+            }
             None => Err(self.error(span, format!("cannot find name `{name}`"))),
         }
     }
@@ -607,7 +688,17 @@ impl Lowerer {
         };
         let body = self.loop_body(&node.body)?;
         let update = match &node.update {
-            Some(update) => Some(Box::new(self.effect(update)?)),
+            Some(update) => {
+                let arrows = self.arrow_count;
+                let lowered = self.effect(update)?;
+                if self.arrow_count != arrows {
+                    return Err(self.error(
+                        update.span(),
+                        "an arrow function cannot be written in the update of a `for`",
+                    ));
+                }
+                Some(Box::new(lowered))
+            }
             None => None,
         };
         self.scopes.pop();
@@ -840,6 +931,10 @@ impl Lowerer {
             ));
         }
         self.reassigned.insert(binding.id);
+        let depth = self.locate(name).map_or(0, |(depth, _)| depth);
+        if self.closures.last().is_some_and(|c| depth < c.first_scope) {
+            self.assigned_by_closures.insert(binding.id);
+        }
         Ok(StmtKind::Assign {
             id: binding.id,
             name: name.to_string(),
@@ -863,12 +958,21 @@ impl Lowerer {
                 if node.name == "undefined" && self.find("undefined").is_none() {
                     return Err(self.error(span, "`undefined` is not supported: use `null`"));
                 }
-                let binding = self.variable(node.name.as_str(), node.span)?;
-                ExprKind::Variable {
-                    id: binding.id,
-                    name: node.name.to_string(),
+                let name = node.name.as_str();
+                if self.find(name).is_none() && self.function_names.contains(name) {
+                    if BUILTINS.contains(&name) {
+                        return Err(self.error(span, format!("`{name}` can only be called")));
+                    }
+                    ExprKind::FunctionValue(name.to_string())
+                } else {
+                    let binding = self.variable(name, node.span)?;
+                    ExprKind::Variable {
+                        id: binding.id,
+                        name: node.name.to_string(),
+                    }
                 }
             }
+            Expression::ArrowFunctionExpression(node) => self.arrow(node)?,
             Expression::UnaryExpression(node) => {
                 let op = match node.operator {
                     UnaryOperator::UnaryNegation => UnaryOp::Negate,
@@ -964,6 +1068,9 @@ impl Lowerer {
                         self.error(span, "`this` can only be used in a method or constructor")
                     );
                 }
+                for closure in &mut self.closures {
+                    closure.uses_this = true;
+                }
                 ExprKind::This
             }
             Expression::ObjectExpression(node) => self.object_literal(node)?,
@@ -992,8 +1099,8 @@ impl Lowerer {
                     Expression::ConditionalExpression(_) => {
                         "the `? :` operator is not supported yet"
                     }
-                    Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-                        "function expressions and closures are not supported yet"
+                    Expression::FunctionExpression(_) => {
+                        "`function` expressions are not supported: use an arrow function"
                     }
                     Expression::TSAsExpression(_) | Expression::TSTypeAssertion(_) => {
                         "type assertions are not supported"
@@ -1026,11 +1133,8 @@ impl Lowerer {
             return Err(self.error(node.span, "generic calls are not supported yet"));
         }
         match &node.callee {
-            Expression::Identifier(callee) => {
+            Expression::Identifier(callee) if self.find(callee.name.as_str()).is_none() => {
                 let name = callee.name.as_str();
-                if self.find(name).is_some() {
-                    return Err(self.error(callee.span, format!("`{name}` is not a function")));
-                }
                 if self.types.get(name) == Some(&TypeKind::Class) {
                     return Err(self.error(
                         callee.span,
@@ -1054,11 +1158,96 @@ impl Lowerer {
                     args: self.arguments(&node.arguments)?,
                 })
             }
-            _ => Err(self.error(
-                node.span,
-                "only direct calls to functions declared in this file, and methods, are supported",
-            )),
+            // Anything else must be a function value, which the checker verifies.
+            callee => Ok(ExprKind::Apply {
+                callee: Box::new(self.expression(callee)?),
+                args: self.arguments(&node.arguments)?,
+            }),
         }
+    }
+
+    fn arrow(&mut self, node: &js::ArrowFunctionExpression) -> Lowered<ExprKind> {
+        if node.r#async {
+            return Err(self.error(node.span, "async functions are not supported yet"));
+        }
+        if node.type_parameters.is_some() {
+            return Err(self.error(node.span, "generic functions are not supported yet"));
+        }
+        let Some(annotation) = &node.return_type else {
+            return Err(self
+                .error(
+                    node.span,
+                    "this arrow function needs a return type annotation",
+                )
+                .with_help("write the type after the parameters: `(x: number): number => ...`"));
+        };
+        let return_type = self.return_type(&annotation.type_annotation)?;
+        if let Some(rest) = &node.params.rest {
+            return Err(self.error(rest.span, "rest parameters are not supported"));
+        }
+        let id = self.arrow_count;
+        self.arrow_count += 1;
+        self.closures.push(Closure {
+            first_scope: self.scopes.len(),
+            captures: Vec::new(),
+            uses_this: false,
+        });
+        self.scopes.push(HashMap::new());
+        // `break` and `continue` cannot leave a function.
+        let outer_loops = std::mem::take(&mut self.loop_depth);
+        let inside = self.arrow_inside(node, &return_type);
+        // Restored even after an error, so lowering can carry on.
+        self.loop_depth = outer_loops;
+        let closure = self.closures.pop().expect("pushed above");
+        self.scopes.truncate(closure.first_scope);
+        let (params, body) = inside?;
+        Ok(ExprKind::Arrow(Box::new(Arrow {
+            id,
+            params,
+            return_type,
+            body,
+            captures: closure.captures,
+            uses_this: closure.uses_this,
+            pos: self.position(node.span),
+        })))
+    }
+
+    /// The parameters and body of an arrow function.
+    fn arrow_inside(
+        &mut self,
+        node: &js::ArrowFunctionExpression,
+        return_type: &Type,
+    ) -> Lowered<(Vec<Param>, Vec<Stmt>)> {
+        let mut params = Vec::new();
+        for param in &node.params.items {
+            params.push(self.param(param)?);
+        }
+        let mut body = Vec::new();
+        match &node.body {
+            js::ArrowFunctionBody::FunctionBody(block) => {
+                if let Some(directive) = block.directives.first() {
+                    return Err(self.error(directive.span, "directives are not supported"));
+                }
+                self.predeclare_all(&block.statements)?;
+                for statement in &block.statements {
+                    self.statement(statement, &mut body)?;
+                }
+            }
+            // `=> expression` returns it, or just does it if nothing is returned.
+            concise => {
+                let expression = concise.as_expression().expect("not a block");
+                if *return_type == Type::Void {
+                    body.push(self.effect(expression)?);
+                } else {
+                    let value = self.expression(expression)?;
+                    body.push(Stmt {
+                        pos: value.pos,
+                        kind: StmtKind::Return(Some(value)),
+                    });
+                }
+            }
+        }
+        Ok((params, body))
     }
 
     fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {

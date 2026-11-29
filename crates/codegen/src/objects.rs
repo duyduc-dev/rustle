@@ -6,7 +6,7 @@ use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Field, Function, TypeDecl};
 
 use crate::recursion::CyclicTypes;
 
-use crate::{Generator, binary_op, combine, has_effects, is_copy, rust_name, variable};
+use crate::{Generator, binary_op, combine, has_effects, rust_name, variable};
 
 /// The Rust name of a method. A few names must change:
 ///
@@ -30,13 +30,7 @@ impl Generator {
         self.depth += 1;
         for field in &declaration.fields {
             let ty = self.type_text(&field.ty);
-            let cell = if is_copy(&field.ty) {
-                self.uses_cell = true;
-                "Cell"
-            } else {
-                self.uses_field = true;
-                "Field"
-            };
+            let cell = self.cell_kind(&field.ty);
             self.line(&format!("{}: {cell}<{ty}>,", rust_name(&field.name)));
         }
         self.depth -= 1;
@@ -50,10 +44,13 @@ impl Generator {
         self.line("");
         self.line(&format!("impl {name} {{"));
         self.depth += 1;
+        self.class = Some(declaration.name.clone());
         self.in_constructor = true;
+        self.this_is_local = true;
         let owner = &declaration.name;
         self.member(owner, constructor, "new", false);
         self.in_constructor = false;
+        self.this_is_local = false;
         for method in &declaration.methods {
             self.line("");
             self.member(owner, method, &method_name(&method.name), true);
@@ -124,6 +121,7 @@ impl Generator {
         let returns = self.type_text(&function.return_type);
         self.signature(false, name, &params, &function.return_type, &returns);
         self.stack_check(&format!("{owner}.{}", function.name));
+        self.share_parameters(&function.params);
         self.block(&function.body);
         self.line("}");
     }
@@ -135,13 +133,7 @@ impl Generator {
         let fields: Vec<String> = fields
             .iter()
             .map(|(field, value)| {
-                let cell = if is_copy(&value.ty) {
-                    self.uses_cell = true;
-                    "Cell"
-                } else {
-                    self.uses_field = true;
-                    "Field"
-                };
+                let cell = self.cell_kind(&value.ty);
                 let value = self.expression(value);
                 format!("{}: {cell}::new({value})", rust_name(field))
             })

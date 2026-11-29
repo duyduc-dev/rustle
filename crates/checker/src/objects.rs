@@ -137,9 +137,11 @@ impl Checker {
                 self.variables.clear();
                 self.reassigned.clear();
                 self.narrowed.clear();
+                self.shared.clear();
+                self.assigned_by_closures.clear();
             }
         }
-        self.function_name = "constructor".to_string();
+        self.function_name = "a constructor".to_string();
         self.return_type = Type::Void;
         self.constructor = Some(Construction {
             unset: declaration
@@ -222,7 +224,7 @@ impl Checker {
         typed::Function {
             name: "new".to_string(),
             exported: false,
-            params: written.map_or(Vec::new(), |function| self.params(function)),
+            params: written.map_or(Vec::new(), |function| self.params(&function.params)),
             return_type: class,
             body,
             line: pos.line,
@@ -264,7 +266,7 @@ impl Checker {
     }
 
     /// Is this a constructor that has not created `this` yet?
-    fn building(&self) -> bool {
+    pub(crate) fn building(&self) -> bool {
         self.constructor
             .as_ref()
             .is_some_and(|construction| !construction.complete)
@@ -400,7 +402,12 @@ impl Checker {
                 construction.changed.insert(name.clone());
             }
             let value = self.assigned_value(pos, &info.ty, &place, op, value)?;
-            return Some(typed::StmtKind::Assign { name, op, value });
+            return Some(typed::StmtKind::Assign {
+                name,
+                shared: false,
+                op,
+                value,
+            });
         }
 
         let object_ast = object;
@@ -534,12 +541,22 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let info = &self.types[owner];
         let Some(found) = info.methods.get(method).cloned() else {
-            let message = if info.fields.iter().any(|field| field.name == method) {
-                format!("`{method}` is not a method")
-            } else {
-                format!("method `{method}` does not exist on `{owner}`")
-            };
-            return self.fail(pos, message);
+            if info.fields.iter().any(|field| field.name == method) {
+                // A field that holds a function can be called like a method.
+                let field = self.find_field(pos, owner, method)?;
+                let value = typed::Expr {
+                    ty: field.ty,
+                    kind: typed::ExprKind::Field {
+                        object: Box::new(object),
+                        field: method.to_string(),
+                    },
+                };
+                return self.apply_value(pos, method, value, args);
+            }
+            return self.fail(
+                pos,
+                format!("method `{method}` does not exist on `{owner}`"),
+            );
         };
         if found.private && self.class.as_deref() != Some(owner) {
             return self.fail(pos, format!("`{method}` is private to `{owner}`"));
@@ -564,6 +581,7 @@ fn local(line: usize, field: &str, ty: &Type, value: typed::Expr) -> typed::Stmt
             name: field_local(field),
             ty: ty.clone(),
             mutable: false,
+            shared: false,
             value,
         },
     }

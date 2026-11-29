@@ -74,6 +74,26 @@ pub struct Function {
     /// Variables and parameters that are assigned to after their declaration.
     /// Rust needs `mut` on exactly these.
     pub reassigned: HashSet<BindingId>,
+    /// Variables and parameters that an arrow function inside uses from outside
+    /// itself.
+    pub captured: HashSet<BindingId>,
+    /// Variables that an arrow function assigns although they are declared outside
+    /// it. Their value can change during any call.
+    pub assigned_by_closures: HashSet<BindingId>,
+}
+
+/// An arrow function.
+#[derive(Debug)]
+pub struct Arrow {
+    /// Different for every arrow function in the file.
+    pub id: usize,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    /// The outer variables it uses, in the order first used.
+    pub captures: Vec<(BindingId, String)>,
+    pub uses_this: bool,
+    pub pos: Pos,
 }
 
 #[derive(Debug)]
@@ -99,6 +119,11 @@ pub enum Type {
     Object(String),
     /// `T | null`, holding `T`.
     Nullable(Box<Type>),
+    /// `(a: A, b: B) => R`
+    Function {
+        params: Vec<Type>,
+        returns: Box<Type>,
+    },
     /// Only valid as a return type.
     Void,
 }
@@ -188,6 +213,14 @@ pub enum ExprKind {
     Template {
         texts: Vec<Vec<u16>>,
         values: Vec<Expr>,
+    },
+    Arrow(Box<Arrow>),
+    /// A function declared at the top level, used as a value.
+    FunctionValue(String),
+    /// A call of a function value, such as `callback(1)` or `list[0]()`.
+    Apply {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
     },
     /// `object.property`, including `.length`.
     Member {

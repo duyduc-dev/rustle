@@ -99,10 +99,21 @@ impl Checker {
             type_name(&checked.ty)
         );
         if matches!(&checked.ty, Type::Nullable(inner) if **inner == *target) {
-            return self.fail_with_help(expr.pos, message, null_help(expr));
+            let help = self.closure_help(expr).unwrap_or_else(|| null_help(expr));
+            return self.fail_with_help(expr.pos, message, help);
         }
         if *target == Type::String {
             return self.fail_with_help(expr.pos, message, "use a template literal: `${...}`");
+        }
+        if matches!(
+            (target, &checked.ty),
+            (Type::Function { .. }, Type::Function { .. })
+        ) {
+            return self.fail_with_help(
+                expr.pos,
+                message,
+                "the parameter and return types of a function must match exactly",
+            );
         }
         if matches!((target, &checked.ty), (Type::Array(_), Type::Array(_))) {
             return self.fail_with_help(
@@ -119,7 +130,7 @@ impl Checker {
         match &expr.kind {
             ExprKind::Variable { id, name } => Some(typed::Expr {
                 ty: self.variables[id].clone(),
-                kind: typed::ExprKind::Variable(name.clone()),
+                kind: self.variable_kind(*id, name),
             }),
             _ => self.value(expr, expected),
         }
@@ -134,9 +145,22 @@ impl Checker {
                  `const {property}: {} = ...;`",
                 type_name(ty)
             ),
-            _ => null_help(expr),
+            _ => self.closure_help(expr).unwrap_or_else(|| null_help(expr)),
         };
         self.fail_with_help(expr.pos, message, help)
+    }
+
+    /// Why checking this variable would not help.
+    pub(crate) fn closure_help(&self, expr: &ast::Expr) -> Option<String> {
+        let ExprKind::Variable { id, name } = &expr.kind else {
+            return None;
+        };
+        self.assigned_by_closures.contains(id).then(|| {
+            format!(
+                "an arrow function assigns `{name}`, so a check cannot narrow it: copy it into \
+                 a `const` and check that"
+            )
+        })
     }
 
     /// The condition of an `if` or a loop. TS accepts any value here; tsrs does
@@ -150,7 +174,7 @@ impl Checker {
             ExprKind::Variable { name, .. } => name.as_str(),
             _ => "...",
         };
-        if matches!(checked.ty, Type::Object(_)) {
+        if matches!(checked.ty, Type::Object(_) | Type::Function { .. }) {
             let found = type_name(&checked.ty);
             return self.fail(
                 expr.pos,
@@ -183,6 +207,7 @@ impl Checker {
                 args,
             } => self.method_call(expr.pos, object, method, args),
             ExprKind::New { .. } => self.value(expr, None),
+            ExprKind::Apply { callee, args } => self.apply(expr.pos, callee, args),
             _ => self.call(expr),
         }
     }
@@ -320,6 +345,15 @@ impl Checker {
                 "`null` can only be used where a `T | null` is expected",
             ),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right),
+            ExprKind::Arrow(arrow) => self.arrow(arrow),
+            ExprKind::FunctionValue(name) => self.function_value(name),
+            ExprKind::Apply { callee, args } => {
+                let call = self.apply(expr.pos, callee, args)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, "this function does not return a value");
+                }
+                Some(call)
+            }
             ExprKind::Number(value) => Some(number_literal(*value, expected)),
             ExprKind::Boolean(value) => Some(typed::Expr {
                 ty: Type::Boolean,
@@ -329,7 +363,7 @@ impl Checker {
                 let declared = self.variables[id].clone();
                 let variable = typed::Expr {
                     ty: declared.clone(),
-                    kind: typed::ExprKind::Variable(name.clone()),
+                    kind: self.variable_kind(*id, name),
                 };
                 match declared {
                     Type::Nullable(inner) if self.narrowed.contains(id) => Some(typed::Expr {
@@ -538,8 +572,18 @@ impl Checker {
             (Type::String, _) => {
                 self.fail_with_help(pos, message, "strings support `slice` so far")
             }
-            (Type::Array(_), _) => {
-                self.fail_with_help(pos, message, "arrays support `push` and `pop` so far")
+            (Type::Array(element), name) if array_method(name).is_some() => {
+                let method = array_method(name).expect("just checked");
+                self.array_call(pos, object, *element, name, method, args)
+            }
+            (Type::Array(_), name) => {
+                let help = if name == "find" {
+                    "`find` can return `undefined`: use `findIndex`"
+                } else {
+                    "arrays support `push`, `pop`, `map`, `filter`, `forEach`, `reduce`, \
+                     `some`, `every` and `findIndex` so far"
+                };
+                self.fail_with_help(pos, message, help)
             }
             _ => self.fail(pos, message),
         }
@@ -1009,6 +1053,20 @@ fn to_number(expr: typed::Expr) -> typed::Expr {
     } else {
         expr
     }
+}
+
+fn array_method(name: &str) -> Option<typed::ArrayMethod> {
+    use typed::ArrayMethod as Method;
+    Some(match name {
+        "map" => Method::Map,
+        "filter" => Method::Filter,
+        "forEach" => Method::ForEach,
+        "reduce" => Method::Reduce,
+        "some" => Method::Some,
+        "every" => Method::Every,
+        "findIndex" => Method::FindIndex,
+        _ => return None,
+    })
 }
 
 fn string_literal(units: Vec<u16>) -> typed::Expr {

@@ -1,5 +1,6 @@
 //! Turns the checked tree into Rust source text, using plain string building.
 
+mod closures;
 mod names;
 mod objects;
 mod recursion;
@@ -9,7 +10,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use tsrs_checker::typed::{
-    AssignOp, BinaryOp, Expr, ExprKind, Function, Program, Stmt, StmtKind, Type, UnaryOp,
+    AssignOp, BinaryOp, Expr, ExprKind, Function, Param, Program, Stmt, StmtKind, Type, UnaryOp,
 };
 
 pub use names::rust_name;
@@ -174,11 +175,15 @@ pub fn generate(program: &Program) -> Generated {
         uses_field: false,
         uses_rc: false,
         uses_same: false,
+        uses_captured: false,
+        holding_functions: recursion::types_holding_functions(program),
+        class: None,
         recursive: recursion::functions_to_check(program),
         cyclic_types: recursion::types_in_cycles(program),
         in_constructor: false,
-        lines_written: 0,
-        source_lines: Vec::new(),
+        this_is_local: false,
+        in_closure: false,
+        current_line: 0,
         file_name,
     };
 
@@ -246,6 +251,7 @@ pub fn generate(program: &Program) -> Generated {
     }
     let runtime_types: Vec<&str> = [
         (generator.uses_array, "Array"),
+        (generator.uses_captured, "Captured"),
         (generator.uses_field, "Field"),
         (generator.uses_str, "Str"),
     ]
@@ -262,20 +268,35 @@ pub fn generate(program: &Program) -> Generated {
         header.push_str("\nmod __stops;\n");
     }
     generator.out.insert_str(header_end, &header);
-    // The inserted lines push everything recorded so far further down.
-    let inserted = header.matches('\n').count() as u32;
-    let stop_lines = has_exports.then(|| {
-        generator
-            .source_lines
-            .iter()
-            .map(|&(rust, source)| (rust + inserted, source))
-            .collect()
-    });
+    let (rust, source_lines) = take_marks(&generator.out);
     Generated {
-        rust: generator.out,
+        rust,
         needs_runtime: !runtime_types.is_empty(),
-        stop_lines,
+        stop_lines: has_exports.then_some(source_lines),
     }
+}
+
+/// Brackets a source line number inside the generated text. These control
+/// characters cannot appear otherwise: string literals escape them.
+const MARK_START: char = '\u{1}';
+const MARK_END: char = '\u{2}';
+
+/// Removes the marks from the finished text, and returns for each one the line of
+/// the Rust file it was on, with its source line.
+fn take_marks(text: &str) -> (String, Vec<(u32, u32)>) {
+    let mut clean = String::with_capacity(text.len());
+    let mut found = Vec::new();
+    for (number, line) in (1..).zip(text.split_inclusive('\n')) {
+        let mut rest = line;
+        while let Some((before, after)) = rest.split_once(MARK_START) {
+            let (source, after) = after.split_once(MARK_END).expect("marks are whole");
+            clean.push_str(before);
+            found.push((number, source.parse().expect("a line number")));
+            rest = after;
+        }
+        clean.push_str(rest);
+    }
+    (clean, found)
 }
 
 /// How `break` and `continue` must be written inside one particular loop.
@@ -307,32 +328,43 @@ struct Generator {
     uses_field: bool,
     uses_rc: bool,
     uses_same: bool,
+    uses_captured: bool,
+    /// The object types through which a function can be reached.
+    holding_functions: HashSet<String>,
+    /// The class whose methods are being written.
+    class: Option<String>,
     /// Recursive functions that start with a stack check.
     recursive: HashSet<String>,
     /// Types whose objects can form chains.
     cyclic_types: recursion::CyclicTypes,
-    /// Where `this` is called `this` and not `self`.
     in_constructor: bool,
-    lines_written: u32,
-    source_lines: Vec<(u32, u32)>,
+    /// Where `this` is a local variable called `this`, not `self`.
+    this_is_local: bool,
+    in_closure: bool,
+    /// The source line of the code being written.
+    current_line: usize,
 }
 
 impl Generator {
+    /// Writes one line, or several if the text has newlines, at the current
+    /// indentation.
     fn line(&mut self, text: &str) {
-        if !text.is_empty() {
-            for _ in 0..self.depth {
-                self.out.push_str("    ");
+        for part in text.split('\n') {
+            if !part.is_empty() {
+                for _ in 0..self.depth {
+                    self.out.push_str("    ");
+                }
+                self.out.push_str(part);
             }
-            self.out.push_str(text);
+            self.out.push('\n');
         }
-        self.out.push('\n');
-        self.lines_written += 1;
     }
 
     /// Records that the Rust written from here on comes from this source line.
     fn mark(&mut self, source_line: usize) {
-        self.source_lines
-            .push((self.lines_written + 1, source_line as u32));
+        self.current_line = source_line;
+        self.out
+            .push_str(&format!("{MARK_START}{source_line}{MARK_END}"));
     }
 
     /// Writes `// from file.ts:12`, once per source line.
@@ -380,6 +412,7 @@ impl Generator {
         let returns = self.type_text(&function.return_type);
         self.signature(exported, &name, &params, &function.return_type, &returns);
         self.stack_check(&function.name);
+        self.share_parameters(&function.params);
         self.block(&function.body);
         self.line("}");
     }
@@ -391,6 +424,35 @@ impl Generator {
             self.depth += 1;
             self.line("__stack_check();");
             self.depth -= 1;
+        }
+    }
+
+    /// Parameters that closures share and something assigns move into cells.
+    fn share_parameters(&mut self, params: &[Param]) {
+        for param in params.iter().filter(|param| param.shared) {
+            let name = rust_name(&param.name);
+            let (ty, cell) = self.cell(&param.ty);
+            self.depth += 1;
+            self.line(&format!("let {name}: {ty} = Rc::new({cell}::new({name}));"));
+            self.depth -= 1;
+        }
+    }
+
+    /// The type of a shared variable, and the kind of cell inside it.
+    fn cell(&mut self, ty: &Type) -> (String, &'static str) {
+        self.uses_rc = true;
+        let cell = self.cell_kind(ty);
+        (format!("Rc<{cell}<{}>>", self.type_text(ty)), cell)
+    }
+
+    /// `Cell` for values Rust copies, the runtime's `Field` for the others.
+    fn cell_kind(&mut self, ty: &Type) -> &'static str {
+        if is_copy(ty) {
+            self.uses_cell = true;
+            "Cell"
+        } else {
+            self.uses_field = true;
+            "Field"
         }
     }
 
@@ -492,17 +554,32 @@ impl Generator {
                 name,
                 ty,
                 mutable,
+                shared,
                 value,
             } => {
                 let mutable = if *mutable { "mut " } else { "" };
-                let value = self.expression(value);
-                let ty = self.type_text(ty);
+                let mut value = self.expression(value);
+                let ty = if *shared {
+                    let (ty, cell) = self.cell(ty);
+                    value = format!("Rc::new({cell}::new({value}))");
+                    ty
+                } else {
+                    self.type_text(ty)
+                };
                 self.line(&format!(
                     "let {mutable}{}: {ty} = {value};",
                     rust_name(name)
                 ));
             }
-            StmtKind::Assign { name, op, value } => {
+            StmtKind::Assign {
+                name,
+                shared: true,
+                op,
+                value,
+            } => self.shared_assignment(name, *op, value),
+            StmtKind::Assign {
+                name, op, value, ..
+            } => {
                 if value.ty == Type::String
                     && let Some(added) = appended(name, *op, value)
                 {
@@ -554,10 +631,12 @@ impl Generator {
             StmtKind::ForOf {
                 name,
                 mutable,
+                shared,
                 iterable,
                 body,
             } => {
                 let mutable = if *mutable { "mut " } else { "" };
+                let iterable_type = iterable.ty.clone();
                 let iterable = self.borrowed(iterable);
                 self.line(&format!(
                     "for {mutable}{} in {iterable}.iter() {{",
@@ -568,6 +647,19 @@ impl Generator {
                     on_break: None,
                     on_continue: None,
                 });
+                if *shared {
+                    // A new cell each time around.
+                    let ty = match &iterable_type {
+                        Type::Array(element) => (**element).clone(),
+                        // Going through a string gives strings.
+                        other => other.clone(),
+                    };
+                    let (ty, cell) = self.cell(&ty);
+                    let name = rust_name(name);
+                    self.depth += 1;
+                    self.line(&format!("let {name}: {ty} = Rc::new({cell}::new({name}));"));
+                    self.depth -= 1;
+                }
                 self.block(body);
                 self.loops.pop();
                 self.line("}");
@@ -578,7 +670,12 @@ impl Generator {
                     ExprKind::Pop(array) => format!("{}.remove_last()", self.borrowed(array)),
                     _ => self.expression(call),
                 };
-                self.line(&format!("{call};"));
+                if call.starts_with('{') {
+                    // A statement starting with `{` would be read as a block.
+                    self.line(&format!("let _ = {call};"));
+                } else {
+                    self.line(&format!("{call};"));
+                }
             }
             StmtKind::If {
                 condition,
@@ -586,12 +683,14 @@ impl Generator {
                 else_body,
             } => self.if_chain(condition, then_body, else_body.as_deref()),
             StmtKind::Loop {
+                rebind,
                 init,
                 condition,
                 update,
                 body,
             } => self.loop_statement(
                 statement.line,
+                rebind,
                 init,
                 condition.as_ref(),
                 update.as_deref(),
@@ -623,7 +722,7 @@ impl Generator {
                 Some(Expr {
                     kind: ExprKind::This,
                     ..
-                }) if self.in_constructor => self.line("return this;"),
+                }) if self.in_constructor && !self.in_closure => self.line("return this;"),
                 Some(value) => {
                     let value = self.expression(value);
                     self.line(&format!("return {value};"));
@@ -631,6 +730,31 @@ impl Generator {
                 None => self.line("return;"),
             },
         }
+    }
+
+    /// `name op value` where `name` is a shared variable.
+    fn shared_assignment(&mut self, name: &str, op: AssignOp, value: &Expr) {
+        let target = rust_name(name);
+        if value.ty == Type::String
+            && let Some(added) = appended(name, op, value)
+            && !added.iter().any(has_effects)
+        {
+            let added = self.joined(added);
+            self.line(&format!("{target}.append({added});"));
+            return;
+        }
+        let new = match binary_op(op) {
+            // Read, then evaluate the value, then write: the order JS uses.
+            Some(op) => {
+                let old = Expr {
+                    ty: value.ty.clone(),
+                    kind: ExprKind::SharedVariable(name.to_string()),
+                };
+                self.expression(&combine(op, old, value.clone()))
+            }
+            None => self.expression(value),
+        };
+        self.line(&format!("{target}.set({new});"));
     }
 
     fn element_assignment(&mut self, object: &Expr, index: &Expr, op: AssignOp, value: &Expr) {
@@ -718,6 +842,7 @@ impl Generator {
     fn loop_statement(
         &mut self,
         line: usize,
+        rebind: &[String],
         init: &[Stmt],
         condition: Option<&Expr>,
         update: Option<&Stmt>,
@@ -732,8 +857,9 @@ impl Generator {
             }
         }
 
-        // A plain `continue` would skip the update written after the body.
-        let labeled_body = update.is_some() && contains_jump(body, Jump::Continue);
+        // A plain `continue` would skip what is written after the body.
+        let has_tail = update.is_some() || !rebind.is_empty();
+        let labeled_body = has_tail && contains_jump(body, Jump::Continue);
         // Inside a labeled block, Rust requires `break` to name its target.
         let labeled_loop = labeled_body && contains_jump(body, Jump::Break);
         self.loop_count += 1;
@@ -767,7 +893,9 @@ impl Generator {
             self.line(&format!("{body_label}: {{"));
             self.block(body);
             self.line("}");
-        } else if update.is_some_and(|update| body_shadows(body, update)) {
+        } else if update.is_some_and(|update| body_shadows(body, update))
+            || rebind.iter().any(|name| declares(body, name))
+        {
             // Without braces, the update would see the body's variable.
             self.line("{");
             self.block(body);
@@ -776,6 +904,12 @@ impl Generator {
             for statement in body {
                 self.statement(statement);
             }
+        }
+        // As with `let` in JS, the next round gets new variables, so closures
+        // made in this one keep seeing these.
+        for name in rebind {
+            let name = rust_name(name);
+            self.line(&format!("{name} = Rc::new((*{name}).clone());"));
         }
         if let Some(update) = update {
             self.statement(update);
@@ -819,6 +953,12 @@ fn contains_jump(body: &[Stmt], jump: Jump) -> bool {
     })
 }
 
+/// Does the loop body itself declare a variable with this name?
+fn declares(body: &[Stmt], name: &str) -> bool {
+    body.iter()
+        .any(|statement| matches!(&statement.kind, StmtKind::Let { name: declared, .. } if declared == name))
+}
+
 /// Does the loop body declare a variable with a name that the update uses?
 fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
     body.iter().any(|statement| match &statement.kind {
@@ -854,8 +994,23 @@ fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
         | ExprKind::Variable(_)
+        | ExprKind::SharedVariable(_)
+        // What is inside an arrow function runs later, if at all.
+        | ExprKind::Arrow(_)
+        | ExprKind::FunctionRef(_)
         | ExprKind::This
         | ExprKind::Null => Vec::new(),
+        ExprKind::Apply { callee, args } => std::iter::once(&**callee).chain(args).collect(),
+        ExprKind::ArrayCall {
+            object,
+            callback,
+            initial,
+            ..
+        } => [Some(object), Some(callback), initial.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(|child| &**child)
+            .collect(),
         ExprKind::Unary { operand: inner, .. }
         | ExprKind::Widen(inner)
         | ExprKind::ToI32(inner)
@@ -892,8 +1047,10 @@ fn children(expr: &Expr) -> Vec<&Expr> {
 /// Does the expression mention this variable or function?
 fn uses_name(expr: &Expr, name: &str) -> bool {
     let here = match &expr.kind {
-        ExprKind::Variable(variable) => variable == name,
+        ExprKind::Variable(variable) | ExprKind::SharedVariable(variable) => variable == name,
+        ExprKind::FunctionRef(function) => function == name,
         ExprKind::Call { callee, .. } => callee == name,
+        ExprKind::Arrow(arrow) => arrow.captures.iter().any(|capture| capture.name == name),
         _ => false,
     };
     here || children(expr)
@@ -911,6 +1068,8 @@ fn has_effects(expr: &Expr) -> bool {
             | ExprKind::New { .. }
             | ExprKind::Push { .. }
             | ExprKind::Pop(_)
+            | ExprKind::Apply { .. }
+            | ExprKind::ArrayCall { .. }
     ) || children(expr).into_iter().any(has_effects)
 }
 
@@ -966,7 +1125,9 @@ fn appended<'a>(name: &str, op: AssignOp, value: &'a Expr) -> Option<&'a [Expr]>
     match (op, &value.kind) {
         (AssignOp::Add, _) => Some(std::slice::from_ref(value)),
         (AssignOp::Set, ExprKind::Concat(parts)) => match &parts[0].kind {
-            ExprKind::Variable(first) if first == name => Some(&parts[1..]),
+            ExprKind::Variable(first) | ExprKind::SharedVariable(first) if first == name => {
+                Some(&parts[1..])
+            }
             _ => None,
         },
         _ => None,
@@ -988,12 +1149,40 @@ impl Generator {
                 }
                 // Written this way so that a method named `clone` in your code
                 // cannot be confused with copying the handle.
-                Type::Object(_) => {
+                Type::Object(_) | Type::Function { .. } => {
                     self.uses_rc = true;
                     format!("Rc::clone(&{})", rust_name(name))
                 }
                 _ => rust_name(name),
             },
+            ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),
+            ExprKind::Arrow(arrow) => self.stored_arrow(arrow),
+            ExprKind::FunctionRef(name) => {
+                self.uses_rc = true;
+                format!("Rc::new({})", rust_name(name))
+            }
+            ExprKind::Apply { callee, args } => {
+                let function = self.borrowed(callee);
+                // A closure written in place needs parentheses to be called.
+                let function = match callee.kind {
+                    ExprKind::Arrow(_) | ExprKind::FunctionRef(_) => format!("({function})"),
+                    _ => function,
+                };
+                format!("{function}({})", self.list(args))
+            }
+            ExprKind::ArrayCall {
+                object,
+                method,
+                callback,
+                index,
+                initial,
+            } => self.array_call(
+                object,
+                *method,
+                callback,
+                index.as_ref(),
+                initial.as_deref(),
+            ),
             ExprKind::Null => "None".to_string(),
             ExprKind::Wrap(inner) => format!("Some({})", self.expression(inner)),
             // The checker has proved that the value is there.
@@ -1140,7 +1329,7 @@ impl Generator {
                     "Array::new()".to_string()
                 } else {
                     let items: Vec<String> =
-                        items.iter().map(|item| self.expression(item)).collect();
+                        items.iter().map(|item| self.array_item(item)).collect();
                     format!("Array::from_vec(vec![{}])", items.join(", "))
                 }
             }
@@ -1172,6 +1361,19 @@ impl Generator {
         }
     }
 
+    /// An item of an array literal. Every closure has a type of its own, so a
+    /// new one must say which function type it is meant as.
+    fn array_item(&mut self, item: &Expr) -> String {
+        match &item.kind {
+            ExprKind::Arrow(_) | ExprKind::FunctionRef(_) => {
+                let value = self.expression(item);
+                format!("{value} as {}", self.type_text(&item.ty))
+            }
+            ExprKind::Wrap(inner) => format!("Some({})", self.array_item(inner)),
+            _ => self.expression(item),
+        }
+    }
+
     /// Comma-separated expressions.
     fn list(&mut self, items: &[Expr]) -> String {
         let items: Vec<String> = items.iter().map(|item| self.expression(item)).collect();
@@ -1182,7 +1384,7 @@ impl Generator {
     fn reference(&mut self, expr: &Expr) -> String {
         match &expr.kind {
             // In a method, `self` already is a reference.
-            ExprKind::This if !self.in_constructor => "self".to_string(),
+            ExprKind::This if !self.this_is_local => "self".to_string(),
             _ => format!("&{}", self.borrowed(expr)),
         }
     }
@@ -1199,7 +1401,7 @@ impl Generator {
     /// An expression that is only read, so a variable needs no clone.
     fn borrowed(&mut self, expr: &Expr) -> String {
         match &expr.kind {
-            ExprKind::This if self.in_constructor => "this".to_string(),
+            ExprKind::This if self.this_is_local => "this".to_string(),
             ExprKind::This => "self".to_string(),
             ExprKind::Variable(name) => rust_name(name),
             // `as_ref` looks inside the `Option` without taking the value out.
@@ -1241,6 +1443,16 @@ impl Generator {
             Type::Object(name) => {
                 self.uses_rc = true;
                 return format!("Rc<{}>", rust_name(name));
+            }
+            Type::Function { params, returns } => {
+                self.uses_rc = true;
+                let params: Vec<String> = params.iter().map(|ty| self.type_text(ty)).collect();
+                let returns = match **returns {
+                    Type::Void => String::new(),
+                    _ => format!(" -> {}", self.type_text(returns)),
+                };
+                // `dyn Fn`: any closure or function with this signature.
+                return format!("Rc<dyn Fn({}){returns}>", params.join(", "));
             }
             Type::Void => "()",
         };
@@ -1366,6 +1578,11 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Integer(_)
         | ExprKind::Boolean(_)
         | ExprKind::Variable(_)
+        | ExprKind::SharedVariable(_)
+        | ExprKind::Arrow(_)
+        | ExprKind::FunctionRef(_)
+        | ExprKind::Apply { .. }
+        | ExprKind::ArrayCall { .. }
         | ExprKind::Call { .. }
         | ExprKind::Widen(_)
         | ExprKind::ToI32(_)

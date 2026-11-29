@@ -7,6 +7,7 @@
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::fmt;
+use std::ops::Deref;
 use std::rc::Rc;
 
 /// A string that behaves like a JavaScript string.
@@ -196,6 +197,98 @@ impl<T: Clone> Array<T> {
         self.items.borrow_mut().pop();
     }
 
+    // The methods below take a callback. As in JS, each looks at the length once,
+    // when it is called: items added during the call are not visited. No borrow is
+    // held while the callback runs, so it may use the same array.
+
+    /// `a.forEach(f)`
+    // `impl Fn(T, i32) -> R` accepts any closure or function with that shape.
+    pub fn for_each<R>(&self, f: impl Fn(T, i32) -> R) {
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            f(item, index);
+        }
+    }
+
+    /// `a.map(f)`. Stops if the array gets shorter meanwhile: JS would leave holes.
+    #[track_caller]
+    pub fn map<U: Clone>(&self, f: impl Fn(T, i32) -> U) -> Array<U> {
+        let length = self.length();
+        let mut results = Vec::with_capacity(length as usize);
+        for index in 0..length {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during map()");
+            };
+            results.push(f(item, index));
+        }
+        Array::from_vec(results)
+    }
+
+    /// `a.filter(f)`
+    pub fn filter(&self, f: impl Fn(T, i32) -> bool) -> Array<T> {
+        let mut kept = Vec::new();
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            if f(item.clone(), index) {
+                kept.push(item);
+            }
+        }
+        Array::from_vec(kept)
+    }
+
+    /// `a.reduce(f, initial)`
+    pub fn reduce<U>(&self, f: impl Fn(U, T, i32) -> U, initial: U) -> U {
+        let mut total = initial;
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            total = f(total, item, index);
+        }
+        total
+    }
+
+    /// `a.some(f)`
+    pub fn some(&self, f: impl Fn(T, i32) -> bool) -> bool {
+        for index in 0..self.length() {
+            match self.item(index) {
+                Some(item) if f(item.clone(), index) => return true,
+                Some(_) => {}
+                None => break,
+            }
+        }
+        false
+    }
+
+    /// `a.every(f)`
+    pub fn every(&self, f: impl Fn(T, i32) -> bool) -> bool {
+        !self.some(|item, index| !f(item, index))
+    }
+
+    /// `a.findIndex(f)`. Stops if the array gets shorter meanwhile: JS would pass
+    /// `undefined` to the callback.
+    #[track_caller]
+    pub fn find_index(&self, f: impl Fn(T, i32) -> bool) -> i32 {
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during findIndex()");
+            };
+            if f(item, index) {
+                return index;
+            }
+        }
+        -1
+    }
+
+    /// The item at a position, if the array still reaches that far.
+    fn item(&self, index: i32) -> Option<T> {
+        self.items.borrow().get(index as usize).cloned()
+    }
+
     /// `for (const item of a)`
     pub fn iter(&self) -> ArrayIter<T> {
         ArrayIter {
@@ -257,6 +350,48 @@ impl<T: Clone> Field<T> {
         T: Default,
     {
         std::mem::take(self.value.get_mut())
+    }
+}
+
+impl Field<Str> {
+    /// `s += added` on a string kept in a cell. Taking the text out first lets it
+    /// grow in place instead of being copied.
+    pub fn append(&self, added: Str) {
+        // The placeholder is one character, which needs no memory allocation.
+        let mut text = self.value.replace(Str::one(0));
+        text.append(added);
+        self.value.replace(text);
+    }
+}
+
+/// A value held by a closure that may itself lead to more closures, such as the
+/// previous function in a chain. It is used like the value itself, but is freed
+/// through `release`, so that long chains do not overflow the stack.
+// The `Option` is only ever empty while the value is being freed.
+pub struct Captured<T: 'static>(Option<T>);
+
+impl<T: 'static> Captured<T> {
+    pub fn new(value: T) -> Captured<T> {
+        Captured(Some(value))
+    }
+}
+
+// `Deref` is what lets a `Captured<T>` be used wherever a `T` is expected, much
+// like a wrapper that forwards everything.
+impl<T: 'static> Deref for Captured<T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &T {
+        self.0.as_ref().expect("present until dropped")
+    }
+}
+
+impl<T: 'static> Drop for Captured<T> {
+    fn drop(&mut self) {
+        if let Some(value) = self.0.take() {
+            release(value);
+        }
     }
 }
 
@@ -564,6 +699,76 @@ mod tests {
         }
         drop(head);
         assert_eq!(freed.get(), 1_000_000);
+    }
+
+    #[test]
+    fn array_methods_follow_js() {
+        let a = Array::from_vec(vec![1, 2, 3, 4]);
+        let doubled = a.map(|x, i| x * 2 + i);
+        assert_eq!((doubled.get(0), doubled.get(3)), (2, 11));
+        assert_eq!(a.filter(|x, _| x % 2 == 0).length(), 2);
+        assert_eq!(a.reduce(|total, x, _| total * 10 + x, 0), 1234);
+        assert!(a.some(|x, _| x == 3) && !a.some(|x, _| x > 4));
+        assert!(a.every(|x, _| x > 0) && !a.every(|x, _| x > 1));
+        assert_eq!(a.find_index(|x, _| x == 3), 2);
+        assert_eq!(a.find_index(|x, _| x == 9), -1);
+        let empty: Array<i32> = Array::new();
+        assert!(empty.every(|_, _| false) && !empty.some(|_, _| true));
+    }
+
+    #[test]
+    fn items_added_during_a_method_are_not_visited() {
+        let a = Array::from_vec(vec![1, 2]);
+        let seen = a.map(|x, _| a.push(x));
+        assert_eq!((seen.length(), a.length()), (2, 4));
+    }
+
+    #[test]
+    fn methods_cope_with_an_array_that_shrinks() {
+        let a = Array::from_vec(vec![1, 2, 3, 4]);
+        let visited = Cell::new(0);
+        a.for_each(|_, _| {
+            a.remove_last();
+            visited.set(visited.get() + 1);
+        });
+        assert_eq!(visited.get(), 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "the array was shortened during map()")]
+    fn map_stops_if_the_array_shrinks() {
+        let a = Array::from_vec(vec![1, 2, 3]);
+        a.map(|x, _| {
+            a.remove_last();
+            x
+        });
+    }
+
+    #[test]
+    fn appending_to_a_string_in_a_cell() {
+        let cell = Field::new(Str::new(""));
+        cell.append(Str::new("ab"));
+        cell.append(cell.get());
+        assert_eq!(cell.get(), "abab");
+    }
+
+    #[test]
+    fn long_chains_of_closures_are_freed() {
+        let mut head: Rc<dyn Fn() -> i32> = Rc::new(|| 0);
+        for _ in 0..200_000 {
+            let previous = Captured::new(Rc::clone(&head));
+            head = Rc::new(move || previous() + 1);
+        }
+        // A test thread has a small stack: nested drops would overflow it.
+        drop(head);
+    }
+
+    #[test]
+    fn a_captured_value_is_used_like_the_value() {
+        let items = Captured::new(Array::from_vec(vec![1, 2]));
+        items.push(3);
+        let copy: Array<i32> = items.clone();
+        assert_eq!(copy.length(), 3);
     }
 
     #[test]

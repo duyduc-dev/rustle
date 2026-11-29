@@ -44,7 +44,9 @@ impl Checker {
                     | (ExprKind::Null, ExprKind::Variable { id, .. }) => *id,
                     _ => return Facts::nothing(),
                 };
-                if !matches!(self.variables.get(&variable), Some(Type::Nullable(_))) {
+                if !matches!(self.variables.get(&variable), Some(Type::Nullable(_)))
+                    || self.assigned_by_closures.contains(&variable)
+                {
                     return Facts::nothing();
                 }
                 let proved = Narrowed::from([variable]);

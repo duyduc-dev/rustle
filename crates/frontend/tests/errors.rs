@@ -84,7 +84,7 @@ fn rejects_unsupported_syntax() {
     expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
     expect_body_error(
         "(n > 0 ? f : f)(n);",
-        "only direct calls to functions declared in this file, and methods, are supported",
+        "the `? :` operator is not supported yet",
     );
     expect_body_error(
         "n = n > 0 ? 1 : 2;",
@@ -279,11 +279,6 @@ fn rejects_bad_names() {
     expect_body_error("missing();", "cannot find function `missing`");
     // A Rust function that exists but was not declared in this file.
     expect_body_error("drop(n);", "cannot find function `drop`");
-    expect_body_error("n();", "`n` is not a function");
-    expect_body_error(
-        "n = f;",
-        "`f` is a function and can only be called (closures come in M5)",
-    );
     expect_body_error("let __x: number = 1;", "`__x` is a reserved name");
     expect_body_error(
         "let $x: number = 1;",
@@ -378,4 +373,56 @@ fn rejects_assignment_to_constants() {
 fn rejects_jumps_outside_loops() {
     expect_body_error("break;", "`break` is only allowed inside a loop");
     expect_body_error("continue;", "`continue` is only allowed inside a loop");
+}
+
+#[test]
+fn rejects_unsupported_closure_syntax() {
+    expect_body_error(
+        "let g: () => void = () => {};",
+        "this arrow function needs a return type annotation",
+    );
+    expect_body_error(
+        "let g: (x: number) => void = (x): void => {};",
+        "parameter `x` needs a type annotation",
+    );
+    expect_body_error(
+        "let g: () => void = function (): void {};",
+        "`function` expressions are not supported: use an arrow function",
+    );
+    expect_body_error(
+        "let g: () => void = async (): Promise<void> => {};",
+        "async functions are not supported yet",
+    );
+    expect_body_error(
+        "let g: () => void = (): void => { g(); };",
+        "`g` is used before its declaration",
+    );
+    expect_body_error(
+        "while (true) { let g: () => void = (): void => { break; }; }",
+        "`break` is only allowed inside a loop",
+    );
+    expect_body_error(
+        "for (let i: number = 0; i < n; n = [1].reduce((a: number, b: number): number => a, 0)) {}",
+        "an arrow function cannot be written in the update of a `for`",
+    );
+}
+
+#[test]
+fn knows_what_closures_capture() {
+    let program = parse(
+        "t.ts",
+        "function f(a: number): void { let b: number = 0; let c: number = 0; \
+         const g: () => void = (): void => { const h: () => void = (): void => { b = a; }; }; \
+         c = 1; }",
+    )
+    .unwrap();
+    let function = &program.functions[0];
+    // Parameters and variables are numbered in order: a, b, c, g, h.
+    let mut captured: Vec<_> = function.captured.iter().copied().collect();
+    captured.sort();
+    assert_eq!(captured, [0, 1]);
+    assert_eq!(
+        function.assigned_by_closures.iter().collect::<Vec<_>>(),
+        [&1]
+    );
 }

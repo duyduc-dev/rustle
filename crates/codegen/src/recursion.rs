@@ -4,10 +4,11 @@
 use std::collections::{HashMap, HashSet};
 
 use tsrs_checker::typed::{
-    AssignOp, BinaryOp, Expr, ExprKind, Function, Program, Stmt, StmtKind, Type,
+    AssignOp, BinaryOp, Expr, ExprKind, Param, Program, Stmt, StmtKind, Type,
 };
 
 use crate::children;
+use crate::closures::arrow_key;
 
 /// For each name, the names it leads to directly.
 type Graph = HashMap<String, HashSet<String>>;
@@ -39,29 +40,43 @@ fn reaches(graph: &Graph, from: &str, to: &str) -> bool {
 }
 
 /// Recursive functions that need a stack check. A function is named `f`, a method
-/// `Class.method` and a constructor `Class.new`.
+/// `Class.method`, a constructor `Class.new` and an arrow function `arrow#1`.
 ///
 /// Only recursion that keeps values on the stack inside the Wasm memory can leave
 /// the module unusable. Recursion over plain numbers and booleans merely hits the
 /// JS engine's limit, which does no harm, so it is spared the cost of a check.
+///
+/// A call of a function value could reach any function of that type that is used
+/// as a value. The graph has a node per function type to say so.
 pub(crate) fn functions_to_check(program: &Program) -> HashSet<String> {
-    let mut functions = Vec::new();
+    let mut pending = Vec::new();
     for function in &program.functions {
-        functions.push((function.name.clone(), function));
+        pending.push(Unit {
+            key: function.name.clone(),
+            params: &function.params,
+            return_type: &function.return_type,
+            body: &function.body,
+        });
     }
     for declaration in &program.types {
         for function in declaration.constructor.iter().chain(&declaration.methods) {
-            functions.push((format!("{}.{}", declaration.name, function.name), function));
+            pending.push(Unit {
+                key: format!("{}.{}", declaration.name, function.name),
+                params: &function.params,
+                return_type: &function.return_type,
+                body: &function.body,
+            });
         }
     }
 
     let mut calls = Graph::new();
     let mut using_memory = HashSet::new();
-    for (name, function) in functions {
-        calls.insert(name.clone(), callees(&function.body));
-        if uses_memory(function) {
-            using_memory.insert(name);
+    // Looking at one function may find arrow functions, which join the queue.
+    while let Some(unit) = pending.pop() {
+        if uses_memory(&unit) {
+            using_memory.insert(unit.key.clone());
         }
+        scan(&unit, &mut calls, &mut pending);
     }
     in_cycles(&calls)
         .into_iter()
@@ -74,15 +89,91 @@ pub(crate) fn functions_to_check(program: &Program) -> HashSet<String> {
         .collect()
 }
 
+/// A function, method or arrow function.
+struct Unit<'a> {
+    key: String,
+    params: &'a [Param],
+    return_type: &'a Type,
+    body: &'a [Stmt],
+}
+
+/// The node standing for "some function of this type".
+fn any_of(ty: &Type) -> String {
+    format!("any {ty:?}")
+}
+
+/// Records what one function can call.
+fn scan<'a>(unit: &Unit<'a>, calls: &mut Graph, units: &mut Vec<Unit<'a>>) {
+    calls.entry(unit.key.clone()).or_default();
+    let mut edge = |from: &str, to: String| {
+        calls.entry(from.to_string()).or_default().insert(to);
+    };
+    let mut pending = Vec::new();
+    expressions(unit.body, &mut pending);
+    while let Some(expr) = pending.pop() {
+        match &expr.kind {
+            ExprKind::Call { callee, .. } => edge(&unit.key, callee.clone()),
+            ExprKind::New { class, .. } => edge(&unit.key, format!("{class}.new")),
+            ExprKind::MethodCall { object, method, .. } => {
+                if let Type::Object(class) = &object.ty {
+                    edge(&unit.key, format!("{class}.{method}"));
+                }
+            }
+            ExprKind::Apply { callee, .. } => edge(&unit.key, any_of(&callee.ty)),
+            // Making a function value calls nothing, but a call of that type may
+            // now end up here.
+            ExprKind::FunctionRef(name) => edge(&any_of(&expr.ty), name.clone()),
+            ExprKind::Arrow(arrow) => {
+                edge(&any_of(&expr.ty), arrow_key(arrow));
+                units.push(Unit {
+                    key: arrow_key(arrow),
+                    params: &arrow.params,
+                    return_type: &arrow.return_type,
+                    body: &arrow.body,
+                });
+            }
+            ExprKind::ArrayCall {
+                object,
+                callback,
+                initial,
+                ..
+            } => {
+                pending.push(object);
+                pending.extend(initial.as_deref());
+                // The method calls the callback right here.
+                match &callback.kind {
+                    ExprKind::FunctionRef(name) => edge(&unit.key, name.clone()),
+                    ExprKind::Arrow(arrow) => {
+                        edge(&unit.key, arrow_key(arrow));
+                        units.push(Unit {
+                            key: arrow_key(arrow),
+                            params: &arrow.params,
+                            return_type: &arrow.return_type,
+                            body: &arrow.body,
+                        });
+                    }
+                    _ => {
+                        edge(&unit.key, any_of(&callback.ty));
+                        pending.push(callback);
+                    }
+                }
+                continue;
+            }
+            _ => {}
+        }
+        pending.extend(children(expr));
+    }
+}
+
 /// Might this function keep values in memory while it runs? Strings, arrays and
 /// objects do, and so do the helpers behind division and `toI32`.
-fn uses_memory(function: &Function) -> bool {
+fn uses_memory(unit: &Unit) -> bool {
     let plain = |ty: &Type| matches!(ty, Type::Number | Type::I32 | Type::Boolean | Type::Void);
-    if !plain(&function.return_type) || function.params.iter().any(|p| !plain(&p.ty)) {
+    if !plain(unit.return_type) || unit.params.iter().any(|p| !plain(&p.ty)) {
         return true;
     }
     let mut pending = Vec::new();
-    let divides = expressions(&function.body, &mut pending);
+    let divides = expressions(unit.body, &mut pending);
     while let Some(expr) = pending.pop() {
         let helper = matches!(
             expr.kind,
@@ -98,30 +189,6 @@ fn uses_memory(function: &Function) -> bool {
         pending.extend(children(expr));
     }
     divides
-}
-
-fn callees(body: &[Stmt]) -> HashSet<String> {
-    let mut found = HashSet::new();
-    let mut pending = Vec::new();
-    expressions(body, &mut pending);
-    while let Some(expr) = pending.pop() {
-        match &expr.kind {
-            ExprKind::Call { callee, .. } => {
-                found.insert(callee.clone());
-            }
-            ExprKind::New { class, .. } => {
-                found.insert(format!("{class}.new"));
-            }
-            ExprKind::MethodCall { object, method, .. } => {
-                if let Type::Object(class) = &object.ty {
-                    found.insert(format!("{class}.{method}"));
-                }
-            }
-            _ => {}
-        }
-        pending.extend(children(expr));
-    }
-    found
 }
 
 /// Collects the expressions that statements contain directly. Returns whether
@@ -163,6 +230,7 @@ fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>) -> bool {
                 condition,
                 update,
                 body,
+                ..
             } => {
                 divides |= expressions(init, found);
                 found.extend(condition);
@@ -181,6 +249,37 @@ fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>) -> bool {
         }
     }
     divides
+}
+
+/// The object types through which a function can be reached.
+pub(crate) fn types_holding_functions(program: &Program) -> HashSet<String> {
+    let mut holding = HashSet::new();
+    // Each round may find types that lead to the ones found before.
+    loop {
+        let found = holding.len();
+        for declaration in &program.types {
+            let fields = &declaration.fields;
+            if fields
+                .iter()
+                .any(|field| holds_functions(&field.ty, &holding))
+            {
+                holding.insert(declaration.name.clone());
+            }
+        }
+        if holding.len() == found {
+            return holding;
+        }
+    }
+}
+
+/// Can a value of this type lead to a function value?
+pub(crate) fn holds_functions(ty: &Type, holding: &HashSet<String>) -> bool {
+    match ty {
+        Type::Function { .. } => true,
+        Type::Object(name) => holding.contains(name),
+        Type::Array(inner) | Type::Nullable(inner) => holds_functions(inner, holding),
+        _ => false,
+    }
 }
 
 /// Which types can refer to themselves through their fields.

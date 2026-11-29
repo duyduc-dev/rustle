@@ -43,30 +43,67 @@ pub struct Function {
     pub line: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Param {
     pub name: String,
     pub ty: Type,
     /// Assigned to somewhere in the function.
     pub mutable: bool,
+    /// Captured by an arrow function and also assigned: kept in a shared cell.
+    pub shared: bool,
 }
 
-#[derive(Debug)]
+/// An arrow function used as a value, or passed straight to an array method.
+#[derive(Debug, Clone)]
+pub struct Arrow {
+    /// Different for every arrow function in the file.
+    pub id: usize,
+    /// The source line it starts on.
+    pub line: usize,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    /// The outer variables it uses.
+    pub captures: Vec<Capture>,
+    pub uses_this: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Capture {
+    pub name: String,
+    pub ty: Type,
+    pub shared: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ArrayMethod {
+    Map,
+    Filter,
+    ForEach,
+    Reduce,
+    Some,
+    Every,
+    FindIndex,
+}
+
+#[derive(Debug, Clone)]
 pub struct Stmt {
     pub line: usize,
     pub kind: StmtKind,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum StmtKind {
     Let {
         name: String,
         ty: Type,
         mutable: bool,
+        shared: bool,
         value: Expr,
     },
     Assign {
         name: String,
+        shared: bool,
         op: AssignOp,
         value: Expr,
     },
@@ -97,6 +134,9 @@ pub enum StmtKind {
         else_body: Option<Vec<Stmt>>,
     },
     Loop {
+        /// Shared loop variables, which get a fresh cell each time around, as
+        /// `let` does in JS.
+        rebind: Vec<String>,
         init: Vec<Stmt>,
         condition: Option<Expr>,
         update: Option<Box<Stmt>>,
@@ -106,6 +146,7 @@ pub enum StmtKind {
     ForOf {
         name: String,
         mutable: bool,
+        shared: bool,
         iterable: Expr,
         body: Vec<Stmt>,
     },
@@ -171,6 +212,26 @@ pub enum ExprKind {
     Pop(Box<Expr>),
     /// `this`
     This,
+    /// A variable kept in a shared cell: reading it takes the current value.
+    SharedVariable(String),
+    Arrow(Box<Arrow>),
+    /// A top-level function used as a value.
+    FunctionRef(String),
+    /// A call of a function value.
+    Apply {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    /// `array.map(callback)` and the like.
+    ArrayCall {
+        object: Box<Expr>,
+        method: ArrayMethod,
+        callback: Box<Expr>,
+        /// The type of the callback's index parameter, if it has one.
+        index: Option<Type>,
+        /// The starting value of `reduce`.
+        initial: Option<Box<Expr>>,
+    },
     /// `null`
     Null,
     /// A `T` used where a `T | null` is needed.

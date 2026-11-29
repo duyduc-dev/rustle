@@ -83,3 +83,8 @@ fn float_division() {
 fn integers() {
     check("tests/run/integers.ts");
 }
+
+#[test]
+fn closures() {
+    check("examples/closures.ts");
+}
