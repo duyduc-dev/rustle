@@ -33,6 +33,7 @@ const CASES = [
   { file: "callbacks", fn: "sumWithForEach", args: [100_000, 200] },
   { file: "callbacks", fn: "integrateParabola", args: [50_000_000] },
   { file: "callbacks", fn: "manyClosures", args: [5_000_000] },
+  { file: "unions", fn: "sumMixed", args: [100_000, 200] },
   // Many small calls, to measure the cost of moving strings in and out.
   // V8 removes the JS version entirely, so only the Wasm cost is meaningful.
   { file: "strings", fn: "echo", args: ["x".repeat(1000)], repeat: 20_000, boundary: true },

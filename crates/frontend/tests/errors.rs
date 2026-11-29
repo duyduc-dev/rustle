@@ -263,13 +263,54 @@ fn rejects_unsupported_type_declarations() {
 
 #[test]
 fn rejects_unsupported_null_syntax() {
-    let message = "only `T | null` unions are supported so far";
-    expect_body_error("let a: number | string = 1;", message);
+    let message = "`undefined` is not supported: use `null`";
     expect_body_error("let a: number | undefined = 1;", message);
-    expect_body_error("let a: number | string | null = 1;", message);
-    expect_body_error("n = undefined;", "`undefined` is not supported: use `null`");
+    expect_body_error("n = undefined;", message);
     expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
     expect_body_error("n ??= 1;", "operator `??=` is not supported");
+}
+
+#[test]
+fn rejects_unsupported_unions() {
+    let mixed = "only `number`, `i32`, `string` and `boolean` can be combined in a union so far";
+    expect_body_error("let a: number | number[] = 1;", mixed);
+    expect_body_error("let a: (() => void) | string = \"\";", mixed);
+    expect_body_error(
+        "let a: number | i32 = 1;",
+        "`number` and `i32` cannot be in one union: `typeof` calls both \"number\"",
+    );
+    expect_body_error("let a: null | null = null;", "a type cannot be only `null`");
+    expect_body_error("let a: \"x\" | \"y\" = \"x\";", "unsupported type");
+    expect_body_error(
+        "const t: string = typeof n;",
+        "`typeof` can only be used in a check such as `typeof value === \"string\"`",
+    );
+    let tags = "`typeof` can only be compared with `\"number\"`, `\"string\"` or `\"boolean\"`";
+    expect_body_error("if (typeof n === \"object\") {}", tags);
+    expect_body_error("if (typeof n === \"i32\") {}", tags);
+    expect_body_error("if (typeof n === n) {}", tags);
+}
+
+#[test]
+fn unions_are_the_same_however_written() {
+    let program = parse(
+        "t.ts",
+        "function f(a: string | number, b: (number | string) | null, c: number | number): void {}",
+    )
+    .unwrap();
+    let types: Vec<String> = program.functions[0]
+        .params
+        .iter()
+        .map(|param| format!("{:?}", param.ty))
+        .collect();
+    assert_eq!(
+        types,
+        [
+            "Union([Number, String])",
+            "Nullable(Union([Number, String]))",
+            "Number"
+        ]
+    );
 }
 
 #[test]

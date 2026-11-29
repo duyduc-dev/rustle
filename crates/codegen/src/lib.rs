@@ -5,8 +5,9 @@ mod names;
 mod objects;
 mod recursion;
 mod stops;
+mod unions;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use tsrs_checker::typed::{
@@ -176,6 +177,7 @@ pub fn generate(program: &Program) -> Generated {
         uses_rc: false,
         uses_same: false,
         uses_captured: false,
+        unions: BTreeMap::new(),
         holding_functions: recursion::types_holding_functions(program),
         class: None,
         recursive: recursion::functions_to_check(program),
@@ -204,6 +206,8 @@ pub fn generate(program: &Program) -> Generated {
         generator.line("");
         generator.line("use wasm_bindgen::prelude::*;");
     }
+    // Which unions exist is only known once the rest has been written.
+    let unions_at = generator.out.len();
     for declaration in &program.types {
         generator.line("");
         generator.type_declaration(declaration);
@@ -236,6 +240,9 @@ pub fn generate(program: &Program) -> Generated {
     if generator.uses_str_to_js {
         generator.out.push_str(STR_TO_JS);
     }
+    let unions = generator.union_declarations();
+    // Before the header, which is higher up: this position stays right.
+    generator.out.insert_str(unions_at, &unions);
     // Only now is it known which runtime types the file mentions.
     let mut header = String::new();
     let mut imports = String::new();
@@ -329,6 +336,8 @@ struct Generator {
     uses_rc: bool,
     uses_same: bool,
     uses_captured: bool,
+    /// The enums for the unions in the file, by name.
+    unions: BTreeMap<String, unions::UnionUse>,
     /// The object types through which a function can be reached.
     holding_functions: HashSet<String>,
     /// The class whose methods are being written.
@@ -1023,6 +1032,8 @@ fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Wrap(inner)
         | ExprKind::Unwrap(inner)
         | ExprKind::WidenNullable(inner)
+        | ExprKind::Convert(inner)
+        | ExprKind::IsType { value: inner, .. }
         | ExprKind::IsNull { value: inner, .. } => vec![inner],
         ExprKind::Coalesce { left, right } => vec![left, right],
         ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
@@ -1146,6 +1157,7 @@ impl Generator {
             // gets a clone. That copies only a handle.
             ExprKind::Variable(name) => match &expr.ty {
                 Type::String | Type::Array(_) => format!("{}.clone()", rust_name(name)),
+                Type::Union(_) if !is_copy(&expr.ty) => format!("{}.clone()", rust_name(name)),
                 Type::Nullable(inner) if !is_copy(inner) => {
                     format!("{}.clone()", rust_name(name))
                 }
@@ -1195,6 +1207,12 @@ impl Generator {
                     format!("{}.unwrap()", self.expression(inner))
                 }
             }
+            ExprKind::Convert(inner) => self.conversion(inner, &expr.ty),
+            ExprKind::IsType {
+                value,
+                member,
+                negated,
+            } => self.type_check(value, member, *negated),
             ExprKind::WidenNullable(inner) => {
                 format!("{}.map(f64::from)", self.expression(inner))
             }
@@ -1322,7 +1340,20 @@ impl Generator {
             ExprKind::Concat(parts) => self.joined(parts),
             ExprKind::ToStr(inner) => {
                 self.uses_str = true;
-                format!("Str::from({})", self.expression(inner))
+                // A narrowed union has the same text as the value it came from.
+                let inner = match &inner.kind {
+                    ExprKind::Convert(whole)
+                        if matches!(inner.ty, Type::Union(_))
+                            && matches!(whole.ty, Type::Union(_)) =>
+                    {
+                        whole
+                    }
+                    _ => inner,
+                };
+                match &inner.ty {
+                    Type::Union(members) => self.union_text(inner, members),
+                    _ => format!("Str::from({})", self.expression(inner)),
+                }
             }
             ExprKind::Length(object) => format!("{}.length()", self.borrowed(object)),
             ExprKind::ArrayLiteral(items) => {
@@ -1456,6 +1487,7 @@ impl Generator {
                 // `dyn Fn`: any closure or function with this signature.
                 return format!("Rc<dyn Fn({}){returns}>", params.join(", "));
             }
+            Type::Union(members) => return self.union_type(members),
             Type::Void => "()",
         };
         name.to_string()
@@ -1472,6 +1504,7 @@ fn is_copy(ty: &Type) -> bool {
     match ty {
         Type::Number | Type::I32 | Type::Boolean => true,
         Type::Nullable(inner) => is_copy(inner),
+        Type::Union(members) => members.iter().all(is_copy),
         _ => false,
     }
 }
@@ -1573,6 +1606,7 @@ fn precedence(expr: &Expr) -> u8 {
         } if !is_nonzero_literal(left) && !is_nonzero_literal(right) => ATOM,
         ExprKind::Binary { op, .. } => binary_precedence(*op),
         ExprKind::Unary { .. } => UNARY,
+        ExprKind::IsType { negated: true, .. } => UNARY,
         // A negative literal starts with an operator.
         ExprKind::Integer(value) if *value < 0 => UNARY,
         ExprKind::Number(value) if value.is_sign_negative() => UNARY,
@@ -1608,6 +1642,8 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Unwrap(_)
         | ExprKind::WidenNullable(_)
         | ExprKind::IsNull { .. }
+        | ExprKind::Convert(_)
+        | ExprKind::IsType { .. }
         | ExprKind::Coalesce { .. } => ATOM,
     }
 }

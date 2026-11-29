@@ -15,26 +15,58 @@
 //! Arrays are shared, so their element types must match exactly: an `i32[]` is
 //! not a `number[]`.
 
-use tsrs_frontend::ast::{self, BinaryOp, ExprKind, Pos, Type, UnaryOp};
+use tsrs_frontend::ast::{self, BinaryOp, BindingId, ExprKind, Pos, Type, TypeTag, UnaryOp};
 
+use crate::narrow::{both, kinds_of, narrowed_type, tag_kind};
 use crate::{Checker, type_name, typed};
 
 impl Checker {
     /// An expression that must have type `target`, converting `i32` to `number`
     /// if needed.
     pub(crate) fn expect(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        if involves_union(target) || self.is_union_variable(expr) {
+            return self.expect_union(expr, target);
+        }
         if let Type::Nullable(inner) = target {
             return self.expect_nullable(expr, inner, target);
         }
         if matches!(expr.kind, ExprKind::Null) {
-            let wanted = type_name(target);
-            return self.fail_with_help(
-                expr.pos,
-                format!("`{wanted}` cannot be `null`"),
-                format!("declare it as `{wanted} | null`"),
-            );
+            return self.cannot_be_null(expr.pos, target);
         }
         let checked = self.value(expr, Some(target))?;
+        self.convert(expr, checked, target)
+    }
+
+    fn cannot_be_null<T>(&mut self, pos: Pos, target: &Type) -> Option<T> {
+        let wanted = type_name(target);
+        self.fail_with_help(
+            pos,
+            format!("`{wanted}` cannot be `null`"),
+            format!("declare it as `{wanted} | null`"),
+        )
+    }
+
+    fn is_union_variable(&self, expr: &ast::Expr) -> bool {
+        matches!(&expr.kind, ExprKind::Variable { id, .. } if involves_union(&self.variables[id]))
+    }
+
+    /// `expect`, where the value or the place it goes is a union.
+    fn expect_union(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        match &expr.kind {
+            ExprKind::Null if matches!(target, Type::Nullable(_)) => {
+                return Some(null(target.clone()));
+            }
+            ExprKind::Null => return self.cannot_be_null(expr.pos, target),
+            // A variable of exactly this type is handed over as it is.
+            ExprKind::Variable { id, .. } if self.variables[id] == *target => {
+                return self.raw(expr, None);
+            }
+            _ => {}
+        }
+        let checked = self.value(expr, Some(target))?;
+        if fits(&checked.ty, target) {
+            return Some(converted(checked, target));
+        }
         self.convert(expr, checked, target)
     }
 
@@ -98,6 +130,9 @@ impl Checker {
             type_name(target),
             type_name(&checked.ty)
         );
+        if involves_union(&checked.ty) && kinds_of(&checked.ty) & kinds_of(target) != 0 {
+            return self.needs_narrowing(expr.pos, expr, message, Some(target));
+        }
         if matches!(&checked.ty, Type::Nullable(inner) if **inner == *target) {
             let help = self.closure_help(expr).unwrap_or_else(|| null_help(expr));
             return self.fail_with_help(expr.pos, message, help);
@@ -123,6 +158,61 @@ impl Checker {
             );
         }
         self.fail(expr.pos, message)
+    }
+
+    /// Reports a union used as one of its members before a check. `needed` is
+    /// the member that would do, if there is just one.
+    pub(crate) fn needs_narrowing<T>(
+        &mut self,
+        pos: Pos,
+        expr: &ast::Expr,
+        message: String,
+        needed: Option<&Type>,
+    ) -> Option<T> {
+        let tag = needed.and_then(|ty| match ty {
+            Type::Number | Type::I32 => Some("number"),
+            Type::String => Some("string"),
+            Type::Boolean => Some("boolean"),
+            _ => None,
+        });
+        let help = self
+            .closure_help(expr)
+            .unwrap_or_else(|| match (&expr.kind, tag) {
+                (ExprKind::Variable { name, .. }, Some(tag)) => {
+                    format!("check what it holds first: `if (typeof {name} === \"{tag}\")`")
+                }
+                (ExprKind::Variable { .. }, None) => {
+                    "check what it holds first, with `typeof`".to_string()
+                }
+                _ => "copy it into a variable, then check what it holds with `typeof`".to_string(),
+            });
+        self.fail_with_help(pos, message, help)
+    }
+
+    /// A variable as its current type, which a check may have narrowed.
+    pub(crate) fn read(&mut self, id: BindingId, name: &str) -> typed::Expr {
+        let declared = self.variables[&id].clone();
+        let variable = typed::Expr {
+            ty: declared.clone(),
+            kind: self.variable_kind(id, name),
+        };
+        let Some(&kinds) = self.narrowed.get(&id) else {
+            return variable;
+        };
+        let ty = narrowed_type(&declared, kinds);
+        if ty == declared {
+            return variable;
+        }
+        let proved_present = matches!(&declared, Type::Nullable(inner) if **inner == ty);
+        let variable = Box::new(variable);
+        typed::Expr {
+            ty,
+            kind: if proved_present {
+                typed::ExprKind::Unwrap(variable)
+            } else {
+                typed::ExprKind::Convert(variable)
+            },
+        }
     }
 
     /// Like `value`, but a variable keeps its declared type even if narrowed.
@@ -181,6 +271,13 @@ impl Checker {
                 format!("a condition must be a `boolean`, found `{found}`"),
             );
         }
+        if matches!(checked.ty, Type::Union(_)) {
+            let message = format!(
+                "a condition must be a `boolean`, found `{}`",
+                type_name(&checked.ty)
+            );
+            return self.needs_narrowing(expr.pos, expr, message, None);
+        }
         let comparison = match checked.ty {
             Type::Nullable(_) => format!("{subject} !== null"),
             Type::String => format!("{subject} !== \"\""),
@@ -226,7 +323,20 @@ impl Checker {
         if matches!(ty, Type::Nullable(_)) {
             return self.fail_with_help(pos, message, "give a fallback, such as `value ?? \"\"`");
         }
+        if matches!(ty, Type::Union(_)) {
+            return self.fail_with_help(pos, message, "use a template literal: `${...}`");
+        }
         self.fail(pos, message)
+    }
+
+    /// A value in a template literal, where a union may stand as it is: every
+    /// member has a text.
+    fn in_template(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let checked = self.value(expr, None)?;
+        if !matches!(checked.ty, Type::Union(_)) && !has_text(&checked.ty) {
+            return self.no_text(expr.pos, &checked.ty);
+        }
+        Some(as_text(checked))
     }
 
     /// The list a `for ... of` walks.
@@ -334,9 +444,15 @@ impl Checker {
         expr: &ast::Expr,
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
+        let wanted = expected;
         // A literal that could also be `null` takes the other type.
         let expected = match expected {
             Some(Type::Nullable(inner)) => Some(&**inner),
+            other => other,
+        };
+        // In a union, a literal is an `i32` only if the union has that.
+        let expected = match expected {
+            Some(Type::Union(members)) => members.contains(&Type::I32).then_some(&Type::I32),
             other => other,
         };
         match &expr.kind {
@@ -344,7 +460,12 @@ impl Checker {
                 expr.pos,
                 "`null` can only be used where a `T | null` is expected",
             ),
-            ExprKind::Coalesce { left, right } => self.coalesce(left, right),
+            ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
+            ExprKind::TypeofIs {
+                value,
+                tag,
+                negated,
+            } => self.typeof_is(expr.pos, value, *tag, *negated),
             ExprKind::Arrow(arrow) => self.arrow(arrow),
             ExprKind::FunctionValue(name) => self.function_value(name),
             ExprKind::Apply { callee, args } => {
@@ -359,20 +480,7 @@ impl Checker {
                 ty: Type::Boolean,
                 kind: typed::ExprKind::Boolean(*value),
             }),
-            ExprKind::Variable { id, name } => {
-                let declared = self.variables[id].clone();
-                let variable = typed::Expr {
-                    ty: declared.clone(),
-                    kind: self.variable_kind(*id, name),
-                };
-                match declared {
-                    Type::Nullable(inner) if self.narrowed.contains(id) => Some(typed::Expr {
-                        ty: *inner,
-                        kind: typed::ExprKind::Unwrap(Box::new(variable)),
-                    }),
-                    _ => Some(variable),
-                }
-            }
+            ExprKind::Variable { id, name } => Some(self.read(*id, name)),
             ExprKind::Unary { op, operand } => self.unary(expr, *op, operand, expected),
             ExprKind::Binary { op, left, right } => {
                 self.binary(expr.pos, *op, left, right, expected)
@@ -406,8 +514,59 @@ impl Checker {
         }
     }
 
+    /// `typeof value === "tag"`
+    fn typeof_is(
+        &mut self,
+        pos: Pos,
+        value: &ast::Expr,
+        tag: TypeTag,
+        negated: bool,
+    ) -> Option<typed::Expr> {
+        let checked = self.raw(value, None)?;
+        let (members, nullable) = members_of(&checked.ty);
+        let found = members
+            .iter()
+            .find(|member| kinds_of(member) == tag_kind(tag));
+        let asked = match tag {
+            TypeTag::Number => "number",
+            TypeTag::String => "string",
+            TypeTag::Boolean => "boolean",
+        };
+        let Some(member) = found.cloned() else {
+            let subject = describe(value);
+            return self.fail(pos, format!("{subject} is never a `{asked}`"));
+        };
+        let single = members.len() == 1;
+        if single && !nullable {
+            let subject = describe(value);
+            return self.fail(pos, format!("{subject} is always a `{asked}`"));
+        }
+        let value = Box::new(checked);
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            // With one member, the question is only whether it is `null`.
+            kind: if single {
+                typed::ExprKind::IsNull {
+                    value,
+                    negated: !negated,
+                }
+            } else {
+                typed::ExprKind::IsType {
+                    value,
+                    member,
+                    negated,
+                }
+            },
+        })
+    }
+
     /// `left ?? right`
-    fn coalesce(&mut self, left: &ast::Expr, right: &ast::Expr) -> Option<typed::Expr> {
+    fn coalesce(
+        &mut self,
+        left: &ast::Expr,
+        right: &ast::Expr,
+        wanted: Option<&Type>,
+    ) -> Option<typed::Expr> {
         let checked_left = self.raw(left, None);
         let inner = match checked_left.as_ref().map(|checked| &checked.ty) {
             Some(Type::Nullable(inner)) => (**inner).clone(),
@@ -424,6 +583,10 @@ impl Checker {
                 return None;
             }
         };
+        let wanted = wanted.filter(|ty| involves_union(ty));
+        if wanted.is_some() || matches!(inner, Type::Union(_)) {
+            return self.union_coalesce(checked_left, right, &inner, wanted);
+        }
         let nullable = |ty: &Type| Type::Nullable(Box::new(ty.clone()));
         let (ty, checked_left, checked_right) = if matches!(right.kind, ExprKind::Null) {
             let ty = nullable(&inner);
@@ -442,7 +605,7 @@ impl Checker {
                 let checked = widen_nullable(checked, &inner);
                 (checked.ty.clone(), checked_left, checked)
             } else {
-                let converted = self.convert(right, checked, &inner)?;
+                let converted = self.fallback(right, checked, &inner)?;
                 (inner, checked_left, converted)
             }
         };
@@ -455,10 +618,68 @@ impl Checker {
         })
     }
 
+    /// The right side of `??`, which must fit `target`.
+    fn fallback(
+        &mut self,
+        expr: &ast::Expr,
+        checked: typed::Expr,
+        target: &Type,
+    ) -> Option<typed::Expr> {
+        let plain = |ty: &Type| members_of(ty).0.iter().all(|m| PRIMITIVES.contains(m));
+        let other_kind = kinds_of(&checked.ty) & !kinds_of(target) != 0;
+        if other_kind && plain(&checked.ty) && plain(target) {
+            let message = format!(
+                "expected `{}`, found `{}`",
+                type_name(target),
+                type_name(&checked.ty)
+            );
+            let help = "to allow both, give the result a union type, such as \
+                        `const value: number | string = ...;`";
+            return self.fail_with_help(expr.pos, message, help);
+        }
+        self.convert(expr, checked, target)
+    }
+
+    /// `??` where the result is a union: the one wanted here, or else the type
+    /// of the left side.
+    fn union_coalesce(
+        &mut self,
+        left: Option<typed::Expr>,
+        right: &ast::Expr,
+        inner: &Type,
+        wanted: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        let base = match wanted.map(without_null) {
+            // The wanted type must be able to take the left side.
+            Some(wanted) if fits(inner, wanted) => wanted.clone(),
+            _ => inner.clone(),
+        };
+        let nullable = Type::Nullable(Box::new(base.clone()));
+        let (ty, right) = if matches!(right.kind, ExprKind::Null) {
+            (nullable.clone(), null(nullable.clone()))
+        } else {
+            let checked = self.value(right, Some(&base))?;
+            if fits(&checked.ty, &base) {
+                (base.clone(), converted(checked, &base))
+            } else if fits(&checked.ty, &nullable) {
+                (nullable.clone(), converted(checked, &nullable))
+            } else {
+                (base.clone(), self.fallback(right, checked, &base)?)
+            }
+        };
+        Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::Coalesce {
+                left: Box::new(converted(left?, &nullable)),
+                right: Box::new(right),
+            },
+        })
+    }
+
     fn template(&mut self, texts: &[Vec<u16>], values: &[ast::Expr]) -> Option<typed::Expr> {
         // Check every value before giving up on any of them.
         let values: Vec<Option<typed::Expr>> =
-            values.iter().map(|value| self.text(value)).collect();
+            values.iter().map(|value| self.in_template(value)).collect();
         let mut parts = vec![string_literal(texts[0].clone())];
         for (value, text) in values.into_iter().zip(&texts[1..]) {
             parts.push(value?);
@@ -520,6 +741,10 @@ impl Checker {
                 ty: (**element).clone(),
                 kind: typed::ExprKind::ElementAt { object, index },
             }),
+            Type::Union(_) => {
+                let message = format!("`{}` cannot be indexed", type_name(&object.ty));
+                self.needs_narrowing(pos, object_ast, message, Some(&Type::String))
+            }
             other => {
                 let found = type_name(other);
                 self.fail(pos, format!("`{found}` cannot be indexed"))
@@ -543,6 +768,11 @@ impl Checker {
         }
         let found = type_name(&object.ty);
         let message = format!("method `{method}` is not supported on `{found}`");
+        if matches!(object.ty, Type::Union(_)) {
+            // `slice` is the one method a member of a union can have.
+            let needed = (method == "slice").then_some(&Type::String);
+            return self.needs_narrowing(pos, object_ast, message, needed);
+        }
         match (object.ty.clone(), method) {
             (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
             (Type::String, "slice") => self.slice(pos, object, args),
@@ -693,7 +923,7 @@ impl Checker {
             } else {
                 facts.when_false
             };
-            self.narrowed.extend(proved);
+            self.narrowed = both(&before, &proved);
             let checked_right = self.value(right, None);
             self.narrowed = before;
             (checked_left, checked_right)
@@ -744,6 +974,9 @@ impl Checker {
                 let help = "check for `null` first, or give a fallback with `??`";
                 return self.fail_with_help(pos, message, help);
             }
+            if matches!(a, Type::Union(_)) || matches!(b, Type::Union(_)) {
+                return self.fail_with_help(pos, message, CHECK_FIRST);
+            }
             return self.fail(pos, message);
         }
         let comparable = both_boolean || both_numeric || both_string || same_object;
@@ -751,14 +984,15 @@ impl Checker {
             if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
                 return self.fail(pos, "comparing arrays is not supported yet");
             }
-            return self.fail(
-                pos,
-                format!(
-                    "cannot compare `{}` with `{}`",
-                    type_name(&a),
-                    type_name(&b)
-                ),
+            let message = format!(
+                "cannot compare `{}` with `{}`",
+                type_name(&a),
+                type_name(&b)
             );
+            if matches!(a, Type::Union(_)) || matches!(b, Type::Union(_)) {
+                return self.fail_with_help(pos, message, CHECK_FIRST);
+            }
+            return self.fail(pos, message);
         }
 
         // Two `i32` values stay `i32`. A mix becomes two `number`s, and so does
@@ -891,6 +1125,50 @@ impl Checker {
     }
 }
 
+/// The types that can be combined in a union.
+const PRIMITIVES: [Type; 4] = [Type::Number, Type::I32, Type::String, Type::Boolean];
+
+const CHECK_FIRST: &str = "check what a union holds first, with `typeof`";
+
+fn involves_union(ty: &Type) -> bool {
+    matches!(without_null(ty), Type::Union(_))
+}
+
+/// The types a value may be apart from `null`, and whether it may be `null`.
+fn members_of(ty: &Type) -> (&[Type], bool) {
+    let inner = without_null(ty);
+    let members = match inner {
+        Type::Union(members) => members,
+        single => std::slice::from_ref(single),
+    };
+    (members, matches!(ty, Type::Nullable(_)))
+}
+
+/// Can every value of `from` be used as a `to`? An `i32` can be a `number`.
+fn fits(from: &Type, to: &Type) -> bool {
+    let (from_members, from_null) = members_of(from);
+    let (to_members, to_null) = members_of(to);
+    (to_null || !from_null)
+        && from_members.iter().all(|member| {
+            to_members.contains(member)
+                || (*member == Type::I32 && to_members.contains(&Type::Number))
+        })
+}
+
+/// `expr` as a value of type `to`, which `fits` it.
+fn converted(expr: typed::Expr, to: &Type) -> typed::Expr {
+    if expr.ty == *to {
+        expr
+    } else if matches!(to, Type::Nullable(inner) if **inner == expr.ty) {
+        wrap(expr)
+    } else {
+        typed::Expr {
+            ty: to.clone(),
+            kind: typed::ExprKind::Convert(Box::new(expr)),
+        }
+    }
+}
+
 fn null(ty: Type) -> typed::Expr {
     typed::Expr {
         ty,
@@ -947,13 +1225,15 @@ fn null_help(expr: &ast::Expr) -> String {
     }
 }
 
-/// `current op value`, wrapped back into `T | null`, for a narrowed `current`.
-pub(crate) fn updated(current: typed::Expr, op: ast::AssignOp, value: typed::Expr) -> typed::Expr {
-    let ty = without_null(&current.ty).clone();
-    let current = typed::Expr {
-        ty: ty.clone(),
-        kind: typed::ExprKind::Unwrap(Box::new(current)),
-    };
+/// `current op value`, for a narrowed `current`, as a value of the variable's
+/// declared type.
+pub(crate) fn updated(
+    current: typed::Expr,
+    declared: &Type,
+    op: ast::AssignOp,
+    value: typed::Expr,
+) -> typed::Expr {
+    let ty = current.ty.clone();
     let kind = if ty == Type::String {
         typed::ExprKind::Concat(vec![current, value])
     } else {
@@ -970,7 +1250,7 @@ pub(crate) fn updated(current: typed::Expr, op: ast::AssignOp, value: typed::Exp
             right: Box::new(value),
         }
     };
-    wrap(typed::Expr { ty, kind })
+    converted(typed::Expr { ty, kind }, declared)
 }
 
 /// Made of literals and `+ - * %` only, so it can become either number type.

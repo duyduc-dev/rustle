@@ -82,6 +82,14 @@ pub struct Function {
     pub assigned_by_closures: HashSet<BindingId>,
 }
 
+/// A result of `typeof` that can be checked for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TypeTag {
+    Number,
+    String,
+    Boolean,
+}
+
 /// An arrow function.
 #[derive(Debug)]
 pub struct Arrow {
@@ -119,6 +127,9 @@ pub enum Type {
     Object(String),
     /// `T | null`, holding `T`.
     Nullable(Box<Type>),
+    /// `A | B`: two or more of `number`, `i32`, `string` and `boolean`, always
+    /// in that order, and never both number types.
+    Union(Vec<Type>),
     /// `(a: A, b: B) => R`
     Function {
         params: Vec<Type>,
@@ -215,6 +226,12 @@ pub enum ExprKind {
         values: Vec<Expr>,
     },
     Arrow(Box<Arrow>),
+    /// `typeof value === "tag"`, or `!==` when `negated`.
+    TypeofIs {
+        value: Box<Expr>,
+        tag: TypeTag,
+        negated: bool,
+    },
     /// A function declared at the top level, used as a value.
     FunctionValue(String),
     /// A call of a function value, such as `callback(1)` or `list[0]()`.

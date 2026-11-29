@@ -88,3 +88,8 @@ fn integers() {
 fn closures() {
     check("examples/closures.ts");
 }
+
+#[test]
+fn unions() {
+    check("examples/unions.ts");
+}

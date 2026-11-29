@@ -171,3 +171,6 @@ Added after the original brief.
 | 2026-11-29 | M5a: captured values that can lead to more closures are wrapped in `Captured`, so long chains are freed without deep recursion. |
 | 2026-11-29 | Open problem (since M4d): memory held by a call that the JS engine ends with `RangeError` is never freed, and enough repeats leave the module unusable. |
 | 2026-11-29 | Fixed that open problem: every export goes through a wrapper that records the call, and a call that never finished leads to a fresh instance. This also covers running out of memory inside Wasm. |
+| 2026-11-29 | M5b: unions of `number`, `i32`, `string` and `boolean` (optionally `null`) become one generated `enum` per set of members. `number \| i32` is rejected. |
+| 2026-11-29 | M5b: narrowing now tracks which kinds a variable can still hold. Before a check, a union can only be stored, passed on, checked or put in a template literal. |
+| 2026-11-29 | M5b: unions with objects, literal types and `type` names for unions are left for M5c. |

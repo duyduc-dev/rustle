@@ -46,7 +46,7 @@ struct Checker {
     class: Option<String>,
     /// Set while checking a constructor.
     constructor: Option<objects::Construction>,
-    /// `T | null` variables known not to be null at this point.
+    /// What is known about variables at this point.
     narrowed: narrow::Narrowed,
     /// Variables kept in a shared cell: captured by a closure and assigned.
     shared: HashSet<BindingId>,
@@ -153,7 +153,11 @@ impl Checker {
         let shared = |ty: &Type| {
             matches!(
                 ty,
-                Type::Array(_) | Type::Object(_) | Type::Nullable(_) | Type::Function { .. }
+                Type::Array(_)
+                    | Type::Object(_)
+                    | Type::Nullable(_)
+                    | Type::Union(_)
+                    | Type::Function { .. }
             )
         };
         if function.exported && (types.any(shared) || shared(&function.return_type)) {
@@ -161,7 +165,7 @@ impl Checker {
                 function.pos,
                 format!(
                     "exported function `{}` cannot take or return an array, an object, a \
-                     function or `null`",
+                     function, a union or `null`",
                     function.name
                 ),
                 "exports pass numbers, booleans and strings only: remove `export`",
@@ -274,9 +278,9 @@ impl Checker {
                     );
                 };
                 self.variables.insert(*id, (**element).clone());
-                let mut in_loop = narrow::Narrowed::new();
+                let mut in_loop = HashSet::new();
                 narrow::assigned(body, &mut in_loop);
-                let entry = &self.narrowed - &in_loop;
+                let entry = narrow::without(&self.narrowed, &in_loop);
                 self.narrowed = entry.clone();
                 let checked_body = self.block(body);
                 self.narrowed = entry;
@@ -299,11 +303,11 @@ impl Checker {
                 let condition = self.condition(condition);
                 let before = self.narrowed.clone();
 
-                self.narrowed = &before | &facts.when_true;
+                self.narrowed = narrow::both(&before, &facts.when_true);
                 let checked_then = self.block(then_body);
                 let after_then = std::mem::take(&mut self.narrowed);
 
-                self.narrowed = &before | &facts.when_false;
+                self.narrowed = narrow::both(&before, &facts.when_false);
                 let checked_else = else_body.as_ref().map(|body| self.block(body));
                 let after_else = std::mem::take(&mut self.narrowed);
 
@@ -313,7 +317,7 @@ impl Checker {
                 self.narrowed = match (narrow::jumps_away(then_body), else_jumps) {
                     (true, _) => after_else,
                     (false, true) => after_then,
-                    (false, false) => &after_then & &after_else,
+                    (false, false) => narrow::either(&after_then, &after_else),
                 };
                 typed::StmtKind::If {
                     condition: condition?,
@@ -328,7 +332,7 @@ impl Checker {
                 body,
             } => {
                 // The loop body may run again after any of its assignments.
-                let mut in_body = narrow::Narrowed::new();
+                let mut in_body = HashSet::new();
                 narrow::assigned(body, &mut in_body);
 
                 // A loop variable that only the update changes stays the same for
@@ -364,7 +368,7 @@ impl Checker {
                 if let Some(update) = update {
                     narrow::assigned(std::slice::from_ref(&**update), &mut in_loop);
                 }
-                let entry = &self.narrowed - &in_loop;
+                let entry = narrow::without(&self.narrowed, &in_loop);
 
                 self.narrowed = entry.clone();
                 let facts = condition.as_ref().map(|c| self.facts(c));
@@ -374,18 +378,19 @@ impl Checker {
                     None => Default::default(),
                 };
 
-                self.narrowed = &entry | &holds;
+                self.narrowed = narrow::both(&entry, &holds);
                 let checked_body = self.block(body);
 
                 // The update follows the body, which may have undone the facts.
-                self.narrowed = &entry | &(&holds - &in_body);
+                let still_holds = narrow::without(&holds, &in_body);
+                self.narrowed = narrow::both(&entry, &still_holds);
                 let checked_update = update.as_ref().map(|u| self.statement(u));
 
                 // Without a `break`, the loop ends only when the condition fails.
                 self.narrowed = if has_break(body) {
                     entry
                 } else {
-                    &entry | &fails
+                    narrow::both(&entry, &fails)
                 };
                 typed::StmtKind::Loop {
                     rebind,
@@ -417,26 +422,6 @@ impl Checker {
         })
     }
 
-    /// After `x = value`, records whether `x` is now known not to be null.
-    fn note_assigned(&mut self, id: BindingId, value: &ast::Expr, checked: Option<&typed::Expr>) {
-        // A closure may change it at any call, so nothing is ever known about it.
-        if self.assigned_by_closures.contains(&id) {
-            return;
-        }
-        // If the value was rejected, assume it was fine, to avoid more errors.
-        let present = match checked {
-            Some(checked) => {
-                matches!(checked.kind, typed::ExprKind::Wrap(_)) || self.is_narrowed_variable(value)
-            }
-            None => true,
-        };
-        if present {
-            self.narrowed.insert(id);
-        } else {
-            self.narrowed.remove(&id);
-        }
-    }
-
     fn variable_assignment(
         &mut self,
         pos: Pos,
@@ -447,14 +432,14 @@ impl Checker {
     ) -> Option<typed::StmtKind> {
         let target = self.variables[&id].clone();
         let place = Place::Variable(name.to_string());
-        let Type::Nullable(inner) = &target else {
+        if !narrow::can_narrow(&target) {
             return Some(typed::StmtKind::Assign {
                 name: name.to_string(),
                 shared: self.shared.contains(&id),
                 op,
                 value: self.assigned_value(pos, &target, &place, op, value)?,
             });
-        };
+        }
         if op == ast::AssignOp::Set {
             let checked = self.expect(value, &target);
             self.note_assigned(id, value, checked.as_ref());
@@ -465,25 +450,33 @@ impl Checker {
                 value: checked?,
             });
         }
-        // `x += v` on a narrowed variable is `x = x + v`.
-        if !self.narrowed.contains(&id) {
-            let help = if self.assigned_by_closures.contains(&id) {
+        // `x += v` works on what `x` is known to hold, and is `x = x + v`.
+        let current = self.read(id, name);
+        let held = current.ty.clone();
+        let by_closure = self.assigned_by_closures.contains(&id);
+        if matches!(held, Type::Nullable(_)) {
+            let help = if by_closure {
                 format!("an arrow function assigns `{name}`, so a check cannot narrow it")
             } else {
                 format!("check it first: `if ({name} !== null) {{ ... }}`")
             };
             return self.fail_with_help(pos, format!("`{name}` may be `null`"), help);
         }
-        let added = self.assigned_value(pos, inner, &place, op, value)?;
-        let current = typed::Expr {
-            ty: target.clone(),
-            kind: self.variable_kind(id, name),
-        };
+        if matches!(held, Type::Union(_)) {
+            let message = format!("`{name}` is a `{}` here", type_name(&held));
+            let help = if by_closure {
+                format!("an arrow function assigns `{name}`, so a check cannot narrow it")
+            } else {
+                "check what it holds first, with `typeof`".to_string()
+            };
+            return self.fail_with_help(pos, message, help);
+        }
+        let added = self.assigned_value(pos, &held, &place, op, value)?;
         Some(typed::StmtKind::Assign {
             name: name.to_string(),
             shared: self.shared.contains(&id),
             op: ast::AssignOp::Set,
-            value: expressions::updated(current, op, added),
+            value: expressions::updated(current, &target, op, added),
         })
     }
 
@@ -658,7 +651,9 @@ pub fn type_name(ty: &Type) -> String {
         Type::Array(element) => {
             let element_name = type_name(element);
             return match **element {
-                Type::Nullable(_) | Type::Function { .. } => format!("({element_name})[]"),
+                Type::Nullable(_) | Type::Union(_) | Type::Function { .. } => {
+                    format!("({element_name})[]")
+                }
                 _ => format!("{element_name}[]"),
             };
         }
@@ -668,6 +663,10 @@ pub fn type_name(ty: &Type) -> String {
                 Type::Function { .. } => format!("({inner_name}) | null"),
                 _ => format!("{inner_name} | null"),
             };
+        }
+        Type::Union(members) => {
+            let members: Vec<String> = members.iter().map(type_name).collect();
+            return members.join(" | ");
         }
         Type::Function { params, returns } => {
             let params: Vec<String> = params.iter().map(type_name).collect();

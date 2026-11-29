@@ -50,6 +50,12 @@ fn endless_recursion_never_breaks_the_module() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn unions_match_js_or_stop() {
+    compare_with_js("tests/run/unions.ts", "tests/run/unions.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn closures_match_js_or_stop() {
     compare_with_js("tests/run/closures.ts", "tests/run/closures.cases.json");
 }

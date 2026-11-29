@@ -21,7 +21,7 @@ use oxc_syntax::operator::{
 
 use crate::ast::{
     Arrow, AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Property,
-    Stmt, StmtKind, Type, TypeKind, UnaryOp,
+    Stmt, StmtKind, Type, TypeKind, TypeTag, UnaryOp,
 };
 use crate::diagnostic::{Diagnostic, LineIndex};
 use crate::types::TypeSource;
@@ -403,7 +403,7 @@ impl Lowerer {
                 Ok(Type::Object(name.to_string()))
             }
             TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
-            TSType::TSUnionType(union) => self.nullable_type(union),
+            TSType::TSUnionType(union) => self.union_type(union),
             TSType::TSFunctionType(function) => self.function_type(function),
             TSType::TSTypeLiteral(literal) => Err(self
                 .error(literal.span, "unsupported type")
@@ -415,26 +415,76 @@ impl Lowerer {
         }
     }
 
-    /// `T | null` is the only union so far.
-    fn nullable_type(&self, union: &js::TSUnionType) -> Lowered<Type> {
-        let mut others = union
-            .types
-            .iter()
-            .filter(|ty| !matches!(ty, TSType::TSNullKeyword(_)));
-        let has_null = union
-            .types
-            .iter()
-            .any(|ty| matches!(ty, TSType::TSNullKeyword(_)));
-        match (others.next(), others.next()) {
-            (Some(other), None) if has_null => match self.value_type(other)? {
-                // `(T | null) | null` is just `T | null`.
-                already @ Type::Nullable(_) => Ok(already),
-                ty => Ok(Type::Nullable(Box::new(ty))),
-            },
-            _ => Err(self
-                .error(union.span, "only `T | null` unions are supported so far")
-                .with_help("`undefined` is not supported: use `null`")),
+    /// `A | B`, `T | null`, or both together.
+    fn union_type(&self, union: &js::TSUnionType) -> Lowered<Type> {
+        let mut members = Vec::new();
+        let mut has_null = false;
+        for ty in &union.types {
+            let lowered = match ty {
+                TSType::TSNullKeyword(_) => {
+                    has_null = true;
+                    continue;
+                }
+                TSType::TSUndefinedKeyword(keyword) => {
+                    return Err(
+                        self.error(keyword.span, "`undefined` is not supported: use `null`")
+                    );
+                }
+                other => self.value_type(other)?,
+            };
+            // A union in parentheses joins the surrounding one.
+            let lowered = match lowered {
+                Type::Nullable(inner) => {
+                    has_null = true;
+                    *inner
+                }
+                other => other,
+            };
+            match lowered {
+                Type::Union(inner) => members.extend(inner),
+                other => members.push(other),
+            }
         }
+        // The same order however it was written, so that equal unions are equal.
+        let order = |ty: &Type| match ty {
+            Type::Number => 0,
+            Type::I32 => 1,
+            Type::String => 2,
+            Type::Boolean => 3,
+            _ => 4,
+        };
+        members.sort_by_key(order);
+        members.dedup();
+        let ty = match members.len() {
+            0 => return Err(self.error(union.span, "a type cannot be only `null`")),
+            1 => members.remove(0),
+            _ => {
+                if members.iter().any(|member| order(member) == 4) {
+                    return Err(self
+                        .error(
+                            union.span,
+                            "only `number`, `i32`, `string` and `boolean` can be combined in a \
+                             union so far",
+                        )
+                        .with_help("`T | null` works with any type"));
+                }
+                if members.contains(&Type::Number) && members.contains(&Type::I32) {
+                    return Err(self
+                        .error(
+                            union.span,
+                            "`number` and `i32` cannot be in one union: `typeof` calls both \
+                             \"number\"",
+                        )
+                        .with_help("use `number`"));
+                }
+                Type::Union(members)
+            }
+        };
+        Ok(if has_null {
+            Type::Nullable(Box::new(ty))
+        } else {
+            ty
+        })
     }
 
     /// `(a: A) => R`
@@ -975,6 +1025,13 @@ impl Lowerer {
             Expression::ArrowFunctionExpression(node) => self.arrow(node)?,
             Expression::UnaryExpression(node) => {
                 let op = match node.operator {
+                    UnaryOperator::Typeof => {
+                        return Err(self.error(
+                            span,
+                            "`typeof` can only be used in a check such as \
+                             `typeof value === \"string\"`",
+                        ));
+                    }
                     UnaryOperator::UnaryNegation => UnaryOp::Negate,
                     UnaryOperator::LogicalNot => UnaryOp::Not,
                     other => {
@@ -988,6 +1045,14 @@ impl Lowerer {
                     op,
                     operand: Box::new(self.expression(&node.argument)?),
                 }
+            }
+            Expression::BinaryExpression(node) if typeof_check(node).is_some() => {
+                let (operand, other) = typeof_check(node).expect("just checked");
+                self.typeof_is(
+                    operand,
+                    other,
+                    node.operator == BinaryOperator::StrictInequality,
+                )?
             }
             Expression::BinaryExpression(node) => {
                 let op = match node.operator {
@@ -1164,6 +1229,42 @@ impl Lowerer {
                 args: self.arguments(&node.arguments)?,
             }),
         }
+    }
+
+    /// `typeof operand === other`
+    fn typeof_is(
+        &mut self,
+        operand: &Expression,
+        other: &Expression,
+        negated: bool,
+    ) -> Lowered<ExprKind> {
+        let tag = match other.without_parentheses() {
+            Expression::StringLiteral(literal) => literal.value.as_str().unwrap_or(""),
+            _ => "",
+        };
+        let tag = match tag {
+            "number" => TypeTag::Number,
+            "string" => TypeTag::String,
+            "boolean" => TypeTag::Boolean,
+            found => {
+                let error = self.error(
+                    other.span(),
+                    "`typeof` can only be compared with `\"number\"`, `\"string\"` or \
+                     `\"boolean\"`",
+                );
+                return Err(match found {
+                    "object" | "function" | "undefined" => {
+                        error.with_help("to check for `null`, write `value === null`")
+                    }
+                    _ => error,
+                });
+            }
+        };
+        Ok(ExprKind::TypeofIs {
+            value: Box::new(self.expression(operand)?),
+            tag,
+            negated,
+        })
     }
 
     fn arrow(&mut self, node: &js::ArrowFunctionExpression) -> Lowered<ExprKind> {
@@ -1353,4 +1454,27 @@ fn is_named(reference: &js::TSTypeReference, name: &str) -> bool {
         &reference.type_name,
         js::TSTypeName::IdentifierReference(id) if id.name == name
     )
+}
+
+/// For `typeof x === y`, either way around: `x` and `y`.
+fn typeof_check<'a, 'b>(
+    node: &'b js::BinaryExpression<'a>,
+) -> Option<(&'b Expression<'a>, &'b Expression<'a>)> {
+    if !matches!(
+        node.operator,
+        BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+    ) {
+        return None;
+    }
+    let operand = |side: &'b Expression<'a>| match side.without_parentheses() {
+        Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::Typeof => {
+            Some(&unary.argument)
+        }
+        _ => None,
+    };
+    match (operand(&node.left), operand(&node.right)) {
+        (Some(left), _) => Some((left, &node.right)),
+        (None, Some(right)) => Some((right, &node.left)),
+        (None, None) => None,
+    }
 }

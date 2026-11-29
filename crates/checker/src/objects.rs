@@ -354,6 +354,12 @@ impl Checker {
                     },
                 })
             }
+            Type::Union(_) => {
+                let found = type_name(&object.ty);
+                let message = format!("property `{property}` does not exist on `{found}`");
+                let needed = (property == "length").then_some(&Type::String);
+                self.needs_narrowing(pos, object_ast, message, needed)
+            }
             other => {
                 let found = type_name(other);
                 self.fail(

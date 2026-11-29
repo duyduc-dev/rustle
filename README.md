@@ -5,9 +5,10 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M5a (closures).** Numbers, `i32`, booleans, strings, arrays,
-interfaces, classes, nullable values, functions, closures, branches and loops are
-type-checked, compiled, and run in the browser. Next: unions.
+**Status: M5b (simple unions).** Numbers, `i32`, booleans, strings, arrays,
+interfaces, classes, nullable values, unions such as `number | string`, functions,
+closures, branches and loops are type-checked, compiled, and run in the browser.
+Next: unions of objects.
 
 ## One-time setup
 
@@ -122,16 +123,16 @@ fn sumTo(n: f64) -> f64 {
 - Top level: functions (optionally `export`ed), interfaces, `type` aliases of
   object types, and classes.
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
-  interfaces, classes, function types (`(x: number) => string`), `T | null`, and
-  `void` as a return type. Annotations are required on parameters, return types
+  interfaces, classes, function types (`(x: number) => string`), `T | null`,
+  unions of `number`, `i32`, `string` and `boolean`, and `void` as a return type. Annotations are required on parameters, return types
   (of arrow functions too) and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
   `++`/`--`, `if`/`else`, `while`, `for`, `for ... of`, `break`, `continue`,
   `return`, blocks, calls.
 - Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `null`,
-  unary `-`, arrow functions, calls to functions declared in the same file and to
-  function values, and `toI32(x)`.
+  unary `-`, `typeof x === "..."`, arrow functions, calls to functions declared in
+  the same file and to function values, and `toI32(x)`.
 - Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
@@ -418,8 +419,71 @@ if (next !== null) {
 }
 ```
 
-Not supported: `undefined`, `?.`, other unions, and nullable parameters or
-results on exported functions.
+Not supported: `undefined`, `?.`, and nullable parameters or results on exported
+functions.
+
+## Unions
+
+```ts
+function describe(value: number | string): string {
+  if (typeof value === "number") {
+    return `number ${value}`;
+  }
+  // Here `value` can only be a string.
+  return `string of length ${value.length}`;
+}
+```
+
+```rust
+/// `number | string`
+#[derive(Clone)]
+enum NumberOrString {
+    Number(f64),
+    String(Str),
+}
+
+fn describe(value: NumberOrString) -> Str {
+    if matches!(value, NumberOrString::Number(_)) {
+        return Str::concat(&[&Str::new("number "), &Str::from(value.as_number())]);
+    }
+    return Str::concat(&[&Str::new("string of length "), &Str::from(value.as_string().length())]);
+}
+```
+
+A Rust `enum` value is exactly one of its variants and remembers which, which is
+what `typeof` asks. `as_number()` and `as_string()` are generated next to the
+`enum` and are used only where the checker has proved which variant is there.
+
+| TS | Rust |
+|---|---|
+| `number \| string` | `enum NumberOrString`, the same for `string \| number` |
+| `number \| string \| null` | `Option<NumberOrString>` |
+| a `number` used as a union | `NumberOrString::Number(n)` |
+| `typeof x === "string"` | `matches!(x, NumberOrString::String(_))` |
+| a checked variable | `x.as_string()` |
+| a smaller union used as a bigger one | a `match` that moves it across |
+
+- Combine `number`, `i32`, `string` and `boolean`, with or without `null`.
+  `number | i32` is rejected: `typeof` calls both `"number"`. For an `i32` member,
+  write `typeof x === "number"`.
+- Before a check, a union can be stored, passed on, checked, or put in a template
+  literal. `+`, `===`, `.length` and the rest need a check first.
+- **Narrowing** works as for [`T | null`](#t--null): in branches, after an `if`
+  that returns, on the right of `&&` and `||`, and after an assignment. Only
+  variables and parameters are narrowed, and never one that an arrow function
+  assigns.
+- `??` with a fallback of another type needs a union to put the result in:
+  `const label: number | string = count ?? "none";`
+- Exported functions cannot take or return unions.
+- Not yet: unions with objects, arrays or functions, literal types such as
+  `"a" | "b"`, and naming a union with `type`.
+
+**Where TypeScript may disagree.** `tsc` and `tsrs` track types a little
+differently. `tsc` follows loops and closures more closely, so it can decide that
+a branch never runs and report `never` errors there, where `tsrs` sees nothing
+wrong. In the other direction, `tsc` assumes a function call leaves a captured
+variable's type alone, even when the function assigns it. `tsrs` does not assume
+that.
 
 ## Closures
 
@@ -568,7 +632,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: unions other than `T | null`, `Math.*`, `console.log`, `**`,
+- Not yet: unions of objects, `Math.*`, `console.log`, `**`,
   bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
@@ -604,6 +668,11 @@ two runs:
 | `sumWithForEach(100000, 200)` | 94 ms [90-168] | 16 ms [16-18] | Wasm 5.89x faster |
 | `integrateParabola(50000000)` | 63 ms [62-158] | 34 ms [34-37] | Wasm 1.84x faster |
 | `manyClosures(5000000)` | 17 ms [17-17] | 54 ms [54-55] | **Wasm 3.2x slower** |
+| `sumMixed(100000, 200)` | 44 ms [23-143] | 28 ms [28-28] | Wasm 1.6x faster (see below) |
+
+`sumMixed` reads a list of `number | string`. It was added later and measured on
+its own; the generated code of the other benchmarks has not changed since. Plain
+JS ranged widely, so treat its ratio as rough.
 
 `multiplyMatrices` was slow in this run: it gave 92 ms in the other, and 92 to 97
 ms in six further runs.

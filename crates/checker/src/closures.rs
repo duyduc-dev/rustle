@@ -6,7 +6,7 @@
 use tsrs_frontend::ast::{self, BindingId, ExprKind, Pos, Type};
 
 use crate::typed::ArrayMethod as Method;
-use crate::{Checker, always_returns, type_name, typed};
+use crate::{Checker, always_returns, narrow, type_name, typed};
 
 impl Checker {
     /// How to read or write this variable.
@@ -34,7 +34,7 @@ impl Checker {
         let outer_narrowed = self.narrowed.clone();
         // It may run later. Only variables that are never reassigned are still
         // what a check outside found them to be.
-        self.narrowed = &outer_narrowed - &self.reassigned;
+        self.narrowed = narrow::without(&outer_narrowed, &self.reassigned);
 
         for param in &arrow.params {
             self.variables.insert(param.id, param.ty.clone());

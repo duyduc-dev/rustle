@@ -240,6 +240,17 @@ pub enum ExprKind {
     Unwrap(Box<Expr>),
     /// An `i32 | null` used as a `number | null`.
     WidenNullable(Box<Expr>),
+    /// A value seen as another type, where a union is involved: put into a
+    /// union, taken out of one after a check, or moved between two. The type of
+    /// the whole says what it becomes.
+    Convert(Box<Expr>),
+    /// `typeof value === ...`: is the union `value` holding a `member`? Or is it
+    /// not, when `negated`.
+    IsType {
+        value: Box<Expr>,
+        member: Type,
+        negated: bool,
+    },
     /// `value === null`, or `value !== null` when `negated`.
     IsNull {
         value: Box<Expr>,
