@@ -45,6 +45,16 @@ fn semantics() {
 }
 
 #[test]
+fn nullable() {
+    check("tests/run/nullable.ts");
+}
+
+#[test]
+fn overflow() {
+    check("tests/run/overflow.ts");
+}
+
+#[test]
 fn objects() {
     check("tests/run/objects.ts");
 }

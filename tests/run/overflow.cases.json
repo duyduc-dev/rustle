@@ -1,0 +1,4 @@
+{
+  "calls": {"plain": [[-1]], "remainder": [[-1]], "divides": [[-1]], "dividesInPlace": [[-4]], "converts": [[-1]], "callsStringHelper": [[-1]], "mutualOne": [[-1]], "method": [[-1]], "fine": [[0], [1], [12345], [-8]]},
+  "overflows": [["plain", [0]], ["remainder", [0]], ["divides", [5]], ["dividesInPlace", [5]], ["converts", [1]], ["callsStringHelper", [0]], ["mutualOne", [0]], ["method", [0]], ["divides", [5]], ["plain", [0]], ["callsStringHelper", [0]]]
+}

@@ -2,9 +2,11 @@
 //! be changed through any handle to the object, and no handle ever holds a
 //! borrow while other code runs.
 
-use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Function, Type, TypeDecl};
+use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Field, Function, TypeDecl};
 
-use crate::{Generator, binary_op, combine, has_effects, rust_name, variable};
+use crate::recursion::CyclicTypes;
+
+use crate::{Generator, binary_op, combine, has_effects, is_copy, rust_name, variable};
 
 /// The Rust name of a method. A few names must change:
 ///
@@ -17,12 +19,6 @@ pub(crate) fn method_name(name: &str) -> String {
     } else {
         rust_name(name)
     }
-}
-
-/// Values that Rust copies freely go in a `Cell`. Others need the runtime's
-/// `Field`.
-fn is_copy(ty: &Type) -> bool {
-    matches!(ty, Type::Number | Type::I32 | Type::Boolean)
 }
 
 impl Generator {
@@ -45,6 +41,7 @@ impl Generator {
         }
         self.depth -= 1;
         self.line("}");
+        self.drop_implementation(declaration);
 
         let Some(constructor) = &declaration.constructor else {
             // An interface has no functions.
@@ -54,17 +51,66 @@ impl Generator {
         self.line(&format!("impl {name} {{"));
         self.depth += 1;
         self.in_constructor = true;
-        self.member(constructor, "new", false);
+        let owner = &declaration.name;
+        self.member(owner, constructor, "new", false);
         self.in_constructor = false;
         for method in &declaration.methods {
             self.line("");
-            self.member(method, &method_name(&method.name), true);
+            self.member(owner, method, &method_name(&method.name), true);
         }
         self.depth -= 1;
         self.line("}");
     }
 
-    fn member(&mut self, function: &Function, name: &str, takes_self: bool) {
+    /// Rust frees an object's fields as part of freeing the object, so a long
+    /// chain would be freed by deeply nested calls and overflow the stack. These
+    /// types hand the fields that can continue a chain to the runtime instead.
+    fn drop_implementation(&mut self, declaration: &TypeDecl) {
+        let owner = &declaration.name;
+        let chained: Vec<&Field> = declaration
+            .fields
+            .iter()
+            .filter(|field| self.cyclic_types.continues_chain(owner, &field.ty))
+            .collect();
+        if chained.is_empty() {
+            return;
+        }
+        self.line("");
+        self.line(&format!("impl Drop for {} {{", rust_name(owner)));
+        self.depth += 1;
+        self.line("// Runs when the object is freed.");
+        self.line("fn drop(&mut self) {");
+        self.depth += 1;
+        match chained.as_slice() {
+            // An ordinary linked list can be freed with a loop, which is faster.
+            [link] if CyclicTypes::is_self_link(owner, &link.ty) => {
+                self.uses_rc = true;
+                let link = rust_name(&link.name);
+                self.line("// Take the chain apart one link at a time, for as long as");
+                self.line("// nothing else is holding the next one.");
+                self.line(&format!("let mut next = self.{link}.take();"));
+                self.line("while let Some(object) = next {");
+                self.depth += 1;
+                self.line(&format!(
+                    "next = Rc::into_inner(object).and_then(|mut object| object.{link}.take());"
+                ));
+                self.depth -= 1;
+                self.line("}");
+            }
+            fields => {
+                for field in fields {
+                    let field = rust_name(&field.name);
+                    self.line(&format!("__rt::release(self.{field}.take());"));
+                }
+            }
+        }
+        self.depth -= 1;
+        self.line("}");
+        self.depth -= 1;
+        self.line("}");
+    }
+
+    fn member(&mut self, owner: &str, function: &Function, name: &str, takes_self: bool) {
         self.loop_count = 0;
         self.last_comment_line = 0;
         self.source_comment(function.line);
@@ -77,6 +123,7 @@ impl Generator {
         }
         let returns = self.type_text(&function.return_type);
         self.signature(false, name, &params, &function.return_type, &returns);
+        self.stack_check(&format!("{owner}.{}", function.name));
         self.block(&function.body);
         self.line("}");
     }

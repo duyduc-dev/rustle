@@ -23,7 +23,52 @@ impl Checker {
     /// An expression that must have type `target`, converting `i32` to `number`
     /// if needed.
     pub(crate) fn expect(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        if let Type::Nullable(inner) = target {
+            return self.expect_nullable(expr, inner, target);
+        }
+        if matches!(expr.kind, ExprKind::Null) {
+            let wanted = type_name(target);
+            return self.fail_with_help(
+                expr.pos,
+                format!("`{wanted}` cannot be `null`"),
+                format!("declare it as `{wanted} | null`"),
+            );
+        }
         let checked = self.value(expr, Some(target))?;
+        self.convert(expr, checked, target)
+    }
+
+    /// A value for a place of type `T | null`.
+    fn expect_nullable(
+        &mut self,
+        expr: &ast::Expr,
+        inner: &Type,
+        target: &Type,
+    ) -> Option<typed::Expr> {
+        if matches!(expr.kind, ExprKind::Null) {
+            return Some(null(target.clone()));
+        }
+        let checked = self.raw(expr, Some(inner))?;
+        if checked.ty == *target {
+            return Some(checked);
+        }
+        if *inner == Type::Number && checked.ty == Type::Nullable(Box::new(Type::I32)) {
+            return Some(typed::Expr {
+                ty: target.clone(),
+                kind: typed::ExprKind::WidenNullable(Box::new(checked)),
+            });
+        }
+        let converted = self.convert(expr, checked, inner)?;
+        Some(wrap(converted))
+    }
+
+    /// Makes `checked`, which came from `expr`, a value of type `target`.
+    fn convert(
+        &mut self,
+        expr: &ast::Expr,
+        checked: typed::Expr,
+        target: &Type,
+    ) -> Option<typed::Expr> {
         if checked.ty == *target {
             return Some(checked);
         }
@@ -53,6 +98,9 @@ impl Checker {
             type_name(target),
             type_name(&checked.ty)
         );
+        if matches!(&checked.ty, Type::Nullable(inner) if **inner == *target) {
+            return self.fail_with_help(expr.pos, message, null_help(expr));
+        }
         if *target == Type::String {
             return self.fail_with_help(expr.pos, message, "use a template literal: `${...}`");
         }
@@ -64,6 +112,31 @@ impl Checker {
             );
         }
         self.fail(expr.pos, message)
+    }
+
+    /// Like `value`, but a variable keeps its declared type even if narrowed.
+    fn raw(&mut self, expr: &ast::Expr, expected: Option<&Type>) -> Option<typed::Expr> {
+        match &expr.kind {
+            ExprKind::Variable { id, name } => Some(typed::Expr {
+                ty: self.variables[id].clone(),
+                kind: typed::ExprKind::Variable(name.clone()),
+            }),
+            _ => self.value(expr, expected),
+        }
+    }
+
+    /// Reports a use of something that has not been checked for `null`.
+    pub(crate) fn may_be_null<T>(&mut self, expr: &ast::Expr, ty: &Type) -> Option<T> {
+        let message = format!("{} may be `null`", describe(expr));
+        let help = match &expr.kind {
+            ExprKind::Member { property, .. } => format!(
+                "only variables are narrowed by a check: copy it into one first, \
+                 `const {property}: {} = ...;`",
+                type_name(ty)
+            ),
+            _ => null_help(expr),
+        };
+        self.fail_with_help(expr.pos, message, help)
     }
 
     /// The condition of an `if` or a loop. TS accepts any value here; tsrs does
@@ -85,6 +158,7 @@ impl Checker {
             );
         }
         let comparison = match checked.ty {
+            Type::Nullable(_) => format!("{subject} !== null"),
             Type::String => format!("{subject} !== \"\""),
             Type::Array(_) => format!("{subject}.length > 0"),
             _ => format!("{subject} !== 0"),
@@ -117,10 +191,17 @@ impl Checker {
     pub(crate) fn text(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
         if !has_text(&checked.ty) {
-            let found = type_name(&checked.ty);
-            return self.fail(expr.pos, format!("cannot turn `{found}` into text"));
+            return self.no_text(expr.pos, &checked.ty);
         }
         Some(as_text(checked))
+    }
+
+    fn no_text<T>(&mut self, pos: Pos, ty: &Type) -> Option<T> {
+        let message = format!("cannot turn `{}` into text", type_name(ty));
+        if matches!(ty, Type::Nullable(_)) {
+            return self.fail_with_help(pos, message, "give a fallback, such as `value ?? \"\"`");
+        }
+        self.fail(pos, message)
     }
 
     /// The list a `for ... of` walks.
@@ -228,16 +309,36 @@ impl Checker {
         expr: &ast::Expr,
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
+        // A literal that could also be `null` takes the other type.
+        let expected = match expected {
+            Some(Type::Nullable(inner)) => Some(&**inner),
+            other => other,
+        };
         match &expr.kind {
+            ExprKind::Null => self.fail(
+                expr.pos,
+                "`null` can only be used where a `T | null` is expected",
+            ),
+            ExprKind::Coalesce { left, right } => self.coalesce(left, right),
             ExprKind::Number(value) => Some(number_literal(*value, expected)),
             ExprKind::Boolean(value) => Some(typed::Expr {
                 ty: Type::Boolean,
                 kind: typed::ExprKind::Boolean(*value),
             }),
-            ExprKind::Variable { id, name } => Some(typed::Expr {
-                ty: self.variables[id].clone(),
-                kind: typed::ExprKind::Variable(name.clone()),
-            }),
+            ExprKind::Variable { id, name } => {
+                let declared = self.variables[id].clone();
+                let variable = typed::Expr {
+                    ty: declared.clone(),
+                    kind: typed::ExprKind::Variable(name.clone()),
+                };
+                match declared {
+                    Type::Nullable(inner) if self.narrowed.contains(id) => Some(typed::Expr {
+                        ty: *inner,
+                        kind: typed::ExprKind::Unwrap(Box::new(variable)),
+                    }),
+                    _ => Some(variable),
+                }
+            }
             ExprKind::Unary { op, operand } => self.unary(expr, *op, operand, expected),
             ExprKind::Binary { op, left, right } => {
                 self.binary(expr.pos, *op, left, right, expected)
@@ -269,6 +370,55 @@ impl Checker {
                 Some(call)
             }
         }
+    }
+
+    /// `left ?? right`
+    fn coalesce(&mut self, left: &ast::Expr, right: &ast::Expr) -> Option<typed::Expr> {
+        let checked_left = self.raw(left, None);
+        let inner = match checked_left.as_ref().map(|checked| &checked.ty) {
+            Some(Type::Nullable(inner)) => (**inner).clone(),
+            Some(other) => {
+                let found = type_name(other);
+                self.value(right, None);
+                return self.fail(
+                    left.pos,
+                    format!("the left side of `??` is a `{found}`, which is never `null`"),
+                );
+            }
+            None => {
+                self.value(right, None);
+                return None;
+            }
+        };
+        let nullable = |ty: &Type| Type::Nullable(Box::new(ty.clone()));
+        let (ty, checked_left, checked_right) = if matches!(right.kind, ExprKind::Null) {
+            let ty = nullable(&inner);
+            (ty.clone(), checked_left, null(ty))
+        } else {
+            let checked = self.value(right, Some(&inner))?;
+            let gives_number = *without_null(&checked.ty) == Type::Number;
+            if inner == Type::I32 && gives_number {
+                // An `i32` fallback to a `number` makes the whole thing a `number`.
+                let ty = checked.ty.clone();
+                let left = checked_left.map(|left| widen_nullable(left, &Type::Number));
+                (ty, left, checked)
+            } else if checked.ty == nullable(&inner) {
+                (checked.ty.clone(), checked_left, checked)
+            } else if inner == Type::Number && checked.ty == nullable(&Type::I32) {
+                let checked = widen_nullable(checked, &inner);
+                (checked.ty.clone(), checked_left, checked)
+            } else {
+                let converted = self.convert(right, checked, &inner)?;
+                (inner, checked_left, converted)
+            }
+        };
+        Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::Coalesce {
+                left: Box::new(checked_left?),
+                right: Box::new(checked_right),
+            },
+        })
     }
 
     fn template(&mut self, texts: &[Vec<u16>], values: &[ast::Expr]) -> Option<typed::Expr> {
@@ -319,9 +469,13 @@ impl Checker {
     }
 
     fn index(&mut self, pos: Pos, object: &ast::Expr, index: &ast::Expr) -> Option<typed::Expr> {
+        let object_ast = object;
         let object = self.value(object, None);
         let index = self.index_value(index);
         let (object, index) = (object?, index?);
+        if matches!(object.ty, Type::Nullable(_)) {
+            return self.may_be_null(object_ast, &object.ty);
+        }
         let (object, index) = (Box::new(object), Box::new(index));
         match &object.ty {
             Type::String => Some(typed::Expr {
@@ -348,7 +502,11 @@ impl Checker {
         method: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        let object_ast = object;
         let object = self.value(object, None)?;
+        if matches!(object.ty, Type::Nullable(_)) {
+            return self.may_be_null(object_ast, &object.ty);
+        }
         let found = type_name(&object.ty);
         let message = format!("method `{method}` is not supported on `{found}`");
         match (object.ty.clone(), method) {
@@ -466,6 +624,11 @@ impl Checker {
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
+        if matches!(op, Equal | NotEqual)
+            && (matches!(left.kind, ExprKind::Null) || matches!(right.kind, ExprKind::Null))
+        {
+            return self.null_comparison(pos, op, left, right);
+        }
         // Only the result of `+ - * %` has the type of its operands.
         let hint = match op {
             Add | Subtract | Multiply | Remainder => expected,
@@ -475,18 +638,37 @@ impl Checker {
             // Both sides become `number` anyway, so a literal must not adapt to
             // an `i32` neighbor: that would lose the sign of `-0`.
             (self.value(left, None), self.value(right, None))
+        } else if matches!(op, And | Or) {
+            // The right side runs only when the left side allows it, so it may
+            // rely on what that proves.
+            let facts = self.facts(left);
+            let checked_left = self.value(left, None);
+            let before = self.narrowed.clone();
+            let proved = if op == And {
+                facts.when_true
+            } else {
+                facts.when_false
+            };
+            self.narrowed.extend(proved);
+            let checked_right = self.value(right, None);
+            self.narrowed = before;
+            (checked_left, checked_right)
         } else {
             self.operands(left, right, hint)
         };
         let (left, right) = (left?, right?);
         let (a, b) = (left.ty.clone(), right.ty.clone());
 
+        let either_nullable = matches!(a, Type::Nullable(_)) || matches!(b, Type::Nullable(_));
+        if matches!(op, Equal | NotEqual) && either_nullable {
+            return self.nullable_comparison(pos, op, left, right);
+        }
+
         // `+` with a string on either side joins text.
         if op == Add && (a == Type::String || b == Type::String) {
             for ty in [&a, &b] {
                 if !has_text(ty) {
-                    let found = type_name(ty);
-                    return self.fail(pos, format!("cannot turn `{found}` into text"));
+                    return self.no_text(pos, ty);
                 }
             }
             return Some(concat(vec![as_text(left), as_text(right)]));
@@ -508,15 +690,17 @@ impl Checker {
             _ => None,
         };
         if let Some(needs) = needs {
-            return self.fail(
-                pos,
-                format!(
-                    "operator `{}` needs {needs}, found `{}` and `{}`",
-                    symbol(op),
-                    type_name(&a),
-                    type_name(&b)
-                ),
+            let message = format!(
+                "operator `{}` needs {needs}, found `{}` and `{}`",
+                symbol(op),
+                type_name(&a),
+                type_name(&b)
             );
+            if either_nullable {
+                let help = "check for `null` first, or give a fallback with `??`";
+                return self.fail_with_help(pos, message, help);
+            }
+            return self.fail(pos, message);
         }
         let comparable = both_boolean || both_numeric || both_string || same_object;
         if matches!(op, Equal | NotEqual) && !comparable {
@@ -558,6 +742,87 @@ impl Checker {
         })
     }
 
+    /// `value === null` and `value !== null`
+    fn null_comparison(
+        &mut self,
+        pos: Pos,
+        op: BinaryOp,
+        left: &ast::Expr,
+        right: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        let other = match (&left.kind, &right.kind) {
+            (ExprKind::Null, ExprKind::Null) => {
+                return self.fail(pos, "comparing `null` with `null` is always the same");
+            }
+            (ExprKind::Null, _) => right,
+            _ => left,
+        };
+        let checked = self.raw(other, None)?;
+        if !matches!(checked.ty, Type::Nullable(_)) {
+            let found = type_name(&checked.ty);
+            return self.fail(pos, format!("a `{found}` is never `null`"));
+        }
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::IsNull {
+                value: Box::new(checked),
+                negated: op == BinaryOp::NotEqual,
+            },
+        })
+    }
+
+    /// `===` or `!==` where at least one side may be null.
+    fn nullable_comparison(
+        &mut self,
+        pos: Pos,
+        op: BinaryOp,
+        left: typed::Expr,
+        right: typed::Expr,
+    ) -> Option<typed::Expr> {
+        let a = without_null(&left.ty).clone();
+        let b = without_null(&right.ty).clone();
+        let numbers = is_numeric(&a) && is_numeric(&b);
+        let comparable = matches!(a, Type::Boolean | Type::String | Type::Object(_));
+        if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
+            return self.fail(pos, "comparing arrays is not supported yet");
+        }
+        if !(numbers || (a == b && comparable)) {
+            return self.fail(
+                pos,
+                format!(
+                    "cannot compare `{}` with `{}`",
+                    type_name(&left.ty),
+                    type_name(&right.ty)
+                ),
+            );
+        }
+        // Both sides become `T | null` with the same `T`.
+        let inner = if a == b { a } else { Type::Number };
+        let adapt = |side: typed::Expr| {
+            let target = Type::Nullable(Box::new(inner.clone()));
+            if side.ty == target {
+                side
+            } else if matches!(side.ty, Type::Nullable(_)) {
+                typed::Expr {
+                    ty: target,
+                    kind: typed::ExprKind::WidenNullable(Box::new(side)),
+                }
+            } else if inner == Type::Number {
+                wrap(to_number(side))
+            } else {
+                wrap(side)
+            }
+        };
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::Binary {
+                op,
+                left: Box::new(adapt(left)),
+                right: Box::new(adapt(right)),
+            },
+        })
+    }
+
     /// Types both sides of an operator. If one side is made of literals only, it
     /// is typed second, using the other side's type as its hint.
     fn operands(
@@ -580,6 +845,88 @@ impl Checker {
             _ => (self.value(left, hint), self.value(right, hint)),
         }
     }
+}
+
+fn null(ty: Type) -> typed::Expr {
+    typed::Expr {
+        ty,
+        kind: typed::ExprKind::Null,
+    }
+}
+
+/// Turns an `i32 | null` into a `number | null`.
+fn widen_nullable(expr: typed::Expr, number: &Type) -> typed::Expr {
+    typed::Expr {
+        ty: Type::Nullable(Box::new(number.clone())),
+        kind: typed::ExprKind::WidenNullable(Box::new(expr)),
+    }
+}
+
+/// Turns a `T` into a `T | null`.
+fn wrap(expr: typed::Expr) -> typed::Expr {
+    typed::Expr {
+        ty: Type::Nullable(Box::new(expr.ty.clone())),
+        kind: typed::ExprKind::Wrap(Box::new(expr)),
+    }
+}
+
+fn without_null(ty: &Type) -> &Type {
+    match ty {
+        Type::Nullable(inner) => inner,
+        other => other,
+    }
+}
+
+/// How an error message refers to an expression.
+fn describe(expr: &ast::Expr) -> String {
+    match &expr.kind {
+        ExprKind::Variable { name, .. } => format!("`{name}`"),
+        ExprKind::Member { object, property } => match &object.kind {
+            ExprKind::Variable { name, .. } => format!("`{name}.{property}`"),
+            ExprKind::This => format!("`this.{property}`"),
+            _ => format!("property `{property}`"),
+        },
+        _ => "this value".to_string(),
+    }
+}
+
+/// How to deal with a value that may be null.
+fn null_help(expr: &ast::Expr) -> String {
+    match &expr.kind {
+        ExprKind::Variable { name, .. } => format!(
+            "check it first, `if ({name} !== null) {{ ... }}`, or give a fallback with `??`"
+        ),
+        ExprKind::Member { .. } => "only variables are narrowed by a check: copy it into a \
+                                    variable first, or give a fallback with `??`"
+            .to_string(),
+        _ => "check for `null` first, or give a fallback with `??`".to_string(),
+    }
+}
+
+/// `current op value`, wrapped back into `T | null`, for a narrowed `current`.
+pub(crate) fn updated(current: typed::Expr, op: ast::AssignOp, value: typed::Expr) -> typed::Expr {
+    let ty = without_null(&current.ty).clone();
+    let current = typed::Expr {
+        ty: ty.clone(),
+        kind: typed::ExprKind::Unwrap(Box::new(current)),
+    };
+    let kind = if ty == Type::String {
+        typed::ExprKind::Concat(vec![current, value])
+    } else {
+        let op = match op {
+            ast::AssignOp::Subtract => BinaryOp::Subtract,
+            ast::AssignOp::Multiply => BinaryOp::Multiply,
+            ast::AssignOp::Divide => BinaryOp::Divide,
+            ast::AssignOp::Remainder => BinaryOp::Remainder,
+            ast::AssignOp::Add | ast::AssignOp::Set => BinaryOp::Add,
+        };
+        typed::ExprKind::Binary {
+            op,
+            left: Box::new(current),
+            right: Box::new(value),
+        }
+    };
+    wrap(typed::Expr { ty, kind })
 }
 
 /// Made of literals and `+ - * %` only, so it can become either number type.

@@ -381,6 +381,8 @@ impl Lowerer {
                 }
                 Ok(Type::Object(name.to_string()))
             }
+            TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
+            TSType::TSUnionType(union) => self.nullable_type(union),
             TSType::TSTypeLiteral(literal) => Err(self
                 .error(literal.span, "unsupported type")
                 .with_help("declare an interface for an object type")),
@@ -388,6 +390,28 @@ impl Lowerer {
                 "the types supported so far are `number`, `i32`, `boolean`, `string`, \
                  interfaces, classes and arrays of these",
             )),
+        }
+    }
+
+    /// `T | null` is the only union so far.
+    fn nullable_type(&self, union: &js::TSUnionType) -> Lowered<Type> {
+        let mut others = union
+            .types
+            .iter()
+            .filter(|ty| !matches!(ty, TSType::TSNullKeyword(_)));
+        let has_null = union
+            .types
+            .iter()
+            .any(|ty| matches!(ty, TSType::TSNullKeyword(_)));
+        match (others.next(), others.next()) {
+            (Some(other), None) if has_null => match self.value_type(other)? {
+                // `(T | null) | null` is just `T | null`.
+                already @ Type::Nullable(_) => Ok(already),
+                ty => Ok(Type::Nullable(Box::new(ty))),
+            },
+            _ => Err(self
+                .error(union.span, "only `T | null` unions are supported so far")
+                .with_help("`undefined` is not supported: use `null`")),
         }
     }
 
@@ -834,7 +858,11 @@ impl Lowerer {
             }
             Expression::NumericLiteral(node) => ExprKind::Number(node.value),
             Expression::BooleanLiteral(node) => ExprKind::Boolean(node.value),
+            Expression::NullLiteral(_) => ExprKind::Null,
             Expression::Identifier(node) => {
+                if node.name == "undefined" && self.find("undefined").is_none() {
+                    return Err(self.error(span, "`undefined` is not supported: use `null`"));
+                }
                 let binding = self.variable(node.name.as_str(), node.span)?;
                 ExprKind::Variable {
                     id: binding.id,
@@ -890,7 +918,13 @@ impl Lowerer {
                     LogicalOperator::And => BinaryOp::And,
                     LogicalOperator::Or => BinaryOp::Or,
                     LogicalOperator::Coalesce => {
-                        return Err(self.error(span, "operator `??` is not supported yet"));
+                        return Ok(Expr {
+                            pos: self.position(span),
+                            kind: ExprKind::Coalesce {
+                                left: Box::new(self.expression(&node.left)?),
+                                right: Box::new(self.expression(&node.right)?),
+                            },
+                        });
                     }
                 };
                 self.binary(op, &node.left, &node.right)?
@@ -948,9 +982,12 @@ impl Lowerer {
                     Expression::AssignmentExpression(_) | Expression::UpdateExpression(_) => {
                         "assignments, `++` and `--` can only be used as statements"
                     }
-                    Expression::ChainExpression(_) => "optional chaining `?.` is not supported",
+                    Expression::ChainExpression(_) => {
+                        return Err(self
+                            .error(span, "optional chaining `?.` is not supported")
+                            .with_help("check for `null` with `!== null`, or use `??`"));
+                    }
                     Expression::TaggedTemplateExpression(_) => "tagged templates are not supported",
-                    Expression::NullLiteral(_) => "`null` is not supported yet",
                     Expression::BigIntLiteral(_) => "`bigint` is not supported",
                     Expression::ConditionalExpression(_) => {
                         "the `? :` operator is not supported yet"

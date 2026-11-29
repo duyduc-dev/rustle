@@ -6,6 +6,8 @@
 //   stops:    the Wasm must stop with an error (where JS would carry on)
 //   messages: stops whose exact report is checked. `marker` names the source line
 //             ending in `// stop: <marker>`.
+//   overflows: endless recursions, as [function, arguments]. Each is run many
+//             times, and the calls afterwards must still give correct results.
 //
 // usage: node compare.mjs <source.ts> <pkg directory> <cases.json>
 
@@ -21,7 +23,7 @@ const load = (path) => import(pathToFileURL(resolve(path)).href);
 const js = await load(sourcePath);
 const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
-const { calls, stops = {}, messages = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
+const { calls, stops = {}, messages = [], overflows = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
 const sourceLines = readFileSync(sourcePath, "utf8").split("\n");
 
 // The Wasm reports why it stopped through `console.error`.
@@ -76,6 +78,22 @@ if (firstStop && failures.length === 0) {
   for (let i = 0; i < 5000 && failures.length === 0; i++) stop(fn, args);
 }
 
+let overflowCount = 0;
+for (const [fn, args] of overflows) {
+  for (let i = 0; i < 300 && failures.length === 0; i++) {
+    overflowCount++;
+    try {
+      wasm[fn](...decode(args));
+      failures.push(`${fn}(${show(args)}): expected the stack to run out`);
+    } catch (error) {
+      // Our own stop or the engine's limit. "Memory out of bounds" would be a bug.
+      if (!/unreachable|call stack/.test(error.message)) {
+        failures.push(`${fn}(${show(args)}) round ${i + 1}: ${error.message}`);
+      }
+    }
+  }
+}
+
 // These run after the stops, which also shows the module keeps working.
 let callCount = 0;
 for (const [fn, argumentLists] of Object.entries(calls)) {
@@ -107,4 +125,5 @@ if (failures.length > 0) {
   printError(failures.slice(0, 20).join("\n"));
   process.exit(1);
 }
-console.log(`${callCount} calls match, ${stopCount} stop as expected`);
+const overflowed = overflowCount ? `, ${overflowCount} overflows recovered` : "";
+console.log(`${callCount} calls match, ${stopCount} stop as expected${overflowed}`);

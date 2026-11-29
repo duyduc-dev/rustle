@@ -25,6 +25,7 @@ const CASES = [
   { file: "objects", fn: "moveParticles", args: [1_000] },
   { file: "objects", fn: "addVectors", args: [10_000_000] },
   { file: "objects", fn: "buildTrees", args: [10] },
+  { file: "lists", fn: "walkList", args: [100] },
   { file: "strings", fn: "buildText", args: [10_000_000] },
   { file: "strings", fn: "countLetters", args: [2_000] },
   { file: "strings", fn: "formatNumbers", args: [1_000_000] },

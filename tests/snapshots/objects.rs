@@ -323,6 +323,13 @@ struct Tree {
     children: Field<Array<Rc<Tree>>>,
 }
 
+impl Drop for Tree {
+    // Runs when the object is freed.
+    fn drop(&mut self) {
+        __rt::release(self.children.take());
+    }
+}
+
 impl Tree {
     // from objects.ts:342
     fn new(value: i32) -> Rc<Tree> {
@@ -345,6 +352,7 @@ impl Tree {
 
     // from objects.ts:351
     fn sum(self: &Rc<Self>) -> i32 {
+        __stack_check();
         // from objects.ts:352
         let mut total: i32 = self.value.get();
         // from objects.ts:353
@@ -811,6 +819,7 @@ fn tree(depth: i32) -> i32 {
 
 // from objects.ts:364
 fn grow(depth: i32) -> Rc<Tree> {
+    __stack_check();
     // from objects.ts:365
     let node: Rc<Tree> = Tree::new(depth);
     // from objects.ts:366
@@ -914,6 +923,20 @@ fn __exact_i32(value: f64) -> i32 {
 #[inline(always)]
 fn __div(a: f64, b: f64) -> f64 {
     std::hint::black_box(a) / b
+}
+
+/// Stops a runaway recursion while there is still room to report it.
+///
+/// Rust keeps some local values on a stack inside the Wasm memory, which grows
+/// downwards. The address of a local shows how far down it has come. Overflowing
+/// it would leave the module unusable.
+#[inline(always)]
+#[track_caller]
+fn __stack_check() {
+    let here = 0u8;
+    if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
+        panic!("recursion is too deep");
+    }
 }
 
 /// Copies a JavaScript string into a `Str`.

@@ -262,6 +262,17 @@ fn rejects_unsupported_type_declarations() {
 }
 
 #[test]
+fn rejects_unsupported_null_syntax() {
+    let message = "only `T | null` unions are supported so far";
+    expect_body_error("let a: number | string = 1;", message);
+    expect_body_error("let a: number | undefined = 1;", message);
+    expect_body_error("let a: number | string | null = 1;", message);
+    expect_body_error("n = undefined;", "`undefined` is not supported: use `null`");
+    expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
+    expect_body_error("n ??= 1;", "operator `??=` is not supported");
+}
+
+#[test]
 fn rejects_bad_names() {
     expect_body_error("n = missing;", "cannot find name `missing`");
     expect_body_error("n = NaN;", "cannot find name `NaN`");
@@ -308,6 +319,17 @@ fn renders_the_source_line_a_caret_and_help() {
          1 | function f(s: symbol): void {}\n    \
          |               ^\n    \
          = help: the types supported so far are `number`, `i32`, `boolean`, `string`, interfaces, classes and arrays of these"
+    );
+}
+
+#[test]
+fn rendering_many_errors_matches_rendering_each() {
+    let source = "function f(s: symbol): void {}\nfunction g(): void {}";
+    let error = parse("t.ts", source).unwrap_err();
+    let both = vec![error.clone(), error.clone()];
+    assert_eq!(
+        tsrs_frontend::Diagnostic::render_all(&both, source),
+        [error.render(source), error.render(source)]
     );
 }
 

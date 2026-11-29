@@ -5,9 +5,9 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M4c (objects).** Numbers, `i32`, booleans, strings, arrays,
-interfaces, classes, functions, branches and loops are type-checked, compiled,
-and run in the browser.
+**Status: M4d (`T | null`), which completes the data milestone.** Numbers,
+`i32`, booleans, strings, arrays, interfaces, classes, nullable values,
+functions, branches and loops are type-checked, compiled, and run in the browser.
 
 ## One-time setup
 
@@ -113,14 +113,14 @@ pub fn sumTo(n: f64) -> f64 {
 - Top level: functions (optionally `export`ed), interfaces, `type` aliases of
   object types, and classes.
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
-  interfaces, classes, and `void` as a return type. Annotations are required on parameters, return types
+  interfaces, classes, `T | null`, and `void` as a return type. Annotations are required on parameters, return types
   and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
   `++`/`--`, `if`/`else`, `while`, `for`, `for ... of`, `break`, `continue`,
   `return`, blocks, calls.
-- Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, unary `-`, calls
-  to functions declared in the same file, and `toI32(x)`.
+- Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `null`,
+  unary `-`, calls to functions declared in the same file, and `toI32(x)`.
 - Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop` and
@@ -351,6 +351,64 @@ An interface becomes the same kind of struct, without the functions.
   interfaces and object literals, generics.
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
 
+## `T | null`
+
+```ts
+function total(head: Node | null): i32 {
+  let sum: i32 = 0;
+  let current: Node | null = head;
+  while (current !== null) {
+    sum += current.value;
+    current = current.next;
+  }
+  return sum;
+}
+```
+
+```rust
+fn total(head: Option<Rc<Node>>) -> i32 {
+    let mut sum: i32 = 0;
+    let mut current: Option<Rc<Node>> = head.clone();
+    while current.is_some() {
+        // The checker has proved the value is there, so `unwrap` cannot fail.
+        sum += current.as_ref().unwrap().value.get();
+        current = current.as_ref().unwrap().next.get();
+    }
+    return sum;
+}
+```
+
+| TS | Rust |
+|---|---|
+| `T \| null` | `Option<T>` |
+| `null` / a value | `None` / `Some(value)` |
+| `x === null`, `x !== null` | `x.is_none()`, `x.is_some()` |
+| `x ?? y` | `x.unwrap_or_else(\|\| y)`: `y` runs only if needed |
+| a checked variable | `x.as_ref().unwrap()` |
+
+**Narrowing.** After a check, a variable can be used as a `T`:
+
+- in `if` and `else` branches and `while` bodies
+- after an `if` that returns, breaks or continues
+- on the right of `&&` and `||`
+- after assigning it a value that is not `null`
+
+A loop forgets what it knew about variables it assigns, since it may come around
+again.
+
+**Only variables and parameters are narrowed.** A property could be set back to
+`null` by another handle or any function call, so copy it first:
+
+```ts
+const next: Node | null = node.next;
+if (next !== null) {
+  total += next.value;
+}
+```
+
+Not supported: `undefined`, `?.`, other unions, and nullable parameters or
+results on exported functions.
+
 ## When a program stops
 
 The reason and source line go to `console.error`, and the JS caller gets a
@@ -366,13 +424,27 @@ instance** automatically (`wasm_bindgen::handler::schedule_reinit`), at about
 60 µs per stop in a small test module. The line table is in the generated
 `src/__stops.rs`.
 
-Running out of stack or memory is only partly handled. What was tested:
+### Running out of stack or memory
+
+None of these leaves the module unusable:
 
 | Case | What happens |
 |---|---|
-| Endless recursion using numbers, or a small array | `RangeError`, no report, and later calls work |
-| Endless recursion that builds strings in each call | `memory access out of bounds`, no report, and **every later call fails**: reload the page |
-| Pushing to an array until memory runs out | reported as `capacity overflow` without a line, and later calls work |
+| Endless recursion over numbers, `i32` and booleans using `+ - * %` | `RangeError` from the JS engine |
+| Endless recursion that involves strings, arrays, objects, `/` or `toI32` | `recursion is too deep` with a line, or `RangeError` |
+| Pushing to an array until memory runs out | `capacity overflow`, without a line |
+
+The second kind keeps values on a stack inside the Wasm memory. Overflowing that
+used to break the module for good, so those functions start with
+`__stack_check()`. Functions of the first kind are spared its cost, which was
+about 1.5x on `fib`.
+
+JS engines allow only some thousands of nested calls, here as in plain JS.
+
+**Long chains.** Rust frees an object's fields while freeing the object, which
+overflowed the stack for a chain of 20,000 links. Types that can refer to
+themselves now free their chains without deep recursion, and a chain of a million
+works. Objects in a **cycle** are still never freed.
 
 ## A compiler bug worked around
 
@@ -389,7 +461,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: `null`, closures, `Math.*`, `console.log`, `**`,
+- Not yet: closures, `Math.*`, `console.log`, `**`,
   bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
@@ -405,21 +477,22 @@ two runs:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 603 ms [601-622] | 262 ms [261-270] | Wasm 2.30x faster (see below) |
-| `leibnizPi(500000000)` | 434 ms [416-442] | 382 ms [382-385] | Wasm 1.14x faster |
-| `sumRemainders(200000000)` | 145 ms [145-146] | 2958 ms [2948-3018] | **Wasm 20x slower** |
-| `fibI32(40)` | 609 ms [601-646] | 280 ms [280-281] | Wasm 2.17x faster (see below) |
-| `sumRemaindersI32(200000000)` | 145 ms [145-155] | 137 ms [135-154] | Wasm 1.06x faster |
-| `sumArray(5000)` | 64 ms [64-71] | 36 ms [36-36] | Wasm 1.78x faster |
-| `sieve(5000000)` | 66 ms [55-91] | 25 ms [24-25] | Wasm 2.70x faster |
-| `sortNumbers(1000000)` | 75 ms [75-77] | 62 ms [62-63] | Wasm 1.21x faster |
-| `multiplyMatrices(300)` | 36 ms [35-57] | 92 ms [92-93] | **Wasm 2.6x slower** |
-| `moveParticles(1000)` | 13 ms [13-66] | 17 ms [17-17] | Wasm 1.32x slower |
-| `addVectors(10000000)` | 45 ms [45-47] | 71 ms [69-72] | Wasm 1.58x slower |
-| `buildTrees(10)` | 46 ms [46-47] | 51 ms [48-53] | Wasm 1.10x slower |
-| `buildText(10000000)` | 260 ms [225-367] | 76 ms [75-76] | Wasm 3.42x faster |
-| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.44x faster |
-| `formatNumbers(1000000)` | 28 ms [27-29] | 215 ms [211-221] | **Wasm 7.8x slower** |
+| `fib(40)` | 606 ms [602-635] | 271 ms [264-278] | Wasm 2.24x faster (see below) |
+| `leibnizPi(500000000)` | 429 ms [420-442] | 388 ms [384-398] | Wasm 1.10x faster |
+| `sumRemainders(200000000)` | 147 ms [146-161] | 3034 ms [2963-3073] | **Wasm 20x slower** |
+| `fibI32(40)` | 610 ms [605-613] | 287 ms [280-293] | Wasm 2.13x faster (see below) |
+| `sumRemaindersI32(200000000)` | 145 ms [145-146] | 135 ms [135-136] | Wasm 1.07x faster |
+| `sumArray(5000)` | 65 ms [64-71] | 36 ms [36-36] | Wasm 1.79x faster |
+| `sieve(5000000)` | 71 ms [53-92] | 24 ms [24-25] | Wasm 2.90x faster |
+| `sortNumbers(1000000)` | 76 ms [76-79] | 63 ms [63-64] | Wasm 1.20x faster |
+| `multiplyMatrices(300)` | 36 ms [35-58] | 92 ms [92-96] | **Wasm 2.6x slower** |
+| `moveParticles(1000)` | 13 ms [13-66] | 17 ms [17-18] | Wasm 1.30x slower |
+| `addVectors(10000000)` | 49 ms [48-50] | 69 ms [68-69] | Wasm 1.40x slower |
+| `buildTrees(10)` | 43 ms [42-44] | 63 ms [62-63] | Wasm 1.46x slower |
+| `walkList(100)` | 28 ms [28-30] | 121 ms [121-122] | **Wasm 4.3x slower** |
+| `buildText(10000000)` | 246 ms [225-383] | 94 ms [88-110] | Wasm 2.61x faster |
+| `countLetters(2000)` | 20 ms [19-21] | 4 ms [4-4] | Wasm 4.59x faster |
+| `formatNumbers(1000000)` | 29 ms [27-29] | 214 ms [212-224] | **Wasm 7.4x slower** |
 
 Moving a 1,000-character string into Wasm and back costs about 3.6 µs per call.
 
@@ -446,7 +519,12 @@ optimizing compiler is very good, and results depend heavily on the code.
   test, not copying the row handle on each access gained only about 6 ms of 98, so
   the main cause is still unknown.
 - Code built around objects is somewhat slower than V8, which is highly tuned
-  for them.
+  for them. Linked lists are the worst case: in the first of the two runs, plain
+  JS took 41 ms and Wasm 117 ms, so the ratio varied between 2.9x and 4.3x.
+- Stack safety has a price. `buildTrees` went from about 51 ms to 63 ms with the
+  recursion check and non-recursive freeing. Freeing a plain linked list with a
+  generated loop was about 1.6x faster than the general method (110 ms against
+  175 ms in a side test).
 - Formatting numbers as text is much slower. Removing temporary strings did not
   change it, and the cause has not been measured.
 
@@ -477,7 +555,8 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
   and the message shown, plus programs that must be accepted.
 - **Run tests** (`crates/cli/tests`): functions in `tests/run/*.ts` and
   `examples/fib.ts` are called in plain JS and in Wasm. Results must be
-  identical, and listed failures must stop with the expected message.
+  identical, listed failures must stop with the expected message, and the module
+  must keep working after running out of stack.
 - **Runtime library** (`crates/rt-core`): `Str` and `Array` tested natively.
 
 Checks:

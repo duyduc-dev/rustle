@@ -38,6 +38,18 @@ fn semantics_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nullable_matches_js_or_stops() {
+    compare_with_js("tests/run/nullable.ts", "tests/run/nullable.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn endless_recursion_never_breaks_the_module() {
+    compare_with_js("tests/run/overflow.ts", "tests/run/overflow.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn objects_match_js_or_stop() {
     compare_with_js("tests/run/objects.ts", "tests/run/objects.cases.json");
 }

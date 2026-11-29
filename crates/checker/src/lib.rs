@@ -8,6 +8,7 @@
 //! that result gives up quietly (with `?`), so one mistake is reported once.
 
 mod expressions;
+mod narrow;
 mod objects;
 pub mod typed;
 
@@ -44,6 +45,8 @@ struct Checker {
     class: Option<String>,
     /// Set while checking a constructor.
     constructor: Option<objects::Construction>,
+    /// `T | null` variables known not to be null at this point.
+    narrowed: narrow::Narrowed,
 }
 
 /// Checks a whole file. On failure, returns every type error, in source order.
@@ -74,6 +77,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         reassigned: HashSet::new(),
         class: None,
         constructor: None,
+        narrowed: narrow::Narrowed::new(),
     };
 
     let types = program
@@ -125,6 +129,7 @@ impl Checker {
         self.function_name = function.name.clone();
         self.return_type = function.return_type.clone();
         self.reassigned = function.reassigned.clone();
+        self.narrowed.clear();
         self.variables = function
             .params
             .iter()
@@ -136,12 +141,12 @@ impl Checker {
         self.enter(function);
 
         let mut types = function.params.iter().map(|param| &param.ty);
-        let shared = |ty: &Type| matches!(ty, Type::Array(_) | Type::Object(_));
+        let shared = |ty: &Type| matches!(ty, Type::Array(_) | Type::Object(_) | Type::Nullable(_));
         if function.exported && (types.any(shared) || shared(&function.return_type)) {
             self.fail_with_help::<()>(
                 function.pos,
                 format!(
-                    "exported function `{}` cannot take or return an array or an object",
+                    "exported function `{}` cannot take or return an array, an object or `null`",
                     function.name
                 ),
                 "exports pass numbers, booleans and strings only: remove `export`",
@@ -203,11 +208,13 @@ impl Checker {
             } => {
                 // Recorded first, so later uses are checked even if this fails.
                 self.variables.insert(*id, ty.clone());
+                let checked = self.expect(value, ty);
+                self.note_assigned(*id, value, checked.as_ref());
                 typed::StmtKind::Let {
                     name: name.clone(),
                     ty: ty.clone(),
                     mutable: self.reassigned.contains(id),
-                    value: self.expect(value, ty)?,
+                    value: checked?,
                 }
             }
             StmtKind::Assign {
@@ -215,20 +222,7 @@ impl Checker {
                 name,
                 op,
                 value,
-            } => {
-                let target = self.variables[id].clone();
-                typed::StmtKind::Assign {
-                    name: name.clone(),
-                    op: *op,
-                    value: self.assigned_value(
-                        pos,
-                        &target,
-                        &Place::Variable(name.clone()),
-                        *op,
-                        value,
-                    )?,
-                }
-            }
+            } => self.variable_assignment(pos, *id, name, *op, value)?,
             StmtKind::AssignElement {
                 object,
                 index,
@@ -248,7 +242,11 @@ impl Checker {
                 body,
             } => {
                 let iterable_pos = iterable.pos;
+                let iterable_ast = iterable;
                 let iterable = self.iterable(iterable)?;
+                if matches!(iterable.ty, Type::Nullable(_)) {
+                    return self.may_be_null(iterable_ast, &iterable.ty);
+                }
                 let Type::Array(element) = &iterable.ty else {
                     let found = type_name(&iterable.ty);
                     return self.fail(
@@ -257,11 +255,17 @@ impl Checker {
                     );
                 };
                 self.variables.insert(*id, (**element).clone());
+                let mut in_loop = narrow::Narrowed::new();
+                narrow::assigned(body, &mut in_loop);
+                let entry = &self.narrowed - &in_loop;
+                self.narrowed = entry.clone();
+                let checked_body = self.block(body);
+                self.narrowed = entry;
                 typed::StmtKind::ForOf {
                     name: name.clone(),
                     mutable: self.reassigned.contains(id),
                     iterable,
-                    body: self.block(body),
+                    body: checked_body,
                 }
             }
             StmtKind::Call(call) => typed::StmtKind::Call(self.call_statement(call)?),
@@ -271,13 +275,30 @@ impl Checker {
                 else_body,
             } => {
                 // Check all three parts before giving up on any of them.
+                let facts = self.facts(condition);
                 let condition = self.condition(condition);
-                let then_body = self.block(then_body);
-                let else_body = else_body.as_ref().map(|body| self.block(body));
+                let before = self.narrowed.clone();
+
+                self.narrowed = &before | &facts.when_true;
+                let checked_then = self.block(then_body);
+                let after_then = std::mem::take(&mut self.narrowed);
+
+                self.narrowed = &before | &facts.when_false;
+                let checked_else = else_body.as_ref().map(|body| self.block(body));
+                let after_else = std::mem::take(&mut self.narrowed);
+
+                // What follows is reached only from the branches that do not
+                // jump away.
+                let else_jumps = else_body.as_deref().is_some_and(narrow::jumps_away);
+                self.narrowed = match (narrow::jumps_away(then_body), else_jumps) {
+                    (true, _) => after_else,
+                    (false, true) => after_then,
+                    (false, false) => &after_then & &after_else,
+                };
                 typed::StmtKind::If {
                     condition: condition?,
-                    then_body,
-                    else_body,
+                    then_body: checked_then,
+                    else_body: checked_else,
                 }
             }
             StmtKind::Loop {
@@ -287,20 +308,48 @@ impl Checker {
                 body,
             } => {
                 let init = self.block(init);
-                let condition = condition.as_ref().map(|c| self.condition(c));
-                let body = self.block(body);
-                let update = update.as_ref().map(|u| self.statement(u));
+
+                // The loop body may run again after any of its assignments.
+                let mut in_body = narrow::Narrowed::new();
+                narrow::assigned(body, &mut in_body);
+                let mut in_loop = in_body.clone();
+                if let Some(update) = update {
+                    narrow::assigned(std::slice::from_ref(&**update), &mut in_loop);
+                }
+                let entry = &self.narrowed - &in_loop;
+
+                self.narrowed = entry.clone();
+                let facts = condition.as_ref().map(|c| self.facts(c));
+                let checked_condition = condition.as_ref().map(|c| self.condition(c));
+                let (holds, fails) = match facts {
+                    Some(facts) => (facts.when_true, facts.when_false),
+                    None => Default::default(),
+                };
+
+                self.narrowed = &entry | &holds;
+                let checked_body = self.block(body);
+
+                // The update follows the body, which may have undone the facts.
+                self.narrowed = &entry | &(&holds - &in_body);
+                let checked_update = update.as_ref().map(|u| self.statement(u));
+
+                // Without a `break`, the loop ends only when the condition fails.
+                self.narrowed = if has_break(body) {
+                    entry
+                } else {
+                    &entry | &fails
+                };
                 typed::StmtKind::Loop {
                     init,
-                    condition: match condition {
+                    condition: match checked_condition {
                         Some(checked) => Some(checked?),
                         None => None,
                     },
-                    update: match update {
+                    update: match checked_update {
                         Some(checked) => Some(Box::new(checked?)),
                         None => None,
                     },
-                    body,
+                    body: checked_body,
                 }
             }
             StmtKind::Block(body) => typed::StmtKind::Block(self.block(body)),
@@ -316,6 +365,68 @@ impl Checker {
         Some(typed::Stmt {
             line: pos.line,
             kind,
+        })
+    }
+
+    /// After `x = value`, records whether `x` is now known not to be null.
+    fn note_assigned(&mut self, id: BindingId, value: &ast::Expr, checked: Option<&typed::Expr>) {
+        // If the value was rejected, assume it was fine, to avoid more errors.
+        let present = match checked {
+            Some(checked) => {
+                matches!(checked.kind, typed::ExprKind::Wrap(_)) || self.is_narrowed_variable(value)
+            }
+            None => true,
+        };
+        if present {
+            self.narrowed.insert(id);
+        } else {
+            self.narrowed.remove(&id);
+        }
+    }
+
+    fn variable_assignment(
+        &mut self,
+        pos: Pos,
+        id: BindingId,
+        name: &str,
+        op: ast::AssignOp,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let target = self.variables[&id].clone();
+        let place = Place::Variable(name.to_string());
+        let Type::Nullable(inner) = &target else {
+            return Some(typed::StmtKind::Assign {
+                name: name.to_string(),
+                op,
+                value: self.assigned_value(pos, &target, &place, op, value)?,
+            });
+        };
+        if op == ast::AssignOp::Set {
+            let checked = self.expect(value, &target);
+            self.note_assigned(id, value, checked.as_ref());
+            return Some(typed::StmtKind::Assign {
+                name: name.to_string(),
+                op,
+                value: checked?,
+            });
+        }
+        // `x += v` on a narrowed variable is `x = x + v`.
+        if !self.narrowed.contains(&id) {
+            return self.fail_with_help(
+                pos,
+                format!("`{name}` may be `null`"),
+                format!("check it first: `if ({name} !== null) {{ ... }}`"),
+            );
+        }
+        let added = self.assigned_value(pos, inner, &place, op, value)?;
+        let current = typed::Expr {
+            ty: target.clone(),
+            kind: typed::ExprKind::Variable(name.to_string()),
+        };
+        Some(typed::StmtKind::Assign {
+            name: name.to_string(),
+            op: ast::AssignOp::Set,
+            value: expressions::updated(current, op, added),
         })
     }
 
@@ -382,8 +493,14 @@ impl Checker {
         op: ast::AssignOp,
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
+        let object_ast = object;
         let object = self.value(object, None);
         let index = self.index_value(index);
+        if let Some(checked) = &object
+            && matches!(checked.ty, Type::Nullable(_))
+        {
+            return self.may_be_null(object_ast, &checked.ty);
+        }
         let element = match object.as_ref().map(|object| &object.ty) {
             Some(Type::Array(element)) => (**element).clone(),
             Some(Type::String) => return self.fail(pos, "strings cannot be changed"),
@@ -448,17 +565,16 @@ fn always_returns(statements: &[ast::Stmt]) -> bool {
             else_body: Some(else_body),
             ..
         } => always_returns(then_body) && always_returns(else_body),
-        // `while (true)` and `for (;;)` only end through `break` or `return`.
         StmtKind::Loop {
             condition, body, ..
-        } => {
-            let endless = condition
-                .as_ref()
-                .is_none_or(|c| matches!(c.kind, ExprKind::Boolean(true)));
-            endless && !has_break(body)
-        }
+        } => is_endless(condition.as_ref()) && !has_break(body),
         _ => false,
     })
+}
+
+/// `while (true)` and `for (;;)` only end through `break` or `return`.
+fn is_endless(condition: Option<&ast::Expr>) -> bool {
+    condition.is_none_or(|c| matches!(c.kind, ExprKind::Boolean(true)))
 }
 
 /// Is there a `break` that leaves the loop owning these statements?
@@ -479,7 +595,14 @@ fn has_break(statements: &[ast::Stmt]) -> bool {
 /// How a type is written in source.
 pub fn type_name(ty: &Type) -> String {
     let name = match ty {
-        Type::Array(element) => return format!("{}[]", type_name(element)),
+        Type::Array(element) => {
+            let element_name = type_name(element);
+            return match **element {
+                Type::Nullable(_) => format!("({element_name})[]"),
+                _ => format!("{element_name}[]"),
+            };
+        }
+        Type::Nullable(inner) => return format!("{} | null", type_name(inner)),
         Type::Object(name) => return name.clone(),
         Type::Number => "number",
         Type::I32 => "i32",

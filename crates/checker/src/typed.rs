@@ -171,6 +171,24 @@ pub enum ExprKind {
     Pop(Box<Expr>),
     /// `this`
     This,
+    /// `null`
+    Null,
+    /// A `T` used where a `T | null` is needed.
+    Wrap(Box<Expr>),
+    /// A `T | null` that has been proved not to be null, used as a `T`.
+    Unwrap(Box<Expr>),
+    /// An `i32 | null` used as a `number | null`.
+    WidenNullable(Box<Expr>),
+    /// `value === null`, or `value !== null` when `negated`.
+    IsNull {
+        value: Box<Expr>,
+        negated: bool,
+    },
+    /// `left ?? right`. `right` is evaluated only if `left` is null.
+    Coalesce {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     /// An object literal, with its fields in the order written.
     ObjectLiteral {
         name: String,

@@ -136,6 +136,7 @@ impl Checker {
             None => {
                 self.variables.clear();
                 self.reassigned.clear();
+                self.narrowed.clear();
             }
         }
         self.function_name = "constructor".to_string();
@@ -333,8 +334,10 @@ impl Checker {
                 kind: typed::ExprKind::Variable(field_local(property)),
             });
         }
+        let object_ast = object;
         let object = self.value(object, None)?;
         match &object.ty {
+            Type::Nullable(_) => self.may_be_null(object_ast, &object.ty),
             Type::String | Type::Array(_) if property == "length" => Some(typed::Expr {
                 ty: Type::I32,
                 kind: typed::ExprKind::Length(Box::new(object)),
@@ -400,11 +403,15 @@ impl Checker {
             return Some(typed::StmtKind::Assign { name, op, value });
         }
 
+        let object_ast = object;
         let Some(object) = self.value(object, None) else {
             // Still look for mistakes in the value.
             self.value(value, None);
             return None;
         };
+        if matches!(object.ty, Type::Nullable(_)) {
+            return self.may_be_null(object_ast, &object.ty);
+        }
         let Type::Object(owner) = object.ty.clone() else {
             let found = type_name(&object.ty);
             let message = if field == "length" {

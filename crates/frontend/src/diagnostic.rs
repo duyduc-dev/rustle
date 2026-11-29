@@ -32,10 +32,24 @@ impl Diagnostic {
     /// The message followed by the source line, a caret under the column and
     /// the help text, if any.
     pub fn render(&self, source: &str) -> String {
+        self.render_with(source.lines().nth(self.line - 1))
+    }
+
+    /// `render` for many errors. The file is split into lines only once, so the
+    /// time does not grow with errors times file size.
+    pub fn render_all(errors: &[Diagnostic], source: &str) -> Vec<String> {
+        let lines: Vec<&str> = source.lines().collect();
+        errors
+            .iter()
+            .map(|error| error.render_with(lines.get(error.line - 1).copied()))
+            .collect()
+    }
+
+    fn render_with(&self, source_line: Option<&str>) -> String {
         let mut out = self.to_string();
         let number = self.line.to_string();
         let margin = " ".repeat(number.len());
-        if let Some(text) = source.lines().nth(self.line - 1) {
+        if let Some(text) = source_line {
             // Tabs are copied so the caret lines up however wide they are shown.
             let padding: String = text
                 .chars()

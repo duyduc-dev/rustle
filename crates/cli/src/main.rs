@@ -119,7 +119,7 @@ fn build(source_path: &Path) -> Result<(), String> {
 
 /// All type errors as one block of text.
 fn report(errors: &[Diagnostic], source: &str) -> String {
-    let rendered: Vec<String> = errors.iter().map(|error| error.render(source)).collect();
+    let rendered = Diagnostic::render_all(errors, source);
     let plural = if errors.len() == 1 { "" } else { "s" };
     format!(
         "{}\n\n{} error{plural}",

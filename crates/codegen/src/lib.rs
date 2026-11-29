@@ -2,8 +2,10 @@
 
 mod names;
 mod objects;
+mod recursion;
 mod stops;
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use tsrs_checker::typed::{
@@ -51,6 +53,31 @@ const DIV: &str = "
 #[inline(always)]
 fn __div(a: f64, b: f64) -> f64 {
     std::hint::black_box(a) / b
+}
+";
+
+/// Guards recursive functions.
+const STACK_CHECK: &str = "
+/// Stops a runaway recursion while there is still room to report it.
+///
+/// Rust keeps some local values on a stack inside the Wasm memory, which grows
+/// downwards. The address of a local shows how far down it has come. Overflowing
+/// it would leave the module unusable.
+#[inline(always)]
+#[track_caller]
+fn __stack_check() {
+    let here = 0u8;
+    if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
+        panic!(\"recursion is too deep\");
+    }
+}
+";
+
+/// `===` between objects that may be null.
+const SAME: &str = "
+/// `a === b`: both null, or the very same object.
+fn __same<T>(a: &Option<Rc<T>>, b: &Option<Rc<T>>) -> bool {
+    a.as_ref().map(Rc::as_ptr) == b.as_ref().map(Rc::as_ptr)
 }
 ";
 
@@ -122,6 +149,9 @@ pub fn generate(program: &Program) -> Generated {
         uses_cell: false,
         uses_field: false,
         uses_rc: false,
+        uses_same: false,
+        recursive: recursion::functions_to_check(program),
+        cyclic_types: recursion::types_in_cycles(program),
         in_constructor: false,
         lines_written: 0,
         source_lines: Vec::new(),
@@ -161,6 +191,12 @@ pub fn generate(program: &Program) -> Generated {
     }
     if generator.uses_div {
         generator.out.push_str(DIV);
+    }
+    if !generator.recursive.is_empty() {
+        generator.out.push_str(STACK_CHECK);
+    }
+    if generator.uses_same {
+        generator.out.push_str(SAME);
     }
     if generator.uses_str_from_js {
         generator.out.push_str(STR_FROM_JS);
@@ -242,6 +278,11 @@ struct Generator {
     uses_cell: bool,
     uses_field: bool,
     uses_rc: bool,
+    uses_same: bool,
+    /// Recursive functions that start with a stack check.
+    recursive: HashSet<String>,
+    /// Types whose objects can form chains.
+    cyclic_types: recursion::CyclicTypes,
     /// Where `this` is called `this` and not `self`.
     in_constructor: bool,
     lines_written: u32,
@@ -310,8 +351,19 @@ impl Generator {
         let params = self.parameters(function);
         let returns = self.type_text(&function.return_type);
         self.signature(exported, &name, &params, &function.return_type, &returns);
+        self.stack_check(&function.name);
         self.block(&function.body);
         self.line("}");
+    }
+
+    /// The first line of a function that needs a stack check. `key` names the
+    /// function as the recursion analysis does.
+    fn stack_check(&mut self, key: &str) {
+        if self.recursive.contains(key) {
+            self.depth += 1;
+            self.line("__stack_check();");
+            self.depth -= 1;
+        }
     }
 
     fn parameters(&mut self, function: &Function) -> Vec<String> {
@@ -767,14 +819,20 @@ fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
         | ExprKind::Variable(_)
-        | ExprKind::This => Vec::new(),
+        | ExprKind::This
+        | ExprKind::Null => Vec::new(),
         ExprKind::Unary { operand: inner, .. }
         | ExprKind::Widen(inner)
         | ExprKind::ToI32(inner)
         | ExprKind::ToStr(inner)
         | ExprKind::Length(inner)
         | ExprKind::Pop(inner)
-        | ExprKind::Field { object: inner, .. } => vec![inner],
+        | ExprKind::Field { object: inner, .. }
+        | ExprKind::Wrap(inner)
+        | ExprKind::Unwrap(inner)
+        | ExprKind::WidenNullable(inner)
+        | ExprKind::IsNull { value: inner, .. } => vec![inner],
+        ExprKind::Coalesce { left, right } => vec![left, right],
         ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
         ExprKind::MethodCall { object, args, .. } => {
             std::iter::once(&**object).chain(args).collect()
@@ -890,6 +948,9 @@ impl Generator {
             // gets a clone. That copies only a handle.
             ExprKind::Variable(name) => match &expr.ty {
                 Type::String | Type::Array(_) => format!("{}.clone()", rust_name(name)),
+                Type::Nullable(inner) if !is_copy(inner) => {
+                    format!("{}.clone()", rust_name(name))
+                }
                 // Written this way so that a method named `clone` in your code
                 // cannot be confused with copying the handle.
                 Type::Object(_) => {
@@ -898,6 +959,32 @@ impl Generator {
                 }
                 _ => rust_name(name),
             },
+            ExprKind::Null => "None".to_string(),
+            ExprKind::Wrap(inner) => format!("Some({})", self.expression(inner)),
+            // The checker has proved that the value is there.
+            ExprKind::Unwrap(inner) => {
+                if is_copy(&expr.ty) {
+                    format!("{}.unwrap()", self.borrowed(inner))
+                } else {
+                    format!("{}.unwrap()", self.expression(inner))
+                }
+            }
+            ExprKind::WidenNullable(inner) => {
+                format!("{}.map(f64::from)", self.expression(inner))
+            }
+            ExprKind::IsNull { value, negated } => {
+                let test = if *negated { "is_some" } else { "is_none" };
+                format!("{}.{test}()", self.borrowed(value))
+            }
+            ExprKind::Coalesce { left, right } => {
+                // The closure `|| ...` runs only if `left` is `None`.
+                let method = match right.ty {
+                    Type::Nullable(_) => "or_else",
+                    _ => "unwrap_or_else",
+                };
+                let left = self.expression(left);
+                format!("{left}.{method}(|| {})", self.expression(right))
+            }
             ExprKind::This => {
                 self.uses_rc = true;
                 format!("Rc::clone({})", self.reference(expr))
@@ -925,11 +1012,17 @@ impl Generator {
                 op: op @ (BinaryOp::Equal | BinaryOp::NotEqual),
                 left,
                 right,
-            } if matches!(left.ty, Type::Object(_)) => {
+            } if is_object(&left.ty) => {
                 self.uses_rc = true;
+                let compare = if matches!(left.ty, Type::Nullable(_)) {
+                    self.uses_same = true;
+                    "__same"
+                } else {
+                    "Rc::ptr_eq"
+                };
                 let not = if *op == BinaryOp::NotEqual { "!" } else { "" };
                 let left = self.reference(left);
-                format!("{not}Rc::ptr_eq({left}, {})", self.reference(right))
+                format!("{not}{compare}({left}, {})", self.reference(right))
             }
             ExprKind::Unary { op, operand } => {
                 let operator = match op {
@@ -960,7 +1053,7 @@ impl Generator {
                     Some(text) => (left, text),
                     None => (right, literal_text(left).expect("one side is a literal")),
                 };
-                format!("{} {} {text:?}", self.borrowed(value), symbol(*op))
+                format!("{} {} {text:?}", self.comparand(value), symbol(*op))
             }
             ExprKind::Binary { op, left, right } => {
                 let own = binary_precedence(*op);
@@ -972,7 +1065,7 @@ impl Generator {
                 let right_parens = precedence(right) <= own;
                 // Comparing two strings only reads them.
                 let (left, right) = if left.ty == Type::String {
-                    (self.borrowed(left), self.borrowed(right))
+                    (self.comparand(left), self.comparand(right))
                 } else {
                     (self.wrap(left, left_parens), self.wrap(right, right_parens))
                 };
@@ -1050,12 +1143,25 @@ impl Generator {
         }
     }
 
+    /// A side of `==`. Both sides must have the same type, so an unwrapped value
+    /// cannot be a reference to one.
+    fn comparand(&mut self, expr: &Expr) -> String {
+        match &expr.kind {
+            ExprKind::Unwrap(_) => self.expression(expr),
+            _ => self.borrowed(expr),
+        }
+    }
+
     /// An expression that is only read, so a variable needs no clone.
     fn borrowed(&mut self, expr: &Expr) -> String {
         match &expr.kind {
             ExprKind::This if self.in_constructor => "this".to_string(),
             ExprKind::This => "self".to_string(),
             ExprKind::Variable(name) => rust_name(name),
+            // `as_ref` looks inside the `Option` without taking the value out.
+            ExprKind::Unwrap(inner) if !is_copy(&expr.ty) => {
+                format!("{}.as_ref().unwrap()", self.borrowed(inner))
+            }
             _ => self.expression(expr),
         }
     }
@@ -1086,6 +1192,7 @@ impl Generator {
                 self.uses_array = true;
                 return format!("Array<{}>", self.type_text(element));
             }
+            Type::Nullable(inner) => return format!("Option<{}>", self.type_text(inner)),
             // An object is shared through an `Rc`, like a JS reference.
             Type::Object(name) => {
                 self.uses_rc = true;
@@ -1099,6 +1206,24 @@ impl Generator {
     fn wrap(&mut self, expr: &Expr, parens: bool) -> String {
         let text = self.expression(expr);
         if parens { format!("({text})") } else { text }
+    }
+}
+
+/// Values that Rust copies freely, with no `clone`.
+fn is_copy(ty: &Type) -> bool {
+    match ty {
+        Type::Number | Type::I32 | Type::Boolean => true,
+        Type::Nullable(inner) => is_copy(inner),
+        _ => false,
+    }
+}
+
+/// An object, or an object that may be null.
+fn is_object(ty: &Type) -> bool {
+    match ty {
+        Type::Object(_) => true,
+        Type::Nullable(inner) => is_object(inner),
+        _ => false,
     }
 }
 
@@ -1170,7 +1295,7 @@ fn is_nonzero_literal(expr: &Expr) -> bool {
 fn precedence(expr: &Expr) -> u8 {
     match &expr.kind {
         // Written as a call to `Rc::ptr_eq`, negated for `!==`.
-        ExprKind::Binary { op, left, .. } if matches!(left.ty, Type::Object(_)) => {
+        ExprKind::Binary { op, left, .. } if is_object(&left.ty) => {
             if *op == BinaryOp::NotEqual {
                 UNARY
             } else {
@@ -1208,7 +1333,13 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::ObjectLiteral { .. }
         | ExprKind::Field { .. }
         | ExprKind::New { .. }
-        | ExprKind::MethodCall { .. } => ATOM,
+        | ExprKind::MethodCall { .. }
+        | ExprKind::Null
+        | ExprKind::Wrap(_)
+        | ExprKind::Unwrap(_)
+        | ExprKind::WidenNullable(_)
+        | ExprKind::IsNull { .. }
+        | ExprKind::Coalesce { .. } => ATOM,
     }
 }
 

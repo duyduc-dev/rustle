@@ -160,3 +160,6 @@ Added after the original brief.
 | 2026-11-29 | M4c: objects are `Rc<Struct>` with a cell per field (`Cell<T>` or the runtime `Field<T>`), instead of one `RefCell` per object as first planned. |
 | 2026-11-29 | M4c: constructors must give every field a value before using `this`. Parameter properties are rejected because Node cannot run them. |
 | 2026-11-29 | M4c: `===` compares object identity. `private` and `readonly` are enforced. |
+| 2026-11-29 | M4d: `T \| null` is `Option<T>`. Only variables and parameters are narrowed, by checks and by assignment. Each use unwraps. |
+| 2026-11-29 | M4d: recursive functions that keep values in Wasm memory check the stack; purely numeric ones do not. |
+| 2026-11-29 | M4d: types that can refer to themselves implement `Drop` so long chains are freed without deep recursion. This closes the open M4b problem. |

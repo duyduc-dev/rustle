@@ -97,6 +97,8 @@ pub enum Type {
     Array(Box<Type>),
     /// An interface or class, by name.
     Object(String),
+    /// `T | null`, holding `T`.
+    Nullable(Box<Type>),
     /// Only valid as a return type.
     Void,
 }
@@ -194,6 +196,12 @@ pub enum ExprKind {
     },
     /// `this` inside a class.
     This,
+    Null,
+    /// `left ?? right`
+    Coalesce {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
     /// `{ name: value, ... }`
     Object(Vec<Property>),
     /// `new Class(args)`

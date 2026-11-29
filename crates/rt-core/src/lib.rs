@@ -4,7 +4,8 @@
 //! a single file.
 #![allow(dead_code)]
 
-use std::cell::RefCell;
+use std::any::Any;
+use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::Rc;
 
@@ -135,8 +136,12 @@ pub struct Array<T> {
     items: Rc<RefCell<Vec<T>>>,
 }
 
-// Clippy would also have us implement `Default`, which nothing here needs.
-#[allow(clippy::new_without_default)]
+impl<T: Clone> Default for Array<T> {
+    fn default() -> Array<T> {
+        Array::new()
+    }
+}
+
 impl<T: Clone> Array<T> {
     /// `[]`
     pub fn new() -> Array<T> {
@@ -244,6 +249,46 @@ impl<T: Clone> Field<T> {
         let old = self.value.replace(value);
         drop(old);
     }
+
+    /// Moves the value out, leaving an empty one (`None` or `[]`). Used while an
+    /// object is being freed.
+    pub fn take(&mut self) -> T
+    where
+        T: Default,
+    {
+        std::mem::take(self.value.get_mut())
+    }
+}
+
+/// How many `release` calls may be nested before the rest is put aside.
+const NESTED_RELEASES: u32 = 200;
+
+// Values that exist once per thread. A Wasm module has a single thread, so these
+// are its globals. `Box<dyn Any>` holds a value of any type.
+thread_local! {
+    static RELEASE_DEPTH: Cell<u32> = const { Cell::new(0) };
+    static RELEASE_LATER: RefCell<Vec<Box<dyn Any>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Frees a value held by an object that is itself being freed, without letting
+/// the calls nest forever: a linked list of a million objects would otherwise
+/// overflow the stack.
+pub fn release<T: 'static>(value: T) {
+    let depth = RELEASE_DEPTH.get();
+    if depth >= NESTED_RELEASES {
+        // The outermost call frees it, from a shallow stack.
+        RELEASE_LATER.with(|later| later.borrow_mut().push(Box::new(value)));
+        return;
+    }
+    RELEASE_DEPTH.set(depth + 1);
+    drop(value);
+    if depth == 0 {
+        // Freeing one of these may put more aside.
+        while let Some(next) = RELEASE_LATER.with(|later| later.borrow_mut().pop()) {
+            drop(next);
+        }
+    }
+    RELEASE_DEPTH.set(depth);
 }
 
 /// A value that can index a string or an array.
@@ -294,6 +339,13 @@ impl PartialEq for Str {
 }
 
 impl Eq for Str {}
+
+/// `s == "text"` when `s` is borrowed.
+impl PartialEq<str> for Str {
+    fn eq(&self, other: &str) -> bool {
+        self.units().iter().copied().eq(other.encode_utf16())
+    }
+}
 
 /// `s == "text"`, without building a second `Str`.
 impl PartialEq<&str> for Str {
@@ -484,6 +536,34 @@ mod tests {
         let field = Field::new(s("a"));
         field.set(Str::concat(&[&field.get(), &field.get()]));
         assert_eq!(field.get(), s("aa"));
+    }
+
+    /// A link in a chain, counting how many have been freed.
+    struct Link {
+        next: Field<Option<Rc<Link>>>,
+        freed: Rc<Cell<u32>>,
+    }
+
+    impl Drop for Link {
+        fn drop(&mut self) {
+            self.freed.set(self.freed.get() + 1);
+            release(self.next.take());
+        }
+    }
+
+    #[test]
+    fn a_very_long_chain_is_freed_completely() {
+        // Test threads have small stacks: nested drops would overflow this one.
+        let freed = Rc::new(Cell::new(0));
+        let mut head = None;
+        for _ in 0..1_000_000 {
+            head = Some(Rc::new(Link {
+                next: Field::new(head),
+                freed: freed.clone(),
+            }));
+        }
+        drop(head);
+        assert_eq!(freed.get(), 1_000_000);
     }
 
     #[test]
