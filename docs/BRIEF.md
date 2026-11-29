@@ -163,3 +163,4 @@ Added after the original brief.
 | 2026-11-29 | M4d: `T \| null` is `Option<T>`. Only variables and parameters are narrowed, by checks and by assignment. Each use unwraps. |
 | 2026-11-29 | M4d: recursive functions that keep values in Wasm memory check the stack; purely numeric ones do not. |
 | 2026-11-29 | M4d: types that can refer to themselves implement `Drop` so long chains are freed without deep recursion. This closes the open M4b problem. |
+| 2026-11-29 | `%` on two `number` values takes an integer shortcut for whole numbers (`__rem`). The `%` benchmark went from 20x slower than Node to 1.4x slower. |

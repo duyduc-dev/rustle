@@ -161,7 +161,8 @@ Syntax errors, unsupported syntax and unknown names stop at the first one. A
 
 ## `i32`
 
-`i32` is a 32-bit signed integer, for speed in integer-heavy code.
+`i32` is an optional 32-bit signed integer type. Plain `number` code is fast in
+most cases, so reach for `i32` when a benchmark shows it helps.
 
 ```ts
 export function sumRemainders(n: i32): number {
@@ -477,22 +478,22 @@ two runs:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 606 ms [602-635] | 271 ms [264-278] | Wasm 2.24x faster (see below) |
-| `leibnizPi(500000000)` | 429 ms [420-442] | 388 ms [384-398] | Wasm 1.10x faster |
-| `sumRemainders(200000000)` | 147 ms [146-161] | 3034 ms [2963-3073] | **Wasm 20x slower** |
-| `fibI32(40)` | 610 ms [605-613] | 287 ms [280-293] | Wasm 2.13x faster (see below) |
-| `sumRemaindersI32(200000000)` | 145 ms [145-146] | 135 ms [135-136] | Wasm 1.07x faster |
-| `sumArray(5000)` | 65 ms [64-71] | 36 ms [36-36] | Wasm 1.79x faster |
-| `sieve(5000000)` | 71 ms [53-92] | 24 ms [24-25] | Wasm 2.90x faster |
-| `sortNumbers(1000000)` | 76 ms [76-79] | 63 ms [63-64] | Wasm 1.20x faster |
-| `multiplyMatrices(300)` | 36 ms [35-58] | 92 ms [92-96] | **Wasm 2.6x slower** |
-| `moveParticles(1000)` | 13 ms [13-66] | 17 ms [17-18] | Wasm 1.30x slower |
-| `addVectors(10000000)` | 49 ms [48-50] | 69 ms [68-69] | Wasm 1.40x slower |
-| `buildTrees(10)` | 43 ms [42-44] | 63 ms [62-63] | Wasm 1.46x slower |
-| `walkList(100)` | 28 ms [28-30] | 121 ms [121-122] | **Wasm 4.3x slower** |
-| `buildText(10000000)` | 246 ms [225-383] | 94 ms [88-110] | Wasm 2.61x faster |
-| `countLetters(2000)` | 20 ms [19-21] | 4 ms [4-4] | Wasm 4.59x faster |
-| `formatNumbers(1000000)` | 29 ms [27-29] | 214 ms [212-224] | **Wasm 7.4x slower** |
+| `fib(40)` | 607 ms [605-652] | 268 ms [263-291] | Wasm 2.27x faster (see below) |
+| `leibnizPi(500000000)` | 420 ms [418-440] | 384 ms [383-405] | Wasm 1.09x faster |
+| `sumRemainders(200000000)` | 146 ms [145-147] | 207 ms [207-273] | Wasm 1.42x slower |
+| `fibI32(40)` | 610 ms [605-622] | 288 ms [287-290] | Wasm 2.12x faster (see below) |
+| `sumRemaindersI32(200000000)` | 145 ms [145-147] | 136 ms [135-136] | Wasm 1.07x faster |
+| `sumArray(5000)` | 64 ms [64-72] | 37 ms [36-37] | Wasm 1.76x faster |
+| `sieve(5000000)` | 59 ms [55-91] | 24 ms [24-24] | Wasm 2.49x faster |
+| `sortNumbers(1000000)` | 76 ms [75-77] | 63 ms [63-63] | Wasm 1.19x faster |
+| `multiplyMatrices(300)` | 36 ms [35-64] | 92 ms [92-92] | **Wasm 2.6x slower** |
+| `moveParticles(1000)` | 13 ms [13-65] | 17 ms [17-18] | Wasm 1.30x slower |
+| `addVectors(10000000)` | 46 ms [46-48] | 69 ms [68-73] | Wasm 1.49x slower |
+| `buildTrees(10)` | 44 ms [42-47] | 62 ms [62-65] | Wasm 1.43x slower |
+| `walkList(100)` | 40 ms [39-42] | 119 ms [119-120] | **Wasm 3.0x slower** |
+| `buildText(10000000)` | 254 ms [226-370] | 81 ms [79-82] | Wasm 3.13x faster |
+| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.41x faster |
+| `formatNumbers(1000000)` | 27 ms [27-28] | 213 ms [212-214] | **Wasm 7.8x slower** |
 
 Moving a 1,000-character string into Wasm and back costs about 3.6 µs per call.
 
@@ -508,19 +509,30 @@ differently. Do not expect it elsewhere.
 **What this means.** Compiling to Wasm is not a speed win by itself. V8's
 optimizing compiler is very good, and results depend heavily on the code.
 
-- With `number`, gains are small, and `%` is a trap: V8 notices whole numbers and
-  uses integer remainder, while Wasm has no float remainder instruction, so every
-  `%` calls a library routine.
-- `i32` removes that penalty, and gives array indexes a shortcut with no float
-  arithmetic.
-- Fractional values change the picture: in a one-off experiment, JS took 4574 ms
-  for `(i + 0.5) % 7`, slower than Wasm's 3060 ms for the whole-number loop.
+- `%` on `number` used to be 20x slower than V8, because Wasm has no float
+  remainder instruction and every `%` called a library routine. tsrs now uses the
+  integer instruction whenever both values are whole numbers, and the library
+  routine otherwise. A side test of that shortcut, 200 million remainders each:
+
+  | Values | Plain JS | Library routine | With shortcut |
+  |---|---|---|---|
+  | Small whole numbers | 212 ms | 3038 ms | 196 ms |
+  | Whole numbers above 2^31 | 6313 ms | 4308 ms | 196 ms |
+  | Negative whole numbers | 4138 ms | 2944 ms | 209 ms |
+  | Large divisor | 1010 ms | 992 ms | 195 ms |
+  | Fractions | 4532 ms | 3173 ms | 3272 ms |
+
+  It gave the same result as JS on all of 10 million tested pairs, including
+  `-0`, infinities, `NaN` and values around 2^63.
+- `i32` is still faster on the `%` loop (136 ms against 207 ms) and gives array
+  indexes a shortcut with no float arithmetic. On `fib` it made no useful
+  difference.
 - Arrays of numbers are fast. Arrays inside arrays are not. In a hand-edited
   test, not copying the row handle on each access gained only about 6 ms of 98, so
   the main cause is still unknown.
 - Code built around objects is somewhat slower than V8, which is highly tuned
-  for them. Linked lists are the worst case: in the first of the two runs, plain
-  JS took 41 ms and Wasm 117 ms, so the ratio varied between 2.9x and 4.3x.
+  for them. Linked lists are the worst case. Plain JS varied between the
+  two runs (28 ms and 40 ms), so the ratio ranged from 3.0x to 4.5x.
 - Stack safety has a price. `buildTrees` went from about 51 ms to 63 ms with the
   recursion check and non-recursive freeing. Freeing a plain linked list with a
   generated loop was about 1.6x faster than the general method (110 ms against

@@ -50,6 +50,12 @@ fn endless_recursion_never_breaks_the_module() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn remainder_matches_js() {
+    compare_with_js("tests/run/remainder.ts", "tests/run/remainder.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn objects_match_js_or_stop() {
     compare_with_js("tests/run/objects.ts", "tests/run/objects.cases.json");
 }

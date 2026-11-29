@@ -56,6 +56,29 @@ fn __div(a: f64, b: f64) -> f64 {
 }
 ";
 
+/// `%` on two `number` values.
+const REM: &str = "
+/// `a % b`.
+///
+/// Wasm has no instruction for the remainder of two floats, so Rust's `%` calls a
+/// slow library routine. For whole numbers, the usual case, the integer
+/// instruction gives the same answer many times faster.
+#[inline(always)]
+fn __rem(a: f64, b: f64) -> f64 {
+    let (x, y) = (a as i64, b as i64);
+    // Only whole numbers survive the round trip. `i64::MAX` is excluded because
+    // floats too large to fit become it, and it converts back to 2^63.
+    if x as f64 == a && y as f64 == b && x != i64::MAX && y != i64::MAX {
+        // `None` for `% 0`, and for the one case whose quotient overflows.
+        if let Some(remainder) = x.checked_rem(y) {
+            // The sign follows `a`, also for zero: `-4 % 2` is `-0`.
+            return (remainder as f64).copysign(a);
+        }
+    }
+    a % b
+}
+";
+
 /// Guards recursive functions.
 const STACK_CHECK: &str = "
 /// Stops a runaway recursion while there is still room to report it.
@@ -145,6 +168,7 @@ pub fn generate(program: &Program) -> Generated {
         uses_str_from_js: false,
         uses_str_to_js: false,
         uses_div: false,
+        uses_rem: false,
         uses_array: false,
         uses_cell: false,
         uses_field: false,
@@ -191,6 +215,9 @@ pub fn generate(program: &Program) -> Generated {
     }
     if generator.uses_div {
         generator.out.push_str(DIV);
+    }
+    if generator.uses_rem {
+        generator.out.push_str(REM);
     }
     if !generator.recursive.is_empty() {
         generator.out.push_str(STACK_CHECK);
@@ -274,6 +301,7 @@ struct Generator {
     uses_str_from_js: bool,
     uses_str_to_js: bool,
     uses_div: bool,
+    uses_rem: bool,
     uses_array: bool,
     uses_cell: bool,
     uses_field: bool,
@@ -487,6 +515,13 @@ impl Generator {
                     let name = rust_name(name);
                     let value = self.expression(value);
                     self.line(&format!("{name} = __div({name}, {value});"));
+                    return;
+                }
+                if *op == AssignOp::Remainder && value.ty == Type::Number {
+                    self.uses_rem = true;
+                    let name = rust_name(name);
+                    let value = self.expression(value);
+                    self.line(&format!("{name} = __rem({name}, {value});"));
                     return;
                 }
                 let operator = match op {
@@ -1043,6 +1078,15 @@ impl Generator {
                 format!("__div({left}, {})", self.expression(right))
             }
             ExprKind::Binary {
+                op: BinaryOp::Remainder,
+                left,
+                right,
+            } if left.ty == Type::Number => {
+                self.uses_rem = true;
+                let left = self.expression(left);
+                format!("__rem({left}, {})", self.expression(right))
+            }
+            ExprKind::Binary {
                 op: op @ (BinaryOp::Equal | BinaryOp::NotEqual),
                 left,
                 right,
@@ -1294,6 +1338,12 @@ fn is_nonzero_literal(expr: &Expr) -> bool {
 
 fn precedence(expr: &Expr) -> u8 {
     match &expr.kind {
+        // Written as a call to `__rem`.
+        ExprKind::Binary {
+            op: BinaryOp::Remainder,
+            left,
+            ..
+        } if left.ty == Type::Number => ATOM,
         // Written as a call to `Rc::ptr_eq`, negated for `!==`.
         ExprKind::Binary { op, left, .. } if is_object(&left.ty) => {
             if *op == BinaryOp::NotEqual {

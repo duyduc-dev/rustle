@@ -55,6 +55,11 @@ fn overflow() {
 }
 
 #[test]
+fn remainder() {
+    check("tests/run/remainder.ts");
+}
+
+#[test]
 fn objects() {
     check("tests/run/objects.ts");
 }

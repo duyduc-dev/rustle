@@ -293,7 +293,7 @@ fn compoundElements(x: i32) -> Str {
     // from arrays.ts:126
     n.set(3, __div(n.get(3), f64::from(x)));
     // from arrays.ts:127
-    n.set(4, n.get(4) % f64::from(x));
+    n.set(4, __rem(n.get(4), f64::from(x)));
     // from arrays.ts:128
     n.set(5, n.get(5) + 1.0);
     // from arrays.ts:129
@@ -878,6 +878,26 @@ fn __exact_i32(value: f64) -> i32 {
 #[inline(always)]
 fn __div(a: f64, b: f64) -> f64 {
     std::hint::black_box(a) / b
+}
+
+/// `a % b`.
+///
+/// Wasm has no instruction for the remainder of two floats, so Rust's `%` calls a
+/// slow library routine. For whole numbers, the usual case, the integer
+/// instruction gives the same answer many times faster.
+#[inline(always)]
+fn __rem(a: f64, b: f64) -> f64 {
+    let (x, y) = (a as i64, b as i64);
+    // Only whole numbers survive the round trip. `i64::MAX` is excluded because
+    // floats too large to fit become it, and it converts back to 2^63.
+    if x as f64 == a && y as f64 == b && x != i64::MAX && y != i64::MAX {
+        // `None` for `% 0`, and for the one case whose quotient overflows.
+        if let Some(remainder) = x.checked_rem(y) {
+            // The sign follows `a`, also for zero: `-4 % 2` is `-0`.
+            return (remainder as f64).copysign(a);
+        }
+    }
+    a % b
 }
 
 /// Copies a `Str` into a JavaScript string.
