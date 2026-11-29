@@ -32,16 +32,38 @@ use crate::diagnostic::{Diagnostic, LineIndex};
 /// export with the same name would redeclare or hide them and break loading.
 /// (`then` would make the imported module look like a Promise.)
 const RESERVED_EXPORTS: &[&str] = &[
+    "DataView",
     "Error",
+    "MAX_SAFARI_DECODE_BYTES",
     "Object",
     "Request",
     "Response",
+    "String",
+    "TextDecoder",
+    "TextEncoder",
     "URL",
+    "Uint16Array",
+    "Uint8Array",
+    "WASM_VECTOR_LEN",
     "WebAssembly",
+    "cachedDataViewMemory0",
+    "cachedTextDecoder",
+    "cachedTextEncoder",
+    "cachedUint16ArrayMemory0",
+    "cachedUint8ArrayMemory0",
     "console",
+    "decodeText",
     "fetch",
+    "getArrayU16FromWasm0",
+    "getDataViewMemory0",
+    "getStringFromWasm0",
+    "getUint16ArrayMemory0",
+    "getUint8ArrayMemory0",
     "initSync",
+    "isLikeNone",
     "memory",
+    "numBytesDecoded",
+    "passStringToWasm0",
     "then",
     "undefined",
     "wasm",
@@ -272,10 +294,11 @@ impl Lowerer {
         match ty {
             TSType::TSNumberKeyword(_) => Ok(Type::Number),
             TSType::TSBooleanKeyword(_) => Ok(Type::Boolean),
+            TSType::TSStringKeyword(_) => Ok(Type::String),
             TSType::TSTypeReference(reference) if is_i32(reference) => Ok(Type::I32),
-            other => Err(self
-                .error(other.span(), "unsupported type")
-                .with_help("the types supported so far are `number`, `i32` and `boolean`")),
+            other => Err(self.error(other.span(), "unsupported type").with_help(
+                "the types supported so far are `number`, `i32`, `boolean` and `string`",
+            )),
         }
     }
 
@@ -698,14 +721,40 @@ impl Lowerer {
                 self.binary(op, &node.left, &node.right)?
             }
             Expression::CallExpression(node) => self.call(node)?,
+            Expression::StringLiteral(node) => {
+                ExprKind::String(node.value.encode_utf16().collect())
+            }
+            Expression::TemplateLiteral(node) => self.template(node)?,
+            Expression::StaticMemberExpression(node) => {
+                let property = node.property.name.as_str();
+                if node.optional {
+                    return Err(self.error(span, "optional chaining `?.` is not supported"));
+                }
+                self.check_known_object(&node.object, property)?;
+                if property != "length" {
+                    return Err(self.error(
+                        node.property.span,
+                        format!("property `{property}` is not supported yet"),
+                    ));
+                }
+                ExprKind::Length(Box::new(self.expression(&node.object)?))
+            }
+            Expression::ComputedMemberExpression(node) => {
+                if node.optional {
+                    return Err(self.error(span, "optional chaining `?.` is not supported"));
+                }
+                ExprKind::Index {
+                    object: Box::new(self.expression(&node.object)?),
+                    index: Box::new(self.expression(&node.expression)?),
+                }
+            }
             other => {
                 let message = match other {
                     Expression::AssignmentExpression(_) | Expression::UpdateExpression(_) => {
                         "assignments, `++` and `--` can only be used as statements"
                     }
-                    Expression::StringLiteral(_) | Expression::TemplateLiteral(_) => {
-                        "strings are not supported yet"
-                    }
+                    Expression::ChainExpression(_) => "optional chaining `?.` is not supported",
+                    Expression::TaggedTemplateExpression(_) => "tagged templates are not supported",
                     Expression::NullLiteral(_) => "`null` is not supported yet",
                     Expression::BigIntLiteral(_) => "`bigint` is not supported",
                     Expression::ConditionalExpression(_) => {
@@ -716,10 +765,6 @@ impl Lowerer {
                     }
                     Expression::ArrayExpression(_) => "arrays are not supported yet",
                     Expression::ObjectExpression(_) => "objects are not supported yet",
-                    Expression::StaticMemberExpression(_)
-                    | Expression::ComputedMemberExpression(_) => {
-                        "property access is not supported yet"
-                    }
                     Expression::TSAsExpression(_) | Expression::TSTypeAssertion(_) => {
                         "type assertions are not supported"
                     }
@@ -750,19 +795,37 @@ impl Lowerer {
         if node.type_arguments.is_some() {
             return Err(self.error(node.span, "generic calls are not supported yet"));
         }
-        let Expression::Identifier(callee) = &node.callee else {
-            return Err(self.error(
+        match &node.callee {
+            Expression::Identifier(callee) => {
+                let name = callee.name.as_str();
+                if self.find(name).is_some() {
+                    return Err(self.error(callee.span, format!("`{name}` is not a function")));
+                }
+                if !self.function_names.contains(name) {
+                    return Err(self.error(callee.span, format!("cannot find function `{name}`")));
+                }
+                Ok(ExprKind::Call {
+                    callee: name.to_string(),
+                    args: self.arguments(node)?,
+                })
+            }
+            Expression::StaticMemberExpression(member) if !member.optional => {
+                let method = member.property.name.as_str();
+                self.check_known_object(&member.object, method)?;
+                Ok(ExprKind::MethodCall {
+                    object: Box::new(self.expression(&member.object)?),
+                    method: method.to_string(),
+                    args: self.arguments(node)?,
+                })
+            }
+            _ => Err(self.error(
                 node.span,
-                "only direct calls to functions declared in this file are supported",
-            ));
-        };
-        let name = callee.name.as_str();
-        if self.find(name).is_some() {
-            return Err(self.error(callee.span, format!("`{name}` is not a function")));
+                "only direct calls to functions declared in this file, and methods, are supported",
+            )),
         }
-        if !self.function_names.contains(name) {
-            return Err(self.error(callee.span, format!("cannot find function `{name}`")));
-        }
+    }
+
+    fn arguments(&mut self, node: &js::CallExpression) -> Lowered<Vec<Expr>> {
         let mut args = Vec::new();
         for argument in &node.arguments {
             let Some(expression) = argument.as_expression() else {
@@ -770,10 +833,34 @@ impl Lowerer {
             };
             args.push(self.expression(expression)?);
         }
-        Ok(ExprKind::Call {
-            callee: name.to_string(),
-            args,
-        })
+        Ok(args)
+    }
+
+    /// Gives `Math.floor` a clearer message than "cannot find name `Math`".
+    fn check_known_object(&self, object: &Expression, property: &str) -> Lowered<()> {
+        if let Expression::Identifier(id) = object {
+            let name = id.name.as_str();
+            if self.find(name).is_none() && !self.function_names.contains(name) {
+                return Err(self.error(id.span, format!("`{name}.{property}` is not supported")));
+            }
+        }
+        Ok(())
+    }
+
+    fn template(&mut self, node: &js::TemplateLiteral) -> Lowered<ExprKind> {
+        let mut texts = Vec::new();
+        for quasi in &node.quasis {
+            // "Cooked" is the text with escapes such as `\n` applied.
+            let Some(cooked) = quasi.value.cooked else {
+                return Err(self.error(quasi.span, "invalid escape sequence"));
+            };
+            texts.push(cooked.encode_utf16().collect());
+        }
+        let mut values = Vec::new();
+        for expression in &node.expressions {
+            values.push(self.expression(expression)?);
+        }
+        Ok(ExprKind::Template { texts, values })
     }
 }
 

@@ -5,8 +5,8 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M3 (type checker).** `number`, `i32`, `boolean`, functions, branches
-and loops are type-checked, compiled, and run in the browser.
+**Status: M4a (strings).** `number`, `i32`, `boolean`, `string`, functions,
+branches and loops are type-checked, compiled, and run in the browser.
 
 ## One-time setup
 
@@ -110,13 +110,16 @@ pub fn sumTo(n: f64) -> f64 {
 ## Supported language
 
 - Top level: function declarations only, optionally `export`ed.
-- Types: `number`, `i32`, `boolean`, and `void` as a return type. Annotations are
-  required on parameters, return types and variables, including loop counters.
+- Types: `number`, `i32`, `boolean`, `string`, and `void` as a return type.
+  Annotations are required on parameters, return types and variables, including
+  loop counters.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
   `++`/`--`, `if`/`else`, `while`, `for`, `break`, `continue`, `return`, blocks,
   calls.
 - Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, unary `-`, calls
   to functions declared in the same file, and `toI32(x)`.
+- Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
+  `s[i]` and `s.slice(start, end)`.
 
 Anything else is rejected with an error.
 
@@ -196,10 +199,66 @@ The generated Rust is in
 [tests/snapshots/integers.rs](tests/snapshots/integers.rs). Exported functions
 with `i32` parameters get a small wrapper that checks the arguments.
 
+## Strings
+
+Strings are stored as UTF-16, as in JS, so `"😀".length` is `2` and slicing
+behaves the same. They cannot be changed in place, and sharing one is cheap.
+
+```ts
+export function appendByAssignment(s: string, n: i32): string {
+  let out: string = "<";
+  for (let i: i32 = 0; i < n; i++) {
+    out = out + s + i;
+  }
+  return out + ">";
+}
+```
+
+```rust
+fn appendByAssignment(s: Str, n: i32) -> Str {
+    let mut out: Str = Str::new("<");
+    {
+        let mut i: i32 = 0;
+        while i < n {
+            // `out = out + ...` appends in place instead of copying `out`.
+            out.append(Str::concat(&[&s, &Str::from(i)]));
+            i += 1;
+        }
+    }
+    return Str::concat(&[&out, &Str::new(">")]);
+}
+```
+
+`Str` comes from the runtime library,
+[crates/rt-core/src/lib.rs](crates/rt-core/src/lib.rs), which is copied into every
+build that uses strings.
+
+- Numbers and booleans become text only next to a string: `+`, `+=` or `${}`.
+  Numbers are written exactly as JS writes them (`1e+21`, `NaN`).
+- `s[i]` stops the program if `i` is not a valid position. JS would give
+  `undefined`.
+- `<` and other ordering of strings is not supported yet, and `slice` is the only
+  method.
+- Strings are **copied** when they cross between JS and Wasm. Unpaired surrogates
+  survive the trip.
+
+## A compiler bug worked around
+
+`rustc` 1.100.0 miscompiles one float pattern: `c * (0.0 / x)` can give `0` when
+`x` is zero, although the answer is `NaN`. It comes from LLVM 23
+([issue 246503](https://github.com/llvm/llvm-project/issues/246503)), is fixed
+upstream, and the fix was not in LLVM 23 releases when checked on 2026-11-29.
+
+tsrs avoids it by writing divisions as `__div(a, b)`, which hides `a` from the
+optimizer, whenever neither side is a nonzero literal. On the division-heavy
+benchmark the cost was under 1% (392 ms without, 395 ms with). The tests are in
+[tests/run/float_division.ts](tests/run/float_division.ts). Remove the workaround
+once `rustc` ships a fixed LLVM.
+
 ## Known gaps
 
-- Not yet: strings, arrays, objects, classes, `null`, closures, `Math.*`,
-  `console.log`, `**`, bitwise operators, `? :`, other integer types.
+- Not yet: arrays, objects, classes, `null`, closures, `Math.*`, `console.log`,
+  `**`, bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm, but the error
@@ -213,17 +272,22 @@ runs after 2 warm-up runs, minimum and maximum in brackets:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 625 ms [620-663] | 548 ms [545-558] | Wasm 1.14x faster |
-| `leibnizPi(500000000)` | 430 ms [428-435] | 393 ms [392-398] | Wasm 1.09x faster |
-| `sumRemainders(200000000)` | 151 ms [150-158] | 3057 ms [3044-3083] | **Wasm 20x slower** |
-| `fibI32(40)` | 622 ms [618-624] | 361 ms [360-362] | Wasm 1.72x faster |
-| `sumRemaindersI32(200000000)` | 151 ms [150-154] | 140 ms [138-144] | Wasm 1.08x faster |
+| `fib(40)` | 636 ms [625-667] | 552 ms [546-568] | Wasm 1.15x faster |
+| `leibnizPi(500000000)` | 440 ms [432-460] | 413 ms [409-551] | Wasm 1.06x faster |
+| `sumRemainders(200000000)` | 156 ms [150-186] | 3078 ms [3049-3149] | **Wasm 20x slower** |
+| `fibI32(40)` | 620 ms [618-626] | 361 ms [360-361] | Wasm 1.72x faster |
+| `sumRemaindersI32(200000000)` | 151 ms [149-162] | 140 ms [139-140] | Wasm 1.08x faster |
+| `buildText(10000000)` | 273 ms [237-392] | 200 ms [198-205] | Wasm 1.37x faster |
+| `countLetters(2000)` | 21 ms [19-21] | 338 ms [336-345] | **Wasm 16x slower** |
+| `formatNumbers(1000000)` | 28 ms [28-30] | 215 ms [215-225] | **Wasm 7.6x slower** |
+
+Moving a 1,000-character string into Wasm and back costs about 3.8 µs per call.
 
 Reproduce with `node bench/bench.mjs`. The code is in
-[examples/fib.ts](examples/fib.ts) and [examples/loops.ts](examples/loops.ts).
+[examples/](examples/).
 
 **What this means.** Compiling to Wasm is not a speed win by itself. V8's
-optimizing compiler is very good at simple numeric code.
+optimizing compiler is very good at simple numeric code and at strings.
 
 - With `number`, gains are small, and `%` is a trap: V8 notices whole numbers and
   uses integer remainder, while Wasm has no float remainder instruction, so every
@@ -231,6 +295,20 @@ optimizing compiler is very good at simple numeric code.
 - `i32` removes that penalty, and helped the recursive benchmark the most.
 - Fractional values change the picture: in a one-off experiment, JS took 4574 ms
   for `(i + 0.5) % 7`, slower than Wasm's 3060 ms for the whole-number loop.
+- Appending to a string is fast. **Reading characters is slow**, because each
+  `text[i] === "a"` currently allocates two strings: one for `text[i]` and one for
+  `"a"`. A hand-edited version of the generated code shows what removing them
+  would gain:
+
+  | `countLetters(2000)` variant | Time |
+  |---|---|
+  | Generated today | 327 ms |
+  | Literal `"a"` created once | 138 ms |
+  | No allocation at all | 7 ms |
+  | Plain JS | 21 ms |
+
+- Formatting numbers is also much slower. It allocates several times per line,
+  which is the likely cause but has not been measured.
 
 **Cost of overflow checks.** Measured by rebuilding the same generated code with
 checks turned off:
@@ -259,7 +337,8 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
   and the message shown, plus programs that must be accepted.
 - **Run tests** (`crates/cli/tests`): functions in `tests/run/*.ts` and
   `examples/fib.ts` are called in plain JS and in Wasm. Results must be
-  identical, and listed `i32` failures must stop.
+  identical, and listed failures must stop.
+- **Runtime library** (`crates/rt-core`): `Str` tested natively.
 
 Checks:
 
@@ -275,6 +354,7 @@ Cargo.toml          workspace root (like npm workspaces), no code of its own
 crates/frontend/    parse with oxc, reject unsupported syntax, build our AST
 crates/checker/     check types, build the typed tree
 crates/codegen/     typed tree -> Rust source
+crates/rt-core/     runtime library used by generated code
 crates/cli/         the `tsrs` command
 examples/           fib.ts, loops.ts, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots and run tests

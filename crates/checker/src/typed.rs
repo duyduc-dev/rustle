@@ -100,4 +100,23 @@ pub enum ExprKind {
     Widen(Box<Expr>),
     /// `toI32(x)`: a `number` converted to an `i32`.
     ToI32(Box<Expr>),
+    /// A string literal, as UTF-16 code units.
+    String(Vec<u16>),
+    /// Two or more strings joined, from `+` or a template literal.
+    Concat(Vec<Expr>),
+    /// A number or boolean turned into a string.
+    ToStr(Box<Expr>),
+    /// `s.length`
+    Length(Box<Expr>),
+    /// `s[index]`
+    CharAt {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// `s.slice(start, end)`
+    Slice {
+        object: Box<Expr>,
+        start: Option<Box<Expr>>,
+        end: Option<Box<Expr>>,
+    },
 }

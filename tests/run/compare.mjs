@@ -21,8 +21,8 @@ const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
 const { calls, stops = {} } = JSON.parse(readFileSync(casesPath, "utf8"));
 
-// JSON cannot hold NaN or Infinity, so they are written as strings.
-const decode = (args) => args.map((arg) => (typeof arg === "string" ? Number(arg) : arg));
+// JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"}.
+const decode = (args) => args.map((arg) => (arg?.num === undefined ? arg : Number(arg.num)));
 
 const failures = [];
 for (const exported of Object.keys(js)) {
@@ -54,14 +54,21 @@ for (const [fn, argumentLists] of Object.entries(calls)) {
     // Object.is tells -0 from 0 and treats NaN as equal to NaN.
     if (!Object.is(expected, actual)) {
       failures.push(
-        `${fn}(${args.join(", ")}): JS returned ${format(expected)}, Wasm returned ${format(actual)}`,
+        `${fn}(${show(args)}): JS returned ${format(expected)}, Wasm returned ${format(actual)}`,
       );
     }
   }
 }
 
 function format(value) {
+  if (typeof value === "string") return show(value);
   return Object.is(value, -0) ? "-0" : String(value);
+}
+
+/** Readable and short, even for unusual or very long strings. */
+function show(value) {
+  const text = JSON.stringify(value);
+  return text.length > 80 ? `${text.slice(0, 80)}... (${text.length} characters)` : text;
 }
 
 if (failures.length > 0) {

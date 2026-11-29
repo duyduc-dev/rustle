@@ -52,6 +52,7 @@ pub enum Type {
     /// A 32-bit signed integer.
     I32,
     Boolean,
+    String,
     /// Only valid as a return type.
     Void,
 }
@@ -112,6 +113,26 @@ pub enum ExprKind {
     /// it is used, which the checker decides.
     Number(f64),
     Boolean(bool),
+    /// A string literal, as UTF-16 code units.
+    String(Vec<u16>),
+    /// `` `a${x}b` ``. There is always one more text than there are values.
+    Template {
+        texts: Vec<Vec<u16>>,
+        values: Vec<Expr>,
+    },
+    /// `object.length`
+    Length(Box<Expr>),
+    /// `object[index]`
+    Index {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// `object.method(args)`
+    MethodCall {
+        object: Box<Expr>,
+        method: String,
+        args: Vec<Expr>,
+    },
     Variable {
         id: BindingId,
         name: String,

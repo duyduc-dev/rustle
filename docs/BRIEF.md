@@ -146,3 +146,9 @@ Added after the original brief.
 | 2026-11-29 | M3: type annotations stay required on all variables. |
 | 2026-11-29 | M3: the checker produces a separate typed tree, the only input `codegen` accepts. |
 | 2026-11-29 | M3 finding: overflow checks are nearly free in a tight loop but cost about 1.5-1.7x on recursive `i32` code. |
+| 2026-11-29 | M4 is split into four steps: strings, arrays, objects, `T \| null` (with `=== null` narrowing and `??` pulled forward from M5). |
+| 2026-11-29 | M4: strings are UTF-16 (`Str`, an `Rc<Vec<u16>>`), not `Rc<str>` or `String` as in the type table above, so `length` and indexing match JS. |
+| 2026-11-29 | M4: arrays will be an `Array<T>` runtime type, `.length` is `i32`, bad indexes stop, objects are shared, types match by name, cycles leak, and exports accept only numbers, booleans and strings. |
+| 2026-11-29 | M4a: pinned `ryu-js` 1.0.4 and `js-sys` 0.3.107. The runtime source is copied into each generated crate. |
+| 2026-11-29 | M4a: works around LLVM issue 246503 (`c * (0.0 / x)` miscompiled) by emitting `__div(a, b)`. Remove once `rustc` ships a fixed LLVM. |
+| 2026-11-29 | M4a finding: string indexing is about 16x slower than V8 and number formatting about 7.6x slower. Appending is faster. |

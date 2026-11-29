@@ -8,6 +8,9 @@
 //!   as in TS, and its literals are always `number`.
 //! - An `i32` turns into a `number` by itself when one is needed. The other way
 //!   takes `toI32(x)`.
+//!
+//! Numbers and booleans turn into strings only next to a string: with `+`, `+=`
+//! or inside a template literal.
 
 use tsrs_frontend::ast::{self, BinaryOp, ExprKind, Pos, Type, UnaryOp};
 
@@ -42,14 +45,15 @@ impl Checker {
                 ),
             };
         }
-        self.fail(
-            expr.pos,
-            format!(
-                "expected `{}`, found `{}`",
-                type_name(target),
-                type_name(checked.ty)
-            ),
-        )
+        let message = format!(
+            "expected `{}`, found `{}`",
+            type_name(target),
+            type_name(checked.ty)
+        );
+        if target == Type::String {
+            return self.fail_with_help(expr.pos, message, "use a template literal: `${...}`");
+        }
+        self.fail(expr.pos, message)
     }
 
     /// The condition of an `if` or a loop. TS accepts any value here; tsrs does
@@ -63,17 +67,36 @@ impl Checker {
             ExprKind::Variable { name, .. } => name.as_str(),
             _ => "...",
         };
+        let zero = if checked.ty == Type::String {
+            "\"\""
+        } else {
+            "0"
+        };
         self.fail_with_help(
             expr.pos,
             format!(
                 "a condition must be a `boolean`, found `{}`",
                 type_name(checked.ty)
             ),
-            format!("compare explicitly, for example `{subject} !== 0`"),
+            format!("compare explicitly, for example `{subject} !== {zero}`"),
         )
     }
 
-    /// A call, which may return nothing.
+    /// A call whose result is ignored.
+    pub(crate) fn call_statement(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        match expr.kind {
+            ExprKind::MethodCall { .. } => self.value(expr, None),
+            _ => self.call(expr),
+        }
+    }
+
+    /// An expression turned into a string.
+    pub(crate) fn text(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let checked = self.value(expr, None)?;
+        Some(as_text(checked))
+    }
+
+    /// A call to a function, which may return nothing.
     pub(crate) fn call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let ExprKind::Call { callee, args } = &expr.kind else {
             unreachable!("the frontend only builds calls here");
@@ -159,7 +182,117 @@ impl Checker {
                 }
                 Some(call)
             }
+            ExprKind::String(units) => Some(string_literal(units.clone())),
+            ExprKind::Template { texts, values } => self.template(texts, values),
+            ExprKind::Length(object) => self.length(expr.pos, object),
+            ExprKind::Index { object, index } => self.index(expr.pos, object, index),
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } => self.method_call(expr.pos, object, method, args),
         }
+    }
+
+    fn template(&mut self, texts: &[Vec<u16>], values: &[ast::Expr]) -> Option<typed::Expr> {
+        // Check every value before giving up on any of them.
+        let values: Vec<Option<typed::Expr>> =
+            values.iter().map(|value| self.text(value)).collect();
+        let mut parts = vec![string_literal(texts[0].clone())];
+        for (value, text) in values.into_iter().zip(&texts[1..]) {
+            parts.push(value?);
+            parts.push(string_literal(text.clone()));
+        }
+        Some(concat(parts))
+    }
+
+    fn length(&mut self, pos: Pos, object: &ast::Expr) -> Option<typed::Expr> {
+        let object = self.value(object, None)?;
+        if object.ty != Type::String {
+            return self.fail(
+                pos,
+                format!(
+                    "property `length` does not exist on `{}`",
+                    type_name(object.ty)
+                ),
+            );
+        }
+        Some(typed::Expr {
+            ty: Type::I32,
+            kind: typed::ExprKind::Length(Box::new(object)),
+        })
+    }
+
+    fn index(&mut self, pos: Pos, object: &ast::Expr, index: &ast::Expr) -> Option<typed::Expr> {
+        let object = self.value(object, None);
+        let index_pos = index.pos;
+        let index = self.value(index, None);
+        let (object, index) = (object?, index?);
+        if object.ty != Type::String {
+            return self.fail(pos, format!("`{}` cannot be indexed", type_name(object.ty)));
+        }
+        if !is_numeric(index.ty) {
+            return self.fail(
+                index_pos,
+                format!("an index must be a number, found `{}`", type_name(index.ty)),
+            );
+        }
+        Some(typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::CharAt {
+                object: Box::new(object),
+                index: Box::new(index),
+            },
+        })
+    }
+
+    /// `slice` is the only method so far.
+    fn method_call(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        method: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let object = self.value(object, None)?;
+        if object.ty != Type::String || method != "slice" {
+            let message = format!(
+                "method `{method}` is not supported on `{}`",
+                type_name(object.ty)
+            );
+            if object.ty == Type::String {
+                return self.fail_with_help(pos, message, "strings support `slice` so far");
+            }
+            return self.fail(pos, message);
+        }
+        if args.len() > 2 {
+            let found = args.len();
+            return self.fail(
+                pos,
+                format!("`slice` expects at most 2 arguments, found {found}"),
+            );
+        }
+        let mut bounds = Vec::new();
+        for arg in args {
+            let checked = self.value(arg, None);
+            bounds.push(match checked {
+                Some(checked) if !is_numeric(checked.ty) => self.fail(
+                    arg.pos,
+                    format!("expected `number`, found `{}`", type_name(checked.ty)),
+                ),
+                other => other,
+            });
+        }
+        let bounds = bounds.into_iter().collect::<Option<Vec<_>>>()?;
+        let mut bounds = bounds.into_iter().map(Box::new);
+        Some(typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::Slice {
+                object: Box::new(object),
+                start: bounds.next(),
+                end: bounds.next(),
+            },
+        })
     }
 
     fn unary(
@@ -225,6 +358,12 @@ impl Checker {
         let (left, right) = (left?, right?);
         let (a, b) = (left.ty, right.ty);
 
+        // `+` with a string on either side joins text.
+        if op == Add && (a == Type::String || b == Type::String) {
+            return Some(concat(vec![as_text(left), as_text(right)]));
+        }
+
+        let both_string = a == Type::String && b == Type::String;
         let both_boolean = a == Type::Boolean && b == Type::Boolean;
         let both_numeric = is_numeric(a) && is_numeric(b);
         let needs = match op {
@@ -248,7 +387,7 @@ impl Checker {
                 ),
             );
         }
-        if matches!(op, Equal | NotEqual) && !both_boolean && !both_numeric {
+        if matches!(op, Equal | NotEqual) && !both_boolean && !both_numeric && !both_string {
             return self.fail(
                 pos,
                 format!("cannot compare `{}` with `{}`", type_name(a), type_name(b)),
@@ -257,7 +396,7 @@ impl Checker {
 
         // Two `i32` values stay `i32`. A mix becomes two `number`s, and so does
         // anything divided.
-        let keep = both_boolean || (a == b && op != Divide);
+        let keep = both_boolean || both_string || (a == b && op != Divide);
         let (left, right) = if keep {
             (left, right)
         } else {
@@ -378,6 +517,46 @@ fn to_number(expr: typed::Expr) -> typed::Expr {
         widen(expr)
     } else {
         expr
+    }
+}
+
+fn string_literal(units: Vec<u16>) -> typed::Expr {
+    typed::Expr {
+        ty: Type::String,
+        kind: typed::ExprKind::String(units),
+    }
+}
+
+/// Wraps a number or boolean in a conversion to string.
+fn as_text(expr: typed::Expr) -> typed::Expr {
+    if expr.ty == Type::String {
+        expr
+    } else {
+        typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::ToStr(Box::new(expr)),
+        }
+    }
+}
+
+/// Joins strings. Nested joins are flattened, so `a + b + c` is one operation,
+/// and empty literals are dropped.
+fn concat(parts: Vec<typed::Expr>) -> typed::Expr {
+    let mut flat = Vec::new();
+    for part in parts {
+        match part.kind {
+            typed::ExprKind::Concat(inner) => flat.extend(inner),
+            typed::ExprKind::String(ref units) if units.is_empty() => {}
+            _ => flat.push(part),
+        }
+    }
+    match flat.len() {
+        0 => string_literal(Vec::new()),
+        1 => flat.remove(0),
+        _ => typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::Concat(flat),
+        },
     }
 }
 

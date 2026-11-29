@@ -29,7 +29,9 @@
           const label = document.createElement("label");
           const input = document.createElement("input");
           input.type = param.type === "boolean" ? "checkbox" : "text";
-          if (param.type !== "boolean") input.value = "10";
+          if (param.type !== "boolean") {
+            input.value = param.type === "string" ? "hello" : "10";
+          }
           label.append(`${param.name}: ${param.type} `, input);
           form.append(label);
           return input;
@@ -41,19 +43,22 @@
 
         form.addEventListener("submit", (event) => {
           event.preventDefault();
-          const args = inputs.map((input) =>
-            input.type === "checkbox" ? input.checked : Number(input.value),
-          );
+          const args = inputs.map((input, index) => {
+            if (input.type === "checkbox") return input.checked;
+            return params[index].type === "string" ? input.value : Number(input.value);
+          });
           try {
             const start = performance.now();
             const result = wasm[name](...args);
             const ms = (performance.now() - start).toFixed(1);
-            const shown = returns === "void" ? "done" : result;
+            let shown = result;
+            if (returns === "void") shown = "done";
+            if (returns === "string") shown = JSON.stringify(result);
             output.textContent = `= ${shown} (${ms} ms)`;
           } catch (error) {
             output.textContent =
               error instanceof WebAssembly.RuntimeError
-                ? "stopped: i32 overflow, % 0, or a value that is not an i32"
+                ? "stopped: i32 overflow, % 0, a bad value, or an index out of range"
                 : `${error}`;
           }
         });

@@ -18,6 +18,12 @@ const CASES = [
   { file: "loops", fn: "sumRemainders", args: [200_000_000] },
   { file: "loops", fn: "fibI32", args: [40] },
   { file: "loops", fn: "sumRemaindersI32", args: [200_000_000] },
+  { file: "strings", fn: "buildText", args: [10_000_000] },
+  { file: "strings", fn: "countLetters", args: [2_000] },
+  { file: "strings", fn: "formatNumbers", args: [1_000_000] },
+  // Many small calls, to measure the cost of moving strings in and out.
+  // V8 removes the JS version entirely, so only the Wasm cost is meaningful.
+  { file: "strings", fn: "echo", args: ["x".repeat(1000)], repeat: 20_000, boundary: true },
 ];
 const WARMUP_RUNS = 2;
 const TIMED_RUNS = 7;
@@ -38,13 +44,13 @@ async function load(file, implementation) {
 
 /** Runs one case with one implementation and prints the timings as JSON. */
 async function measure(index, implementation) {
-  const { file, fn, args } = CASES[index];
+  const { file, fn, args, repeat = 1 } = CASES[index];
   const module = await load(file, implementation);
   const times = [];
   let result;
   for (let run = 0; run < WARMUP_RUNS + TIMED_RUNS; run++) {
     const start = performance.now();
-    result = module[fn](...args);
+    for (let i = 0; i < repeat; i++) result = module[fn](...args);
     const elapsed = performance.now() - start;
     if (run >= WARMUP_RUNS) times.push(elapsed);
   }
@@ -65,7 +71,7 @@ function main() {
   console.log("| Benchmark | Plain JS | tsrs Wasm | Result |");
   console.log("|---|---|---|---|");
 
-  CASES.forEach(({ fn, args }, index) => {
+  CASES.forEach(({ fn, args, repeat, boundary }, index) => {
     const [js, wasm] = ["js", "wasm"].map((implementation) => {
       const output = execFileSync(process.execPath, [thisFile, "--measure", String(index), implementation]);
       return JSON.parse(output);
@@ -74,9 +80,14 @@ function main() {
       throw new Error(`${fn}: JS returned ${js.result}, Wasm returned ${wasm.result}`);
     }
     const ratio = median(js.times) / median(wasm.times);
-    const verdict =
+    let verdict =
       ratio >= 1 ? `Wasm ${ratio.toFixed(2)}x faster` : `Wasm ${(1 / ratio).toFixed(2)}x slower`;
-    console.log(`| \`${fn}(${args.join(", ")})\` | ${summary(js.times)} | ${summary(wasm.times)} | ${verdict} |`);
+    if (boundary) {
+      verdict = `${((median(wasm.times) / repeat) * 1000).toFixed(1)} µs per Wasm call`;
+    }
+    const shown = args.map((a) => (typeof a === "string" ? `<${a.length} characters>` : a)).join(", ");
+    const label = `\`${fn}(${shown})\`` + (repeat ? ` x ${repeat}` : "");
+    console.log(`| ${label} | ${summary(js.times)} | ${summary(wasm.times)} | ${verdict} |`);
   });
 }
 

@@ -59,7 +59,7 @@ fn requires_annotations() {
 #[test]
 fn rejects_unsupported_types() {
     expect_error(
-        "function f(s: string): void {}",
+        "function f(s: symbol): void {}",
         "t.ts:1:15: error: unsupported type",
     );
     expect_body_error("let x: void = 1;", "unsupported type");
@@ -78,9 +78,13 @@ fn rejects_unsupported_syntax() {
     expect_body_error("n = n ** 2;", "operator `**` is not supported yet");
     expect_body_error("n = n | 0;", "operator `|` is not supported yet");
     expect_body_error("n ||= 1;", "operator `||=` is not supported");
+    expect_body_error("n = Math.floor(n);", "`Math.floor` is not supported");
+    expect_body_error("n = Math.PI;", "`Math.PI` is not supported");
+    expect_body_error("n = n.size;", "property `size` is not supported yet");
+    expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
     expect_body_error(
-        "n = Math.floor(n);",
-        "only direct calls to functions declared in this file are supported",
+        "(n > 0 ? f : f)(n);",
+        "only direct calls to functions declared in this file, and methods, are supported",
     );
     expect_body_error(
         "n = n > 0 ? 1 : 2;",
@@ -107,6 +111,16 @@ fn rejects_unsupported_syntax() {
         "async function f(): void {}",
         "t.ts:1:1: error: async functions are not supported yet",
     );
+}
+
+#[test]
+fn rejects_unsupported_string_syntax() {
+    let message = "only plain variables can be assigned to";
+    expect_error(
+        "function f(s: string): void { s[0] = \"x\"; }",
+        &format!("t.ts:1:31: error: {message}"),
+    );
+    expect_body_error("n = tag`x`;", "tagged templates are not supported");
 }
 
 #[test]
@@ -148,14 +162,14 @@ fn rejects_redeclaring_builtins() {
 
 #[test]
 fn renders_the_source_line_a_caret_and_help() {
-    let source = "function f(s: string): void {}";
+    let source = "function f(s: symbol): void {}";
     let error = parse("t.ts", source).unwrap_err();
     assert_eq!(
         error.render(source),
         "t.ts:1:15: error: unsupported type\n  \
-         1 | function f(s: string): void {}\n    \
+         1 | function f(s: symbol): void {}\n    \
          |               ^\n    \
-         = help: the types supported so far are `number`, `i32` and `boolean`"
+         = help: the types supported so far are `number`, `i32`, `boolean` and `string`"
     );
 }
 

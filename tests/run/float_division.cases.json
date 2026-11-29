@@ -1,0 +1,16 @@
+{
+  "calls": {
+    "literalTimes": [[0], [1], [-1], [7]],
+    "compoundTimes": [[0], [2], [-2]],
+    "zeroFromVariable": [[0], [3], [-3]],
+    "zeroFromInteger": [[0], [3], [-3]],
+    "divisorFromLoop": [[0], [1], [5]],
+    "divideAssign": [[0], [4], [-4]],
+    "thenConverted": [[1], [-5]],
+    "numberDivisor": [[0], [{"num": "-0"}], [2], [{"num": "NaN"}], [{"num": "Infinity"}]],
+    "ordinary": [[0, 0], [1, 0], [0, 1], [3, -7]]
+  },
+  "stops": {
+    "thenConverted": [[0]]
+  }
+}

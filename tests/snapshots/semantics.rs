@@ -9,7 +9,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 pub fn precedence(a: f64, b: f64, c: f64) -> f64 {
     // from semantics.ts:7
-    return a - (b - c) + (a + b) * c / (a - -b);
+    return a - (b - c) + __div((a + b) * c, a - -b);
 }
 
 // from semantics.ts:10
@@ -457,4 +457,14 @@ pub fn __self(ret: f64) -> f64 {
 pub fn main(wasm: f64) -> f64 {
     // from semantics.ts:241
     return wasm + 3.0;
+}
+
+/// `a / b` where `a` may be zero.
+///
+/// Works around a compiler bug (LLVM 23, issue 246503) that turns `c * (0.0 / b)`
+/// into zero even when `b` is zero and the answer is `NaN`. `black_box` hides `a`
+/// from the optimizer, which prevents that rewrite.
+#[inline(always)]
+fn __div(a: f64, b: f64) -> f64 {
+    std::hint::black_box(a) / b
 }

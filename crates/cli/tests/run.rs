@@ -38,6 +38,66 @@ fn semantics_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn strings_match_js_or_stop() {
+    compare_with_js("tests/run/strings.ts", "tests/run/strings.cases.json");
+}
+
+/// Every name the JS loader declares must be refused as an export name. This
+/// notices when a new wasm-bindgen version adds one.
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn loader_names_cannot_be_exported() {
+    let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("loader");
+    std::fs::create_dir_all(&work_dir).unwrap();
+    // Strings in and out make the loader declare the most helpers.
+    std::fs::write(
+        work_dir.join("loader.ts"),
+        "export function f(s: string): string { return s; }\n",
+    )
+    .unwrap();
+    run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
+        .args(["build", "loader.ts"])
+        .current_dir(&work_dir));
+    let loader = std::fs::read_to_string(work_dir.join("build/loader/pkg/loader.js")).unwrap();
+
+    let mut checked = 0;
+    for line in loader.lines() {
+        // Top-level declarations are the ones that start in the first column.
+        let line = line.strip_prefix("async ").unwrap_or(line);
+        let Some((keyword, rest)) = line.split_once(' ') else {
+            continue;
+        };
+        if !["function", "let", "const", "var", "class"].contains(&keyword) {
+            continue;
+        }
+        let names = rest.split(['(', '=', ';']).next().unwrap();
+        for name in names.split(',').map(str::trim) {
+            // tsrs already refuses every name starting with `__`.
+            if name.starts_with("__") {
+                continue;
+            }
+            let source = format!("export function {name}(): void {{}}");
+            assert!(
+                tsrs_frontend::parse("t.ts", &source).is_err(),
+                "the loader declares `{name}`: add it to RESERVED_EXPORTS"
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 10, "found only {checked} declarations");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn float_division_matches_js() {
+    compare_with_js(
+        "tests/run/float_division.ts",
+        "tests/run/float_division.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn integers_match_js_or_stop() {
     compare_with_js("tests/run/integers.ts", "tests/run/integers.cases.json");
 }

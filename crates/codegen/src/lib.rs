@@ -36,8 +36,61 @@ fn __exact_i32(value: f64) -> i32 {
 }
 ";
 
-/// Generates the content of one `.rs` file.
-pub fn generate(program: &Program) -> String {
+/// Division that gives `NaN` for zero by zero, as it must.
+const DIV: &str = "
+/// `a / b` where `a` may be zero.
+///
+/// Works around a compiler bug (LLVM 23, issue 246503) that turns `c * (0.0 / b)`
+/// into zero even when `b` is zero and the answer is `NaN`. `black_box` hides `a`
+/// from the optimizer, which prevents that rewrite.
+#[inline(always)]
+fn __div(a: f64, b: f64) -> f64 {
+    std::hint::black_box(a) / b
+}
+";
+
+/// Moves strings between JavaScript and `Str`.
+const STR_FROM_JS: &str = "
+/// Copies a JavaScript string into a `Str`.
+fn __str_from_js(value: js_sys::JsString) -> Str {
+    if !value.is_string() {
+        panic!(\"expected a string\");
+    }
+    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
+    // character shows up is the exact, slower copy needed.
+    let text = String::from(&value);
+    if text.contains('\\u{FFFD}') {
+        Str::from_units(value.iter().collect())
+    } else {
+        Str::new(&text)
+    }
+}
+";
+
+const STR_TO_JS: &str = "
+/// Copies a `Str` into a JavaScript string.
+fn __str_to_js(value: &Str) -> js_sys::JsString {
+    match String::from_utf16(value.units()) {
+        Ok(text) => js_sys::JsString::from(text.as_str()),
+        // Unpaired surrogates: pass the code units, a limited number per call.
+        Err(_) => value
+            .units()
+            .chunks(4096)
+            .fold(js_sys::JsString::from(\"\"), |joined, chunk| {
+                joined.concat(&js_sys::JsString::from_char_code(chunk))
+            }),
+    }
+}
+";
+
+/// The content of one generated `.rs` file.
+pub struct Generated {
+    pub rust: String,
+    /// The file uses the runtime library, as `mod __rt`.
+    pub needs_runtime: bool,
+}
+
+pub fn generate(program: &Program) -> Generated {
     // Comments name the file without its folders.
     let file_name = Path::new(&program.file_name)
         .file_name()
@@ -52,6 +105,10 @@ pub fn generate(program: &Program) -> String {
         loop_count: 0,
         uses_to_i32: false,
         uses_exact_i32: false,
+        uses_str: false,
+        uses_str_from_js: false,
+        uses_str_to_js: false,
+        uses_div: false,
         file_name,
     };
 
@@ -66,6 +123,7 @@ pub fn generate(program: &Program) -> String {
     // rustc rejects mistakes it can foresee, such as `x % 0`. They must instead
     // stop at run time, like any other `i32` error.
     generator.line("#![allow(arithmetic_overflow, unconditional_panic)]");
+    let header_end = generator.out.len();
     if program.functions.iter().any(|function| function.exported) {
         generator.line("");
         generator.line("use wasm_bindgen::prelude::*;");
@@ -80,7 +138,25 @@ pub fn generate(program: &Program) -> String {
     if generator.uses_exact_i32 {
         generator.out.push_str(EXACT_I32);
     }
-    generator.out
+    if generator.uses_div {
+        generator.out.push_str(DIV);
+    }
+    if generator.uses_str_from_js {
+        generator.out.push_str(STR_FROM_JS);
+    }
+    if generator.uses_str_to_js {
+        generator.out.push_str(STR_TO_JS);
+    }
+    // Only now is it known whether the file mentions strings.
+    if generator.uses_str {
+        generator
+            .out
+            .insert_str(header_end, "\nmod __rt;\nuse __rt::Str;\n");
+    }
+    Generated {
+        rust: generator.out,
+        needs_runtime: generator.uses_str,
+    }
 }
 
 /// How `break` and `continue` must be written inside one particular loop.
@@ -102,6 +178,10 @@ struct Generator {
     /// Which helper functions the file needs.
     uses_to_i32: bool,
     uses_exact_i32: bool,
+    uses_str: bool,
+    uses_str_from_js: bool,
+    uses_str_to_js: bool,
+    uses_div: bool,
 }
 
 impl Generator {
@@ -128,10 +208,15 @@ impl Generator {
         self.last_comment_line = 0;
         self.source_comment(function.line);
 
-        // JS would silently turn 2.5 into 2 on the way into an `i32` parameter,
-        // so such functions are exported through a checking wrapper.
-        let checked_entry =
-            function.exported && function.params.iter().any(|param| param.ty == Type::I32);
+        // Values that need checking or converting on the way in or out go
+        // through a wrapper: JS would silently turn 2.5 into 2 for an `i32`, and
+        // `Str` is not a type it knows.
+        let converted = function.return_type == Type::String
+            || function
+                .params
+                .iter()
+                .any(|param| matches!(param.ty, Type::I32 | Type::String));
+        let checked_entry = function.exported && converted;
         if checked_entry {
             self.entry_wrapper(function);
             self.line("");
@@ -157,53 +242,75 @@ impl Generator {
                 format!(
                     "{mutable}{}: {}",
                     rust_name(&param.name),
-                    rust_type(param.ty)
+                    self.type_text(param.ty)
                 )
             })
             .collect();
-        self.signature(exported, &name, &params, function.return_type);
+        let returns = self.type_text(function.return_type);
+        self.signature(exported, &name, &params, function.return_type, returns);
         self.block(&function.body);
         self.line("}");
     }
 
     /// The function JavaScript calls when parameters need checking.
     fn entry_wrapper(&mut self, function: &Function) {
-        self.uses_exact_i32 = true;
-        self.line("// Called from JavaScript: checks that `i32` arguments are exact.");
+        self.line("// Called from JavaScript: checks and converts the values.");
         self.line(&format!("#[wasm_bindgen(js_name = \"{}\")]", function.name));
         let mut params = Vec::new();
         let mut args = Vec::new();
         for param in &function.params {
             let name = rust_name(&param.name);
-            if param.ty == Type::I32 {
-                params.push(format!("{name}: f64"));
-                args.push(format!("__exact_i32({name})"));
-            } else {
-                params.push(format!("{name}: {}", rust_type(param.ty)));
-                args.push(name);
+            match param.ty {
+                Type::I32 => {
+                    self.uses_exact_i32 = true;
+                    params.push(format!("{name}: f64"));
+                    args.push(format!("__exact_i32({name})"));
+                }
+                Type::String => {
+                    self.uses_str_from_js = true;
+                    params.push(format!("{name}: js_sys::JsString"));
+                    args.push(format!("__str_from_js({name})"));
+                }
+                other => {
+                    params.push(format!("{name}: {}", self.type_text(other)));
+                    args.push(name);
+                }
             }
         }
         let wrapper = format!("__export_{}", function.name);
-        self.signature(true, &wrapper, &params, function.return_type);
+        let returns = if function.return_type == Type::String {
+            "js_sys::JsString"
+        } else {
+            self.type_text(function.return_type)
+        };
+        self.signature(true, &wrapper, &params, function.return_type, returns);
         // A parameter may share the function's name and would hide it. `self::`
         // means "the item in this module".
         let hidden = function.params.iter().any(|p| p.name == function.name);
         let path = if hidden { "self::" } else { "" };
+        let mut call = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
+        if function.return_type == Type::String {
+            self.uses_str_to_js = true;
+            call = format!("__str_to_js(&{call})");
+        }
         self.depth += 1;
-        self.line(&format!(
-            "{path}{}({})",
-            rust_name(&function.name),
-            args.join(", ")
-        ));
+        self.line(&call);
         self.depth -= 1;
         self.line("}");
     }
 
-    fn signature(&mut self, public: bool, name: &str, params: &[String], return_type: Type) {
+    fn signature(
+        &mut self,
+        public: bool,
+        name: &str,
+        params: &[String],
+        return_type: Type,
+        returns: &str,
+    ) {
         let visibility = if public { "pub " } else { "" };
         let returns = match return_type {
             Type::Void => String::new(),
-            ty => format!(" -> {}", rust_type(ty)),
+            _ => format!(" -> {returns}"),
         };
         self.line(&format!(
             "{visibility}fn {name}({}){returns} {{",
@@ -231,13 +338,27 @@ impl Generator {
             } => {
                 let mutable = if *mutable { "mut " } else { "" };
                 let value = self.expression(value);
+                let ty = self.type_text(*ty);
                 self.line(&format!(
-                    "let {mutable}{}: {} = {value};",
-                    rust_name(name),
-                    rust_type(*ty)
+                    "let {mutable}{}: {ty} = {value};",
+                    rust_name(name)
                 ));
             }
             StmtKind::Assign { name, op, value } => {
+                if value.ty == Type::String
+                    && let Some(added) = appended(name, *op, value)
+                {
+                    let added = self.joined(added);
+                    self.line(&format!("{}.append({added});", rust_name(name)));
+                    return;
+                }
+                if *op == AssignOp::Divide && !is_nonzero_literal(value) {
+                    self.uses_div = true;
+                    let name = rust_name(name);
+                    let value = self.expression(value);
+                    self.line(&format!("{name} = __div({name}, {value});"));
+                    return;
+                }
                 let operator = match op {
                     AssignOp::Set => "=",
                     AssignOp::Add => "+=",
@@ -464,16 +585,34 @@ fn uses_name(expr: &Expr, name: &str) -> bool {
         ExprKind::Call { callee, args } => {
             callee == name || args.iter().any(|arg| uses_name(arg, name))
         }
-        ExprKind::Widen(inner) | ExprKind::ToI32(inner) => uses_name(inner, name),
+        ExprKind::Widen(inner)
+        | ExprKind::ToI32(inner)
+        | ExprKind::ToStr(inner)
+        | ExprKind::Length(inner) => uses_name(inner, name),
+        ExprKind::String(_) => false,
+        ExprKind::Concat(parts) => parts.iter().any(|part| uses_name(part, name)),
+        ExprKind::CharAt { object, index } => uses_name(object, name) || uses_name(index, name),
+        ExprKind::Slice { object, start, end } => {
+            uses_name(object, name)
+                || [start, end]
+                    .into_iter()
+                    .flatten()
+                    .any(|bound| uses_name(bound, name))
+        }
     }
 }
 
-fn rust_type(ty: Type) -> &'static str {
-    match ty {
-        Type::Number => "f64",
-        Type::I32 => "i32",
-        Type::Boolean => "bool",
-        Type::Void => "()",
+/// If the assignment only adds text to the end of `name`, returns the parts
+/// added. That covers `s += x` and also `s = s + x`, which would otherwise copy
+/// the whole string every time.
+fn appended<'a>(name: &str, op: AssignOp, value: &'a Expr) -> Option<&'a [Expr]> {
+    match (op, &value.kind) {
+        (AssignOp::Add, _) => Some(std::slice::from_ref(value)),
+        (AssignOp::Set, ExprKind::Concat(parts)) => match &parts[0].kind {
+            ExprKind::Variable(first) if first == name => Some(&parts[1..]),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
@@ -483,7 +622,15 @@ impl Generator {
             ExprKind::Number(value) => number(*value),
             ExprKind::Integer(value) => value.to_string(),
             ExprKind::Boolean(value) => value.to_string(),
-            ExprKind::Variable(name) => rust_name(name),
+            ExprKind::Variable(name) => {
+                // Using a `Str` variable by value would move it away, so the new
+                // owner gets a (cheap) clone.
+                if expr.ty == Type::String {
+                    format!("{}.clone()", rust_name(name))
+                } else {
+                    rust_name(name)
+                }
+            }
             ExprKind::Unary { op, operand } => {
                 let operator = match op {
                     UnaryOp::Negate => "-",
@@ -493,6 +640,15 @@ impl Generator {
                 let parens = precedence(operand) <= UNARY;
                 format!("{operator}{}", self.wrap(operand, parens))
             }
+            ExprKind::Binary {
+                op: BinaryOp::Divide,
+                left,
+                right,
+            } if !is_nonzero_literal(left) && !is_nonzero_literal(right) => {
+                self.uses_div = true;
+                let left = self.expression(left);
+                format!("__div({left}, {})", self.expression(right))
+            }
             ExprKind::Binary { op, left, right } => {
                 let own = binary_precedence(*op);
                 // Rust rejects chains like `a < b == c` without parentheses.
@@ -501,8 +657,12 @@ impl Generator {
                 // Operators group from the left, so an equal one on the right
                 // needs parentheses: `a - (b - c)`.
                 let right_parens = precedence(right) <= own;
-                let left = self.wrap(left, left_parens);
-                let right = self.wrap(right, right_parens);
+                // Comparing two strings only reads them.
+                let (left, right) = if left.ty == Type::String {
+                    (self.borrowed(left), self.borrowed(right))
+                } else {
+                    (self.wrap(left, left_parens), self.wrap(right, right_parens))
+                };
                 format!("{left} {} {right}", symbol(*op))
             }
             ExprKind::Call { callee, args } => {
@@ -514,12 +674,84 @@ impl Generator {
                 self.uses_to_i32 = true;
                 format!("__to_i32({})", self.expression(inner))
             }
+            ExprKind::String(units) => {
+                self.uses_str = true;
+                string_literal(units)
+            }
+            ExprKind::Concat(parts) => self.joined(parts),
+            ExprKind::ToStr(inner) => {
+                self.uses_str = true;
+                format!("Str::from({})", self.expression(inner))
+            }
+            ExprKind::Length(object) => format!("{}.length()", self.borrowed(object)),
+            ExprKind::CharAt { object, index } => {
+                let object = self.borrowed(object);
+                format!("{object}.get({})", self.expression(index))
+            }
+            ExprKind::Slice { object, start, end } => match (start, end) {
+                (None, _) => self.expression(object),
+                (Some(start), None) => {
+                    let object = self.borrowed(object);
+                    format!("{object}.slice_from({})", self.expression(start))
+                }
+                (Some(start), Some(end)) => {
+                    let object = self.borrowed(object);
+                    let start = self.expression(start);
+                    format!("{object}.slice({start}, {})", self.expression(end))
+                }
+            },
+        }
+    }
+
+    /// An expression that is only read, so a variable needs no clone.
+    fn borrowed(&mut self, expr: &Expr) -> String {
+        match &expr.kind {
+            ExprKind::Variable(name) => rust_name(name),
+            _ => self.expression(expr),
+        }
+    }
+
+    /// One string made of these parts.
+    fn joined(&mut self, parts: &[Expr]) -> String {
+        if let [only] = parts {
+            return self.expression(only);
+        }
+        self.uses_str = true;
+        let parts: Vec<String> = parts
+            .iter()
+            .map(|part| format!("&{}", self.borrowed(part)))
+            .collect();
+        format!("Str::concat(&[{}])", parts.join(", "))
+    }
+
+    fn type_text(&mut self, ty: Type) -> &'static str {
+        match ty {
+            Type::Number => "f64",
+            Type::I32 => "i32",
+            Type::Boolean => "bool",
+            Type::String => {
+                self.uses_str = true;
+                "Str"
+            }
+            Type::Void => "()",
         }
     }
 
     fn wrap(&mut self, expr: &Expr, parens: bool) -> String {
         let text = self.expression(expr);
         if parens { format!("({text})") } else { text }
+    }
+}
+
+fn string_literal(units: &[u16]) -> String {
+    match String::from_utf16(units) {
+        // The debug format is a valid Rust string literal, escapes included.
+        Ok(text) => format!("Str::new({text:?})"),
+        // Unpaired surrogates cannot appear in a Rust string.
+        Err(_) => {
+            let units: Vec<String> = units.iter().map(|unit| format!("{unit:#06x}")).collect();
+            format!("Str::from_units(vec![{}])", units.join(", "))
+        }
     }
 }
 
@@ -555,8 +787,26 @@ fn binary_precedence(op: BinaryOp) -> u8 {
     }
 }
 
+/// A literal other than zero. A division with one on either side is safe from
+/// the compiler bug described at `DIV`.
+fn is_nonzero_literal(expr: &Expr) -> bool {
+    match &expr.kind {
+        ExprKind::Number(value) => *value != 0.0,
+        ExprKind::Unary {
+            op: UnaryOp::Negate,
+            operand,
+        } => is_nonzero_literal(operand),
+        _ => false,
+    }
+}
+
 fn precedence(expr: &Expr) -> u8 {
     match &expr.kind {
+        ExprKind::Binary {
+            op: BinaryOp::Divide,
+            left,
+            right,
+        } if !is_nonzero_literal(left) && !is_nonzero_literal(right) => ATOM,
         ExprKind::Binary { op, .. } => binary_precedence(*op),
         ExprKind::Unary { .. } => UNARY,
         // A negative literal starts with an operator.
@@ -568,7 +818,13 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Variable(_)
         | ExprKind::Call { .. }
         | ExprKind::Widen(_)
-        | ExprKind::ToI32(_) => ATOM,
+        | ExprKind::ToI32(_)
+        | ExprKind::String(_)
+        | ExprKind::Concat(_)
+        | ExprKind::ToStr(_)
+        | ExprKind::Length(_)
+        | ExprKind::CharAt { .. }
+        | ExprKind::Slice { .. } => ATOM,
     }
 }
 

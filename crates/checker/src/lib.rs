@@ -171,7 +171,7 @@ impl Checker {
                 op: *op,
                 value: self.assigned_value(pos, *id, name, *op, value)?,
             },
-            StmtKind::Call(call) => typed::StmtKind::Call(self.call(call)?),
+            StmtKind::Call(call) => typed::StmtKind::Call(self.call_statement(call)?),
             StmtKind::If {
                 condition,
                 then_body,
@@ -233,6 +233,16 @@ impl Checker {
         value: &ast::Expr,
     ) -> Option<typed::Expr> {
         let target = self.variables[&id];
+        if target == Type::String && op != ast::AssignOp::Set {
+            if op != ast::AssignOp::Add {
+                return self.fail(
+                    pos,
+                    format!("`{name}` is a `string`, so it can only be assigned with `=` or `+=`"),
+                );
+            }
+            // As with `+`, numbers and booleans are turned into text.
+            return self.text(value);
+        }
         if op != ast::AssignOp::Set {
             if target == Type::Boolean {
                 return self.fail(
@@ -333,6 +343,7 @@ pub fn type_name(ty: Type) -> &'static str {
         Type::Number => "number",
         Type::I32 => "i32",
         Type::Boolean => "boolean",
+        Type::String => "string",
         Type::Void => "void",
     }
 }

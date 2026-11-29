@@ -231,6 +231,81 @@ fn one_mistake_is_reported_once() {
 }
 
 #[test]
+fn strings() {
+    let source = |body: &str| {
+        format!("function g(s: string, n: number, i: i32, b: boolean): void {{ {body} }}")
+    };
+    let cases = [
+        (
+            "if (s) {}",
+            "a condition must be a `boolean`, found `string`",
+        ),
+        ("n = s;", "expected `number`, found `string`"),
+        ("s = n;", "expected `string`, found `number`"),
+        ("n += s;", "expected `number`, found `string`"),
+        (
+            "s = s - s;",
+            "operator `-` needs numbers, found `string` and `string`",
+        ),
+        (
+            "b = s < s;",
+            "operator `<` needs numbers, found `string` and `string`",
+        ),
+        ("b = s === n;", "cannot compare `string` with `number`"),
+        ("s = -s;", "operator `-` needs a number, found `string`"),
+        (
+            "s -= s;",
+            "`s` is a `string`, so it can only be assigned with `=` or `+=`",
+        ),
+        (
+            "n = n.length;",
+            "property `length` does not exist on `number`",
+        ),
+        ("s = n[0];", "`number` cannot be indexed"),
+        ("s = s[s];", "an index must be a number, found `string`"),
+        ("s = s.slice(s);", "expected `number`, found `string`"),
+        (
+            "s = s.slice(1, 2, 3);",
+            "`slice` expects at most 2 arguments, found 3",
+        ),
+        (
+            "s = s.trim();",
+            "method `trim` is not supported on `string`",
+        ),
+        (
+            "n.toFixed(2);",
+            "method `toFixed` is not supported on `number`",
+        ),
+    ];
+    for (body, message) in cases {
+        let found = errors(&source(body));
+        let messages: Vec<&str> = found.iter().map(|e| e.message.as_str()).collect();
+        assert_eq!(messages, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "s = s + n + i + b; s += 1; s += b; s = `${n}${i}${b}${s}`; s = n + \"\"; \
+         b = s === s && s !== \"x\"; i = s.length; n = s.length / 2; s = s[i] + s[0] + s.slice(n, i);",
+    ));
+}
+
+#[test]
+fn string_help_texts() {
+    let help = |body: &str| {
+        errors(&format!(
+            "function g(s: string, n: number): void {{ {body} }}"
+        ))[0]
+            .help
+            .clone()
+            .unwrap()
+    };
+    assert_eq!(
+        help("if (s) {}"),
+        "compare explicitly, for example `s !== \"\"`"
+    );
+    assert_eq!(help("s = n;"), "use a template literal: `${...}`");
+}
+
+#[test]
 fn points_at_the_offending_expression() {
     let error = &errors("function g(n: number): void {\n  if (n) {}\n}")[0];
     assert_eq!((error.line, error.column), (2, 7));
