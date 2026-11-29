@@ -1,0 +1,3 @@
+# `cargo tsrs build file.ts` compiles (if needed) and runs the tsrs CLI.
+[alias]
+tsrs = "run --quiet --package tsrs --"

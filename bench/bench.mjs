@@ -1,0 +1,93 @@
+// Benchmarks plain JS against the Wasm that tsrs builds from the same .ts file.
+//
+// usage (from anywhere): node bench/bench.mjs
+//
+// Each measurement runs in a fresh Node process, so one implementation cannot
+// affect how the other is optimized.
+
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { cpus } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+
+const CASES = [
+  { file: "fib", fn: "fib", args: [40] },
+  { file: "loops", fn: "leibnizPi", args: [500_000_000] },
+  { file: "loops", fn: "sumRemainders", args: [200_000_000] },
+];
+const WARMUP_RUNS = 2;
+const TIMED_RUNS = 7;
+
+const thisFile = fileURLToPath(import.meta.url);
+const root = join(thisFile, "..", "..");
+
+async function load(file, implementation) {
+  if (implementation === "js") {
+    // Node runs the .ts file directly by stripping the type annotations.
+    return import(pathToFileURL(join(root, "examples", `${file}.ts`)).href);
+  }
+  const pkg = join(root, "build", file, "pkg");
+  const wasm = await import(pathToFileURL(join(pkg, `${file}.js`)).href);
+  wasm.initSync({ module: readFileSync(join(pkg, `${file}_bg.wasm`)) });
+  return wasm;
+}
+
+/** Runs one case with one implementation and prints the timings as JSON. */
+async function measure(index, implementation) {
+  const { file, fn, args } = CASES[index];
+  const module = await load(file, implementation);
+  const times = [];
+  let result;
+  for (let run = 0; run < WARMUP_RUNS + TIMED_RUNS; run++) {
+    const start = performance.now();
+    result = module[fn](...args);
+    const elapsed = performance.now() - start;
+    if (run >= WARMUP_RUNS) times.push(elapsed);
+  }
+  console.log(JSON.stringify({ times, result }));
+}
+
+function main() {
+  for (const file of new Set(CASES.map((c) => c.file))) {
+    execFileSync("cargo", ["tsrs", "build", `examples/${file}.ts`], {
+      cwd: root,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+  }
+
+  console.log(`\nNode ${process.version} (V8 ${process.versions.v8})`);
+  console.log(`${cpus()[0].model}, ${process.platform} ${process.arch}`);
+  console.log(`median of ${TIMED_RUNS} runs after ${WARMUP_RUNS} warm-up runs; min-max in brackets\n`);
+  console.log("| Benchmark | Plain JS | tsrs Wasm | Result |");
+  console.log("|---|---|---|---|");
+
+  CASES.forEach(({ fn, args }, index) => {
+    const [js, wasm] = ["js", "wasm"].map((implementation) => {
+      const output = execFileSync(process.execPath, [thisFile, "--measure", String(index), implementation]);
+      return JSON.parse(output);
+    });
+    if (!Object.is(js.result, wasm.result)) {
+      throw new Error(`${fn}: JS returned ${js.result}, Wasm returned ${wasm.result}`);
+    }
+    const ratio = median(js.times) / median(wasm.times);
+    const verdict =
+      ratio >= 1 ? `Wasm ${ratio.toFixed(2)}x faster` : `Wasm ${(1 / ratio).toFixed(2)}x slower`;
+    console.log(`| \`${fn}(${args.join(", ")})\` | ${summary(js.times)} | ${summary(wasm.times)} | ${verdict} |`);
+  });
+}
+
+function median(times) {
+  return [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
+}
+
+function summary(times) {
+  const ms = (value) => value.toFixed(0);
+  return `${ms(median(times))} ms [${ms(Math.min(...times))}-${ms(Math.max(...times))}]`;
+}
+
+if (process.argv[2] === "--measure") {
+  await measure(Number(process.argv[3]), process.argv[4]);
+} else {
+  main();
+}

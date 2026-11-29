@@ -1,0 +1,44 @@
+//! Compares generated Rust with the expected files in `tests/snapshots/`.
+//!
+//! After an intended change, rewrite them and review the diff:
+//! `UPDATE_SNAPSHOTS=1 cargo test`
+
+use std::env;
+use std::fs;
+use std::path::Path;
+
+/// `source` is relative to the repository root.
+fn check(source: &str) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source_path = root.join(source);
+    let file_name = source_path.file_name().unwrap().to_str().unwrap();
+    let text = fs::read_to_string(&source_path).unwrap();
+    let program = tsrs_frontend::parse(file_name, &text).unwrap_or_else(|error| panic!("{error}"));
+    let actual = tsrs_codegen::generate(&program);
+
+    let snapshot_path = root
+        .join("tests/snapshots")
+        .join(file_name)
+        .with_extension("rs");
+    if env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        fs::write(&snapshot_path, &actual).unwrap();
+        return;
+    }
+    let expected = fs::read_to_string(&snapshot_path).unwrap_or_default();
+    assert_eq!(
+        actual,
+        expected,
+        "generated Rust differs from {}\nrun `UPDATE_SNAPSHOTS=1 cargo test` to accept",
+        snapshot_path.display()
+    );
+}
+
+#[test]
+fn fib() {
+    check("examples/fib.ts");
+}
+
+#[test]
+fn semantics() {
+    check("tests/run/semantics.ts");
+}

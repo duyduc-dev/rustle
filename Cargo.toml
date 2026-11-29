@@ -1,8 +1,16 @@
 # Workspace root: no code here, only the list of member crates and shared settings.
 [workspace]
-members = ["examples/m1-fib"]
+members = ["crates/*", "examples/m1-fib"]
 resolver = "3"
 
 # Versions are declared once here. Member crates opt in with `{ workspace = true }`.
 [workspace.dependencies]
 wasm-bindgen = "0.2.130"
+# oxc is pre-1.0 and its API changes between releases, so these are pinned exactly.
+oxc_allocator = "=0.160.0"
+oxc_ast = "=0.160.0"
+oxc_parser = "=0.160.0"
+oxc_span = "=0.160.0"
+oxc_syntax = "=0.160.0"
+tsrs-frontend = { path = "crates/frontend" }
+tsrs-codegen = { path = "crates/codegen" }

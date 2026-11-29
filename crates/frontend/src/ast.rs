@@ -1,0 +1,142 @@
+//! Our own syntax tree.
+//!
+//! It can only describe what tsrs supports, so later stages never have to deal
+//! with unsupported syntax. A Rust `enum` whose variants carry data is like a
+//! TS discriminated union, and `match` is like an exhaustive `switch` on it.
+
+use std::collections::HashSet;
+
+/// Identifies one declared variable or parameter inside a function. Two
+/// variables with the same name in different scopes get different ids.
+pub type BindingId = usize;
+
+#[derive(Debug)]
+pub struct Program {
+    pub file_name: String,
+    pub functions: Vec<Function>,
+}
+
+#[derive(Debug)]
+pub struct Function {
+    pub name: String,
+    pub exported: bool,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    pub line: usize,
+    /// Variables and parameters that are assigned to after their declaration.
+    /// Rust needs `mut` on exactly these.
+    pub reassigned: HashSet<BindingId>,
+}
+
+#[derive(Debug)]
+pub struct Param {
+    pub id: BindingId,
+    pub name: String,
+    pub ty: Type,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Type {
+    Number,
+    Boolean,
+    /// Only valid as a return type.
+    Void,
+}
+
+#[derive(Debug)]
+pub struct Stmt {
+    /// 1-based source line.
+    pub line: usize,
+    pub kind: StmtKind,
+}
+
+#[derive(Debug)]
+pub enum StmtKind {
+    /// `let` or `const`.
+    Let {
+        id: BindingId,
+        name: String,
+        ty: Type,
+        value: Expr,
+    },
+    /// `x = v`, `x += v`, and also `x++` (stored as `x += 1`).
+    Assign {
+        name: String,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// A function call whose result is ignored.
+    Call(Expr),
+    If {
+        condition: Expr,
+        then_body: Vec<Stmt>,
+        else_body: Option<Vec<Stmt>>,
+    },
+    /// Both `while` and `for`. A `while` has no `init` and no `update`.
+    Loop {
+        init: Vec<Stmt>,
+        condition: Option<Expr>,
+        // `Box` puts the value on the heap. A type cannot directly contain
+        // itself in Rust, because its size would be infinite.
+        update: Option<Box<Stmt>>,
+        body: Vec<Stmt>,
+    },
+    Block(Vec<Stmt>),
+    Break,
+    Continue,
+    Return(Option<Expr>),
+}
+
+#[derive(Debug)]
+pub enum Expr {
+    Number(f64),
+    Boolean(bool),
+    Variable(String),
+    Unary {
+        op: UnaryOp,
+        operand: Box<Expr>,
+    },
+    Binary {
+        op: BinaryOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    Call {
+        callee: String,
+        args: Vec<Expr>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum UnaryOp {
+    Negate,
+    Not,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BinaryOp {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Remainder,
+    Equal,
+    NotEqual,
+    Less,
+    LessEqual,
+    Greater,
+    GreaterEqual,
+    And,
+    Or,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AssignOp {
+    Set,
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Remainder,
+}

@@ -136,3 +136,8 @@ Added after the original brief.
 | 2026-11-29 | The repository folder stays `rustle` and is the workspace root (no nested `tsrs/`). The CLI is named `tsrs`. |
 | 2026-11-29 | Compiler crates are created by the milestone that first needs them, with no empty stubs. |
 | 2026-11-29 | Pinned for M1: `wasm-bindgen` 0.2.130, built with wasm-pack 0.15.1 and rustc 1.100.0. |
+| 2026-11-29 | M2: Rust is generated with string templates, not `syn`/`quote`, which would drop the source comments. |
+| 2026-11-29 | M2: source names are kept (`sumTo`); names that are special in Rust are escaped or renamed. |
+| 2026-11-29 | M2: snapshots are plain `.rs` files (no `insta`); the CLI uses only the standard library. |
+| 2026-11-29 | M2: `oxc` crates pinned to exactly 0.160.0. |
+| 2026-11-29 | M2 finding: `number` as `f64` makes `%`-heavy loops about 20x slower than V8. Explicit integer types are needed for performance (not yet scheduled). |
