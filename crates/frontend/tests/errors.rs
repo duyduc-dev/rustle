@@ -63,7 +63,8 @@ fn rejects_unsupported_types() {
         "t.ts:1:15: error: unsupported type",
     );
     expect_body_error("let x: void = 1;", "unsupported type");
-    expect_body_error("let x: Foo = 1;", "unsupported type");
+    expect_body_error("let x: Foo = 1;", "cannot find type `Foo`");
+    expect_body_error("let x: { a: number } = 1;", "unsupported type");
     expect_body_error("let x: i32<number> = 1;", "unsupported type");
 }
 
@@ -80,7 +81,6 @@ fn rejects_unsupported_syntax() {
     expect_body_error("n ||= 1;", "operator `||=` is not supported");
     expect_body_error("n = Math.floor(n);", "`Math.floor` is not supported");
     expect_body_error("n = Math.PI;", "`Math.PI` is not supported");
-    expect_body_error("n = n.size;", "property `size` is not supported yet");
     expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
     expect_body_error(
         "(n > 0 ? f : f)(n);",
@@ -105,7 +105,7 @@ fn rejects_unsupported_syntax() {
     );
     expect_error(
         "const x: number = 1;",
-        "t.ts:1:1: error: only function declarations are allowed at the top level",
+        "t.ts:1:1: error: only functions, interfaces and classes are allowed at the top level",
     );
     expect_error(
         "async function f(): void {}",
@@ -123,10 +123,6 @@ fn rejects_unsupported_array_syntax() {
     let message = "spread `...` and empty slots are not supported in arrays";
     expect_body_error("let a: number[] = [1, , 2];", message);
     expect_body_error("let a: number[] = [...a];", message);
-    expect_body_error(
-        "n.length = 0;",
-        "only variables and array elements can be assigned to",
-    );
     expect_body_error("let a: readonly number[] = [];", "unsupported type");
     expect_body_error(
         "for (n of [1]) {}",
@@ -140,6 +136,129 @@ fn rejects_unsupported_array_syntax() {
         "for (const x of [1]) { x = 2; }",
         "cannot assign to `x` because it is a constant",
     );
+}
+
+/// The message for a file that must be rejected.
+fn message(source: &str) -> String {
+    match parse("t.ts", source) {
+        Ok(_) => panic!("expected an error for:\n{source}"),
+        Err(diagnostic) => diagnostic.message,
+    }
+}
+
+#[test]
+fn rejects_unsupported_type_declarations() {
+    let cases = [
+        (
+            "interface A<T> { x: T; }",
+            "generic types are not supported yet",
+        ),
+        (
+            "interface B {} interface A extends B {}",
+            "`extends` is not supported yet",
+        ),
+        (
+            "interface A { x?: number; }",
+            "optional properties are not supported yet",
+        ),
+        (
+            "interface A { f(): void; }",
+            "interfaces can only declare properties so far",
+        ),
+        ("interface A { x; }", "property `x` needs a type annotation"),
+        ("interface A { x: i32; x: i32; }", "`x` is declared twice"),
+        (
+            "type A = number;",
+            "only object types can be named with `type` so far",
+        ),
+        (
+            "interface A {} interface A {}",
+            "type `A` is declared twice",
+        ),
+        ("class A {} function A(): void {}", "`A` is declared twice"),
+        ("interface Str {}", "`Str` is a reserved type name"),
+        ("class Rc {}", "`Rc` is a reserved type name"),
+        ("interface u8 {}", "`u8` is a reserved type name"),
+        ("interface std {}", "`std` is a reserved type name"),
+        (
+            "export class A {}",
+            "classes cannot be exported to JavaScript yet",
+        ),
+        (
+            "class B {} class A extends B {}",
+            "inheritance with `extends` is not supported",
+        ),
+        (
+            "interface B {} class A implements B {}",
+            "`implements` is not supported yet",
+        ),
+        (
+            "class A { static x: i32 = 0; }",
+            "static members are not supported yet",
+        ),
+        (
+            "class A { x?: i32; }",
+            "optional fields are not supported yet",
+        ),
+        ("class A { x = 0; }", "field `x` needs a type annotation"),
+        (
+            "class A { #x: i32 = 0; }",
+            "`#` names are not supported: use `private`",
+        ),
+        (
+            "class A { protected x: i32 = 0; }",
+            "`protected` is not supported: there is no inheritance",
+        ),
+        (
+            "class A { get x(): i32 { return 0; } }",
+            "getters and setters are not supported yet",
+        ),
+        (
+            "class A { x: i32 = 0; x(): void {} }",
+            "`x` is declared twice",
+        ),
+        (
+            "class A { constructor(private x: i32) {} }",
+            "parameter modifiers are not supported: declare the field in the class and assign it \
+             in the constructor",
+        ),
+        (
+            "class A { x: i32 = this.y; y: i32 = 0; }",
+            "`this` can only be used in a method or constructor",
+        ),
+        // A field initializer may not use a constructor parameter, as in TS.
+        (
+            "class A { x: i32 = n; constructor(n: i32) {} }",
+            "`n` is used before its declaration",
+        ),
+        (
+            "function f(): void { this.x = 1; }",
+            "`this` can only be used in a method or constructor",
+        ),
+        (
+            "class A {} function f(): void { A(); }",
+            "`A` is a class: write `new A(...)`",
+        ),
+        (
+            "interface A {} function f(): void { new A(); }",
+            "`A` is an interface: write an object literal `{ ... }`",
+        ),
+        (
+            "function f(): void { new Missing(); }",
+            "cannot find class `Missing`",
+        ),
+        (
+            "interface A {} function f(a: A): void { const b: A = { ...a }; }",
+            "spread `...` is not supported yet",
+        ),
+        (
+            "interface A {} function f(): void { const b: A = { go() {} }; }",
+            "methods in object literals are not supported: use a class",
+        ),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(message(source), expected, "{source}");
+    }
 }
 
 #[test]
@@ -188,7 +307,7 @@ fn renders_the_source_line_a_caret_and_help() {
         "t.ts:1:15: error: unsupported type\n  \
          1 | function f(s: symbol): void {}\n    \
          |               ^\n    \
-         = help: the types supported so far are `number`, `i32`, `boolean`, `string` and arrays of these"
+         = help: the types supported so far are `number`, `i32`, `boolean`, `string`, interfaces, classes and arrays of these"
     );
 }
 

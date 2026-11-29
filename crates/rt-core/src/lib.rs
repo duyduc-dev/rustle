@@ -218,6 +218,34 @@ impl<T: Clone> Iterator for ArrayIter<T> {
     }
 }
 
+/// A changeable field of an object, for values that cannot go in a `Cell`.
+///
+/// Like `Cell`, it hands out copies and never a borrow, so reading and writing a
+/// field cannot get in each other's way.
+pub struct Field<T> {
+    value: RefCell<T>,
+}
+
+impl<T: Clone> Field<T> {
+    pub fn new(value: T) -> Field<T> {
+        Field {
+            value: RefCell::new(value),
+        }
+    }
+
+    /// `object.field`. Cloning a string, array or object copies only a handle.
+    pub fn get(&self) -> T {
+        self.value.borrow().clone()
+    }
+
+    /// `object.field = value`
+    pub fn set(&self, value: T) {
+        // The old value is dropped after the borrow has ended.
+        let old = self.value.replace(value);
+        drop(old);
+    }
+}
+
 /// A value that can index a string or an array.
 // A trait lists what several types can do, like an `interface` in TS. Unlike TS,
 // each type states how it does it, in an `impl` block.
@@ -449,6 +477,13 @@ mod tests {
     #[should_panic(expected = "index -2147483648 is out of range for length 0")]
     fn the_smallest_integer_index_stops() {
         Array::<i32>::new().get(i32::MIN);
+    }
+
+    #[test]
+    fn a_field_can_be_set_from_its_own_value() {
+        let field = Field::new(s("a"));
+        field.set(Str::concat(&[&field.get(), &field.get()]));
+        assert_eq!(field.get(), s("aa"));
     }
 
     #[test]

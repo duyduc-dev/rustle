@@ -8,6 +8,7 @@
 //! that result gives up quietly (with `?`), so one mistake is reported once.
 
 mod expressions;
+mod objects;
 pub mod typed;
 
 use std::collections::{HashMap, HashSet};
@@ -15,8 +16,16 @@ use std::collections::{HashMap, HashSet};
 use tsrs_frontend::Diagnostic;
 use tsrs_frontend::ast::{self, BindingId, ExprKind, Pos, StmtKind, Type};
 
+/// What an assignment writes to.
+enum Place {
+    Variable(String),
+    Element,
+    Field(String),
+}
+
 /// What a call to a function must look like.
-struct Signature {
+#[derive(Clone)]
+pub(crate) struct Signature {
     params: Vec<Type>,
     return_type: Type,
 }
@@ -24,12 +33,17 @@ struct Signature {
 struct Checker {
     file: String,
     signatures: HashMap<String, Signature>,
+    types: HashMap<String, objects::TypeInfo>,
     errors: Vec<Diagnostic>,
     // The fields below describe the function being checked.
     function_name: String,
     return_type: Type,
     variables: HashMap<BindingId, Type>,
     reassigned: HashSet<BindingId>,
+    /// Set inside the methods and constructor of a class.
+    class: Option<String>,
+    /// Set while checking a constructor.
+    constructor: Option<objects::Construction>,
 }
 
 /// Checks a whole file. On failure, returns every type error, in source order.
@@ -52,13 +66,21 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     let mut checker = Checker {
         file: program.file_name.clone(),
         signatures,
+        types: objects::type_infos(&program.types),
         errors: Vec::new(),
         function_name: String::new(),
         return_type: Type::Void,
         variables: HashMap::new(),
         reassigned: HashSet::new(),
+        class: None,
+        constructor: None,
     };
 
+    let types = program
+        .types
+        .iter()
+        .map(|declaration| checker.type_declaration(declaration))
+        .collect();
     let functions = program
         .functions
         .iter()
@@ -68,6 +90,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     if checker.errors.is_empty() {
         Ok(typed::Program {
             file_name: program.file_name.clone(),
+            types,
             functions,
         })
     } else {
@@ -97,7 +120,8 @@ impl Checker {
         None
     }
 
-    fn function(&mut self, function: &ast::Function) -> typed::Function {
+    /// Resets what is known about variables, for a new function body.
+    fn enter(&mut self, function: &ast::Function) {
         self.function_name = function.name.clone();
         self.return_type = function.return_type.clone();
         self.reassigned = function.reassigned.clone();
@@ -106,15 +130,18 @@ impl Checker {
             .iter()
             .map(|param| (param.id, param.ty.clone()))
             .collect();
+    }
+
+    fn function(&mut self, function: &ast::Function) -> typed::Function {
+        self.enter(function);
 
         let mut types = function.params.iter().map(|param| &param.ty);
-        let passes_array = types.any(|ty| matches!(ty, Type::Array(_)))
-            || matches!(function.return_type, Type::Array(_));
-        if function.exported && passes_array {
+        let shared = |ty: &Type| matches!(ty, Type::Array(_) | Type::Object(_));
+        if function.exported && (types.any(shared) || shared(&function.return_type)) {
             self.fail_with_help::<()>(
                 function.pos,
                 format!(
-                    "exported function `{}` cannot take or return an array",
+                    "exported function `{}` cannot take or return an array or an object",
                     function.name
                 ),
                 "exports pass numbers, booleans and strings only: remove `export`",
@@ -137,19 +164,23 @@ impl Checker {
         typed::Function {
             name: function.name.clone(),
             exported: function.exported,
-            params: function
-                .params
-                .iter()
-                .map(|param| typed::Param {
-                    name: param.name.clone(),
-                    ty: param.ty.clone(),
-                    mutable: self.reassigned.contains(&param.id),
-                })
-                .collect(),
+            params: self.params(function),
             return_type: function.return_type.clone(),
             body,
             line: function.pos.line,
         }
+    }
+
+    fn params(&self, function: &ast::Function) -> Vec<typed::Param> {
+        function
+            .params
+            .iter()
+            .map(|param| typed::Param {
+                name: param.name.clone(),
+                ty: param.ty.clone(),
+                mutable: self.reassigned.contains(&param.id),
+            })
+            .collect()
     }
 
     /// Checks every statement. Failed ones are dropped, which is fine because
@@ -189,7 +220,13 @@ impl Checker {
                 typed::StmtKind::Assign {
                     name: name.clone(),
                     op: *op,
-                    value: self.assigned_value(pos, &target, Some(name), *op, value)?,
+                    value: self.assigned_value(
+                        pos,
+                        &target,
+                        &Place::Variable(name.clone()),
+                        *op,
+                        value,
+                    )?,
                 }
             }
             StmtKind::AssignElement {
@@ -198,6 +235,12 @@ impl Checker {
                 op,
                 value,
             } => self.element_assignment(pos, object, index, *op, value)?,
+            StmtKind::AssignField {
+                object,
+                field,
+                op,
+                value,
+            } => self.field_assignment(pos, object, field, *op, value)?,
             StmtKind::ForOf {
                 id,
                 name,
@@ -263,6 +306,9 @@ impl Checker {
             StmtKind::Block(body) => typed::StmtKind::Block(self.block(body)),
             StmtKind::Break => typed::StmtKind::Break,
             StmtKind::Continue => typed::StmtKind::Continue,
+            StmtKind::Return(_) if self.constructor.is_some() => {
+                return self.fail(pos, "`return` is not supported in a constructor");
+            }
             StmtKind::Return(value) => {
                 typed::StmtKind::Return(self.returned_value(pos, value.as_ref())?)
             }
@@ -273,13 +319,13 @@ impl Checker {
         })
     }
 
-    /// The right-hand side of `=`, `+=`, `++` and friends, stored in something
-    /// of type `target`. `name` is set when that is a variable, not an element.
+    /// The right-hand side of `=`, `+=`, `++` and friends, stored in a place of
+    /// type `target`.
     fn assigned_value(
         &mut self,
         pos: Pos,
         target: &Type,
-        name: Option<&str>,
+        place: &Place,
         op: ast::AssignOp,
         value: &ast::Expr,
     ) -> Option<typed::Expr> {
@@ -288,9 +334,10 @@ impl Checker {
         }
         let kind = type_name(target);
         // How error messages refer to the thing assigned to.
-        let subject = match name {
-            Some(name) => format!("`{name}` is a `{kind}`, so it"),
-            None => format!("a `{kind}` element"),
+        let subject = match place {
+            Place::Variable(name) => format!("`{name}` is a `{kind}`, so it"),
+            Place::Element => format!("a `{kind}` element"),
+            Place::Field(name) => format!("field `{name}` is a `{kind}`, so it"),
         };
         match target {
             Type::String if op == ast::AssignOp::Add => {
@@ -302,19 +349,23 @@ impl Checker {
                 format!("{subject} can only be assigned with `=` or `+=`"),
             ),
             Type::I32 if op == ast::AssignOp::Divide => {
-                let (place, help) = match name {
-                    Some(name) => (
+                let (stored_in, help) = match place {
+                    Place::Variable(name) => (
                         format!("the `i32` variable `{name}`"),
                         format!("write `{name} = toI32({name} / ...)`"),
                     ),
-                    None => (
+                    Place::Element => (
                         "an `i32` element".to_string(),
+                        "assign `toI32(...)` of the division with `=`".to_string(),
+                    ),
+                    Place::Field(name) => (
+                        format!("the `i32` field `{name}`"),
                         "assign `toI32(...)` of the division with `=`".to_string(),
                     ),
                 };
                 self.fail_with_help(
                     pos,
-                    format!("`/=` produces a `number`, which cannot be stored in {place}"),
+                    format!("`/=` produces a `number`, which cannot be stored in {stored_in}"),
                     help,
                 )
             }
@@ -342,7 +393,7 @@ impl Checker {
             }
             None => return None,
         };
-        let value = self.assigned_value(pos, &element, None, op, value);
+        let value = self.assigned_value(pos, &element, &Place::Element, op, value);
         Some(typed::StmtKind::AssignElement {
             object: object?,
             index: index?,
@@ -367,8 +418,8 @@ impl Checker {
             ),
             Some(value) if expected == Type::Void => {
                 // `return log();` is fine when `log` returns nothing either.
-                if let ExprKind::Call { .. } = value.kind {
-                    let call = self.call(value)?;
+                if let ExprKind::Call { .. } | ExprKind::MethodCall { .. } = value.kind {
+                    let call = self.call_statement(value)?;
                     if call.ty == Type::Void {
                         return Some(Some(call));
                     }
@@ -429,6 +480,7 @@ fn has_break(statements: &[ast::Stmt]) -> bool {
 pub fn type_name(ty: &Type) -> String {
     let name = match ty {
         Type::Array(element) => return format!("{}[]", type_name(element)),
+        Type::Object(name) => return name.clone(),
         Type::Number => "number",
         Type::I32 => "i32",
         Type::Boolean => "boolean",

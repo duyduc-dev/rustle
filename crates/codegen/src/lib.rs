@@ -1,6 +1,7 @@
 //! Turns the checked tree into Rust source text, using plain string building.
 
 mod names;
+mod objects;
 mod stops;
 
 use std::path::Path;
@@ -118,6 +119,10 @@ pub fn generate(program: &Program) -> Generated {
         uses_str_to_js: false,
         uses_div: false,
         uses_array: false,
+        uses_cell: false,
+        uses_field: false,
+        uses_rc: false,
+        in_constructor: false,
         lines_written: 0,
         source_lines: Vec::new(),
         file_name,
@@ -140,6 +145,10 @@ pub fn generate(program: &Program) -> Generated {
         generator.line("");
         generator.line("use wasm_bindgen::prelude::*;");
     }
+    for declaration in &program.types {
+        generator.line("");
+        generator.type_declaration(declaration);
+    }
     for function in &program.functions {
         generator.line("");
         generator.function(function);
@@ -161,10 +170,25 @@ pub fn generate(program: &Program) -> Generated {
     }
     // Only now is it known which runtime types the file mentions.
     let mut header = String::new();
-    let runtime_types: Vec<&str> = [(generator.uses_array, "Array"), (generator.uses_str, "Str")]
-        .iter()
-        .filter_map(|&(used, name)| used.then_some(name))
-        .collect();
+    let mut imports = String::new();
+    if generator.uses_cell {
+        imports.push_str("use std::cell::Cell;\n");
+    }
+    if generator.uses_rc {
+        imports.push_str("use std::rc::Rc;\n");
+    }
+    if !imports.is_empty() {
+        header.push('\n');
+        header.push_str(&imports);
+    }
+    let runtime_types: Vec<&str> = [
+        (generator.uses_array, "Array"),
+        (generator.uses_field, "Field"),
+        (generator.uses_str, "Str"),
+    ]
+    .iter()
+    .filter_map(|&(used, name)| used.then_some(name))
+    .collect();
     if !runtime_types.is_empty() {
         header.push_str("\nmod __rt;\n");
         for name in &runtime_types {
@@ -215,6 +239,11 @@ struct Generator {
     uses_str_to_js: bool,
     uses_div: bool,
     uses_array: bool,
+    uses_cell: bool,
+    uses_field: bool,
+    uses_rc: bool,
+    /// Where `this` is called `this` and not `self`.
+    in_constructor: bool,
     lines_written: u32,
     source_lines: Vec<(u32, u32)>,
 }
@@ -278,7 +307,15 @@ impl Generator {
                 self.line("#[wasm_bindgen]");
             }
         }
-        let params: Vec<String> = function
+        let params = self.parameters(function);
+        let returns = self.type_text(&function.return_type);
+        self.signature(exported, &name, &params, &function.return_type, &returns);
+        self.block(&function.body);
+        self.line("}");
+    }
+
+    fn parameters(&mut self, function: &Function) -> Vec<String> {
+        function
             .params
             .iter()
             .map(|param| {
@@ -289,11 +326,7 @@ impl Generator {
                     self.type_text(&param.ty)
                 )
             })
-            .collect();
-        let returns = self.type_text(&function.return_type);
-        self.signature(exported, &name, &params, &function.return_type, &returns);
-        self.block(&function.body);
-        self.line("}");
+            .collect()
     }
 
     /// The function JavaScript calls when parameters need checking.
@@ -421,6 +454,16 @@ impl Generator {
                 op,
                 value,
             } => self.element_assignment(object, index, *op, value),
+            StmtKind::AssignField {
+                object,
+                field,
+                op,
+                value,
+            } => self.field_assignment(object, field, *op, value),
+            StmtKind::Construct { class, fields } => {
+                let object = self.object_value(class, fields);
+                self.line(&format!("let this = {object};"));
+            }
             StmtKind::ForOf {
                 name,
                 mutable,
@@ -489,6 +532,11 @@ impl Generator {
                 }
             }
             StmtKind::Return(value) => match value {
+                // The last line of a constructor hands over the new object.
+                Some(Expr {
+                    kind: ExprKind::This,
+                    ..
+                }) if self.in_constructor => self.line("return this;"),
                 Some(value) => {
                     let value = self.expression(value);
                     self.line(&format!("return {value};"));
@@ -701,6 +749,9 @@ fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
             } => [object, index, value]
                 .into_iter()
                 .any(|part| uses_name(part, name)),
+            StmtKind::AssignField { object, value, .. } => {
+                uses_name(object, name) || uses_name(value, name)
+            }
             StmtKind::Call(call) => uses_name(call, name),
             _ => false,
         },
@@ -715,19 +766,26 @@ fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Integer(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
-        | ExprKind::Variable(_) => Vec::new(),
+        | ExprKind::Variable(_)
+        | ExprKind::This => Vec::new(),
         ExprKind::Unary { operand: inner, .. }
         | ExprKind::Widen(inner)
         | ExprKind::ToI32(inner)
         | ExprKind::ToStr(inner)
         | ExprKind::Length(inner)
-        | ExprKind::Pop(inner) => vec![inner],
+        | ExprKind::Pop(inner)
+        | ExprKind::Field { object: inner, .. } => vec![inner],
+        ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
+        ExprKind::MethodCall { object, args, .. } => {
+            std::iter::once(&**object).chain(args).collect()
+        }
         ExprKind::Binary { left, right, .. } => vec![left, right],
         ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
             vec![object, index]
         }
         ExprKind::Push { object, value } => vec![object, value],
         ExprKind::Call { args: parts, .. }
+        | ExprKind::New { args: parts, .. }
         | ExprKind::Concat(parts)
         | ExprKind::ArrayLiteral(parts) => parts.iter().collect(),
         ExprKind::Slice { object, start, end } => [Some(object), start.as_ref(), end.as_ref()]
@@ -755,7 +813,11 @@ fn uses_name(expr: &Expr, name: &str) -> bool {
 fn has_effects(expr: &Expr) -> bool {
     matches!(
         expr.kind,
-        ExprKind::Call { .. } | ExprKind::Push { .. } | ExprKind::Pop(_)
+        ExprKind::Call { .. }
+            | ExprKind::MethodCall { .. }
+            | ExprKind::New { .. }
+            | ExprKind::Push { .. }
+            | ExprKind::Pop(_)
     ) || children(expr).into_iter().any(has_effects)
 }
 
@@ -824,14 +886,50 @@ impl Generator {
             ExprKind::Number(value) => number(*value),
             ExprKind::Integer(value) => value.to_string(),
             ExprKind::Boolean(value) => value.to_string(),
-            ExprKind::Variable(name) => {
-                // Using a `Str` or `Array` variable by value would move it away,
-                // so the new owner gets a clone. That copies only a handle.
-                if matches!(expr.ty, Type::String | Type::Array(_)) {
-                    format!("{}.clone()", rust_name(name))
-                } else {
-                    rust_name(name)
+            // Using one of these by value would move it away, so the new owner
+            // gets a clone. That copies only a handle.
+            ExprKind::Variable(name) => match &expr.ty {
+                Type::String | Type::Array(_) => format!("{}.clone()", rust_name(name)),
+                // Written this way so that a method named `clone` in your code
+                // cannot be confused with copying the handle.
+                Type::Object(_) => {
+                    self.uses_rc = true;
+                    format!("Rc::clone(&{})", rust_name(name))
                 }
+                _ => rust_name(name),
+            },
+            ExprKind::This => {
+                self.uses_rc = true;
+                format!("Rc::clone({})", self.reference(expr))
+            }
+            ExprKind::ObjectLiteral { name, fields } => self.object_value(name, fields),
+            ExprKind::Field { object, field } => {
+                let object = self.borrowed(object);
+                format!("{object}.{}.get()", rust_name(field))
+            }
+            ExprKind::New { class, args } => {
+                let args = self.list(args);
+                format!("{}::new({args})", rust_name(class))
+            }
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } => {
+                let object = self.borrowed(object);
+                let args = self.list(args);
+                format!("{object}.{}({args})", objects::method_name(method))
+            }
+            // Objects are equal only if they are the very same one.
+            ExprKind::Binary {
+                op: op @ (BinaryOp::Equal | BinaryOp::NotEqual),
+                left,
+                right,
+            } if matches!(left.ty, Type::Object(_)) => {
+                self.uses_rc = true;
+                let not = if *op == BinaryOp::NotEqual { "!" } else { "" };
+                let left = self.reference(left);
+                format!("{not}Rc::ptr_eq({left}, {})", self.reference(right))
             }
             ExprKind::Unary { op, operand } => {
                 let operator = match op {
@@ -881,8 +979,8 @@ impl Generator {
                 format!("{left} {} {right}", symbol(*op))
             }
             ExprKind::Call { callee, args } => {
-                let args: Vec<String> = args.iter().map(|arg| self.expression(arg)).collect();
-                format!("{}({})", rust_name(callee), args.join(", "))
+                let args = self.list(args);
+                format!("{}({args})", rust_name(callee))
             }
             ExprKind::Widen(inner) => format!("f64::from({})", self.expression(inner)),
             ExprKind::ToI32(inner) => {
@@ -937,9 +1035,26 @@ impl Generator {
         }
     }
 
+    /// Comma-separated expressions.
+    fn list(&mut self, items: &[Expr]) -> String {
+        let items: Vec<String> = items.iter().map(|item| self.expression(item)).collect();
+        items.join(", ")
+    }
+
+    /// A `&Rc<..>` to an object.
+    fn reference(&mut self, expr: &Expr) -> String {
+        match &expr.kind {
+            // In a method, `self` already is a reference.
+            ExprKind::This if !self.in_constructor => "self".to_string(),
+            _ => format!("&{}", self.borrowed(expr)),
+        }
+    }
+
     /// An expression that is only read, so a variable needs no clone.
     fn borrowed(&mut self, expr: &Expr) -> String {
         match &expr.kind {
+            ExprKind::This if self.in_constructor => "this".to_string(),
+            ExprKind::This => "self".to_string(),
             ExprKind::Variable(name) => rust_name(name),
             _ => self.expression(expr),
         }
@@ -970,6 +1085,11 @@ impl Generator {
             Type::Array(element) => {
                 self.uses_array = true;
                 return format!("Array<{}>", self.type_text(element));
+            }
+            // An object is shared through an `Rc`, like a JS reference.
+            Type::Object(name) => {
+                self.uses_rc = true;
+                return format!("Rc<{}>", rust_name(name));
             }
             Type::Void => "()",
         };
@@ -1049,6 +1169,14 @@ fn is_nonzero_literal(expr: &Expr) -> bool {
 
 fn precedence(expr: &Expr) -> u8 {
     match &expr.kind {
+        // Written as a call to `Rc::ptr_eq`, negated for `!==`.
+        ExprKind::Binary { op, left, .. } if matches!(left.ty, Type::Object(_)) => {
+            if *op == BinaryOp::NotEqual {
+                UNARY
+            } else {
+                ATOM
+            }
+        }
         ExprKind::Binary {
             op: BinaryOp::Divide,
             left,
@@ -1075,7 +1203,12 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::ArrayLiteral(_)
         | ExprKind::ElementAt { .. }
         | ExprKind::Push { .. }
-        | ExprKind::Pop(_) => ATOM,
+        | ExprKind::Pop(_)
+        | ExprKind::This
+        | ExprKind::ObjectLiteral { .. }
+        | ExprKind::Field { .. }
+        | ExprKind::New { .. }
+        | ExprKind::MethodCall { .. } => ATOM,
     }
 }
 

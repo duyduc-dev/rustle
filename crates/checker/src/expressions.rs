@@ -77,6 +77,13 @@ impl Checker {
             ExprKind::Variable { name, .. } => name.as_str(),
             _ => "...",
         };
+        if matches!(checked.ty, Type::Object(_)) {
+            let found = type_name(&checked.ty);
+            return self.fail(
+                expr.pos,
+                format!("a condition must be a `boolean`, found `{found}`"),
+            );
+        }
         let comparison = match checked.ty {
             Type::String => format!("{subject} !== \"\""),
             Type::Array(_) => format!("{subject}.length > 0"),
@@ -94,8 +101,14 @@ impl Checker {
 
     /// A call whose result is ignored.
     pub(crate) fn call_statement(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
-        match expr.kind {
-            ExprKind::MethodCall { .. } => self.value(expr, None),
+        match &expr.kind {
+            // A method may return nothing, which only a statement allows.
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } => self.method_call(expr.pos, object, method, args),
+            ExprKind::New { .. } => self.value(expr, None),
             _ => self.call(expr),
         }
     }
@@ -137,10 +150,27 @@ impl Checker {
         if callee == "toI32" {
             return self.conversion_to_i32(expr.pos, args);
         }
-        let signature = &self.signatures[callee];
-        let (params, return_type) = (signature.params.clone(), signature.return_type.clone());
+        let signature = self.signatures[callee].clone();
+        let args = self.arguments(expr.pos, callee, &signature.params, args)?;
+        Some(typed::Expr {
+            ty: signature.return_type,
+            kind: typed::ExprKind::Call {
+                callee: callee.clone(),
+                args,
+            },
+        })
+    }
+
+    /// The arguments of a call, checked against the parameter types.
+    pub(crate) fn arguments(
+        &mut self,
+        pos: Pos,
+        callee: &str,
+        params: &[Type],
+        args: &[ast::Expr],
+    ) -> Option<Vec<typed::Expr>> {
         if args.len() != params.len() {
-            self.wrong_argument_count(expr.pos, callee, params.len(), args.len());
+            self.wrong_argument_count(pos, callee, params.len(), args.len());
             // Still look for mistakes inside the arguments.
             for arg in args {
                 self.value(arg, None);
@@ -150,20 +180,20 @@ impl Checker {
         // Check every argument before giving up on any of them.
         let checked: Vec<Option<typed::Expr>> = args
             .iter()
-            .zip(&params)
+            .zip(params)
             .map(|(arg, param)| self.expect(arg, param))
             .collect();
-        Some(typed::Expr {
-            ty: return_type,
-            kind: typed::ExprKind::Call {
-                callee: callee.clone(),
-                // A list of `Option`s becomes `None` if any item is `None`.
-                args: checked.into_iter().collect::<Option<Vec<_>>>()?,
-            },
-        })
+        // A list of `Option`s becomes `None` if any item is `None`.
+        checked.into_iter().collect()
     }
 
-    fn wrong_argument_count(&mut self, pos: Pos, callee: &str, expected: usize, found: usize) {
+    pub(crate) fn wrong_argument_count(
+        &mut self,
+        pos: Pos,
+        callee: &str,
+        expected: usize,
+        found: usize,
+    ) {
         let plural = if expected == 1 { "" } else { "s" };
         self.fail::<()>(
             pos,
@@ -222,13 +252,22 @@ impl Checker {
             ExprKind::String(units) => Some(string_literal(units.clone())),
             ExprKind::Template { texts, values } => self.template(texts, values),
             ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
-            ExprKind::Length(object) => self.length(expr.pos, object),
+            ExprKind::Member { object, property } => self.member(expr.pos, object, property),
+            ExprKind::This => self.this(expr.pos),
+            ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
+            ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
             ExprKind::Index { object, index } => self.index(expr.pos, object, index),
             ExprKind::MethodCall {
                 object,
                 method,
                 args,
-            } => self.method_call(expr.pos, object, method, args),
+            } => {
+                let call = self.method_call(expr.pos, object, method, args)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, format!("`{method}` does not return a value"));
+                }
+                Some(call)
+            }
         }
     }
 
@@ -279,21 +318,6 @@ impl Checker {
         })
     }
 
-    fn length(&mut self, pos: Pos, object: &ast::Expr) -> Option<typed::Expr> {
-        let object = self.value(object, None)?;
-        if !matches!(object.ty, Type::String | Type::Array(_)) {
-            let found = type_name(&object.ty);
-            return self.fail(
-                pos,
-                format!("property `length` does not exist on `{found}`"),
-            );
-        }
-        Some(typed::Expr {
-            ty: Type::I32,
-            kind: typed::ExprKind::Length(Box::new(object)),
-        })
-    }
-
     fn index(&mut self, pos: Pos, object: &ast::Expr, index: &ast::Expr) -> Option<typed::Expr> {
         let object = self.value(object, None);
         let index = self.index_value(index);
@@ -315,7 +339,8 @@ impl Checker {
         }
     }
 
-    /// Strings have `slice`; arrays have `push` and `pop`.
+    /// Strings have `slice`, arrays have `push` and `pop`, and classes have
+    /// their own methods.
     fn method_call(
         &mut self,
         pos: Pos,
@@ -327,6 +352,7 @@ impl Checker {
         let found = type_name(&object.ty);
         let message = format!("method `{method}` is not supported on `{found}`");
         match (object.ty.clone(), method) {
+            (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::Array(element), "push") => {
                 let [arg] = args else {
@@ -468,6 +494,8 @@ impl Checker {
 
         let both_string = a == Type::String && b == Type::String;
         let both_boolean = a == Type::Boolean && b == Type::Boolean;
+        // Objects compare by identity, as in JS.
+        let same_object = a == b && matches!(a, Type::Object(_));
         let both_numeric = is_numeric(&a) && is_numeric(&b);
         let needs = match op {
             And | Or if !both_boolean => Some("`boolean` operands"),
@@ -490,7 +518,8 @@ impl Checker {
                 ),
             );
         }
-        if matches!(op, Equal | NotEqual) && !both_boolean && !both_numeric && !both_string {
+        let comparable = both_boolean || both_numeric || both_string || same_object;
+        if matches!(op, Equal | NotEqual) && !comparable {
             if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
                 return self.fail(pos, "comparing arrays is not supported yet");
             }
@@ -506,7 +535,7 @@ impl Checker {
 
         // Two `i32` values stay `i32`. A mix becomes two `number`s, and so does
         // anything divided.
-        let keep = both_boolean || both_string || (a == b && op != Divide);
+        let keep = both_boolean || both_string || same_object || (a == b && op != Divide);
         let (left, right) = if keep {
             (left, right)
         } else {

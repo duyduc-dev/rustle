@@ -20,10 +20,11 @@ use oxc_syntax::operator::{
 };
 
 use crate::ast::{
-    AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Stmt, StmtKind,
-    Type, UnaryOp,
+    AssignOp, BinaryOp, BindingId, Expr, ExprKind, Function, Param, Pos, Program, Property, Stmt,
+    StmtKind, Type, TypeKind, UnaryOp,
 };
 use crate::diagnostic::{Diagnostic, LineIndex};
+use crate::types::TypeSource;
 
 /// Names an exported function cannot have.
 ///
@@ -71,29 +72,33 @@ const RESERVED_EXPORTS: &[&str] = &[
     "wasmModule",
 ];
 
-const BAD_TARGET: &str = "only variables and array elements can be assigned to";
+const BAD_TARGET: &str = "only variables, fields and array elements can be assigned to";
 
 /// Functions that exist without being declared in the file.
 const BUILTINS: &[&str] = &["toI32"];
 
 // `Result<T, E>` is either `Ok(T)` or `Err(E)`. The `?` operator used below
 // returns early on `Err`, much like an exception propagating, but visibly.
-type Lowered<T> = Result<T, Diagnostic>;
+pub(crate) type Lowered<T> = Result<T, Diagnostic>;
 
 #[derive(Clone, Copy)]
-struct Binding {
+pub(crate) struct Binding {
     id: BindingId,
     is_const: bool,
     /// False between the start of a block and the line that declares the name.
     initialized: bool,
 }
 
-struct Lowerer {
+pub(crate) struct Lowerer {
     positions: LineIndex,
-    function_names: HashSet<String>,
+    pub(crate) function_names: HashSet<String>,
+    /// The interfaces and classes of the file.
+    pub(crate) types: HashMap<String, TypeKind>,
+    /// Whether `this` means something here.
+    pub(crate) in_class: bool,
     /// Innermost scope last.
-    scopes: Vec<HashMap<String, Binding>>,
-    next_id: BindingId,
+    pub(crate) scopes: Vec<HashMap<String, Binding>>,
+    pub(crate) next_id: BindingId,
     reassigned: HashSet<BindingId>,
     loop_depth: usize,
 }
@@ -106,6 +111,8 @@ pub(crate) fn lower(
     let mut lowerer = Lowerer {
         positions,
         function_names: BUILTINS.iter().map(|name| name.to_string()).collect(),
+        types: HashMap::new(),
+        in_class: false,
         scopes: Vec::new(),
         next_id: 0,
         reassigned: HashSet::new(),
@@ -116,14 +123,41 @@ pub(crate) fn lower(
         return Err(lowerer.error(directive.span, "directives are not supported"));
     }
 
-    // First pass: collect function names, so a function can call one declared
-    // later in the file.
+    // First pass: collect the names of functions and types, so code can use one
+    // declared later in the file.
     let mut declarations = Vec::new();
+    let mut type_declarations = Vec::new();
     for statement in &program.body {
         let (function, exported) = match statement {
             Statement::FunctionDeclaration(function) => (function, false),
+            Statement::TSInterfaceDeclaration(node) => {
+                type_declarations.push(TypeSource::Interface(node));
+                continue;
+            }
+            Statement::TSTypeAliasDeclaration(node) => {
+                type_declarations.push(TypeSource::Alias(node));
+                continue;
+            }
+            Statement::ClassDeclaration(node) => {
+                type_declarations.push(TypeSource::Class(node));
+                continue;
+            }
             Statement::ExportDeclaration(export) => match &export.declaration {
                 js::Declaration::FunctionDeclaration(function) => (function, true),
+                // Types have no runtime value, so exporting one changes nothing.
+                js::Declaration::TSInterfaceDeclaration(node) => {
+                    type_declarations.push(TypeSource::Interface(node));
+                    continue;
+                }
+                js::Declaration::TSTypeAliasDeclaration(node) => {
+                    type_declarations.push(TypeSource::Alias(node));
+                    continue;
+                }
+                js::Declaration::ClassDeclaration(node) => {
+                    return Err(lowerer
+                        .error(node.span, "classes cannot be exported to JavaScript yet")
+                        .with_help("remove `export`, and export functions that use the class"));
+                }
                 other => {
                     return Err(
                         lowerer.error(other.span(), "only functions can be exported for now")
@@ -133,7 +167,7 @@ pub(crate) fn lower(
             other => {
                 return Err(lowerer.error(
                     other.span(),
-                    "only function declarations are allowed at the top level",
+                    "only functions, interfaces and classes are allowed at the top level",
                 ));
             }
         };
@@ -153,29 +187,37 @@ pub(crate) fn lower(
         }
         declarations.push((function, name.to_string(), exported));
     }
+    for source in &type_declarations {
+        lowerer.register_type(source)?;
+    }
 
-    // Second pass: lower the bodies.
+    // Second pass: lower the members and bodies.
+    let mut types = Vec::new();
+    for source in &type_declarations {
+        types.push(lowerer.type_declaration(source)?);
+    }
     let mut functions = Vec::new();
     for (function, name, exported) in declarations {
-        functions.push(lowerer.function(function, name, exported)?);
+        functions.push(lowerer.function(function, name, exported, FunctionKind::Plain)?);
     }
 
     Ok(Program {
         file_name: file_name.to_string(),
+        types,
         functions,
     })
 }
 
 impl Lowerer {
-    fn error(&self, span: Span, message: impl Into<String>) -> Diagnostic {
+    pub(crate) fn error(&self, span: Span, message: impl Into<String>) -> Diagnostic {
         self.positions.diagnostic(span.start as usize, message)
     }
 
-    fn position(&self, span: Span) -> Pos {
+    pub(crate) fn position(&self, span: Span) -> Pos {
         self.positions.position(span.start as usize)
     }
 
-    fn check_name(&self, name: &str, span: Span) -> Lowered<()> {
+    pub(crate) fn check_name(&self, name: &str, span: Span) -> Lowered<()> {
         let ascii = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
         if !ascii {
             return Err(self.error(
@@ -192,7 +234,13 @@ impl Lowerer {
         Ok(())
     }
 
-    fn function(&mut self, node: &js::Function, name: String, exported: bool) -> Lowered<Function> {
+    pub(crate) fn function(
+        &mut self,
+        node: &js::Function,
+        name: String,
+        exported: bool,
+        kind: FunctionKind,
+    ) -> Lowered<Function> {
         let unsupported = if node.r#async {
             Some("async functions are not supported yet")
         } else if node.generator {
@@ -217,14 +265,19 @@ impl Lowerer {
         if let Some(directive) = body.directives.first() {
             return Err(self.error(directive.span, "directives are not supported"));
         }
-        let Some(return_annotation) = &node.return_type else {
-            return Err(self.error(
-                node.span,
-                format!("function `{name}` needs a return type annotation"),
-            ));
+        let return_type = match &node.return_type {
+            // TS does not allow an annotation on a constructor.
+            _ if kind == FunctionKind::Constructor => Type::Void,
+            Some(annotation) => self.return_type(&annotation.type_annotation)?,
+            None => {
+                return Err(self.error(
+                    node.span,
+                    format!("function `{name}` needs a return type annotation"),
+                ));
+            }
         };
-        let return_type = self.return_type(&return_annotation.type_annotation)?;
 
+        self.in_class = kind != FunctionKind::Plain;
         self.reassigned.clear();
         self.next_id = 0;
         self.scopes.push(HashMap::new());
@@ -244,6 +297,7 @@ impl Lowerer {
             self.statement(statement, &mut statements)?;
         }
         self.scopes.pop();
+        self.in_class = false;
 
         Ok(Function {
             name,
@@ -268,7 +322,10 @@ impl Lowerer {
         } else if !param.decorators.is_empty() {
             Some("decorators are not supported")
         } else if param.accessibility.is_some() || param.readonly || param.r#override {
-            Some("parameter modifiers are not supported")
+            Some(
+                "parameter modifiers are not supported: declare the field in the class and \
+                 assign it in the constructor",
+            )
         } else {
             None
         };
@@ -292,7 +349,7 @@ impl Lowerer {
     }
 
     /// The type of a variable or parameter.
-    fn value_type(&self, ty: &TSType) -> Lowered<Type> {
+    pub(crate) fn value_type(&self, ty: &TSType) -> Lowered<Type> {
         match ty {
             TSType::TSNumberKeyword(_) => Ok(Type::Number),
             TSType::TSBooleanKeyword(_) => Ok(Type::Boolean),
@@ -314,9 +371,22 @@ impl Lowerer {
                 let element = self.value_type(&arguments.params[0])?;
                 Ok(Type::Array(Box::new(element)))
             }
+            TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
+                let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
+                    return Err(self.error(reference.span, "unsupported type"));
+                };
+                let name = id.name.as_str();
+                if !self.types.contains_key(name) {
+                    return Err(self.error(id.span, format!("cannot find type `{name}`")));
+                }
+                Ok(Type::Object(name.to_string()))
+            }
+            TSType::TSTypeLiteral(literal) => Err(self
+                .error(literal.span, "unsupported type")
+                .with_help("declare an interface for an object type")),
             other => Err(self.error(other.span(), "unsupported type").with_help(
-                "the types supported so far are `number`, `i32`, `boolean`, `string` and arrays \
-                 of these",
+                "the types supported so far are `number`, `i32`, `boolean`, `string`, \
+                 interfaces, classes and arrays of these",
             )),
         }
     }
@@ -331,7 +401,7 @@ impl Lowerer {
     // ----- Scopes -----
 
     /// Adds a name to the innermost scope, not yet initialized.
-    fn declare(&mut self, name: &str, is_const: bool, span: Span) -> Lowered<BindingId> {
+    pub(crate) fn declare(&mut self, name: &str, is_const: bool, span: Span) -> Lowered<BindingId> {
         self.check_name(name, span)?;
         let id = self.next_id;
         self.next_id += 1;
@@ -670,6 +740,14 @@ impl Lowerer {
                             value: self.expression(&node.right)?,
                         }
                     }
+                    AssignmentTarget::StaticMemberExpression(member) if !member.optional => {
+                        StmtKind::AssignField {
+                            object: self.expression(&member.object)?,
+                            field: member.property.name.to_string(),
+                            op,
+                            value: self.expression(&node.right)?,
+                        }
+                    }
                     _ => return Err(self.error(span, BAD_TARGET)),
                 }
             }
@@ -696,10 +774,21 @@ impl Lowerer {
                             value: one,
                         }
                     }
+                    SimpleAssignmentTarget::StaticMemberExpression(member) if !member.optional => {
+                        StmtKind::AssignField {
+                            object: self.expression(&member.object)?,
+                            field: member.property.name.to_string(),
+                            op,
+                            value: one,
+                        }
+                    }
                     _ => return Err(self.error(span, BAD_TARGET)),
                 }
             }
-            Expression::CallExpression(_) => StmtKind::Call(self.expression(expression)?),
+            // `new X();` is allowed too: its constructor may do something.
+            Expression::CallExpression(_) | Expression::NewExpression(_) => {
+                StmtKind::Call(self.expression(expression)?)
+            }
             Expression::SequenceExpression(_) => {
                 return Err(self.error(span, "the comma operator is not supported"));
             }
@@ -737,7 +826,7 @@ impl Lowerer {
 
     // ----- Expressions -----
 
-    fn expression(&mut self, expression: &Expression) -> Lowered<Expr> {
+    pub(crate) fn expression(&mut self, expression: &Expression) -> Lowered<Expr> {
         let span = expression.span();
         let kind = match expression {
             Expression::ParenthesizedExpression(node) => {
@@ -830,14 +919,21 @@ impl Lowerer {
                     return Err(self.error(span, "optional chaining `?.` is not supported"));
                 }
                 self.check_known_object(&node.object, property)?;
-                if property != "length" {
-                    return Err(self.error(
-                        node.property.span,
-                        format!("property `{property}` is not supported yet"),
-                    ));
+                ExprKind::Member {
+                    object: Box::new(self.expression(&node.object)?),
+                    property: property.to_string(),
                 }
-                ExprKind::Length(Box::new(self.expression(&node.object)?))
             }
+            Expression::ThisExpression(_) => {
+                if !self.in_class {
+                    return Err(
+                        self.error(span, "`this` can only be used in a method or constructor")
+                    );
+                }
+                ExprKind::This
+            }
+            Expression::ObjectExpression(node) => self.object_literal(node)?,
+            Expression::NewExpression(node) => self.new_expression(node)?,
             Expression::ComputedMemberExpression(node) => {
                 if node.optional {
                     return Err(self.error(span, "optional chaining `?.` is not supported"));
@@ -862,7 +958,6 @@ impl Lowerer {
                     Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                         "function expressions and closures are not supported yet"
                     }
-                    Expression::ObjectExpression(_) => "objects are not supported yet",
                     Expression::TSAsExpression(_) | Expression::TSTypeAssertion(_) => {
                         "type assertions are not supported"
                     }
@@ -899,12 +994,18 @@ impl Lowerer {
                 if self.find(name).is_some() {
                     return Err(self.error(callee.span, format!("`{name}` is not a function")));
                 }
+                if self.types.get(name) == Some(&TypeKind::Class) {
+                    return Err(self.error(
+                        callee.span,
+                        format!("`{name}` is a class: write `new {name}(...)`"),
+                    ));
+                }
                 if !self.function_names.contains(name) {
                     return Err(self.error(callee.span, format!("cannot find function `{name}`")));
                 }
                 Ok(ExprKind::Call {
                     callee: name.to_string(),
-                    args: self.arguments(node)?,
+                    args: self.arguments(&node.arguments)?,
                 })
             }
             Expression::StaticMemberExpression(member) if !member.optional => {
@@ -913,7 +1014,7 @@ impl Lowerer {
                 Ok(ExprKind::MethodCall {
                     object: Box::new(self.expression(&member.object)?),
                     method: method.to_string(),
-                    args: self.arguments(node)?,
+                    args: self.arguments(&node.arguments)?,
                 })
             }
             _ => Err(self.error(
@@ -923,15 +1024,61 @@ impl Lowerer {
         }
     }
 
-    fn arguments(&mut self, node: &js::CallExpression) -> Lowered<Vec<Expr>> {
+    fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
         let mut args = Vec::new();
-        for argument in &node.arguments {
+        for argument in arguments {
             let Some(expression) = argument.as_expression() else {
                 return Err(self.error(argument.span(), "spread arguments are not supported"));
             };
             args.push(self.expression(expression)?);
         }
         Ok(args)
+    }
+
+    fn new_expression(&mut self, node: &js::NewExpression) -> Lowered<ExprKind> {
+        if node.type_arguments.is_some() {
+            return Err(self.error(node.span, "generic classes are not supported yet"));
+        }
+        let Expression::Identifier(callee) = &node.callee else {
+            return Err(self.error(node.span, "`new` needs the name of a class"));
+        };
+        let name = callee.name.as_str();
+        match self.types.get(name) {
+            Some(TypeKind::Class) if self.find(name).is_none() => Ok(ExprKind::New {
+                class: name.to_string(),
+                args: self.arguments(&node.arguments)?,
+            }),
+            Some(TypeKind::Interface) => Err(self.error(
+                callee.span,
+                format!("`{name}` is an interface: write an object literal `{{ ... }}`"),
+            )),
+            _ => Err(self.error(callee.span, format!("cannot find class `{name}`"))),
+        }
+    }
+
+    fn object_literal(&mut self, node: &js::ObjectExpression) -> Lowered<ExprKind> {
+        let mut properties = Vec::new();
+        for property in &node.properties {
+            let js::ObjectPropertyKind::ObjectProperty(property) = property else {
+                return Err(self.error(property.span(), "spread `...` is not supported yet"));
+            };
+            if property.method || property.kind != js::PropertyKind::Init {
+                return Err(self.error(
+                    property.span,
+                    "methods in object literals are not supported: use a class",
+                ));
+            }
+            let js::PropertyKey::StaticIdentifier(key) = &property.key else {
+                return Err(self.error(property.span, "property names must be plain names"));
+            };
+            properties.push(Property {
+                name: key.name.to_string(),
+                pos: self.position(key.span),
+                // In the shorthand `{ x }` the value is the variable `x`.
+                value: self.expression(&property.value)?,
+            });
+        }
+        Ok(ExprKind::Object(properties))
     }
 
     /// Gives `Math.floor` a clearer message than "cannot find name `Math`".
@@ -960,6 +1107,14 @@ impl Lowerer {
         }
         Ok(ExprKind::Template { texts, values })
     }
+}
+
+/// What kind of function is being lowered.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum FunctionKind {
+    Plain,
+    Method,
+    Constructor,
 }
 
 /// Is this the type name `i32`?

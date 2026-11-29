@@ -9,7 +9,27 @@ pub use tsrs_frontend::ast::{AssignOp, BinaryOp, Type, UnaryOp};
 #[derive(Debug)]
 pub struct Program {
     pub file_name: String,
+    pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
+}
+
+/// An interface or a class. Both become a Rust struct.
+#[derive(Debug)]
+pub struct TypeDecl {
+    pub name: String,
+    /// Source line of the name.
+    pub line: usize,
+    pub fields: Vec<Field>,
+    /// Set for every class, even one that declares none.
+    pub constructor: Option<Function>,
+    pub methods: Vec<Function>,
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub name: String,
+    pub ty: Type,
+    pub line: usize,
 }
 
 #[derive(Debug)]
@@ -56,6 +76,18 @@ pub enum StmtKind {
         index: Expr,
         op: AssignOp,
         value: Expr,
+    },
+    /// `object.field op value`
+    AssignField {
+        object: Expr,
+        field: String,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// In a constructor: every field now has a value, so `this` can be created.
+    Construct {
+        class: String,
+        fields: Vec<(String, Expr)>,
     },
     /// A function call whose result is ignored.
     Call(Expr),
@@ -137,6 +169,29 @@ pub enum ExprKind {
     },
     /// `array.pop()`
     Pop(Box<Expr>),
+    /// `this`
+    This,
+    /// An object literal, with its fields in the order written.
+    ObjectLiteral {
+        name: String,
+        fields: Vec<(String, Expr)>,
+    },
+    /// `object.field`
+    Field {
+        object: Box<Expr>,
+        field: String,
+    },
+    /// `new Class(args)`
+    New {
+        class: String,
+        args: Vec<Expr>,
+    },
+    /// `object.method(args)` on a class instance.
+    MethodCall {
+        object: Box<Expr>,
+        method: String,
+        args: Vec<Expr>,
+    },
     /// `s[index]`
     CharAt {
         object: Box<Expr>,

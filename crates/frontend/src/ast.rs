@@ -21,7 +21,45 @@ pub struct Pos {
 #[derive(Debug)]
 pub struct Program {
     pub file_name: String,
+    /// Interfaces and classes.
+    pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TypeKind {
+    /// `interface X { ... }` or `type X = { ... }`: made with an object literal.
+    Interface,
+    /// Made with `new`.
+    Class,
+}
+
+#[derive(Debug)]
+pub struct TypeDecl {
+    pub name: String,
+    pub kind: TypeKind,
+    pub pos: Pos,
+    pub fields: Vec<Field>,
+    /// Only classes have one, and it is optional.
+    pub constructor: Option<Function>,
+    pub methods: Vec<Method>,
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub name: String,
+    pub ty: Type,
+    pub pos: Pos,
+    pub readonly: bool,
+    pub private: bool,
+    /// `count: number = 0` in a class.
+    pub initializer: Option<Expr>,
+}
+
+#[derive(Debug)]
+pub struct Method {
+    pub private: bool,
+    pub function: Function,
 }
 
 #[derive(Debug)]
@@ -57,6 +95,8 @@ pub enum Type {
     String,
     /// `T[]`, holding `T`.
     Array(Box<Type>),
+    /// An interface or class, by name.
+    Object(String),
     /// Only valid as a return type.
     Void,
 }
@@ -87,6 +127,13 @@ pub enum StmtKind {
     AssignElement {
         object: Expr,
         index: Expr,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// `object.field = value`, and `object.field += value` and friends.
+    AssignField {
+        object: Expr,
+        field: String,
         op: AssignOp,
         value: Expr,
     },
@@ -140,8 +187,20 @@ pub enum ExprKind {
         texts: Vec<Vec<u16>>,
         values: Vec<Expr>,
     },
-    /// `object.length`
-    Length(Box<Expr>),
+    /// `object.property`, including `.length`.
+    Member {
+        object: Box<Expr>,
+        property: String,
+    },
+    /// `this` inside a class.
+    This,
+    /// `{ name: value, ... }`
+    Object(Vec<Property>),
+    /// `new Class(args)`
+    New {
+        class: String,
+        args: Vec<Expr>,
+    },
     /// `object[index]`
     Index {
         object: Box<Expr>,
@@ -170,6 +229,14 @@ pub enum ExprKind {
         callee: String,
         args: Vec<Expr>,
     },
+}
+
+/// One entry of an object literal.
+#[derive(Debug)]
+pub struct Property {
+    pub name: String,
+    pub pos: Pos,
+    pub value: Expr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -5,8 +5,9 @@ then to Wasm (browser) and later to a native binary (server).
 
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
 
-**Status: M4b (arrays).** `number`, `i32`, `boolean`, `string`, arrays,
-functions, branches and loops are type-checked, compiled, and run in the browser.
+**Status: M4c (objects).** Numbers, `i32`, booleans, strings, arrays,
+interfaces, classes, functions, branches and loops are type-checked, compiled,
+and run in the browser.
 
 ## One-time setup
 
@@ -109,9 +110,10 @@ pub fn sumTo(n: f64) -> f64 {
 
 ## Supported language
 
-- Top level: function declarations only, optionally `export`ed.
-- Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`), and
-  `void` as a return type. Annotations are required on parameters, return types
+- Top level: functions (optionally `export`ed), interfaces, `type` aliases of
+  object types, and classes.
+- Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
+  interfaces, classes, and `void` as a return type. Annotations are required on parameters, return types
   and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
@@ -284,6 +286,71 @@ When no part calls a function, `a[i] += v` is simply
 - Not yet: other methods (`map`, `indexOf`, `join` and so on) and comparing
   arrays.
 
+## Objects and classes
+
+```ts
+class Counter {
+  private count: number = 0;
+  private step: number;
+
+  constructor(step: number) {
+    this.step = step;
+  }
+
+  increment(): void {
+    this.count += this.step;
+  }
+}
+```
+
+```rust
+struct Counter {
+    count: Cell<f64>,
+    step: Cell<f64>,
+}
+
+impl Counter {
+    fn new(step: f64) -> Rc<Counter> {
+        // Each field is held in a local until all of them have a value.
+        let __this_count: f64 = 0.0;
+        let __this_step: f64 = step;
+        let this = Rc::new(Counter { count: Cell::new(__this_count), step: Cell::new(__this_step) });
+        return this;
+    }
+
+    fn increment(self: &Rc<Self>) {
+        self.count.set(self.count.get() + self.step.get());
+    }
+}
+```
+
+An interface becomes the same kind of struct, without the functions.
+
+| TS | Rust |
+|---|---|
+| an object | `Rc<Name>`, a shared handle |
+| a `number`, `i32` or `boolean` field | `Cell<T>` |
+| any other field | `Field<T>`, from the runtime library |
+| `p.x`, `p.x = v` | `p.x.get()`, `p.x.set(v)` |
+| `a === b` | `Rc::ptr_eq(&a, &b)`: the very same object |
+
+- Objects are **shared**, as in JS. Each field has its own cell, so no access can
+  clash with another.
+- Types match **by name**. Two interfaces with the same properties are different
+  types.
+- An object literal needs a known type, and must give every property exactly once.
+- In a constructor, each field without an initial value must be assigned directly
+  in the body (not inside `if` or a loop) before `this` is used for anything
+  else.
+- `private` and `readonly` are enforced.
+- **Memory leak:** objects that refer to each other in a cycle are never freed.
+- Exported functions cannot take or return objects, and classes cannot be
+  exported.
+- Not yet: inheritance, `implements`, `static`, getters and setters, optional
+  properties, parameter properties (`constructor(private x: i32)`), methods in
+  interfaces and object literals, generics.
+- Some type names are taken, such as `Str`, `Rc` and `u8`.
+
 ## When a program stops
 
 The reason and source line go to `console.error`, and the JS caller gets a
@@ -322,7 +389,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: objects, classes, `null`, closures, `Math.*`, `console.log`, `**`,
+- Not yet: `null`, closures, `Math.*`, `console.log`, `**`,
   bitwise operators, `? :`, other integer types.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
@@ -333,25 +400,28 @@ once `rustc` ships a fixed LLVM.
 
 Plain JS (the same `.ts` file, run by Node) against the generated Wasm.
 Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-11-29. Median of 7
-runs after 2 warm-up runs, minimum and maximum in brackets. This is the first of
-two runs, which agreed closely:
+runs after 2 warm-up runs, minimum and maximum in brackets. This is the second of
+two runs:
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 630 ms [628-639] | 284 ms [273-298] | Wasm 2.22x faster (see below) |
-| `leibnizPi(500000000)` | 436 ms [434-452] | 405 ms [398-526] | Wasm 1.08x faster |
-| `sumRemainders(200000000)` | 152 ms [150-157] | 3071 ms [3059-3496] | **Wasm 20x slower** |
-| `fibI32(40)` | 630 ms [621-646] | 298 ms [291-306] | Wasm 2.11x faster (see below) |
-| `sumRemaindersI32(200000000)` | 152 ms [151-153] | 141 ms [140-141] | Wasm 1.08x faster |
-| `sumArray(5000)` | 68 ms [67-75] | 38 ms [38-38] | Wasm 1.79x faster |
-| `sieve(5000000)` | 71 ms [59-97] | 25 ms [24-25] | Wasm 2.84x faster |
-| `sortNumbers(1000000)` | 80 ms [79-84] | 66 ms [65-75] | Wasm 1.22x faster |
-| `multiplyMatrices(300)` | 38 ms [37-60] | 96 ms [95-97] | **Wasm 2.5x slower** |
-| `buildText(10000000)` | 261 ms [238-391] | 78 ms [77-79] | Wasm 3.36x faster |
-| `countLetters(2000)` | 21 ms [19-22] | 5 ms [4-5] | Wasm 4.51x faster |
-| `formatNumbers(1000000)` | 29 ms [28-30] | 221 ms [220-222] | **Wasm 7.6x slower** |
+| `fib(40)` | 603 ms [601-622] | 262 ms [261-270] | Wasm 2.30x faster (see below) |
+| `leibnizPi(500000000)` | 434 ms [416-442] | 382 ms [382-385] | Wasm 1.14x faster |
+| `sumRemainders(200000000)` | 145 ms [145-146] | 2958 ms [2948-3018] | **Wasm 20x slower** |
+| `fibI32(40)` | 609 ms [601-646] | 280 ms [280-281] | Wasm 2.17x faster (see below) |
+| `sumRemaindersI32(200000000)` | 145 ms [145-155] | 137 ms [135-154] | Wasm 1.06x faster |
+| `sumArray(5000)` | 64 ms [64-71] | 36 ms [36-36] | Wasm 1.78x faster |
+| `sieve(5000000)` | 66 ms [55-91] | 25 ms [24-25] | Wasm 2.70x faster |
+| `sortNumbers(1000000)` | 75 ms [75-77] | 62 ms [62-63] | Wasm 1.21x faster |
+| `multiplyMatrices(300)` | 36 ms [35-57] | 92 ms [92-93] | **Wasm 2.6x slower** |
+| `moveParticles(1000)` | 13 ms [13-66] | 17 ms [17-17] | Wasm 1.32x slower |
+| `addVectors(10000000)` | 45 ms [45-47] | 71 ms [69-72] | Wasm 1.58x slower |
+| `buildTrees(10)` | 46 ms [46-47] | 51 ms [48-53] | Wasm 1.10x slower |
+| `buildText(10000000)` | 260 ms [225-367] | 76 ms [75-76] | Wasm 3.42x faster |
+| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.44x faster |
+| `formatNumbers(1000000)` | 28 ms [27-29] | 215 ms [211-221] | **Wasm 7.8x slower** |
 
-Moving a 1,000-character string into Wasm and back costs about 3.7 µs per call.
+Moving a 1,000-character string into Wasm and back costs about 3.6 µs per call.
 
 Reproduce with `node bench/bench.mjs`. The code is in
 [examples/](examples/).
@@ -375,6 +445,8 @@ optimizing compiler is very good, and results depend heavily on the code.
 - Arrays of numbers are fast. Arrays inside arrays are not. In a hand-edited
   test, not copying the row handle on each access gained only about 6 ms of 98, so
   the main cause is still unknown.
+- Code built around objects is somewhat slower than V8, which is highly tuned
+  for them.
 - Formatting numbers as text is much slower. Removing temporary strings did not
   change it, and the cause has not been measured.
 

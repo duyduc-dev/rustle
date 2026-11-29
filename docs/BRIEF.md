@@ -157,3 +157,6 @@ Added after the original brief.
 | 2026-11-29 | M4b: `for ... of` takes its element type from the array. `types/tsrs.d.ts` types `pop()` as `T`. |
 | 2026-11-29 | M4b: indexes go through an `Index` trait with an integer shortcut for `i32`. |
 | 2026-11-29 | M4b open problem: endless recursion that builds strings in each call leaves the module unusable until reload. |
+| 2026-11-29 | M4c: objects are `Rc<Struct>` with a cell per field (`Cell<T>` or the runtime `Field<T>`), instead of one `RefCell` per object as first planned. |
+| 2026-11-29 | M4c: constructors must give every field a value before using `this`. Parameter properties are rejected because Node cannot run them. |
+| 2026-11-29 | M4c: `===` compares object identity. `private` and `readonly` are enforced. |

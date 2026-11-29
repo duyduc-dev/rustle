@@ -1,0 +1,34 @@
+{
+  "calls": {
+    "literals": [[4]],
+    "shorthand": [[3]],
+    "propertiesInOrder": [[]],
+    "sharing": [[]],
+    "identity": [[]],
+    "loopOverObjects": [[0], [10]],
+    "compoundFields": [[3], [-7]],
+    "zeroByZero": [[0], [4]],
+    "fieldOrder": [[]],
+    "counters": [[0], [3]],
+    "construction": [[1], [2.5]],
+    "constructedAndDropped": [[]],
+    "noConstructor": [[]],
+    "accounts": [["ada", 10], ["", 0]],
+    "oddNames": [[]],
+    "tree": [[0], [4]],
+    "cycle": [[]],
+    "popStack": [[0]],
+    "construct": [[0], [1]],
+    "addToField": [[647]]
+  },
+  "stops": {
+    "popStack": [[1], [5]],
+    "construct": [[2], [-1]],
+    "addToField": [[648]]
+  },
+  "messages": [
+    {"fn": "popStack", "args": [1], "marker": "method", "reason": "pop() on an empty array has no value"},
+    {"fn": "construct", "args": [2], "marker": "constructor", "reason": "index 2 is out of range for length 2"},
+    {"fn": "addToField", "args": [648], "marker": "field", "reason": "attempt to add with overflow"}
+  ]
+}

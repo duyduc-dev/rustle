@@ -3,6 +3,7 @@
 pub mod ast;
 mod diagnostic;
 mod lower;
+mod types;
 
 pub use diagnostic::Diagnostic;
 
