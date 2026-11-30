@@ -18,20 +18,7 @@ impl Generator {
         if method == ArrayMethod::EachEntry {
             return self.each_entry_text(object, callback);
         }
-        let name = match method {
-            ArrayMethod::Map => "map",
-            ArrayMethod::Filter => "filter",
-            ArrayMethod::ForEach => "for_each",
-            ArrayMethod::Reduce => "reduce",
-            ArrayMethod::ReduceRight => "reduce_right",
-            ArrayMethod::FlatMap => "flat_map",
-            ArrayMethod::Some => "some",
-            ArrayMethod::Every => "every",
-            ArrayMethod::FindIndex => "find_index",
-            ArrayMethod::Find => "find",
-            ArrayMethod::Sort => "sort",
-            ArrayMethod::EachEntry => unreachable!("written above"),
-        };
+        let name = runtime_name(method);
         let Type::Function { params, .. } = &callback.ty else {
             unreachable!("the checker only accepts functions here");
         };
@@ -125,5 +112,23 @@ impl Generator {
             Some(_) => {}
         }
         self.closure_text(arrow, "", &params, converted.as_deref())
+    }
+}
+
+/// The method of the runtime library's `Array`.
+fn runtime_name(method: ArrayMethod) -> &'static str {
+    match method {
+        ArrayMethod::Map => "map",
+        ArrayMethod::Filter => "filter",
+        ArrayMethod::ForEach => "for_each",
+        ArrayMethod::Reduce => "reduce",
+        ArrayMethod::ReduceRight => "reduce_right",
+        ArrayMethod::FlatMap => "flat_map",
+        ArrayMethod::Some => "some",
+        ArrayMethod::Every => "every",
+        ArrayMethod::FindIndex => "find_index",
+        ArrayMethod::Find => "find",
+        ArrayMethod::Sort => "sort",
+        ArrayMethod::EachEntry => unreachable!("written above"),
     }
 }

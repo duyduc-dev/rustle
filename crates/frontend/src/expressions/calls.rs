@@ -39,33 +39,7 @@ impl Lowerer {
                 if self.find(callee.name.as_str()).is_none()
                     && self.global(callee.name.as_str()).is_none() =>
             {
-                let name = callee.name.as_str();
-                if let Some(func) = self.number_function(name) {
-                    return Ok(ExprKind::NumberOp {
-                        func,
-                        args: self.arguments(&node.arguments)?,
-                    });
-                }
-                if let Some(op) = self.timer(name) {
-                    self.uses_dom.set(true);
-                    return Ok(ExprKind::Document {
-                        op,
-                        args: self.arguments(&node.arguments)?,
-                    });
-                }
-                if self.types.get(name) == Some(&TypeKind::Class) {
-                    return Err(self.error(
-                        callee.span,
-                        format!("`{name}` is a class: write `new {name}(...)`"),
-                    ));
-                }
-                if !self.function_names.contains(name) {
-                    return Err(self.error(callee.span, format!("cannot find function `{name}`")));
-                }
-                Ok(ExprKind::Call {
-                    callee: name.to_string(),
-                    args: self.arguments(&node.arguments)?,
-                })
+                self.named_call(node, callee)
             }
             Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_document(&member.object) =>
@@ -122,6 +96,41 @@ impl Lowerer {
                 args: self.arguments(&node.arguments)?,
             }),
         }
+    }
+
+    /// A call of a name that no variable has: a built-in or declared function.
+    fn named_call(
+        &mut self,
+        node: &js::CallExpression,
+        callee: &js::IdentifierReference,
+    ) -> Lowered<ExprKind> {
+        let name = callee.name.as_str();
+        if let Some(func) = self.number_function(name) {
+            return Ok(ExprKind::NumberOp {
+                func,
+                args: self.arguments(&node.arguments)?,
+            });
+        }
+        if let Some(op) = self.timer(name) {
+            self.uses_dom.set(true);
+            return Ok(ExprKind::Document {
+                op,
+                args: self.arguments(&node.arguments)?,
+            });
+        }
+        if self.types.get(name) == Some(&TypeKind::Class) {
+            return Err(self.error(
+                callee.span,
+                format!("`{name}` is a class: write `new {name}(...)`"),
+            ));
+        }
+        if !self.function_names.contains(name) {
+            return Err(self.error(callee.span, format!("cannot find function `{name}`")));
+        }
+        Ok(ExprKind::Call {
+            callee: name.to_string(),
+            args: self.arguments(&node.arguments)?,
+        })
     }
 
     pub(crate) fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
