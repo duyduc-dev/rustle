@@ -54,10 +54,7 @@ impl Lowerer {
         let pos = self.position(first.span);
         // The initializers are the body of a function of their own.
         self.in_initializer = true;
-        self.reassigned.clear();
-        self.captured.clear();
-        self.assigned_by_closures.clear();
-        self.next_id = 0;
+        self.begin_function();
         self.scopes.push(HashMap::new());
         for declarator in declarations.iter().flat_map(|node| &node.declarations) {
             let BindingPattern::BindingIdentifier(id) = &declarator.id else {

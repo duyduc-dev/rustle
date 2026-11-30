@@ -106,8 +106,8 @@ impl Checker {
         class: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        let params = self.types[class].constructor_params.clone();
-        let args = self.arguments(pos, class, &params, args)?;
+        let signature = self.types[class].constructor.clone();
+        let args = self.arguments(pos, class, &signature, args)?;
         Some(typed::Expr {
             ty: Type::Object(class.to_string()),
             kind: typed::ExprKind::New {
@@ -148,7 +148,7 @@ impl Checker {
         if found.private && self.class.as_deref() != Some(owner) {
             return self.fail(pos, format!("`{method}` is private to `{owner}`"));
         }
-        let args = self.arguments(pos, method, &found.signature.params, args)?;
+        let args = self.arguments(pos, method, &found.signature, args)?;
         Some(typed::Expr {
             ty: found.signature.return_type,
             kind: typed::ExprKind::MethodCall {

@@ -16,7 +16,7 @@ splitting a TS class across files.
 | `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
 | `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `unsupported` |
-| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
+| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `defaults`, `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
 | `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `switch` |
@@ -49,7 +49,7 @@ splitting a TS class across files.
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
 | `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `groups`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
-| `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
+| `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper`, `wrapper_params` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
 | `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |

@@ -90,6 +90,7 @@ impl Checker {
                     ty: param.ty.clone(),
                     mutable: self.reassigned.contains(&param.id) && !shared,
                     shared,
+                    default: param.default.clone(),
                 }
             })
             .collect()

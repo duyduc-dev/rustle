@@ -2,6 +2,7 @@
 
 use crate::expressions::Chain;
 use crate::state::Checker;
+use crate::state::Signature;
 use crate::type_name::type_name;
 use crate::typed;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
@@ -51,7 +52,7 @@ impl Checker {
             return self.conversion_to_i32(expr.pos, args);
         }
         let signature = self.signatures[callee].clone();
-        let args = self.arguments(expr.pos, callee, &signature.params, args)?;
+        let args = self.arguments(expr.pos, callee, &signature, args)?;
         Some(typed::Expr {
             ty: signature.return_type,
             kind: typed::ExprKind::Call {
@@ -61,16 +62,23 @@ impl Checker {
         })
     }
 
-    /// The arguments of a call, checked against the parameter types.
+    /// The arguments of a call, checked against the parameter types, with the
+    /// default values of those left out.
     pub(crate) fn arguments(
         &mut self,
         pos: Pos,
         callee: &str,
-        params: &[Type],
+        signature: &Signature,
         args: &[ast::Expr],
     ) -> Option<Vec<typed::Expr>> {
-        if args.len() != params.len() {
-            self.wrong_argument_count(pos, callee, params.len(), args.len());
+        let params = &signature.params;
+        let required = params.len() - signature.defaults.len();
+        if !(required..=params.len()).contains(&args.len()) {
+            if signature.defaults.is_empty() {
+                self.wrong_argument_count(pos, callee, params.len(), args.len());
+            } else {
+                self.argument_range(pos, callee, args.len(), required, params.len());
+            }
             // Still look for mistakes inside the arguments.
             for arg in args {
                 self.value(arg, None);
@@ -83,8 +91,20 @@ impl Checker {
             .zip(params)
             .map(|(arg, param)| self.expect(arg, param))
             .collect();
+        let defaults = signature.defaults[args.len() - required..]
+            .iter()
+            .zip(&params[args.len()..])
+            .map(|(function, param)| {
+                Some(typed::Expr {
+                    ty: param.clone(),
+                    kind: typed::ExprKind::Call {
+                        callee: function.clone(),
+                        args: Vec::new(),
+                    },
+                })
+            });
         // A list of `Option`s becomes `None` if any item is `None`.
-        checked.into_iter().collect()
+        checked.into_iter().chain(defaults).collect()
     }
 
     pub(crate) fn wrong_argument_count(

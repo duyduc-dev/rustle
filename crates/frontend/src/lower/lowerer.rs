@@ -1,6 +1,7 @@
 //! The state of lowering, and reporting errors.
 
 use crate::ast::BindingId;
+use crate::ast::Function;
 use crate::ast::Pos;
 use crate::ast::Stmt;
 use crate::ast::Type;
@@ -38,6 +39,8 @@ pub(crate) struct Lowerer {
     /// The local copies of top-level constants that the function being lowered
     /// begins with.
     pub(crate) copies: Vec<Stmt>,
+    /// The functions made for default values of parameters.
+    pub(crate) default_functions: Vec<Function>,
     /// The interfaces and classes of the file.
     pub(crate) types: HashMap<String, TypeKind>,
     /// Whether `this` means something here.

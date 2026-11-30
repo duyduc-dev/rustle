@@ -90,6 +90,11 @@ fn destructure() {
 }
 
 #[test]
+fn defaults() {
+    check("tests/run/defaults.ts");
+}
+
+#[test]
 fn text_unions() {
     check("tests/run/text_unions.ts");
 }

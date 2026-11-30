@@ -2,6 +2,8 @@
 
 use super::expect_body_error;
 use super::expect_error;
+use super::message;
+use tsrs_frontend::parse;
 
 #[test]
 fn requires_annotations() {
@@ -295,5 +297,40 @@ fn only_some_destructuring_is_supported() {
             Ok(_) => panic!("expected an error for: {body}"),
             Err(error) => assert_eq!(error.message, message, "{body}"),
         }
+    }
+}
+
+#[test]
+fn default_values_have_places() {
+    let alone = "a default value is worked out on its own: it cannot use parameters or `this`";
+    for source in [
+        "function f(a: i32, b: i32 = a): void {}",
+        "function f(a: i32 = b, b: i32 = 1): void {}",
+        "class C { x: i32 = 1; m(y: i32 = this.x): void {} }",
+        // The parameter hides the variable of the same name, as in TS.
+        "const n: i32 = 1; function f(n: i32, m: i32 = n): void {}",
+    ] {
+        let error = parse("t.ts", source).expect_err(source);
+        assert_eq!(error.help.as_deref(), Some(alone), "{source}: {error}");
+    }
+    for (source, expected) in [
+        (
+            "function f(a: i32 = 1, b: i32): void {}",
+            "a parameter without a default value cannot follow one with it",
+        ),
+        (
+            "function f(a?: i32): void {}",
+            "optional parameters `?` are not supported",
+        ),
+        (
+            "function f(a = 1): void {}",
+            "a parameter with a default value needs a type annotation",
+        ),
+        (
+            "function f(): void { const g: () => void = (a: i32 = 1): void => {}; }",
+            "default values are only supported on functions, methods and constructors",
+        ),
+    ] {
+        assert_eq!(message(source), expected, "{source}");
     }
 }

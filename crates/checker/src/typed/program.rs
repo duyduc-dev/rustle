@@ -58,6 +58,9 @@ pub struct Param {
     pub mutable: bool,
     /// Captured by an arrow function and also assigned: kept in a shared cell.
     pub shared: bool,
+    /// For a parameter with a default value, the name of the function that works
+    /// it out.
+    pub default: Option<String>,
 }
 
 /// An arrow function used as a value, or passed straight to an array method.

@@ -17,6 +17,9 @@ pub(crate) enum Place {
 #[derive(Clone)]
 pub(crate) struct Signature {
     pub(crate) params: Vec<Type>,
+    /// For the last parameters, those with default values, the functions that
+    /// work them out.
+    pub(crate) defaults: Vec<String>,
     pub(crate) return_type: Type,
 }
 

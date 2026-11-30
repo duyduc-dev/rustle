@@ -34,9 +34,10 @@ Last updated 2026-12-01.
 | M22 destructuring of objects and map pairs | done |
 | M23 spread in array and object literals | done |
 | M24 text unions and `switch` on a string | done |
+| M25 default parameter values | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M24 all fast and end-to-end tests (including the ones in headless
+At the end of M25 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -50,7 +51,8 @@ is empty, until they say stop. The native and server phase still waits for them.
 Nothing is agreed beyond what is done. Ideas, roughly by how much a program is
 likely to want them:
 
-- default values and `?` for parameters;
+- optional properties and `?` parameters, which need a way to tell `undefined`
+  from `null`;
 - keeping the hash of a string, which word counting spends its time on;
 - short strings without an allocation or a literal lookup, which switching on
   text unions spends its time on;

@@ -60,20 +60,18 @@ impl Lowerer {
             }
         };
 
+        // Before this function's own variables are started on.
+        let defaults = self.defaults(&node.params)?;
         self.in_class = kind != FunctionKind::Plain;
-        self.reassigned.clear();
-        self.captured.clear();
-        self.assigned_by_closures.clear();
-        self.next_id = 0;
-        self.copies.clear();
+        self.begin_function();
         self.scopes.push(HashMap::new());
 
         if let Some(rest) = &node.params.rest {
             return Err(self.error(rest.span, "rest parameters are not supported"));
         }
         let mut params = Vec::new();
-        for param in &node.params.items {
-            params.push(self.param(param)?);
+        for (param, default) in node.params.items.iter().zip(defaults) {
+            params.push(self.param(param, default)?);
         }
 
         // Parameters and the body's top-level variables share one scope.
@@ -99,15 +97,22 @@ impl Lowerer {
         })
     }
 
-    pub(crate) fn param(&mut self, param: &js::FormalParameter) -> Lowered<Param> {
+    pub(crate) fn param(
+        &mut self,
+        param: &js::FormalParameter,
+        default: Option<String>,
+    ) -> Lowered<Param> {
         let BindingPattern::BindingIdentifier(id) = &param.pattern else {
             return Err(self.error(param.span, "destructuring is not supported yet"));
         };
         let name = id.name.as_str();
-        let unsupported = if param.initializer.is_some() {
-            Some("default parameter values are not supported yet")
-        } else if param.optional {
-            Some("optional parameters are not supported yet")
+        if param.optional {
+            let message = "optional parameters `?` are not supported";
+            let help = format!("give it a default value instead: `{name}: T | null = null`");
+            return Err(self.error(param.span, message).with_help(help));
+        }
+        let unsupported = if param.initializer.is_some() && default.is_none() {
+            Some("default values are only supported on functions, methods and constructors")
         } else if !param.decorators.is_empty() {
             Some("decorators are not supported")
         } else if param.accessibility.is_some() || param.readonly || param.r#override {
@@ -134,6 +139,7 @@ impl Lowerer {
             id,
             name: name.to_string(),
             ty,
+            default,
         })
     }
 }

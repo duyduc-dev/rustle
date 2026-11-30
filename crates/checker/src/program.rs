@@ -3,7 +3,6 @@
 use crate::narrow;
 use crate::objects;
 use crate::state::Checker;
-use crate::state::Signature;
 use crate::typed;
 use std::collections::{HashMap, HashSet};
 use tsrs_frontend::Diagnostic;
@@ -14,17 +13,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     let signatures = program
         .functions
         .iter()
-        .map(|function| {
-            let signature = Signature {
-                params: function
-                    .params
-                    .iter()
-                    .map(|param| param.ty.clone())
-                    .collect(),
-                return_type: function.return_type.clone(),
-            };
-            (function.name.clone(), signature)
-        })
+        .map(|function| (function.name.clone(), objects::signature_of(function)))
         .collect();
     let mut checker = Checker {
         file: program.file_name.clone(),

@@ -8,6 +8,7 @@
 //! borrow nodes while converting them, so Rust infers every lifetime here and
 //! none has to be written.
 
+mod defaults;
 mod functions;
 mod globals;
 mod lowerer;

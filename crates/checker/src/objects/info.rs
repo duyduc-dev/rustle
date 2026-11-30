@@ -11,7 +11,7 @@ pub(crate) struct TypeInfo {
     pub(crate) tag: Option<String>,
     pub(crate) fields: Vec<FieldInfo>,
     pub(crate) methods: HashMap<String, MethodInfo>,
-    pub(crate) constructor_params: Vec<Type>,
+    pub(crate) constructor: Signature,
 }
 
 #[derive(Clone)]
@@ -52,30 +52,33 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                         let function = &method.function;
                         let info = MethodInfo {
                             private: method.private,
-                            signature: Signature {
-                                params: param_types(function),
-                                return_type: function.return_type.clone(),
-                            },
+                            signature: signature_of(function),
                         };
                         (function.name.clone(), info)
                     })
                     .collect(),
-                constructor_params: declaration
-                    .constructor
-                    .as_ref()
-                    .map_or(Vec::new(), param_types),
+                constructor: declaration.constructor.as_ref().map_or_else(
+                    || Signature {
+                        params: Vec::new(),
+                        defaults: Vec::new(),
+                        return_type: Type::Void,
+                    },
+                    signature_of,
+                ),
             };
             (declaration.name.clone(), info)
         })
         .collect()
 }
 
-pub(crate) fn param_types(function: &ast::Function) -> Vec<Type> {
-    function
-        .params
-        .iter()
-        .map(|param| param.ty.clone())
-        .collect()
+/// What a call of the function needs to know.
+pub(crate) fn signature_of(function: &ast::Function) -> Signature {
+    let params = &function.params;
+    Signature {
+        params: params.iter().map(|param| param.ty.clone()).collect(),
+        defaults: params.iter().filter_map(|p| p.default.clone()).collect(),
+        return_type: function.return_type.clone(),
+    }
 }
 
 impl Checker {

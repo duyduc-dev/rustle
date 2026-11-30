@@ -69,7 +69,7 @@ impl Lowerer {
     ) -> Lowered<(Vec<Param>, Vec<Stmt>)> {
         let mut params = Vec::new();
         for param in &node.params.items {
-            params.push(self.param(param)?);
+            params.push(self.param(param, None)?);
         }
         let mut body = Vec::new();
         match &node.body {

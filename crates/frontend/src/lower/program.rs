@@ -39,6 +39,8 @@ pub(crate) fn lower(
         )?);
     }
 
+    functions.append(&mut lowerer.default_functions);
+
     Ok(Program {
         file_name: file_name.to_string(),
         types,

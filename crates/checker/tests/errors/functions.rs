@@ -136,3 +136,39 @@ fn points_at_the_offending_expression() {
         Some("compare explicitly, for example `n !== 0`")
     );
 }
+
+#[test]
+fn default_values_are_checked() {
+    let source = |body: &str| {
+        format!(
+            "function g(a: i32, b: i32 = 2, c: string = \"c\"): void {{}} \
+             class C {{ constructor(a: i32 = 1) {{}} m(b: string = \"\"): void {{}} }} \
+             function f(c: C, h: (a: i32) => void): void {{ {body} }}"
+        )
+    };
+    for (body, message) in [
+        ("g();", "`g` expects 1 to 3 arguments, found 0"),
+        ("g(1, 2, \"\", 4);", "`g` expects 1 to 3 arguments, found 4"),
+        ("g(1, \"\");", "expected `i32`, found `string`"),
+        ("new C(1, 2);", "`C` expects 0 to 1 arguments, found 2"),
+        ("c.m(1);", "expected `string`, found `number`"),
+        // A function type says nothing of default values.
+        ("h();", "`h` expects 1 argument, found 0"),
+        (
+            "const k: (a: i32) => void = g;",
+            "expected `(i32) => void`, found `(i32, i32, string) => void`",
+        ),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "g(1); g(1, 2); g(1, 2, \"\"); new C(); c.m(); h(1);",
+    ));
+    // A wrong default is reported once, however many calls leave it out.
+    let wrong = "function g(a: i32 = \"x\"): void {} function f(): void { g(); g(); }";
+    assert_eq!(errors(wrong).len(), 1);
+}

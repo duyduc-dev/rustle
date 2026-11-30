@@ -120,4 +120,7 @@ pub struct Param {
     pub id: BindingId,
     pub name: String,
     pub ty: Type,
+    /// For a parameter with a default value, the name of the function that works
+    /// it out.
+    pub default: Option<String>,
 }

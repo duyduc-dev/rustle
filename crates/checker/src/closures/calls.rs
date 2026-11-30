@@ -1,6 +1,7 @@
 //! Calling function values.
 
 use crate::state::Checker;
+use crate::state::Signature;
 use crate::type_name::type_name;
 use crate::typed;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
@@ -60,7 +61,13 @@ impl Checker {
             }
             _ => return self.fail(pos, format!("`{name}` is not a method")),
         };
-        let args = self.arguments(pos, name, &params, args)?;
+        // A function type says nothing of default values: every argument is given.
+        let signature = Signature {
+            params,
+            defaults: Vec::new(),
+            return_type: returns.clone(),
+        };
+        let args = self.arguments(pos, name, &signature, args)?;
         Some(typed::Expr {
             ty: returns,
             kind: typed::ExprKind::Apply {

@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M24, text unions.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M25, default parameter values.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -477,6 +477,38 @@ fn next(mode: Str) -> Str {
   compared character by character.
 - Not supported: literal numbers and booleans, and a union as the `kind` of one
   object type.
+
+## Default values
+
+```ts
+export function greet(name: string = "world"): string {
+  return `hello ${name}`;
+}
+
+greet();
+```
+
+```rust
+pub fn __export_greet(name: Option<js_sys::JsString>) -> js_sys::JsString {
+    // ... `None` when JavaScript leaves the argument out
+    greet(match name { Some(value) => __str_from_js(value), None => __default0() })
+}
+
+fn __default0() -> Str {
+    return Str::literal(0, "world");
+}
+
+greet(__default0());  // a call inside the file that leaves the argument out
+```
+
+- Functions, methods and constructors can have them. As in JS, a value is worked
+  out at each call that leaves the argument out, after the arguments given.
+- It cannot use the other parameters or `this`.
+- The parameters with values must come last.
+- A function used as a value takes every argument: its type says nothing of
+  default values.
+- Not supported: `?` parameters (write `name: T | null = null`), defaults of
+  arrow functions, and rest parameters.
 
 ## Type errors
 
@@ -1096,8 +1128,8 @@ return values.map(|n: i32, _: i32| -> i32 {
 - **Memory leak:** a function stored inside something it captures, such as
   `this.onClick = (): void => { this.count++; }`, is never freed.
 - Exported functions cannot take or return functions.
-- Not yet: `function` expressions, nested function declarations, generic and
-  optional parameters, `sort`.
+- Not yet: `function` expressions, nested function declarations, generic
+  functions and [`?` parameters](#default-values).
 
 ## The page
 

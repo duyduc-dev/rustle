@@ -165,6 +165,12 @@ fn destructuring_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn defaults_match_js() {
+    compare_with_js("tests/run/defaults.ts", "tests/run/defaults.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn text_unions_match_js() {
     compare_with_js(
         "tests/run/text_unions.ts",
