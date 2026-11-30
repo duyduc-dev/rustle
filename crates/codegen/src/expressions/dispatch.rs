@@ -1,6 +1,6 @@
 //! Writes one expression, handing each kind to its own method.
 
-use crate::expressions::{number, string_literal};
+use crate::expressions::number;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use tsrs_checker::typed::{Expr, ExprKind};
@@ -13,7 +13,7 @@ impl Generator {
             ExprKind::Boolean(value) => value.to_string(),
             ExprKind::String(units) => {
                 self.uses_str = true;
-                string_literal(units)
+                self.string_literal(units)
             }
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),

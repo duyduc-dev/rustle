@@ -105,7 +105,7 @@ impl Button {
     // from console.ts:31
     fn new() -> Rc<Button> {
         // from console.ts:32
-        let __this_label: Str = Str::new("go");
+        let __this_label: Str = Str::literal(0, "go");
         // from console.ts:33
         let __this_pressed: bool = false;
         // from console.ts:36
@@ -159,7 +159,7 @@ impl Counter {
         return {
             let this = Rc::clone(self);
             Rc::new(move || {
-                __console::call(__console::Method::Log, &[&Str::new("later"), &this.count.get()]);
+                __console::call(__console::Method::Log, &[&Str::literal(1, "later"), &this.count.get()]);
             })
         };
     }
@@ -183,7 +183,7 @@ fn simple(a: f64, i: i32, b: bool, s: Str) {
     // from console.ts:44
     __console::call(__console::Method::Log, &[]);
     // from console.ts:45
-    __console::call(__console::Method::Log, &[&Str::new("sum"), &(a + f64::from(i)), &Str::concat(&[&s, &Str::new("!")]), &__console::Null]);
+    __console::call(__console::Method::Log, &[&Str::literal(2, "sum"), &(a + f64::from(i)), &Str::concat(&[&s, &Str::new("!")]), &__console::Null]);
 }
 
 // from console.ts:48
@@ -200,11 +200,11 @@ fn special() {
     // from console.ts:49
     __console::call(__console::Method::Log, &[&0.0, &-0.0, &(1.0 / 0.0), &(-1.0 / 0.0), &__div(0.0, 0.0), &1e21, &1e-7, &(0.1 + 0.2)]);
     // from console.ts:50
-    __console::call(__console::Method::Log, &[&Str::new("%d items at %s"), &3.0, &Str::new("home")]);
+    __console::call(__console::Method::Log, &[&Str::literal(3, "%d items at %s"), &3.0, &Str::literal(4, "home")]);
     // from console.ts:51
-    __console::call(__console::Method::Log, &[&Str::new("%o"), &Str::new("text")]);
+    __console::call(__console::Method::Log, &[&Str::literal(5, "%o"), &Str::literal(6, "text")]);
     // from console.ts:52
-    __console::call(__console::Method::Log, &[&Str::from_units(vec![0xd800, 0x0020, 0xd83d, 0xde00, 0x0020, 0x000a, 0x0020, 0x0065, 0x006e, 0x0064]), &Str::new("")]);
+    __console::call(__console::Method::Log, &[&Str::literal_units(7, &[0xd800, 0x0020, 0xd83d, 0xde00, 0x0020, 0x000a, 0x0020, 0x0065, 0x006e, 0x0064]), &Str::literal(8, "")]);
 }
 
 // from console.ts:55
@@ -219,9 +219,9 @@ pub fn __export_nullable(n: f64) {
 // from console.ts:55
 fn nullable(n: i32) {
     // from console.ts:56
-    let maybe: Option<Str> = if n > 0 { Some(Str::new("yes")) } else { None };
+    let maybe: Option<Str> = if n > 0 { Some(Str::literal(9, "yes")) } else { None };
     // from console.ts:57
-    let mixed: NumberOrStringOrBoolean = if n > 1 { NumberOrStringOrBoolean::Number(f64::from(n)) } else { if n > 0 { NumberOrStringOrBoolean::String(Str::new("one")) } else { NumberOrStringOrBoolean::Boolean(false) } };
+    let mixed: NumberOrStringOrBoolean = if n > 1 { NumberOrStringOrBoolean::Number(f64::from(n)) } else { if n > 0 { NumberOrStringOrBoolean::String(Str::literal(10, "one")) } else { NumberOrStringOrBoolean::Boolean(false) } };
     // from console.ts:58
     __console::call(__console::Method::Log, &[&maybe, &mixed]);
 }
@@ -252,13 +252,13 @@ fn arrays(n: i32) {
     // from console.ts:66
     let nested: Array<Array<f64>> = Array::from_vec(vec![Array::from_vec(vec![1.5, 2.0]), Array::new(), Array::from_vec(vec![-0.0])]);
     // from console.ts:67
-    let words: Array<Option<Str>> = Array::from_vec(vec![Some(Str::new("a")), None, Some(Str::new("b c"))]);
+    let words: Array<Option<Str>> = Array::from_vec(vec![Some(Str::new("a")), None, Some(Str::literal(11, "b c"))]);
     // from console.ts:68
     __console::call(__console::Method::Log, &[&numbers]);
     // from console.ts:69
     __console::call(__console::Method::Log, &[&nested, &words, &Array::from_vec(vec![true, false])]);
     // from console.ts:70
-    __console::call(__console::Method::Log, &[&Str::new("same"), &numbers, &numbers]);
+    __console::call(__console::Method::Log, &[&Str::literal(12, "same"), &numbers, &numbers]);
 }
 
 // from console.ts:73
@@ -422,7 +422,7 @@ fn methods(n: i32) {
     // from console.ts:141
     print();
     // from console.ts:142
-    return __console::call(__console::Method::Log, &[&Str::new("end")]);
+    return __console::call(__console::Method::Log, &[&Str::literal(13, "end")]);
 }
 
 // from console.ts:147
@@ -460,13 +460,13 @@ fn levels(n: i32) {
     // from console.ts:155
     let items: Array<f64> = Array::from_vec(vec![f64::from(n), 2.0]);
     // from console.ts:156
-    __console::call(__console::Method::Error, &[&Str::new("error"), &n, &items]);
+    __console::call(__console::Method::Error, &[&Str::literal(14, "error"), &n, &items]);
     // from console.ts:157
-    __console::call(__console::Method::Warn, &[&Str::new("warn"), &__console::Null]);
+    __console::call(__console::Method::Warn, &[&Str::literal(15, "warn"), &__console::Null]);
     // from console.ts:158
-    __console::call(__console::Method::Info, &[&Str::new("info %s"), &Str::new("here")]);
+    __console::call(__console::Method::Info, &[&Str::literal(16, "info %s"), &Str::literal(17, "here")]);
     // from console.ts:159
-    __console::call(__console::Method::Debug, &[&Str::new("debug"), &(items.length() > 1)]);
+    __console::call(__console::Method::Debug, &[&Str::literal(18, "debug"), &(items.length() > 1)]);
     // from console.ts:160
     __console::call(__console::Method::Error, &[]);
 }
@@ -491,7 +491,7 @@ fn showing(n: i32) {
     // from console.ts:167
     __console::table(&rows, &Array::from_vec(vec![Str::new("y")]));
     // from console.ts:168
-    __console::table(&rows, &Array::from_vec(vec![Str::new("y"), Str::new("x"), Str::new("missing")]));
+    __console::table(&rows, &Array::from_vec(vec![Str::new("y"), Str::new("x"), Str::literal(19, "missing")]));
     // from console.ts:169
     __console::table(&none, &Array::new());
     // from console.ts:170
@@ -505,7 +505,7 @@ fn showing(n: i32) {
     // from console.ts:174
     __console::call(__console::Method::Trace, &[]);
     // from console.ts:175
-    __console::call(__console::Method::Trace, &[&Str::new("at"), &rows.get(1)]);
+    __console::call(__console::Method::Trace, &[&Str::literal(20, "at"), &rows.get(1)]);
 }
 
 // from console.ts:178
@@ -520,7 +520,7 @@ pub fn __export_grouping(n: f64) {
 // from console.ts:178
 fn grouping(n: i32) {
     // from console.ts:179
-    __console::call(__console::Method::Group, &[&Str::new("rows %d"), &n]);
+    __console::call(__console::Method::Group, &[&Str::literal(21, "rows %d"), &n]);
     // from console.ts:180
     {
         let mut i: i32 = 0;
@@ -528,7 +528,7 @@ fn grouping(n: i32) {
             // from console.ts:181
             __console::call(__console::Method::Group, &[]);
             // from console.ts:182
-            __console::call(__console::Method::Count, &[&Str::new("row")]);
+            __console::call(__console::Method::Count, &[&Str::literal(22, "row")]);
             // from console.ts:183
             __console::call(__console::Method::Log, &[&i]);
             // from console.ts:180
@@ -546,13 +546,13 @@ fn grouping(n: i32) {
         }
     }
     // from console.ts:188
-    __console::call(__console::Method::GroupCollapsed, &[&Str::new("closed"), &Array::from_vec(vec![n])]);
+    __console::call(__console::Method::GroupCollapsed, &[&Str::literal(23, "closed"), &Array::from_vec(vec![n])]);
     // from console.ts:189
     __console::call(__console::Method::Count, &[]);
     // from console.ts:190
     __console::call(__console::Method::CountReset, &[]);
     // from console.ts:191
-    __console::call(__console::Method::CountReset, &[&Str::new("row")]);
+    __console::call(__console::Method::CountReset, &[&Str::literal(22, "row")]);
     // from console.ts:192
     __console::call(__console::Method::GroupEnd, &[]);
     // from console.ts:193
@@ -603,11 +603,11 @@ fn asserting(n: i32) -> i32 {
     // from console.ts:209
     __console::assert(n > 0, &[]);
     // from console.ts:210
-    __console::assert(n > 1, &[&Str::new("n is"), &n, &seen.push(1)]);
+    __console::assert(n > 1, &[&Str::literal(24, "n is"), &n, &seen.push(1)]);
     // from console.ts:211
     __console::assert(n < 0, &[&seen]);
     // from console.ts:212
-    __console::assert(false, &[&Str::new("%s"), &Str::new("always"), &__console::Null]);
+    __console::assert(false, &[&Str::literal(25, "%s"), &Str::literal(26, "always"), &__console::Null]);
     // from console.ts:213
     return seen.length();
 }
@@ -641,7 +641,7 @@ fn long(length: i32) -> i32 {
         }
     }
     // from console.ts:224
-    __console::call(__console::Method::Log, &[&Str::new("a long list"), &head]);
+    __console::call(__console::Method::Log, &[&Str::literal(27, "a long list"), &head]);
     // from console.ts:225
     return head.value.get();
 }
@@ -712,7 +712,7 @@ impl __console::LogObject for Circle {
 
     fn fields(&self) -> Vec<__console::Field> {
         vec![
-            __console::field("kind", Str::new("circle")),
+            __console::field("kind", Str::literal(28, "circle")),
             __console::field("center", self.center.get()),
             __console::field("radius", self.radius.get()),
         ]
@@ -724,7 +724,7 @@ impl __console::LogObject for Square {
 
     fn fields(&self) -> Vec<__console::Field> {
         vec![
-            __console::field("kind", Str::new("square")),
+            __console::field("kind", Str::literal(29, "square")),
             __console::field("side", self.side.get()),
         ]
     }

@@ -58,7 +58,7 @@ pub fn __export_pick(n: f64) -> js_sys::JsString {
 // from conditional.ts:7
 fn pick(n: f64) -> Str {
     // from conditional.ts:8
-    return if n > 0.0 { Str::new("positive") } else { if n < 0.0 { Str::new("negative") } else { Str::new("zero") } };
+    return if n > 0.0 { Str::literal(0, "positive") } else { if n < 0.0 { Str::literal(1, "negative") } else { Str::literal(2, "zero") } };
 }
 
 // from conditional.ts:11
@@ -130,13 +130,13 @@ pub fn __export_unions(n: f64) -> js_sys::JsString {
 // from conditional.ts:29
 fn unions(n: i32) -> Str {
     // from conditional.ts:30
-    let mixed: NumberOrString = if n > 2 { NumberOrString::Number(f64::from(n)) } else { NumberOrString::String(Str::concat(&[&Str::new("small "), &Str::from(n)])) };
+    let mixed: NumberOrString = if n > 2 { NumberOrString::Number(f64::from(n)) } else { NumberOrString::String(Str::concat(&[&Str::literal(3, "small "), &Str::from(n)])) };
     // from conditional.ts:31
-    let maybe: Option<Str> = if n % 2 == 0 { None } else { Some(Str::new("odd")) };
+    let maybe: Option<Str> = if n % 2 == 0 { None } else { Some(Str::literal(4, "odd")) };
     // from conditional.ts:32
-    let shown: Str = if matches!(mixed, NumberOrString::String(_)) { mixed.as_string() } else { Str::concat(&[&Str::new("big "), &Str::from(mixed.as_number())]) };
+    let shown: Str = if matches!(mixed, NumberOrString::String(_)) { mixed.as_string() } else { Str::concat(&[&Str::literal(5, "big "), &Str::from(mixed.as_number())]) };
     // from conditional.ts:33
-    return Str::concat(&[&shown, &Str::new(", "), &maybe.clone().unwrap_or_else(|| Str::new("even"))]);
+    return Str::concat(&[&shown, &Str::literal(6, ", "), &maybe.clone().unwrap_or_else(|| Str::literal(7, "even"))]);
 }
 
 // from conditional.ts:37
@@ -164,13 +164,13 @@ fn once(n: i32) -> Str {
         })
     };
     // from conditional.ts:43
-    let mut total: i32 = if n > 0 { note(Str::new("yes")) } else { note(Str::new("no")) };
+    let mut total: i32 = if n > 0 { note(Str::literal(8, "yes")) } else { note(Str::literal(9, "no")) };
     // from conditional.ts:44
-    total += if n > 5 { note(Str::new("big")) } else { 0 };
+    total += if n > 5 { note(Str::literal(10, "big")) } else { 0 };
     // from conditional.ts:45
     return Str::concat(&[&Str::from(total), &Str::new(":"), &log.reduce(|all: Str, one: Str, _: i32| -> Str {
         return Str::concat(&[&all, &one, &Str::new(";")]);
-    }, Str::new(""))]);
+    }, Str::literal(11, ""))]);
 }
 
 // from conditional.ts:48

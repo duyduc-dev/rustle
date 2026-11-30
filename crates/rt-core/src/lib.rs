@@ -22,6 +22,7 @@ mod same;
 mod string;
 mod string_case;
 mod string_edit;
+mod string_literal;
 mod string_methods;
 mod string_order;
 mod string_search;

@@ -1,5 +1,6 @@
 //! Number and string literals.
 
+use crate::generator::Generator;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 /// The text of a string literal that can be written as a Rust literal.
@@ -10,15 +11,29 @@ pub(crate) fn literal_text(expr: &Expr) -> Option<String> {
     }
 }
 
-pub(crate) fn string_literal(units: &[u16]) -> String {
-    match String::from_utf16(units) {
-        // The debug format is a valid Rust string literal, escapes included.
-        Ok(text) => format!("Str::new({text:?})"),
-        // Unpaired surrogates cannot appear in a Rust string.
-        Err(_) => {
-            let units: Vec<String> = units.iter().map(|unit| format!("{unit:#06x}")).collect();
-            format!("Str::from_units(vec![{}])", units.join(", "))
+impl Generator {
+    /// A string literal. One of a single code unit needs no memory. Any other is
+    /// kept after its first use, under a number that equal literals share.
+    pub(crate) fn string_literal(&mut self, units: &[u16]) -> String {
+        match String::from_utf16(units) {
+            // The debug format is a valid Rust string literal, escapes included.
+            Ok(text) if units.len() == 1 => format!("Str::new({text:?})"),
+            Ok(text) => {
+                let number = self.literal_number(units);
+                format!("Str::literal({number}, {text:?})")
+            }
+            // Unpaired surrogates cannot appear in a Rust string.
+            Err(_) => {
+                let number = self.literal_number(units);
+                let units: Vec<String> = units.iter().map(|unit| format!("{unit:#06x}")).collect();
+                format!("Str::literal_units({number}, &[{}])", units.join(", "))
+            }
         }
+    }
+
+    fn literal_number(&mut self, units: &[u16]) -> usize {
+        let next = self.literals.len();
+        *self.literals.entry(units.to_vec()).or_insert(next)
     }
 }
 

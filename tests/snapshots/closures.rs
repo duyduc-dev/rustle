@@ -186,9 +186,9 @@ pub fn __export_report(limit: f64) -> js_sys::JsString {
 // from closures.ts:45
 fn report(limit: i32) -> Str {
     // from closures.ts:46
-    let words: Array<Str> = Array::from_vec(vec![Str::new("pear"), Str::new("fig"), Str::new("banana"), Str::new("kiwi")]);
+    let words: Array<Str> = Array::from_vec(vec![Str::literal(0, "pear"), Str::literal(1, "fig"), Str::literal(2, "banana"), Str::literal(3, "kiwi")]);
     // from closures.ts:47
-    let text: Rc<Field<Str>> = Rc::new(Field::new(Str::new("")));
+    let text: Rc<Field<Str>> = Rc::new(Field::new(Str::literal(4, "")));
     // from closures.ts:48
     words.filter(|word: Str, _: i32| -> bool {
         // from closures.ts:49
@@ -202,7 +202,7 @@ fn report(limit: i32) -> Str {
         return word.length() > limit;
     });
     // from closures.ts:54
-    return Str::concat(&[&text.get(), &Str::new("first long: "), &Str::from(long)]);
+    return Str::concat(&[&text.get(), &Str::literal(5, "first long: "), &Str::from(long)]);
 }
 
 // from closures.ts:58

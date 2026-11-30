@@ -109,7 +109,7 @@ impl List {
     // from nullable.ts:290
     fn show(self: &Rc<Self>) -> Str {
         // from nullable.ts:291
-        let mut text: Str = Str::new("");
+        let mut text: Str = Str::literal(0, "");
         // from nullable.ts:292
         let mut node: Option<Rc<Node>> = self.head.get();
         // from nullable.ts:293
@@ -170,7 +170,7 @@ impl Walker {
     fn odd(self: &Rc<Self>, n: i32) -> bool {
         __stack_check();
         // from nullable.ts:379
-        let label: Str = Str::new("odd");
+        let label: Str = Str::literal(1, "odd");
         // from nullable.ts:380
         if n == 0 {
             // from nullable.ts:381
@@ -239,7 +239,7 @@ pub fn __export_walkWithFor(n: f64) -> js_sys::JsString {
 // from nullable.ts:35
 fn walkWithFor(n: i32) -> Str {
     // from nullable.ts:36
-    let mut text: Str = Str::new("");
+    let mut text: Str = Str::literal(0, "");
     // from nullable.ts:37
     {
         let mut node: Option<Rc<Node>> = list(n);
@@ -278,7 +278,7 @@ fn branches(pick: i32) -> Str {
     // from nullable.ts:48
     if value.is_none() {
         // from nullable.ts:49
-        return Str::new("none");
+        return Str::literal(2, "none");
     } else {
         // from nullable.ts:51
         return Str::concat(&[&Str::from(value.as_ref().unwrap().length()), &Str::new(":"), &value.as_ref().unwrap()]);
@@ -295,10 +295,10 @@ fn choose(pick: i32) -> Option<Str> {
     // from nullable.ts:59
     if pick == 1 {
         // from nullable.ts:60
-        return Some(Str::new(""));
+        return Some(Str::literal(0, ""));
     }
     // from nullable.ts:62
-    return Some(Str::new("text"));
+    return Some(Str::literal(3, "text"));
 }
 
 // from nullable.ts:65
@@ -636,7 +636,7 @@ fn comparisons(a: i32, b: i32) -> Str {
     // from nullable.ts:203
     let s: Option<Str> = choose(a);
     // from nullable.ts:204
-    return Str::concat(&[&Str::from(x == y), &Str::new(" "), &Str::from(x != y), &Str::new(" "), &Str::from(x.map(f64::from) == n), &Str::new(" "), &Str::from(x == Some(b)), &Str::new(" "), &Str::from(Some(b) != y), &Str::new(" "), &Str::from(s.clone() == Some(Str::new("text"))), &Str::new(" "), &Str::from(s.clone() != Some(Str::new(""))), &Str::new(" "), &Str::from(s.clone() == choose(b))]);
+    return Str::concat(&[&Str::from(x == y), &Str::new(" "), &Str::from(x != y), &Str::new(" "), &Str::from(x.map(f64::from) == n), &Str::new(" "), &Str::from(x == Some(b)), &Str::new(" "), &Str::from(Some(b) != y), &Str::new(" "), &Str::from(s.clone() == Some(Str::literal(3, "text"))), &Str::new(" "), &Str::from(s.clone() != Some(Str::literal(0, ""))), &Str::new(" "), &Str::from(s.clone() == choose(b))]);
 }
 
 // from nullable.ts:207
@@ -684,7 +684,7 @@ fn identity() -> Str {
     // from nullable.ts:219
     let next: Option<Rc<Node>> = holder.next.get();
     // from nullable.ts:220
-    let mut narrowed: Str = Str::new("");
+    let mut narrowed: Str = Str::literal(0, "");
     // from nullable.ts:221
     if next.is_some() {
         // from nullable.ts:222
@@ -717,7 +717,7 @@ fn containers() -> Str {
     // from nullable.ts:234
     items.set(0, None);
     // from nullable.ts:235
-    let mut text: Str = Str::new("");
+    let mut text: Str = Str::literal(0, "");
     // from nullable.ts:236
     for item in items.iter() {
         // from nullable.ts:237

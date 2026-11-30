@@ -71,6 +71,21 @@ fn appending_to_a_single_unit() {
 }
 
 #[test]
+fn a_literal_is_made_once_and_never_changes() {
+    let first = Str::literal(0, "abc");
+    // The second call does not look at its text: the literal exists.
+    let mut second = Str::literal(0, "abc");
+    assert!(std::ptr::eq(first.units(), second.units()));
+    second.append(s("d"));
+    assert_eq!(second, s("abcd"));
+    assert_eq!(Str::literal(0, "abc"), s("abc"));
+    // Numbers may be used in any order.
+    assert_eq!(Str::literal(5, ""), s(""));
+    assert_eq!(Str::literal(2, "xy"), s("xy"));
+    assert_eq!(Str::literal_units(1, &[0xd800]).units(), [0xd800]);
+}
+
+#[test]
 fn integers_are_written_plainly() {
     for value in [0, -7, 100, i32::MAX, i32::MIN] {
         assert_eq!(Str::from(value), s(&value.to_string()));

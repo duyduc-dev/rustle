@@ -109,10 +109,11 @@ impl Generator {
     }
 
     /// The `kind` of an object type, as a `Str`.
-    pub(crate) fn tag_text(&self, member: &Type) -> String {
+    pub(crate) fn tag_text(&mut self, member: &Type) -> String {
         let Type::Object(name) = member else {
             unreachable!("only objects have a kind");
         };
-        format!("Str::new({:?})", self.tags[name])
+        let tag: Vec<u16> = self.tags[name].encode_utf16().collect();
+        self.string_literal(&tag)
     }
 }

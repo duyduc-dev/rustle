@@ -107,7 +107,7 @@ pub fn __export_trimming(s: js_sys::JsString) -> js_sys::JsString {
 // from string_methods.ts:20
 fn trimming(s: Str) -> Str {
     // from string_methods.ts:21
-    return Str::concat(&[&Str::new("["), &s.trim(), &Str::new("]["), &s.trim_start(), &Str::new("]["), &s.trim_end(), &Str::new("]")]);
+    return Str::concat(&[&Str::new("["), &s.trim(), &Str::literal(0, "]["), &s.trim_start(), &Str::literal(0, "]["), &s.trim_end(), &Str::new("]")]);
 }
 
 // from string_methods.ts:24
@@ -203,7 +203,7 @@ pub fn __export_pad(s: js_sys::JsString, length: f64) -> js_sys::JsString {
 // from string_methods.ts:44
 fn pad(s: Str, length: f64) -> Str {
     // from string_methods.ts:45
-    return Str::concat(&[&Str::new("["), &s.pad_start(length), &Str::new("]["), &s.pad_end(length), &Str::new("]")]);
+    return Str::concat(&[&Str::new("["), &s.pad_start(length), &Str::literal(0, "]["), &s.pad_end(length), &Str::new("]")]);
 }
 
 // from string_methods.ts:48
@@ -219,7 +219,7 @@ pub fn __export_padWith(s: js_sys::JsString, length: f64, fill: js_sys::JsString
 // from string_methods.ts:48
 fn padWith(s: Str, length: f64, fill: Str) -> Str {
     // from string_methods.ts:49
-    return Str::concat(&[&Str::new("["), &s.pad_start_with(length, &fill), &Str::new("]["), &s.pad_end_with(length, &fill), &Str::new("]")]);
+    return Str::concat(&[&Str::new("["), &s.pad_start_with(length, &fill), &Str::literal(0, "]["), &s.pad_end_with(length, &fill), &Str::new("]")]);
 }
 
 // from string_methods.ts:52
@@ -278,8 +278,8 @@ fn chained(s: Str, n: i32) -> Str {
         return Str::concat(&[&word.get(0).to_upper_case(), &word.slice_from(1.0)]);
     }).reduce(|all: Str, word: Str, _: i32| -> Str {
         // from string_methods.ts:66
-        return if all == "" { word.clone() } else { Str::concat(&[&all, &Str::new(", "), &word]) };
-    }, Str::new(""));
+        return if all == "" { word.clone() } else { Str::concat(&[&all, &Str::literal(1, ", "), &word]) };
+    }, Str::literal(2, ""));
 }
 
 // from string_methods.ts:69
@@ -295,7 +295,7 @@ pub fn __export_narrowed(n: f64) -> js_sys::JsString {
 // from string_methods.ts:69
 fn narrowed(n: i32) -> Str {
     // from string_methods.ts:70
-    let value: NumberOrString = if n > 0 { NumberOrString::String(Str::new("yes").repeat(n)) } else { NumberOrString::Number(f64::from(n)) };
+    let value: NumberOrString = if n > 0 { NumberOrString::String(Str::literal(3, "yes").repeat(n)) } else { NumberOrString::Number(f64::from(n)) };
     // from string_methods.ts:71
     return if matches!(value, NumberOrString::String(_)) { value.as_string().to_upper_case() } else { Str::from(value.as_number()) };
 }

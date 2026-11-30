@@ -62,7 +62,9 @@ impl Generator {
         // `kind` is not stored in the struct.
         if let Some(tag) = &declaration.tag {
             self.uses_str = true;
-            self.line(&format!("__console::field(\"kind\", Str::new({tag:?})),"));
+            let tag: Vec<u16> = tag.encode_utf16().collect();
+            let tag = self.string_literal(&tag);
+            self.line(&format!("__console::field(\"kind\", {tag}),"));
         }
         for field in &declaration.fields {
             self.line(&format!(

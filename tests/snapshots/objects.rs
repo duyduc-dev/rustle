@@ -83,7 +83,7 @@ impl Counter {
     // from objects.ts:159
     fn describe(self: &Rc<Self>) -> Str {
         // from objects.ts:160
-        return Str::concat(&[&self.label.get(), &Str::new("="), &Str::from(self.value()), &Str::new(" after "), &Str::from(self.history.get().length())]);
+        return Str::concat(&[&self.label.get(), &Str::new("="), &Str::from(self.value()), &Str::literal(0, " after "), &Str::from(self.history.get().length())]);
     }
 
     // from objects.ts:163
@@ -115,7 +115,7 @@ impl Order {
     // from objects.ts:191
     fn new(start: f64) -> Rc<Order> {
         // from objects.ts:186
-        let __this_log: Str = Str::new("");
+        let __this_log: Str = Str::literal(1, "");
         // from objects.ts:187
         let __this_first: Str = this_is_first();
         // from objects.ts:192
@@ -138,7 +138,7 @@ impl Order {
         let __this_third: f64 = __this_second * 10.0;
         let this = Rc::new(Order { log: Field::new(__this_log.clone()), first: Field::new(__this_first.clone()), second: Cell::new(__this_second), third: Cell::new(__this_third) });
         // from objects.ts:200
-        this.note(Str::new("made"));
+        this.note(Str::literal(2, "made"));
         // from objects.ts:201
         this.third.set(this.third.get() + this.second.get());
         // from objects.ts:202
@@ -191,7 +191,7 @@ impl Announcer {
     fn new(log: Rc<Totals>) -> Rc<Announcer> {
         let this = Rc::new(Announcer {});
         // from objects.ts:238
-        log.s.set(Str::concat(&[&log.s.get(), &Str::new("hi;")]));
+        log.s.set(Str::concat(&[&log.s.get(), &Str::literal(3, "hi;")]));
         // from objects.ts:237
         return this;
     }
@@ -214,7 +214,7 @@ impl Account {
         // from objects.ts:258
         if owner.length() == 0 {
             // from objects.ts:259
-            this.owner.set(Str::new("nobody"));
+            this.owner.set(Str::literal(4, "nobody"));
         }
         // from objects.ts:256
         return this;
@@ -643,7 +643,7 @@ pub fn __export_zeroByZero(k: f64) -> f64 {
 // from objects.ts:112
 fn zeroByZero(k: i32) -> f64 {
     // from objects.ts:113
-    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::new("")) });
+    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::literal(1, "")) });
     // from objects.ts:114
     t.n.set(__div(t.n.get(), f64::from(k)));
     // from objects.ts:115
@@ -727,19 +727,19 @@ fn counters(times: i32) -> Str {
     // from objects.ts:181
     b.twice().twice();
     // from objects.ts:182
-    return Str::concat(&[&a.describe(), &Str::new(", "), &b.describe(), &Str::new(", "), &Str::from(a.sameAs(Rc::clone(&b))), &Str::new(", "), &Str::from(a.sameAs(Rc::clone(&a))), &Str::new(", "), &a.label.get()]);
+    return Str::concat(&[&a.describe(), &Str::literal(5, ", "), &b.describe(), &Str::literal(5, ", "), &Str::from(a.sameAs(Rc::clone(&b))), &Str::literal(5, ", "), &Str::from(a.sameAs(Rc::clone(&a))), &Str::literal(5, ", "), &a.label.get()]);
 }
 
 // from objects.ts:210
 fn this_is_first() -> Str {
     // from objects.ts:211
-    return Str::new("first");
+    return Str::literal(6, "first");
 }
 
 // from objects.ts:214
 fn remember(order: Rc<Order>) {
     // from objects.ts:215
-    order.note(Str::new(" and kept"));
+    order.note(Str::literal(7, " and kept"));
 }
 
 // from objects.ts:218
@@ -773,7 +773,7 @@ pub fn __export_constructedAndDropped() -> js_sys::JsString {
 // from objects.ts:229
 fn constructedAndDropped() -> Str {
     // from objects.ts:230
-    let log: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::new("")) });
+    let log: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::literal(1, "")) });
     // from objects.ts:231
     Announcer::new(Rc::clone(&log));
     // from objects.ts:232
@@ -976,7 +976,7 @@ pub fn __export_addToField(amount: f64) -> i32 {
 // from objects.ts:417
 fn addToField(amount: i32) -> i32 {
     // from objects.ts:418
-    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(2147483000), s: Field::new(Str::new("")) });
+    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(2147483000), s: Field::new(Str::literal(1, "")) });
     // from objects.ts:419
     t.i.set(t.i.get() + amount);
     // from objects.ts:420

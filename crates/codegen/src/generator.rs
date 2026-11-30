@@ -37,6 +37,8 @@ pub(crate) struct Generator {
     pub(crate) uses_js: bool,
     /// The file has a `? :`.
     pub(crate) uses_conditional: bool,
+    /// The number of each string literal, by its code units.
+    pub(crate) literals: HashMap<Vec<u16>, usize>,
     /// The file calls `console.log`: the runtime's `__console`.
     pub(crate) uses_console: bool,
     /// The Rust types of the functions that may be printed.

@@ -85,9 +85,9 @@ impl Shape {
 
     fn kind(&self) -> Str {
         match self {
-            Shape::Circle(_) => Str::new("circle"),
-            Shape::Rectangle(_) => Str::new("rectangle"),
-            Shape::Square(_) => Str::new("square"),
+            Shape::Circle(_) => Str::literal(8, "circle"),
+            Shape::Rectangle(_) => Str::literal(9, "rectangle"),
+            Shape::Square(_) => Str::literal(10, "square"),
         }
     }
 
@@ -161,10 +161,10 @@ fn describe(shape: Shape) -> Str {
     // from shapes.ts:30
     if matches!(shape, Shape::Circle(_)) {
         // from shapes.ts:31
-        return Str::concat(&[&shape.as_Circle().name.get(), &Str::new(": a circle of radius "), &Str::from(shape.as_Circle().radius.get())]);
+        return Str::concat(&[&shape.as_Circle().name.get(), &Str::literal(0, ": a circle of radius "), &Str::from(shape.as_Circle().radius.get())]);
     }
     // from shapes.ts:34
-    return Str::concat(&[&shape.get_name(), &Str::new(": a "), &shape.kind()]);
+    return Str::concat(&[&shape.get_name(), &Str::literal(1, ": a "), &shape.kind()]);
 }
 
 // from shapes.ts:37
@@ -209,11 +209,11 @@ fn report(count: i32) -> Str {
     // from shapes.ts:52
     let shapes: Array<Shape> = build(count);
     // from shapes.ts:53
-    let mut out: Str = Str::new("");
+    let mut out: Str = Str::literal(2, "");
     // from shapes.ts:54
     for shape in shapes.iter() {
         // from shapes.ts:55
-        out.append(Str::concat(&[&describe(shape.clone()), &Str::new(" ("), &Str::from(area(shape.clone())), &Str::new("); ")]));
+        out.append(Str::concat(&[&describe(shape.clone()), &Str::literal(3, " ("), &Str::from(area(shape.clone())), &Str::literal(4, "); ")]));
     }
     // from shapes.ts:57
     return out.clone();
@@ -283,11 +283,11 @@ fn show(expr: Expr) -> Str {
         }
         Expr::Add(_) => {
             // from shapes.ts:108
-            return Str::concat(&[&Str::new("("), &show(expr.as_Add().left.get()), &Str::new(" + "), &show(expr.as_Add().right.get()), &Str::new(")")]);
+            return Str::concat(&[&Str::new("("), &show(expr.as_Add().left.get()), &Str::literal(5, " + "), &show(expr.as_Add().right.get()), &Str::new(")")]);
         }
         _ => {
             // from shapes.ts:110
-            return Str::concat(&[&show(expr.as_Multiply().left.get()), &Str::new(" * "), &show(expr.as_Multiply().right.get())]);
+            return Str::concat(&[&show(expr.as_Multiply().left.get()), &Str::literal(6, " * "), &show(expr.as_Multiply().right.get())]);
         }
     }
 }
@@ -309,7 +309,7 @@ fn calculate(x: f64) -> Str {
     // from shapes.ts:116
     let product: Expr = Expr::Multiply(Rc::new(Multiply { left: Chained::new(sum.clone()), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(3.0) }))) }));
     // from shapes.ts:117
-    return Str::concat(&[&show(product.clone()), &Str::new(" = "), &Str::from(evaluate(product.clone()))]);
+    return Str::concat(&[&show(product.clone()), &Str::literal(7, " = "), &Str::from(evaluate(product.clone()))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

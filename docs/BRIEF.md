@@ -212,3 +212,6 @@ Added after the original brief.
 | 2026-12-01 | M9c finding: sorting is 1.8x to 2.7x faster than plain JS; searching number arrays is 2x slower and `join` of numbers 1.6x slower. |
 | 2026-12-01 | M9d: the author asked for every `console` method. Each copies its values and calls the real method; `assert` needs a `boolean` and copies only when it is false. `trace` shows Wasm frames. |
 | 2026-12-01 | M9d finding: the generated page treated every `console.error` as a stop report, and failed on an object with a `toString` property. Fixed. |
+| 2026-12-01 | The author asked for recommended items to be implemented one after another without asking, until they say stop. The native phase is not included. |
+| 2026-12-01 | M10: each string literal longer than one character is made on first use and kept, in a list indexed by a number the compiler gives it. Chosen over compile-time UTF-16 data, which needs more advanced Rust in the generated code. `searchText` went from 51 to 21 ms. |
+

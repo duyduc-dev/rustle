@@ -18,26 +18,32 @@ Last updated 2026-12-01.
 | M9b `console.log`, string methods | done |
 | M9c array methods | done |
 | M9d the other `console` methods | done |
+| M10 each string literal made once | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M9d all fast and end-to-end tests (including the ones in headless
+At the end of M10 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: the author's choice
+## How the work goes on
 
-M9 (everyday language features) is done, with M9d (the other `console` methods)
-added on 2026-12-01. No next milestone is agreed yet: pick from the list below.
+On 2026-12-01 the author asked for the recommended item to be picked and
+implemented, one milestone after another, with new items proposed when the list
+is empty, until they say stop. The native and server phase still waits for them.
+
+## Next steps, in order
+
+1. M11: the speed gaps with a known or findable cause: `x ** 0.5` and `x ** 2`,
+   `split` and case changes, formatting numbers.
+2. M12: more of the page: finding elements by selector, timers, `style`, form
+   `submit`.
+3. M13: the memory leaks from listeners that hold elements.
 
 Possible later:
 
 - `console.trace` naming the source line;
-- `x ** 2` and similar without calling JavaScript;
-- the memory leaks from cycles, above all listeners that hold elements;
-- speed: allocating each string literal once, copying strings, formatting
-  numbers, linked lists, creating closures, searching number arrays;
+- speed: copying strings, linked lists, creating closures, searching number
+  arrays;
 - more array methods (`splice`, `shift`, `unshift`, `flat`);
-- more of the DOM: inputs from the page's own HTML, `submit`, `style`,
-  `querySelector`, timers;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
   generator, one shared walk of the syntax trees, the long scripts in
   `tools/fuzz/`;
@@ -77,9 +83,6 @@ to surprise:
 - `toUpperCase` and `toLowerCase` differ from Node for 41 characters (a newer
   Unicode in Rust). Check again when either is upgraded, with
   `tools/fuzz/check_unicode.mjs`.
-- A string literal of two or more characters is allocated every time it is used.
-  This is most of the cost of `indexOf("abc")` in a loop. Allocating each literal
-  once would be a good next speed step.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
 - `tsrs watch` follows one file. A quick build is not a debug build: there are no

@@ -30,7 +30,7 @@ fn literals() -> f64 {
     // from arrays.ts:9
     let flags: Array<bool> = Array::from_vec(vec![true, false]);
     // from arrays.ts:10
-    let words: Array<Str> = Array::from_vec(vec![Str::new("a"), Str::new("bc")]);
+    let words: Array<Str> = Array::from_vec(vec![Str::new("a"), Str::literal(0, "bc")]);
     // from arrays.ts:11
     let nothing: Array<f64> = Array::new();
     // from arrays.ts:12
@@ -288,7 +288,7 @@ fn nested(size: i32) -> Str {
     // from arrays.ts:100
     first.push(7);
     // from arrays.ts:101
-    let mut text: Str = Str::new("");
+    let mut text: Str = Str::literal(1, "");
     // from arrays.ts:102
     for row in grid.iter() {
         // from arrays.ts:103
@@ -500,7 +500,7 @@ fn usesItself() -> Str {
         __array.set(__index, __old + a.pop());
     }
     // from arrays.ts:181
-    let mut text: Str = Str::new("");
+    let mut text: Str = Str::literal(1, "");
     // from arrays.ts:182
     for item in a.iter() {
         // from arrays.ts:183
@@ -569,7 +569,7 @@ fn forOfSeesAddedItems() -> Str {
     // from arrays.ts:207
     let a: Array<i32> = Array::from_vec(vec![1]);
     // from arrays.ts:208
-    let mut seen: Str = Str::new("");
+    let mut seen: Str = Str::literal(1, "");
     // from arrays.ts:209
     for item in a.iter() {
         // from arrays.ts:210
@@ -737,7 +737,7 @@ fn forOverLiteralAndCall() -> f64 {
     // from arrays.ts:273
     let mut total: f64 = 0.0;
     // from arrays.ts:274
-    for word in Array::from_vec(vec![Str::new("a"), Str::new("bb")]).iter() {
+    for word in Array::from_vec(vec![Str::new("a"), Str::literal(2, "bb")]).iter() {
         // from arrays.ts:275
         total += f64::from(word.length());
     }

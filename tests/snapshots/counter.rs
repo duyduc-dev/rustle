@@ -48,7 +48,7 @@ impl Total {
     // from counter.ts:18
     fn show(self: &Rc<Self>) {
         // from counter.ts:19
-        self.label.get().set_text_content(Str::concat(&[&Str::new("Clicks in total: "), &Str::from(self.clicks.get())]));
+        self.label.get().set_text_content(Str::concat(&[&Str::literal(0, "Clicks in total: "), &Str::from(self.clicks.get())]));
     }
 }
 
@@ -116,15 +116,15 @@ fn element(tag: Str, text: Str, parent: HTMLElement) -> HTMLElement {
 // from counter.ts:58
 fn addCounter(title: Str, step: i32, total: Rc<Total>, parent: HTMLElement) {
     // from counter.ts:59
-    let r#box: HTMLElement = element(Str::new("p"), Str::concat(&[&title, &Str::new(": ")]), parent.clone());
+    let r#box: HTMLElement = element(Str::new("p"), Str::concat(&[&title, &Str::literal(1, ": ")]), parent.clone());
     // from counter.ts:60
-    let output: HTMLElement = element(Str::new("strong"), Str::new(""), r#box.clone());
+    let output: HTMLElement = element(Str::literal(2, "strong"), Str::literal(3, ""), r#box.clone());
     // from counter.ts:61
     let counter: Rc<Counter> = Counter::new(step, output.clone(), Rc::clone(&total));
     // from counter.ts:62
     counter.show();
     // from counter.ts:64
-    element(Str::new("button"), Str::new("-"), r#box.clone()).on("click", {
+    element(Str::literal(4, "button"), Str::new("-"), r#box.clone()).on("click", {
         let counter = Rc::clone(&counter);
         Rc::new(move || {
             // from counter.ts:65
@@ -132,7 +132,7 @@ fn addCounter(title: Str, step: i32, total: Rc<Total>, parent: HTMLElement) {
         })
     });
     // from counter.ts:67
-    element(Str::new("button"), Str::new("+"), r#box.clone()).on("click", {
+    element(Str::literal(4, "button"), Str::new("+"), r#box.clone()).on("click", {
         let counter = Rc::clone(&counter);
         Rc::new(move || {
             // from counter.ts:68
@@ -140,7 +140,7 @@ fn addCounter(title: Str, step: i32, total: Rc<Total>, parent: HTMLElement) {
         })
     });
     // from counter.ts:70
-    element(Str::new("button"), Str::new("reset"), r#box.clone()).on("click", {
+    element(Str::literal(4, "button"), Str::literal(5, "reset"), r#box.clone()).on("click", {
         let counter = Rc::clone(&counter);
         Rc::new(move || {
             // from counter.ts:71
@@ -161,7 +161,7 @@ pub fn __export_main() {
 // from counter.ts:75
 fn main() {
     // from counter.ts:76
-    let app: Option<HTMLElement> = __web::get_element_by_id(&Str::new("app"));
+    let app: Option<HTMLElement> = __web::get_element_by_id(&Str::literal(6, "app"));
     // from counter.ts:77
     if app.is_none() {
         // from counter.ts:78
@@ -172,9 +172,9 @@ fn main() {
     // from counter.ts:81
     let total: Rc<Total> = Total::new(label.clone());
     // from counter.ts:82
-    addCounter(Str::new("Ones"), 1, Rc::clone(&total), app.clone().unwrap());
+    addCounter(Str::literal(7, "Ones"), 1, Rc::clone(&total), app.clone().unwrap());
     // from counter.ts:83
-    addCounter(Str::new("Tens"), 10, Rc::clone(&total), app.clone().unwrap());
+    addCounter(Str::literal(8, "Tens"), 10, Rc::clone(&total), app.clone().unwrap());
     // from counter.ts:84
     app.as_ref().unwrap().append_child(&label);
 }

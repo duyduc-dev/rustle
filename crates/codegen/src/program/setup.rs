@@ -2,7 +2,7 @@
 
 use crate::generator::Generator;
 use crate::recursion;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use tsrs_checker::typed::Program;
 
 impl Generator {
@@ -23,6 +23,7 @@ impl Generator {
             uses_div: false,
             uses_js: false,
             uses_conditional: false,
+            literals: HashMap::new(),
             uses_console: false,
             logged_functions: BTreeSet::new(),
             math_helpers: BTreeSet::new(),

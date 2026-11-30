@@ -13,7 +13,7 @@ use tsrs_checker::typed::Type;
 pub(crate) fn arms(
     name: &str,
     members: &[Type],
-    arm: impl Fn(&Type) -> (&'static str, String),
+    mut arm: impl FnMut(&Type) -> (&'static str, String),
 ) -> String {
     members
         .iter()

@@ -54,7 +54,7 @@ fn numbers(list: Array<f64>) -> Str {
 // from array_methods.ts:16
 fn shown(value: Option<NumberOrString>) -> Str {
     // from array_methods.ts:17
-    return if value.is_none() { Str::new("null") } else { value.as_ref().unwrap().to_text() };
+    return if value.is_none() { Str::literal(0, "null") } else { value.as_ref().unwrap().to_text() };
 }
 
 // from array_methods.ts:21
@@ -166,11 +166,11 @@ fn joining(seed: i32, length: i32, separator: Str) -> Str {
     // from array_methods.ts:56
     let empty: Array<Str> = Array::new();
     // from array_methods.ts:57
-    let words: Array<Str> = Array::from_vec(vec![Str::new("a"), Str::new(""), Str::new("😀")]);
+    let words: Array<Str> = Array::from_vec(vec![Str::new("a"), Str::literal(1, ""), Str::literal(2, "😀")]);
     // from array_methods.ts:58
     let flags: Array<bool> = Array::from_vec(vec![true, false]);
     // from array_methods.ts:59
-    return Str::concat(&[&Str::new("["), &list.join(&Str::new(",")), &Str::new("]["), &list.join(&separator), &Str::new("]["), &maybe.join(&separator), &Str::new("]["), &empty.join(&separator), &Str::new("]["), &words.join(&separator), &Str::new("]["), &flags.join(&Str::new("")), &Str::new("]["), &Array::from_vec(vec![7.0]).join(&separator), &Str::new("]")]);
+    return Str::concat(&[&Str::new("["), &list.join(&Str::new(",")), &Str::literal(3, "]["), &list.join(&separator), &Str::literal(3, "]["), &maybe.join(&separator), &Str::literal(3, "]["), &empty.join(&separator), &Str::literal(3, "]["), &words.join(&separator), &Str::literal(3, "]["), &flags.join(&Str::literal(1, "")), &Str::literal(3, "]["), &Array::from_vec(vec![7.0]).join(&separator), &Str::new("]")]);
 }
 
 // from array_methods.ts:62
@@ -196,7 +196,7 @@ fn slicing(length: i32, start: f64, end: f64) -> Str {
     // from array_methods.ts:67
     copy.push(9.0);
     // from array_methods.ts:68
-    return Str::concat(&[&numbers(part.clone()), &Str::new(" | "), &numbers(rest.clone()), &Str::new(" | "), &numbers(copy.clone()), &Str::new(" | "), &numbers(list.clone())]);
+    return Str::concat(&[&numbers(part.clone()), &Str::literal(4, " | "), &numbers(rest.clone()), &Str::literal(4, " | "), &numbers(copy.clone()), &Str::literal(4, " | "), &numbers(list.clone())]);
 }
 
 // from array_methods.ts:71
@@ -224,7 +224,7 @@ fn joinedUp(n: i32) -> Str {
     // from array_methods.ts:77
     alone.push(1.0);
     // from array_methods.ts:78
-    return Str::concat(&[&numbers(all.clone()), &Str::new(" | "), &numbers(alone.clone()), &Str::new(" | "), &numbers(a.clone())]);
+    return Str::concat(&[&numbers(all.clone()), &Str::literal(4, " | "), &numbers(alone.clone()), &Str::literal(4, " | "), &numbers(a.clone())]);
 }
 
 // from array_methods.ts:81
@@ -246,7 +246,7 @@ fn reversing(n: i32) -> Str {
     // from array_methods.ts:84
     same.push(42.0);
     // from array_methods.ts:85
-    return Str::concat(&[&numbers(list.clone()), &Str::new(" | "), &numbers(list.copy().reverse())]);
+    return Str::concat(&[&numbers(list.clone()), &Str::literal(4, " | "), &numbers(list.copy().reverse())]);
 }
 
 // from array_methods.ts:88
@@ -322,7 +322,7 @@ fn findingOthers(wanted: i32) -> Str {
     // from array_methods.ts:109
     let rank: i32 = if item.is_none() { -1 } else { item.as_ref().unwrap().rank.get() };
     // from array_methods.ts:110
-    let union: Option<NumberOrString> = if items.length() > wanted { Some(NumberOrString::String(Str::new("many"))) } else { items.map(|i: Rc<Item>, _: i32| -> i32 {
+    let union: Option<NumberOrString> = if items.length() > wanted { Some(NumberOrString::String(Str::literal(5, "many"))) } else { items.map(|i: Rc<Item>, _: i32| -> i32 {
         return i.id.get();
     }).find(|n: i32, _: i32| -> bool {
         return n == wanted;
@@ -368,7 +368,7 @@ fn sorting(seed: i32, length: i32) -> Str {
     // from array_methods.ts:128
     same.push(7.0);
     // from array_methods.ts:129
-    return Str::concat(&[&numbers(up.clone()), &Str::new(" | "), &numbers(down.clone())]);
+    return Str::concat(&[&numbers(up.clone()), &Str::literal(4, " | "), &numbers(down.clone())]);
 }
 
 // from array_methods.ts:133
@@ -438,7 +438,7 @@ fn sortingText(text: Str) -> Str {
     // from array_methods.ts:152
     words.sort(|__a: Str, __b: Str| order(__a, __b));
     // from array_methods.ts:153
-    return Str::concat(&[&sorted.join(&Str::new(",")), &Str::new(" | "), &words.join(&Str::new(","))]);
+    return Str::concat(&[&sorted.join(&Str::new(",")), &Str::literal(4, " | "), &words.join(&Str::new(","))]);
 }
 
 // from array_methods.ts:157
@@ -509,7 +509,7 @@ fn sortInside(n: i32) -> Str {
         return f64::from(ascending(a, b));
     });
     // from array_methods.ts:185
-    return Str::concat(&[&numbers(outer.clone()), &Str::new(" | "), &numbers(inner.clone())]);
+    return Str::concat(&[&numbers(outer.clone()), &Str::literal(4, " | "), &numbers(inner.clone())]);
 }
 
 // from array_methods.ts:188

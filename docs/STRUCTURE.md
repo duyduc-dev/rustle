@@ -95,6 +95,7 @@ splitting a TS class across files.
 | `string.rs` | `Str`, a string that behaves like a JavaScript string. |
 | `string_case.rs` | `toUpperCase` and `toLowerCase`. |
 | `string_edit.rs` | Making new strings: `replace`, `repeat` and `padStart`. |
+| `string_literal.rs` | String literals, each made only once. |
 | `string_methods.rs` | Reading parts of a string: `s[i]`, `charCodeAt` and `slice`. |
 | `string_order.rs` | `<` and the like between strings. |
 | `string_search.rs` | Finding text: `indexOf`, `includes`, `startsWith` and `endsWith`. |

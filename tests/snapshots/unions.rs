@@ -93,10 +93,10 @@ fn describe(value: NumberOrString) -> Str {
     // from unions.ts:3
     if matches!(value, NumberOrString::Number(_)) {
         // from unions.ts:4
-        return Str::concat(&[&Str::new("number "), &Str::from(value.as_number())]);
+        return Str::concat(&[&Str::literal(0, "number "), &Str::from(value.as_number())]);
     }
     // from unions.ts:7
-    return Str::concat(&[&Str::new("string of length "), &Str::from(value.as_string().length())]);
+    return Str::concat(&[&Str::literal(1, "string of length "), &Str::from(value.as_string().length())]);
 }
 
 // from unions.ts:10
@@ -112,7 +112,7 @@ pub fn __export_describeBoth(n: f64, s: js_sys::JsString) -> js_sys::JsString {
 // from unions.ts:10
 fn describeBoth(n: f64, s: Str) -> Str {
     // from unions.ts:11
-    return Str::concat(&[&describe(NumberOrString::Number(n)), &Str::new(", "), &describe(NumberOrString::String(s.clone()))]);
+    return Str::concat(&[&describe(NumberOrString::Number(n)), &Str::literal(2, ", "), &describe(NumberOrString::String(s.clone()))]);
 }
 
 // from unions.ts:15
@@ -151,7 +151,7 @@ fn total(n: i32) -> Str {
     // from unions.ts:26
     let mut sum: i32 = 0;
     // from unions.ts:27
-    let mut text: Str = Str::new("");
+    let mut text: Str = Str::literal(3, "");
     // from unions.ts:28
     for item in items.iter() {
         // from unions.ts:30
@@ -200,15 +200,15 @@ fn parsed(s: Str) -> Str {
     // from unions.ts:52
     if result.is_none() {
         // from unions.ts:53
-        return Str::new("nothing");
+        return Str::literal(4, "nothing");
     }
     // from unions.ts:55
     if matches!(result, Some(I32OrString::String(_))) {
         // from unions.ts:56
-        return Str::concat(&[&Str::new("kept "), &result.as_ref().unwrap().as_string()]);
+        return Str::concat(&[&Str::literal(5, "kept "), &result.as_ref().unwrap().as_string()]);
     }
     // from unions.ts:58
-    return Str::concat(&[&Str::new("digit "), &Str::from(result.as_ref().unwrap().as_i32() + 1)]);
+    return Str::concat(&[&Str::literal(6, "digit "), &Str::from(result.as_ref().unwrap().as_i32() + 1)]);
 }
 
 // from unions.ts:62
@@ -224,7 +224,7 @@ pub fn __export_reassigned(n: f64) -> f64 {
 // from unions.ts:62
 fn reassigned(n: f64) -> f64 {
     // from unions.ts:63
-    let mut value: NumberOrString = NumberOrString::String(Str::new("start"));
+    let mut value: NumberOrString = NumberOrString::String(Str::literal(7, "start"));
     // from unions.ts:64
     let mut length: f64 = f64::from(value.as_string().length());
     // from unions.ts:65
@@ -258,7 +258,7 @@ fn sumMixed(length: i32, rounds: i32) -> f64 {
             // from unions.ts:75
             if i % 4 == 0 {
                 // from unions.ts:76
-                items.push(NumberOrString::String(Str::new("abc")));
+                items.push(NumberOrString::String(Str::literal(8, "abc")));
             } else {
                 // from unions.ts:78
                 items.push(NumberOrString::Number(f64::from(i)));
