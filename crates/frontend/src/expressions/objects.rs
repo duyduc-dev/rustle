@@ -58,7 +58,10 @@ impl Lowerer {
     pub(crate) fn check_known_object(&self, object: &Expression, property: &str) -> Lowered<()> {
         if let Expression::Identifier(id) = object {
             let name = id.name.as_str();
-            if self.find(name).is_none() && !self.function_names.contains(name) {
+            if self.find(name).is_none()
+                && self.global(name).is_none()
+                && !self.function_names.contains(name)
+            {
                 return Err(self.error(id.span, format!("`{name}.{property}` is not supported")));
             }
         }

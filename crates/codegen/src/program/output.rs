@@ -11,8 +11,10 @@ pub struct Generated {
     pub needs_console: bool,
     /// The file calls JavaScript through the `js_sys` library.
     pub needs_js: bool,
-    /// The file has exports, and therefore uses `mod __stops`.
-    pub has_exports: bool,
+    /// The file uses `mod __stops`: it has exports, or variables at the top.
+    pub has_stops: bool,
+    /// The file has variables at the top, which are given values on loading.
+    pub has_globals: bool,
     /// Pairs of (line in `rust`, line in the source), ordered by the first.
     pub source_lines: Vec<(u32, u32)>,
     /// The line of `rust` where the helper functions start, which come from no

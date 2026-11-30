@@ -30,6 +30,7 @@ pub(crate) fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
                 uses_name(object, name) || uses_name(value, name)
             }
             StmtKind::Call(call) => uses_name(call, name),
+            StmtKind::AssignGlobal { value, .. } => uses_name(value, name),
             _ => false,
         },
         _ => false,

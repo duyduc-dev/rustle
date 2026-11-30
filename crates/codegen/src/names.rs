@@ -27,3 +27,9 @@ pub fn rust_name(name: &str) -> String {
         name.to_string()
     }
 }
+
+/// The Rust name of a variable declared at the top of the file. Source names may
+/// not start with `__`, so it clashes with nothing.
+pub(crate) fn global_name(name: &str) -> String {
+    format!("__g_{name}")
+}

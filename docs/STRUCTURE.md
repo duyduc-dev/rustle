@@ -16,7 +16,7 @@ splitting a TS class across files.
 | `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
 | `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `unsupported` |
-| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
+| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
 | `statements/` | Statements. Files: `assignments`, `declarations`, `dispatch`, `loops`, `switch` |
@@ -36,7 +36,7 @@ splitting a TS class across files.
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
-| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `loops`, `returns` |
+| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `loops`, `returns` |
 | `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
 | `type_name.rs` | How a type is written in source. |
 | `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `lists`, `program`, `statements`, `strings` |
@@ -55,7 +55,7 @@ splitting a TS class across files.
 | `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |
 | `names.rs` | The Rust spelling of source names. |
 | `objects/` | Interfaces and classes, which become structs. Files: `members`, `structs` |
-| `program/` | The generated file as a whole. Files: `generate`, `header`, `helper_functions`, `marks`, `output`, `setup` |
+| `program/` | The generated file as a whole. Files: `generate`, `globals`, `header`, `helper_functions`, `marks`, `output`, `setup` |
 | `recursion/` | Finds the places where generated code could overflow the stack. Files: `calls`, `graph`, `memory`, `types` |
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `simple` |
 | `stops.rs` | The `__stops.rs` module written into generated crates. |
@@ -89,6 +89,7 @@ splitting a TS class across files.
 | `captured.rs` | `Captured`, a value held by a closure. |
 | `chained.rs` | `Chained`, a field that leads on to more objects. |
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |
+| `global.rs` | `Global`, a variable declared at the top of the file. |
 | `index.rs` | Array and string indexes. |
 | `number_format.rs` | `toFixed`. |
 | `number_parse.rs` | Reading numbers from text: `Number`, `parseFloat` and `parseInt`. |

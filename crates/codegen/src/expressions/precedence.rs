@@ -71,6 +71,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Boolean(_)
         | ExprKind::Variable(_)
         | ExprKind::SharedVariable(_)
+        | ExprKind::Global(_)
         | ExprKind::Arrow(_)
         | ExprKind::Dom { .. }
         | ExprKind::FunctionRef(_)

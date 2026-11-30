@@ -65,6 +65,7 @@ impl Lowerer {
         self.captured.clear();
         self.assigned_by_closures.clear();
         self.next_id = 0;
+        self.copies.clear();
         self.scopes.push(HashMap::new());
 
         if let Some(rest) = &node.params.rest {
@@ -83,6 +84,7 @@ impl Lowerer {
         }
         self.scopes.pop();
         self.in_class = false;
+        statements.splice(0..0, std::mem::take(&mut self.copies));
 
         Ok(Function {
             name,

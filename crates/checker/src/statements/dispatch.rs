@@ -29,6 +29,9 @@ impl Checker {
                 op,
                 value,
             } => self.variable_assignment(pos, *id, name, *op, value)?,
+            StmtKind::AssignGlobal { name, op, value } => {
+                self.global_assignment(pos, name, *op, value)?
+            }
             StmtKind::AssignElement {
                 object,
                 index,

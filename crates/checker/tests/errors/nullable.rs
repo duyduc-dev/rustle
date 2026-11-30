@@ -151,3 +151,55 @@ fn null_where_it_cannot_go() {
         "exported function `g` cannot take or return an array, an object, a function, a union or `null`"
     );
 }
+
+#[test]
+fn top_level_variables_are_checked() {
+    let source = |body: &str| {
+        format!(
+            "interface Item {{ id: i32; }}\n\
+             const fixed: Item | null = null;\n\
+             let held: Item | null = null;\n\
+             let total: i32 = 0;\n\
+             function f(n: number, s: string): void {{ {body} }}"
+        )
+    };
+    for (body, message) in [
+        ("n = held.id;", "`held` may be `null`"),
+        (
+            "if (held !== null) { n = held.id; }",
+            "`held` may be `null`",
+        ),
+        ("n = fixed.id;", "`fixed` may be `null`"),
+        ("total = n;", "expected `i32`, found `number`"),
+        (
+            "total /= 2;",
+            "`/=` produces a `number`, which cannot be stored in the `i32` variable `total`",
+        ),
+        ("held += 1;", "`held` is a `Item | null`"),
+        ("total = s;", "expected `i32`, found `string`"),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        if body.starts_with("total /=") {
+            assert_eq!(found.len(), 1, "{body}: {found:?}");
+        } else {
+            assert_eq!(found, [message], "{body}");
+        }
+    }
+    expect_accepted(&source(
+        "if (fixed !== null) { n = fixed.id; } const copy: Item | null = held; if (copy !== null) { n = copy.id; } \
+         held = { id: 1 }; held = null; total += 1; total++; n = (held ?? fixed ?? { id: 2 }).id; \
+         const later: () => void = (): void => { if (fixed !== null) { total = fixed.id; } }; later();",
+    ));
+    expect_error_in(
+        "const wrong: number = \"a\";",
+        "expected `number`, found `string`",
+    );
+}
+
+fn expect_error_in(source: &str, message: &str) {
+    let found: Vec<String> = errors(source).into_iter().map(|e| e.message).collect();
+    assert_eq!(found, [message], "{source}");
+}

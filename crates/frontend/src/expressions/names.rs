@@ -36,6 +36,9 @@ impl Lowerer {
             }
             return Ok(ExprKind::FunctionValue(name.to_string()));
         }
+        if let Some(global) = self.global(name) {
+            return self.global_read(name, global, span);
+        }
         let binding = self.variable(name, node.span)?;
         Ok(ExprKind::Variable {
             id: binding.id,

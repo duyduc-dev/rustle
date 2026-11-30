@@ -227,4 +227,7 @@ Added after the original brief.
 | 2026-12-01 | M14: numbers are read by Rust code that follows JavaScript's rules, checked on random input, rather than by calling JavaScript. This keeps the core runtime free of the browser. |
 | 2026-12-01 | M14: `parseInt` follows V8 for large values in unusual radices only up to the processor's rounding, which JavaScript allows to differ. |
 | 2026-12-01 | M14 finding: reading numbers is 4x slower than plain JS and `toFixed` 2x slower. |
+| 2026-12-01 | M15: top-level variables are `thread_local` statics, filled in order by a generated function that runs when the module loads. Reading one too early stops, as JavaScript throws. |
+| 2026-12-01 | M15: a function copies each top-level `const` it uses into a local, so that narrowing works; a top-level `let` is never narrowed. |
+| 2026-12-01 | M15: after a stop the variables start again, since the instance is replaced. |
 

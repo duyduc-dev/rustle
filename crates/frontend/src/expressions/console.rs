@@ -15,6 +15,7 @@ impl Lowerer {
         matches!(expression, Expression::Identifier(id)
             if id.name == "console"
                 && self.find("console").is_none()
+                && !self.globals.contains_key("console")
                 && !self.function_names.contains("console"))
     }
 

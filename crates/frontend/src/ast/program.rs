@@ -25,6 +25,11 @@ pub struct Program {
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub functions: Vec<Function>,
+    /// The variables declared at the top of the file.
+    pub globals: Vec<Global>,
+    /// Gives those variables their first values, in order. It runs when the
+    /// program is loaded.
+    pub initializer: Option<Function>,
     /// The file mentions the page, so it can only run in a browser.
     pub uses_dom: bool,
 }
@@ -67,6 +72,13 @@ pub struct Field {
 pub struct Method {
     pub private: bool,
     pub function: Function,
+}
+
+/// `const` or `let` at the top of the file.
+#[derive(Debug)]
+pub struct Global {
+    pub name: String,
+    pub ty: Type,
 }
 
 #[derive(Debug)]

@@ -29,6 +29,11 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     let mut checker = Checker {
         file: program.file_name.clone(),
         signatures,
+        globals: program
+            .globals
+            .iter()
+            .map(|global| (global.name.clone(), global.ty.clone()))
+            .collect(),
         types: objects::type_infos(&program.types),
         errors: Vec::new(),
         function_name: String::new(),
@@ -49,6 +54,10 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         .iter()
         .map(|declaration| checker.type_declaration(declaration))
         .collect();
+    let initializer = program
+        .initializer
+        .as_ref()
+        .map(|function| checker.function(function));
     let functions = program
         .functions
         .iter()
@@ -61,6 +70,12 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             union_names: program.union_names.clone(),
             types,
             functions,
+            globals: program
+                .globals
+                .iter()
+                .map(|global| (global.name.clone(), global.ty.clone()))
+                .collect(),
+            initializer,
             uses_dom: program.uses_dom,
         })
     } else {

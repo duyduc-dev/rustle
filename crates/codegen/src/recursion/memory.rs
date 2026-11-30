@@ -52,6 +52,7 @@ pub(crate) fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>)
                 ..
             } => found.extend([object, index, value]),
             StmtKind::AssignField { object, value, .. } => found.extend([object, value]),
+            StmtKind::AssignGlobal { value, .. } => found.push(value),
             StmtKind::Construct { fields, .. } => {
                 found.extend(fields.iter().map(|(_, value)| value));
             }

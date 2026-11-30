@@ -65,6 +65,11 @@ fn numbers() {
 }
 
 #[test]
+fn globals() {
+    check("tests/run/globals.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

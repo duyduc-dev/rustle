@@ -21,7 +21,7 @@ use tsrs_checker::typed::{ExprKind, Param, Program, Stmt, Type};
 /// as a value. The graph has a node per function type to say so.
 pub(crate) fn functions_to_check(program: &Program) -> HashSet<String> {
     let mut pending = Vec::new();
-    for function in &program.functions {
+    for function in program.initializer.iter().chain(&program.functions) {
         pending.push(Unit {
             key: function.name.clone(),
             params: &function.params,

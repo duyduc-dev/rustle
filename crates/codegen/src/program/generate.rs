@@ -17,6 +17,7 @@ pub fn generate(program: &Program) -> Generated {
     generator.opening();
     let header_end = generator.out.len();
     let has_exports = program.functions.iter().any(|function| function.exported);
+    let has_globals = !program.globals.is_empty();
     if has_exports {
         generator.line("");
         generator.line("use wasm_bindgen::prelude::*;");
@@ -27,7 +28,8 @@ pub fn generate(program: &Program) -> Generated {
         generator.line("");
         generator.type_declaration(declaration);
     }
-    for function in &program.functions {
+    generator.globals(program);
+    for function in program.initializer.iter().chain(&program.functions) {
         generator.line("");
         generator.function(function);
     }
@@ -42,13 +44,15 @@ pub fn generate(program: &Program) -> Generated {
     generator.uses_str |= generator.uses_dom;
     // Before the header, which is higher up: this position stays right.
     generator.out.insert_str(unions_at, &unions);
-    let header = generator.imports(has_exports);
+    // Giving the variables their first values is the business of `__stops`.
+    let has_stops = has_exports || has_globals;
+    let header = generator.imports(has_stops);
     generator.out.insert_str(header_end, &header);
-    finish(generator, has_exports)
+    finish(generator, has_stops)
 }
 
 /// Takes the line marks out of the text.
-fn finish(generator: Generator, has_exports: bool) -> Generated {
+fn finish(generator: Generator, has_stops: bool) -> Generated {
     let (rust, mut source_lines) = take_marks(&generator.out);
     let helpers_line = source_lines
         .iter()
@@ -61,7 +65,8 @@ fn finish(generator: Generator, has_exports: bool) -> Generated {
         needs_web: generator.uses_dom,
         needs_js: generator.uses_js || generator.uses_console,
         needs_console: generator.uses_console,
-        has_exports,
+        has_stops,
+        has_globals: generator.uses_globals,
         source_lines,
         helpers_line,
     }

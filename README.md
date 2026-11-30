@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M14, numbers and text.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M15, top-level variables.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -144,8 +144,8 @@ fn sumTo(n: f64) -> f64 {
 
 ## Supported language
 
-- Top level: functions (optionally `export`ed), interfaces, `type` aliases and
-  classes.
+- Top level: functions (optionally `export`ed), interfaces, `type` aliases,
+  classes, and [`const` and `let`](#top-level-variables).
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
   unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
@@ -251,6 +251,54 @@ as it does between browsers on different processors.
 Reading numbers is slower than in plain JS: a million rounds of `Number`,
 `parseInt` and `parseFloat` took 66 ms against 16 ms. A million `toFixed` calls
 took 88 ms against 45 ms.
+
+## Top-level variables
+
+```ts
+const STEP: i32 = 3;
+let total: i32 = 0;
+
+export function add(): i32 {
+  total += STEP;
+  return total;
+}
+```
+
+```rust
+thread_local! {
+    static __g_STEP: Global<i32> = const { Global::new() };
+    static __g_total: Global<i32> = const { Global::new() };
+}
+
+fn __init_globals() {
+    __g_STEP.write(3);
+    __g_total.write(0);
+}
+
+fn add() -> i32 {
+    let STEP: i32 = __g_STEP.read();
+    __g_total.write(__g_total.read() + STEP);
+    return __g_total.read();
+}
+```
+
+| Rust | Meaning | TS comparison |
+|---|---|---|
+| `thread_local!` | global variables, one set for each thread; Wasm has one thread | module-level variables |
+| `Global<T>` | a runtime type that holds a value, empty until loading gives it one | the temporal dead zone |
+| `trait GlobalVariable` | adds `read` and `write` to such a static | |
+
+- Values are given in order when the program is loaded, before any export runs.
+  Each may use only the variables above it. A function called from there that
+  reaches a later one **stops** the program, where JS throws a `ReferenceError`.
+- A function that uses a `const` begins by copying it into a local, so that a
+  check can narrow it, as in TS. A `let` is read each time and cannot be
+  narrowed, because any call might change it: copy it into a `const` first.
+  TypeScript is more lenient about this.
+- A variable needs a type annotation and a value. `export`, `var` and
+  destructuring are not supported.
+- **After a stop** the next call gets a fresh instance, so the variables start
+  again from their first values. JavaScript would keep them.
 
 ## Type errors
 
@@ -960,7 +1008,6 @@ uses the page.
   others; use `setProperty` for the rest.
 - Not yet: `querySelectorAll`, children and parents, other events and other
   properties of events.
-- There are no module-level variables. Keep state in objects that listeners use.
 - Exported functions cannot take or return elements.
 - Listeners can interrupt each other, as in JS: removing, moving or replacing an
   input that has the focus runs its `change` listener at once, in the middle of

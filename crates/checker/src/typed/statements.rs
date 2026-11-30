@@ -50,6 +50,11 @@ pub enum StmtKind {
         value: Expr,
     },
     /// `object[index] op value`
+    /// Gives a variable at the top of the file a new value.
+    AssignGlobal {
+        name: String,
+        value: Expr,
+    },
     AssignElement {
         object: Expr,
         index: Expr,

@@ -27,6 +27,8 @@ impl Generator {
             (self.uses_captured, "Captured"),
             (self.uses_chained, "Chained"),
             (self.uses_field, "Field"),
+            (self.uses_globals, "Global"),
+            (self.uses_globals, "GlobalVariable"),
             (self.uses_str, "Str"),
         ]
         .iter()
@@ -41,11 +43,15 @@ impl Generator {
     }
 
     /// The imports and modules that go below the opening lines.
-    pub(crate) fn imports(&self, has_exports: bool) -> String {
+    pub(crate) fn imports(&self, has_stops: bool) -> String {
         let mut header = String::new();
         if self.uses_conditional {
             // A conditional is put in parentheses wherever it might need them.
             header.push_str("#![allow(unused_parens)]\n");
+        }
+        if self.uses_globals {
+            // The variables keep the names of the source, after `__g_`.
+            header.push_str("#![allow(non_upper_case_globals)]\n");
         }
         let mut imports = String::new();
         if self.uses_cell {
@@ -67,7 +73,7 @@ impl Generator {
         if self.uses_console {
             header.push_str("\nmod __console;\n");
         }
-        if has_exports {
+        if has_stops {
             header.push_str("\nmod __stops;\n");
         }
         if self.uses_dom {

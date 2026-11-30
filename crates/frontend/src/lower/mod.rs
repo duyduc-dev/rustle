@@ -9,6 +9,7 @@
 //! none has to be written.
 
 mod functions;
+mod globals;
 mod lowerer;
 mod program;
 mod reserved;

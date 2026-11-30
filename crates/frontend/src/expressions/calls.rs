@@ -19,7 +19,11 @@ impl Lowerer {
             return Err(self.error(node.span, "generic calls are not supported yet"));
         }
         match &node.callee {
-            Expression::Identifier(callee) if self.find(callee.name.as_str()).is_none() => {
+            // A variable that holds a function is called like any other value.
+            Expression::Identifier(callee)
+                if self.find(callee.name.as_str()).is_none()
+                    && self.global(callee.name.as_str()).is_none() =>
+            {
                 let name = callee.name.as_str();
                 if let Some(func) = self.number_function(name) {
                     return Ok(ExprKind::NumberOp {

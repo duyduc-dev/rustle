@@ -104,8 +104,8 @@ fn rejects_unsupported_syntax() {
         "nested functions are not supported yet",
     );
     expect_error(
-        "const x: number = 1;",
-        "t.ts:1:1: error: only functions, interfaces and classes are allowed at the top level",
+        "if (true) {}",
+        "t.ts:1:1: error: only functions, interfaces, classes and variables are allowed at the top level",
     );
     expect_error(
         "async function f(): void {}",

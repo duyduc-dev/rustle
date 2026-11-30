@@ -8,7 +8,7 @@ use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 /// How an error message refers to an expression.
 pub(crate) fn describe(expr: &ast::Expr) -> String {
     match &expr.kind {
-        ExprKind::Variable { name, .. } => format!("`{name}`"),
+        ExprKind::Variable { name, .. } | ExprKind::Global(name) => format!("`{name}`"),
         ExprKind::Member { object, property } => match &object.kind {
             ExprKind::Variable { name, .. } => format!("`{name}.{property}`"),
             ExprKind::This => format!("`this.{property}`"),
@@ -35,6 +35,10 @@ pub(crate) fn null_help(expr: &ast::Expr) -> String {
         ExprKind::Member { .. } => "only variables are narrowed by a check: copy it into a \
                                     variable first, or give a fallback with `??`"
             .to_string(),
+        ExprKind::Global(name) => format!(
+            "any call could change `{name}`: copy it into a `const` and check that, or give a \
+             fallback with `??`"
+        ),
         _ => "check for `null` first, or give a fallback with `??`".to_string(),
     }
 }

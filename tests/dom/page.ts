@@ -454,6 +454,22 @@ function timing(box: HTMLElement): void {
   });
 }
 
+// Variables at the top of the file, given values when the page loads.
+const kept: string[] = [];
+let clicks: i32 = 0;
+const board: HTMLElement = document.createElement("div");
+
+function counting(box: HTMLElement): void {
+  box.appendChild(board);
+  const button: HTMLElement = make("button", "remember", box);
+  button.className = "remember";
+  button.addEventListener("click", (): void => {
+    clicks++;
+    kept.push(`click ${clicks}`);
+    board.textContent = kept.join(", ");
+  });
+}
+
 export function main(): void {
   const app: HTMLElement | null = document.getElementById("app");
   if (app === null) {
@@ -473,6 +489,7 @@ export function main(): void {
   printing(make("article", "", app));
   styling(make("aside", "", app));
   timing(make("footer", "", app));
+  counting(make("nav", "", app));
 }
 
 // Exports see what earlier calls wrote.

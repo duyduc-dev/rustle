@@ -1,6 +1,7 @@
 //! Source that must be rejected, with the position and message we report.
 
 mod declarations;
+mod globals;
 mod names;
 mod page;
 mod reporting;

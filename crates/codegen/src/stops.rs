@@ -4,12 +4,14 @@
 /// why and at which source line, then has the Wasm instance replaced.
 ///
 /// `rust_file` is the generated file name without `.rs`. `in_page` is set for a
-/// program that uses the DOM, whose calls `__web` keeps track of.
+/// program that uses the DOM, whose calls `__web` keeps track of. `has_globals`
+/// is set for one whose `__init_globals` runs on loading.
 pub fn stops_module(
     rust_file: &str,
     source_file: &str,
     lines: &[(u32, u32)],
     in_page: bool,
+    has_globals: bool,
 ) -> String {
     let lines: String = lines
         .iter()
@@ -20,7 +22,14 @@ pub fn stops_module(
     } else {
         (CELL_IMPORT, CALLS, "", "")
     };
+    // Giving the variables their first values is a call like any other.
+    let on_ready = match (has_globals, in_page) {
+        (false, _) => "",
+        (true, false) => "    enter();\n    crate::__init_globals();\n    leave();\n",
+        (true, true) => PAGE_READY,
+    };
     TEMPLATE
+        .replace("__ON_READY__\n", on_ready)
         .replace("__IMPORTS__\n", imports)
         .replace("__CALLS__\n", calls)
         .replace("__ON_START__\n", on_start)
@@ -37,6 +46,11 @@ pub fn stops_module(
 const CELL_IMPORT: &str = "use std::cell::Cell;\n\n";
 
 const PAGE_START: &str = "    crate::__web::started();\n";
+
+const PAGE_READY: &str = "    let call = crate::__web::enter();
+    crate::__init_globals();
+    crate::__web::leave(call);
+";
 
 const PAGE_STOP: &str = "        // The page's listeners must not call into this instance again.
         crate::__web::stopped();
@@ -112,6 +126,7 @@ __ON_STOP__
         // next call from JavaScript gets a fresh instance.
         wasm_bindgen::handler::schedule_reinit();
     }));
+__ON_READY__
 }
 
 fn source_line(rust_line: u32) -> u32 {

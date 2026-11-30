@@ -49,6 +49,7 @@ pub(crate) struct Generator {
     pub(crate) uses_array: bool,
     pub(crate) uses_cell: bool,
     pub(crate) uses_field: bool,
+    pub(crate) uses_globals: bool,
     pub(crate) uses_rc: bool,
     pub(crate) uses_same: bool,
     pub(crate) uses_captured: bool,

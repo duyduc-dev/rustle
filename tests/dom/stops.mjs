@@ -11,6 +11,7 @@ export async function stopTests(page) {
   await stopWhileInterrupting(page);
   await domErrors(page);
   await stopInTimer(page);
+  await variablesStartAgain(page);
   await manyStops(page);
 }
 
@@ -78,6 +79,14 @@ async function stopInTimer({ open, call, text, seen, wait }) {
   equal("it ran once", errors.length, 1);
   equal("no timer runs afterwards", await text("#timed"), "tick 2");
   equal("calls go on working", await call("poke", "."), { result: null });
+}
+
+async function variablesStartAgain({ open, call }) {
+  await open("stops", "wasm");
+  await call("visit");
+  equal("a variable keeps its value", await call("visit"), { result: 2 });
+  await call("badTag");
+  equal("after a stop it starts again", await call("visit"), { result: 1 });
 }
 
 async function domErrors({ open, call, click, text, seen }) {

@@ -29,6 +29,12 @@ pub enum StmtKind {
         value: Expr,
     },
     /// `object[index] = value`, and `object[index] += value` and friends.
+    /// Assignment to a variable declared at the top of the file.
+    AssignGlobal {
+        name: String,
+        op: AssignOp,
+        value: Expr,
+    },
     AssignElement {
         object: Expr,
         index: Expr,

@@ -22,6 +22,7 @@ export const scripts = {
     ["type", "footer:last-of-type input", "first"], ["tap", "footer:last-of-type .send"],
     ["type", "footer:last-of-type input", "second"], ["press", "footer:last-of-type input", "Enter"],
     ["press", "footer:last-of-type input", "q"],
+    ["tap", "nav:last-of-type .remember"], ["tap", "nav:last-of-type .remember"],
   ],
   todo: [
     ["call", "main"], ["click", "Add"], ["type", "#app > input", "milk"], ["click", "Add"],

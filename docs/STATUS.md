@@ -24,9 +24,10 @@ Last updated 2026-12-01.
 | M12b timers, form `submit`, `preventDefault` | done |
 | M13 listener leak and another allocator | looked at, put aside |
 | M14 numbers and text | done |
+| M15 top-level variables | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M14 all fast and end-to-end tests (including the ones in headless
+At the end of M15 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -37,9 +38,8 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps, in order
 
-1. M15: `const` and `let` at the top level of a file.
-2. M16: more array methods: `splice`, `shift`, `unshift`.
-3. M17: smaller syntax: `?.`, `??=`, `do ... while`, bitwise operators.
+1. M16: more array methods: `splice`, `shift`, `unshift`.
+2. M17: smaller syntax: `?.`, `??=`, `do ... while`, bitwise operators.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
 the leak from listeners that hold their own elements, and another memory
@@ -69,8 +69,9 @@ to surprise:
 - Classes cannot be union members, union values cannot be compared with `===`, and
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
-- Exports pass only numbers, booleans and strings. There are no module-level
-  variables.
+- Exports pass only numbers, booleans and strings.
+- A top-level `let` cannot be narrowed by a check, and after a stop the top-level
+  variables start again.
 - `console` shows properties in declaration order and functions without names,
   and `console.trace` shows Wasm frames, not source lines.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` with

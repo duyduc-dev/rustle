@@ -2,6 +2,7 @@
 
 use crate::ast::BindingId;
 use crate::ast::Pos;
+use crate::ast::Stmt;
 use crate::ast::Type;
 use crate::ast::TypeKind;
 use crate::diagnostic::Diagnostic;
@@ -25,6 +26,15 @@ pub(crate) struct Binding {
 pub(crate) struct Lowerer {
     pub(crate) positions: LineIndex,
     pub(crate) function_names: HashSet<String>,
+    /// The variables at the top of the file, by name.
+    pub(crate) globals: HashMap<String, GlobalName>,
+    /// Their types, known once their initializers are being lowered.
+    pub(crate) global_types: HashMap<String, Type>,
+    /// Set while lowering the initializers.
+    pub(crate) in_initializer: bool,
+    /// The local copies of top-level constants that the function being lowered
+    /// begins with.
+    pub(crate) copies: Vec<Stmt>,
     /// The interfaces and classes of the file.
     pub(crate) types: HashMap<String, TypeKind>,
     /// Whether `this` means something here.
@@ -55,6 +65,15 @@ pub(crate) struct Lowerer {
     /// Set once the page is mentioned. A `Cell` can be changed through `&self`,
     /// which lowering a type has.
     pub(crate) uses_dom: std::cell::Cell<bool>,
+}
+
+/// A variable at the top of the file.
+#[derive(Clone, Copy)]
+pub(crate) struct GlobalName {
+    pub(crate) constant: bool,
+    /// Whether its first value has been given, at this point of the
+    /// initializers. Inside functions every one has.
+    pub(crate) ready: bool,
 }
 
 /// What is being learned about one arrow function.

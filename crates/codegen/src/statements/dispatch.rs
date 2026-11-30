@@ -1,6 +1,7 @@
 //! Writes one statement, handing each kind to its own method.
 
 use crate::generator::Generator;
+use crate::names::global_name;
 use tsrs_checker::typed::{Stmt, StmtKind};
 
 impl Generator {
@@ -24,6 +25,10 @@ impl Generator {
             StmtKind::Assign {
                 name, op, value, ..
             } => self.variable_assignment(name, *op, value),
+            StmtKind::AssignGlobal { name, value } => {
+                let value = self.whole(value);
+                self.line(&format!("{}.write({value});", global_name(name)));
+            }
             StmtKind::AssignElement {
                 object,
                 index,

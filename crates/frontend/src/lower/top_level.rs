@@ -18,6 +18,7 @@ pub(crate) struct Declared<'a, 'b> {
 pub(crate) struct TopLevel<'a, 'b> {
     pub(crate) functions: Vec<Declared<'a, 'b>>,
     pub(crate) types: Vec<TypeSource<'a, 'b>>,
+    pub(crate) globals: Vec<&'b js::VariableDeclaration<'a>>,
 }
 
 impl Lowerer {
@@ -28,10 +29,15 @@ impl Lowerer {
         let mut found = TopLevel {
             functions: Vec::new(),
             types: Vec::new(),
+            globals: Vec::new(),
         };
         for statement in statements {
             let (function, exported) = match statement {
                 Statement::FunctionDeclaration(function) => (function, false),
+                Statement::VariableDeclaration(node) => {
+                    found.globals.push(node);
+                    continue;
+                }
                 Statement::TSInterfaceDeclaration(node) => {
                     found.types.push(TypeSource::Interface(node));
                     continue;
@@ -72,13 +78,18 @@ impl Lowerer {
                 other => {
                     return Err(self.error(
                         other.span(),
-                        "only functions, interfaces and classes are allowed at the top level",
+                        "only functions, interfaces, classes and variables are allowed at the top \
+                         level",
                     ));
                 }
             };
             found
                 .functions
                 .push(self.declare_function(function, exported)?);
+        }
+        // After the functions, so that a clash is reported at the variable.
+        for declaration in &found.globals {
+            self.declare_globals(declaration)?;
         }
         Ok(found)
     }

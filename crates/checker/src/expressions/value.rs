@@ -95,6 +95,10 @@ impl Checker {
                 }
                 Some(call)
             }
+            ExprKind::Global(name) => Some(typed::Expr {
+                ty: self.globals[name].clone(),
+                kind: typed::ExprKind::Global(name.clone()),
+            }),
             ExprKind::This => self.this(expr.pos),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),

@@ -10,6 +10,10 @@ pub struct Program {
     pub union_names: Vec<(String, Vec<String>)>,
     pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
+    /// The variables declared at the top of the file, with their types.
+    pub globals: Vec<(String, Type)>,
+    /// Gives them their first values.
+    pub initializer: Option<Function>,
     /// The file mentions the page, so it can only run in a browser.
     pub uses_dom: bool,
 }

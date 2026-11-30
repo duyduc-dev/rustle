@@ -23,6 +23,8 @@ pub(crate) struct Signature {
 pub(crate) struct Checker {
     pub(crate) file: String,
     pub(crate) signatures: HashMap<String, Signature>,
+    /// The types of the variables at the top of the file.
+    pub(crate) globals: HashMap<String, Type>,
     pub(crate) types: HashMap<String, objects::TypeInfo>,
     pub(crate) errors: Vec<Diagnostic>,
     // The fields below describe the function being checked.

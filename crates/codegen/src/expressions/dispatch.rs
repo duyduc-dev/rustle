@@ -2,7 +2,7 @@
 
 use crate::expressions::number;
 use crate::generator::Generator;
-use crate::names::rust_name;
+use crate::names::{global_name, rust_name};
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -17,6 +17,7 @@ impl Generator {
             }
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),
+            ExprKind::Global(name) => format!("{}.read()", global_name(name)),
             ExprKind::This => {
                 self.uses_rc = true;
                 format!("Rc::clone({})", self.reference(expr))

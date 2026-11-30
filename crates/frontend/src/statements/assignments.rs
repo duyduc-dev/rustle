@@ -116,12 +116,24 @@ impl Lowerer {
         op: AssignOp,
         value: Expr,
     ) -> Lowered<StmtKind> {
+        let constant = |lowerer: &Lowerer| {
+            let message = format!("cannot assign to `{name}` because it is a constant");
+            lowerer.error(span, message)
+        };
+        if let Some(global) = self.global(name) {
+            if global.constant {
+                return Err(constant(self));
+            }
+            self.require_ready(name, global, span)?;
+            return Ok(StmtKind::AssignGlobal {
+                name: name.to_string(),
+                op,
+                value,
+            });
+        }
         let binding = self.variable(name, span)?;
         if binding.is_const {
-            return Err(self.error(
-                span,
-                format!("cannot assign to `{name}` because it is a constant"),
-            ));
+            return Err(constant(self));
         }
         self.reassigned.insert(binding.id);
         let depth = self.locate(name).map_or(0, |(depth, _)| depth);

@@ -41,9 +41,10 @@ pub fn write_crate(
             write(&path, text)?;
         }
     }
-    if generated.has_exports {
+    if generated.has_stops {
         let lines = &generated.source_lines;
-        let stops = tsrs_codegen::stops_module(name, source_file, lines, generated.needs_web);
+        let (page, globals) = (generated.needs_web, generated.has_globals);
+        let stops = tsrs_codegen::stops_module(name, source_file, lines, page, globals);
         write(&source_dir.join("__stops.rs"), &stops)?;
     }
     let manifest = manifest(name, generated);

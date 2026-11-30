@@ -5,6 +5,7 @@ mod branches;
 mod declare;
 mod dispatch;
 mod for_of;
+mod globals;
 mod loops;
 mod returns;
 

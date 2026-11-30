@@ -77,6 +77,8 @@ pub enum ExprKind {
         method: ConsoleMethod,
         args: Vec<Expr>,
     },
+    /// A variable declared at the top of the file.
+    Global(String),
     /// `this` inside a class.
     This,
     Null,

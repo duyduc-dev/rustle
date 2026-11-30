@@ -130,6 +130,12 @@ fn numbers_and_text_match_js_or_stop() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn top_level_variables_match_js() {
+    compare_with_js("tests/run/globals.ts", "tests/run/globals.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn float_division_matches_js() {
     compare_with_js(
         "tests/run/float_division.ts",

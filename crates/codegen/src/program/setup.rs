@@ -31,6 +31,7 @@ impl Generator {
             uses_array: false,
             uses_cell: false,
             uses_field: false,
+            uses_globals: false,
             uses_rc: false,
             uses_same: false,
             uses_captured: false,

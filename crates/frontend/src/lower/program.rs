@@ -22,7 +22,9 @@ pub(crate) fn lower(
     }
     lowerer.resolve_aliases(&found.types)?;
 
-    // Second pass: lower the members and bodies.
+    // Second pass: lower the members, initial values and bodies. The variables
+    // come first, since functions find all of them ready.
+    let (globals, initializer) = lowerer.lower_globals(&found.globals)?;
     let mut types = Vec::new();
     for source in &found.types {
         types.extend(lowerer.type_declaration(source)?);
@@ -42,6 +44,8 @@ pub(crate) fn lower(
         types,
         union_names: std::mem::take(&mut lowerer.union_names),
         functions,
+        globals,
+        initializer,
         uses_dom: lowerer.uses_dom.get(),
     })
 }

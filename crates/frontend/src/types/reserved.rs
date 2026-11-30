@@ -10,6 +10,8 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "Cell",
     "Chained",
     "Field",
+    "Global",
+    "GlobalVariable",
     "HTMLElement",
     "HTMLInputElement",
     // The enums generated for unions.

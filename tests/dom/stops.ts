@@ -146,6 +146,14 @@ export function timed(): void {
   }, 100);
 }
 
+// A stop replaces the instance, so variables at the top start again.
+let visits: i32 = 0;
+
+export function visit(): i32 {
+  visits++;
+  return visits;
+}
+
 export function badSelector(): void {
   const found: HTMLElement | null = document.querySelector("p..q"); // stop: selector
 }

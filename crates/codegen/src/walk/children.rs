@@ -11,6 +11,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::String(_)
         | ExprKind::Variable(_)
         | ExprKind::SharedVariable(_)
+        | ExprKind::Global(_)
         // What is inside an arrow function runs later, if at all.
         | ExprKind::Arrow(_)
         | ExprKind::FunctionRef(_)

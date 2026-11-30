@@ -148,6 +148,8 @@ pub enum ExprKind {
         func: NumberFn,
         args: Vec<Expr>,
     },
+    /// A variable declared at the top of the file.
+    Global(String),
     /// `console.log(...)` and its other methods.
     Console {
         method: ConsoleMethod,
