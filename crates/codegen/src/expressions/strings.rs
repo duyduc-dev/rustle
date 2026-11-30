@@ -28,10 +28,10 @@ impl Generator {
 
     /// `a.localeCompare(b)`, which JavaScript answers.
     fn locale_compare_text(&mut self, object: &str, other: &Expr) -> String {
-        self.need(Need::LocaleCompare);
+        self.need(Need::JsRuntime);
         self.need(Need::Str);
         let other = self.borrowed(other);
-        format!("__locale_compare(&{object}, &{other})")
+        format!("__js::locale_compare(&{object}, &{other})")
     }
 }
 

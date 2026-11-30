@@ -39,6 +39,11 @@ impl Generator {
         .collect()
     }
 
+    /// Is `__js` part of the crate? The browser runtime is built on it.
+    pub(crate) fn needs_js_runtime(&self) -> bool {
+        self.uses_dom || self.has(Need::JsRuntime)
+    }
+
     /// Is the core runtime, `__rt`, part of the crate? The console runtime is
     /// built on it, even if the file names none of its types.
     pub(crate) fn needs_runtime(&self) -> bool {
@@ -72,6 +77,9 @@ impl Generator {
             for name in self.runtime_types() {
                 header.push_str(&format!("use __rt::{name};\n"));
             }
+        }
+        if self.needs_js_runtime() {
+            header.push_str("\nmod __js;\n");
         }
         if self.has(Need::Console) {
             header.push_str("\nmod __console;\n");

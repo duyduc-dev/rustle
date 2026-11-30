@@ -122,7 +122,13 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `focus`, `inputs`, `pending`, `query`, `relations`, `shim`, `strings`, `style`, `text`, `timers`, `tree` |
+| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `focus`, `inputs`, `pending`, `query`, `relations`, `shim`, `style`, `text`, `timers`, `tree` |
+
+## `crates/rt-js/src`: strings for JavaScript, copied into crates that pass them
+
+| Where | What |
+|---|---|
+| `js/` | `Str` to and from a JavaScript string, for exports, the page and `localeCompare`. Files: `strings` |
 
 ## `crates/rt-console/src`: `console`, copied into crates that print
 

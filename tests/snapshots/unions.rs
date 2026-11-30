@@ -7,6 +7,8 @@ mod __rt;
 use __rt::Array;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -104,7 +106,7 @@ fn describe(value: NumberOrString) -> Str {
 #[wasm_bindgen(js_name = "describeBoth")]
 pub fn __export_describeBoth(n: f64, s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&describeBoth(n, __str_from_js(s)));
+    let __result = __js::str_to_js(&describeBoth(n, __js::argument(s)));
     __stops::leave();
     __result
 }
@@ -120,7 +122,7 @@ fn describeBoth(n: f64, s: Str) -> Str {
 #[wasm_bindgen(js_name = "total")]
 pub fn __export_total(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&total(__exact_i32(n)));
+    let __result = __js::str_to_js(&total(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -188,7 +190,7 @@ fn parseDigit(s: Str) -> Option<I32OrString> {
 #[wasm_bindgen(js_name = "parsed")]
 pub fn __export_parsed(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&parsed(__str_from_js(s)));
+    let __result = __js::str_to_js(&parsed(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -299,35 +301,5 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

@@ -1,0 +1,13 @@
+[package]
+name = "tsrs-rt-js"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# `tsrs build` copies src/js/ into generated crates that pass strings to
+# JavaScript, so every dependency added here must also be added to the generated
+# Cargo.toml.
+[dependencies]
+tsrs-rt-core = { workspace = true }
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }

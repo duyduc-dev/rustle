@@ -14,6 +14,8 @@ use __rt::Global;
 use __rt::GlobalVariable;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -84,7 +86,7 @@ fn note(text: Str) -> i32 {
 #[wasm_bindgen(js_name = "greet")]
 pub fn __export_greet(name: Option<js_sys::JsString>, mark: Option<js_sys::JsString>, times: Option<f64>) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&greet(match name { Some(value) => __str_from_js(value), None => __default4() }, match mark { Some(value) => __str_from_js(value), None => __default5() }, match times { Some(value) => __exact_i32(value), None => __default6() }));
+    let __result = __js::str_to_js(&greet(match name { Some(value) => __js::argument(value), None => __default4() }, match mark { Some(value) => __js::argument(value), None => __default5() }, match times { Some(value) => __exact_i32(value), None => __default6() }));
     __stops::leave();
     __result
 }
@@ -100,7 +102,7 @@ fn greet(name: Str, mark: Str, times: i32) -> Str {
 #[wasm_bindgen(js_name = "mixed")]
 pub fn __export_mixed(a: f64, b: Option<f64>, c: Option<bool>, mode: Option<js_sys::JsString>, d: Option<f64>) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&mixed(__exact_i32(a), b.unwrap_or_else(__default7), c.unwrap_or_else(__default8), match mode { Some(value) => __one_of(__str_from_js(value), &["loud", "quiet"]), None => __default9() }, match d { Some(value) => __exact_i32(value), None => __default10() }));
+    let __result = __js::str_to_js(&mixed(__exact_i32(a), b.unwrap_or_else(__default7), c.unwrap_or_else(__default8), match mode { Some(value) => __one_of(__js::argument(value), &["loud", "quiet"]), None => __default9() }, match d { Some(value) => __exact_i32(value), None => __default10() }));
     __stops::leave();
     __result
 }
@@ -151,7 +153,7 @@ fn depth(n: i32, so: Str) -> Str {
 #[wasm_bindgen(js_name = "calls_")]
 pub fn __export_calls_(item: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&calls_(__exact_i32(item)));
+    let __result = __js::str_to_js(&calls_(__exact_i32(item)));
     __stops::leave();
     __result
 }
@@ -307,36 +309,6 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

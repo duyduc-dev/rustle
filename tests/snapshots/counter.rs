@@ -10,6 +10,8 @@ mod __rt;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 mod __web;

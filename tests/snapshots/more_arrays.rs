@@ -14,6 +14,8 @@ use __rt::Map;
 use __rt::Set;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -29,7 +31,7 @@ struct Entry {
 #[wasm_bindgen(js_name = "flatten")]
 pub fn __export_flatten(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&flatten(__exact_i32(n)));
+    let __result = __js::str_to_js(&flatten(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -96,7 +98,7 @@ fn flatten(n: i32) -> Str {
 #[wasm_bindgen(js_name = "backwards")]
 pub fn __export_backwards(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&backwards(__exact_i32(n)));
+    let __result = __js::str_to_js(&backwards(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -141,7 +143,7 @@ fn backwards(n: i32) -> Str {
 #[wasm_bindgen(js_name = "copies")]
 pub fn __export_copies(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&copies(__str_from_js(text)));
+    let __result = __js::str_to_js(&copies(__js::argument(text)));
     __stops::leave();
     __result
 }
@@ -207,7 +209,7 @@ fn copies(text: Str) -> Str {
 #[wasm_bindgen(js_name = "lastOnes")]
 pub fn __export_lastOnes(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&lastOnes(__exact_i32(n)));
+    let __result = __js::str_to_js(&lastOnes(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -266,35 +268,5 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

@@ -41,8 +41,8 @@ impl Generator {
         let path = if hidden { "self::" } else { "" };
         let mut call = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
         if function.return_type.is_string() {
-            self.need(Need::StrToJs);
-            call = format!("__str_to_js(&{call})");
+            self.need(Need::JsRuntime);
+            call = format!("__js::str_to_js(&{call})");
         }
         // In a page, calls can overlap, so each one says which call it is.
         let (enter, leave) = if self.uses_dom {

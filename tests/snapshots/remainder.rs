@@ -10,6 +10,8 @@ mod __rt;
 use __rt::Array;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -106,7 +108,7 @@ fn nested(a: f64, b: f64) -> f64 {
 #[wasm_bindgen(js_name = "literalDivisor")]
 pub fn __export_literalDivisor(a: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&literalDivisor(a));
+    let __result = __js::str_to_js(&literalDivisor(a));
     __stops::leave();
     __result
 }
@@ -122,7 +124,7 @@ fn literalDivisor(a: f64) -> Str {
 #[wasm_bindgen(js_name = "literalDividend")]
 pub fn __export_literalDividend(b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&literalDividend(b));
+    let __result = __js::str_to_js(&literalDividend(b));
     __stops::leave();
     __result
 }
@@ -138,7 +140,7 @@ fn literalDividend(b: f64) -> Str {
 #[wasm_bindgen(js_name = "constants")]
 pub fn __export_constants() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&constants());
+    let __result = __js::str_to_js(&constants());
     __stops::leave();
     __result
 }
@@ -193,18 +195,4 @@ fn __rem(a: f64, b: f64) -> f64 {
         }
     }
     a % b
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
-    }
 }

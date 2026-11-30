@@ -12,6 +12,8 @@ use __rt::Array;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __console;
 
 mod __stops;
@@ -170,7 +172,7 @@ impl Counter {
 #[wasm_bindgen(js_name = "simple")]
 pub fn __export_simple(a: f64, i: f64, b: bool, s: js_sys::JsString) {
     __stops::enter();
-    simple(a, __exact_i32(i), b, __str_from_js(s));
+    simple(a, __exact_i32(i), b, __js::argument(s));
     __stops::leave();
 }
 
@@ -566,7 +568,7 @@ fn grouping(n: i32) {
 #[wasm_bindgen(js_name = "timing")]
 pub fn __export_timing(label: js_sys::JsString, n: f64) {
     __stops::enter();
-    timing(__str_from_js(label), __exact_i32(n));
+    timing(__js::argument(label), __exact_i32(n));
     __stops::leave();
 }
 
@@ -677,22 +679,6 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
     }
 }
 

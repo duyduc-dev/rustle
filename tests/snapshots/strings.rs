@@ -6,6 +6,8 @@
 mod __rt;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -15,7 +17,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(js_name = "plain")]
 pub fn __export_plain() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&plain());
+    let __result = __js::str_to_js(&plain());
     __stops::leave();
     __result
 }
@@ -31,7 +33,7 @@ fn plain() -> Str {
 #[wasm_bindgen(js_name = "escapes")]
 pub fn __export_escapes() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&escapes());
+    let __result = __js::str_to_js(&escapes());
     __stops::leave();
     __result
 }
@@ -47,7 +49,7 @@ fn escapes() -> Str {
 #[wasm_bindgen(js_name = "unicode")]
 pub fn __export_unicode() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&unicode());
+    let __result = __js::str_to_js(&unicode());
     __stops::leave();
     __result
 }
@@ -63,7 +65,7 @@ fn unicode() -> Str {
 #[wasm_bindgen(js_name = "loneSurrogate")]
 pub fn __export_loneSurrogate() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&loneSurrogate());
+    let __result = __js::str_to_js(&loneSurrogate());
     __stops::leave();
     __result
 }
@@ -79,7 +81,7 @@ fn loneSurrogate() -> Str {
 #[wasm_bindgen(js_name = "replacementCharacter")]
 pub fn __export_replacementCharacter() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&replacementCharacter());
+    let __result = __js::str_to_js(&replacementCharacter());
     __stops::leave();
     __result
 }
@@ -95,7 +97,7 @@ fn replacementCharacter() -> Str {
 #[wasm_bindgen(js_name = "empty")]
 pub fn __export_empty() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&empty());
+    let __result = __js::str_to_js(&empty());
     __stops::leave();
     __result
 }
@@ -111,7 +113,7 @@ fn empty() -> Str {
 #[wasm_bindgen(js_name = "echo")]
 pub fn __export_echo(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&echo(__str_from_js(s)));
+    let __result = __js::str_to_js(&echo(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -127,7 +129,7 @@ fn echo(s: Str) -> Str {
 #[wasm_bindgen(js_name = "wrap")]
 pub fn __export_wrap(left: js_sys::JsString, s: js_sys::JsString, right: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&wrap(__str_from_js(left), __str_from_js(s), __str_from_js(right)));
+    let __result = __js::str_to_js(&wrap(__js::argument(left), __js::argument(s), __js::argument(right)));
     __stops::leave();
     __result
 }
@@ -143,7 +145,7 @@ fn wrap(left: Str, s: Str, right: Str) -> Str {
 #[wasm_bindgen(js_name = "unitCount")]
 pub fn __export_unitCount(s: js_sys::JsString) -> i32 {
     __stops::enter();
-    let __result = unitCount(__str_from_js(s));
+    let __result = unitCount(__js::argument(s));
     __stops::leave();
     __result
 }
@@ -159,7 +161,7 @@ fn unitCount(s: Str) -> i32 {
 #[wasm_bindgen(js_name = "longSurrogates")]
 pub fn __export_longSurrogates(times: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&longSurrogates(__exact_i32(times)));
+    let __result = __js::str_to_js(&longSurrogates(__exact_i32(times)));
     __stops::leave();
     __result
 }
@@ -187,7 +189,7 @@ fn longSurrogates(times: i32) -> Str {
 #[wasm_bindgen(js_name = "showNumber")]
 pub fn __export_showNumber(x: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&showNumber(x));
+    let __result = __js::str_to_js(&showNumber(x));
     __stops::leave();
     __result
 }
@@ -203,7 +205,7 @@ fn showNumber(x: f64) -> Str {
 #[wasm_bindgen(js_name = "showAll")]
 pub fn __export_showAll(x: f64, n: f64, flag: bool) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&showAll(x, __exact_i32(n), flag));
+    let __result = __js::str_to_js(&showAll(x, __exact_i32(n), flag));
     __stops::leave();
     __result
 }
@@ -219,7 +221,7 @@ fn showAll(x: f64, n: i32, flag: bool) -> Str {
 #[wasm_bindgen(js_name = "addBeforeText")]
 pub fn __export_addBeforeText(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&addBeforeText(a, b));
+    let __result = __js::str_to_js(&addBeforeText(a, b));
     __stops::leave();
     __result
 }
@@ -235,7 +237,7 @@ fn addBeforeText(a: f64, b: f64) -> Str {
 #[wasm_bindgen(js_name = "templates")]
 pub fn __export_templates(name: js_sys::JsString, n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&templates(__str_from_js(name), __exact_i32(n)));
+    let __result = __js::str_to_js(&templates(__js::argument(name), __exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -251,7 +253,7 @@ fn templates(name: Str, n: i32) -> Str {
 #[wasm_bindgen(js_name = "onlyValue")]
 pub fn __export_onlyValue(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&onlyValue(__exact_i32(n)));
+    let __result = __js::str_to_js(&onlyValue(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -267,7 +269,7 @@ fn onlyValue(n: i32) -> Str {
 #[wasm_bindgen(js_name = "multiline")]
 pub fn __export_multiline(x: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&multiline(x));
+    let __result = __js::str_to_js(&multiline(x));
     __stops::leave();
     __result
 }
@@ -283,7 +285,7 @@ fn multiline(x: f64) -> Str {
 #[wasm_bindgen(js_name = "constants")]
 pub fn __export_constants() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&constants());
+    let __result = __js::str_to_js(&constants());
     __stops::leave();
     __result
 }
@@ -299,7 +301,7 @@ fn constants() -> Str {
 #[wasm_bindgen(js_name = "build")]
 pub fn __export_build(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&build(__exact_i32(n)));
+    let __result = __js::str_to_js(&build(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -329,7 +331,7 @@ fn build(n: i32) -> Str {
 #[wasm_bindgen(js_name = "appendByAssignment")]
 pub fn __export_appendByAssignment(s: js_sys::JsString, n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&appendByAssignment(__str_from_js(s), __exact_i32(n)));
+    let __result = __js::str_to_js(&appendByAssignment(__js::argument(s), __exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -357,7 +359,7 @@ fn appendByAssignment(s: Str, n: i32) -> Str {
 #[wasm_bindgen(js_name = "prepend")]
 pub fn __export_prepend(s: js_sys::JsString, n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&prepend(__str_from_js(s), __exact_i32(n)));
+    let __result = __js::str_to_js(&prepend(__js::argument(s), __exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -385,7 +387,7 @@ fn prepend(s: Str, n: i32) -> Str {
 #[wasm_bindgen(js_name = "appendItself")]
 pub fn __export_appendItself(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&appendItself(__str_from_js(s)));
+    let __result = __js::str_to_js(&appendItself(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -411,7 +413,7 @@ fn appendItself(mut s: Str) -> Str {
 #[wasm_bindgen(js_name = "copiesStayApart")]
 pub fn __export_copiesStayApart(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&copiesStayApart(__str_from_js(s)));
+    let __result = __js::str_to_js(&copiesStayApart(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -437,7 +439,7 @@ fn copiesStayApart(s: Str) -> Str {
 #[wasm_bindgen(js_name = "callerKeepsItsString")]
 pub fn __export_callerKeepsItsString(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&callerKeepsItsString(__str_from_js(s)));
+    let __result = __js::str_to_js(&callerKeepsItsString(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -463,7 +465,7 @@ fn shout(mut s: Str) -> Str {
 #[wasm_bindgen(js_name = "same")]
 pub fn __export_same(a: js_sys::JsString, b: js_sys::JsString) -> bool {
     __stops::enter();
-    let __result = same(__str_from_js(a), __str_from_js(b));
+    let __result = same(__js::argument(a), __js::argument(b));
     __stops::leave();
     __result
 }
@@ -479,7 +481,7 @@ fn same(a: Str, b: Str) -> bool {
 #[wasm_bindgen(js_name = "different")]
 pub fn __export_different(a: js_sys::JsString, b: js_sys::JsString) -> bool {
     __stops::enter();
-    let __result = different(__str_from_js(a), __str_from_js(b));
+    let __result = different(__js::argument(a), __js::argument(b));
     __stops::leave();
     __result
 }
@@ -495,7 +497,7 @@ fn different(a: Str, b: Str) -> bool {
 #[wasm_bindgen(js_name = "charAt")]
 pub fn __export_charAt(s: js_sys::JsString, i: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&charAt(__str_from_js(s), __exact_i32(i)));
+    let __result = __js::str_to_js(&charAt(__js::argument(s), __exact_i32(i)));
     __stops::leave();
     __result
 }
@@ -511,7 +513,7 @@ fn charAt(s: Str, i: i32) -> Str {
 #[wasm_bindgen(js_name = "charAtNumber")]
 pub fn __export_charAtNumber(s: js_sys::JsString, i: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&charAtNumber(__str_from_js(s), i));
+    let __result = __js::str_to_js(&charAtNumber(__js::argument(s), i));
     __stops::leave();
     __result
 }
@@ -527,7 +529,7 @@ fn charAtNumber(s: Str, i: f64) -> Str {
 #[wasm_bindgen(js_name = "reverse")]
 pub fn __export_reverse(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&reverse(__str_from_js(s)));
+    let __result = __js::str_to_js(&reverse(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -555,7 +557,7 @@ fn reverse(s: Str) -> Str {
 #[wasm_bindgen(js_name = "countOf")]
 pub fn __export_countOf(s: js_sys::JsString, target: js_sys::JsString) -> i32 {
     __stops::enter();
-    let __result = countOf(__str_from_js(s), __str_from_js(target));
+    let __result = countOf(__js::argument(s), __js::argument(target));
     __stops::leave();
     __result
 }
@@ -586,7 +588,7 @@ fn countOf(s: Str, target: Str) -> i32 {
 #[wasm_bindgen(js_name = "sliceBoth")]
 pub fn __export_sliceBoth(s: js_sys::JsString, a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&sliceBoth(__str_from_js(s), a, b));
+    let __result = __js::str_to_js(&sliceBoth(__js::argument(s), a, b));
     __stops::leave();
     __result
 }
@@ -602,7 +604,7 @@ fn sliceBoth(s: Str, a: f64, b: f64) -> Str {
 #[wasm_bindgen(js_name = "sliceFrom")]
 pub fn __export_sliceFrom(s: js_sys::JsString, a: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&sliceFrom(__str_from_js(s), a));
+    let __result = __js::str_to_js(&sliceFrom(__js::argument(s), a));
     __stops::leave();
     __result
 }
@@ -618,7 +620,7 @@ fn sliceFrom(s: Str, a: f64) -> Str {
 #[wasm_bindgen(js_name = "sliceNothing")]
 pub fn __export_sliceNothing(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&sliceNothing(__str_from_js(s)));
+    let __result = __js::str_to_js(&sliceNothing(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -634,7 +636,7 @@ fn sliceNothing(s: Str) -> Str {
 #[wasm_bindgen(js_name = "chained")]
 pub fn __export_chained(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&chained(__str_from_js(s)));
+    let __result = __js::str_to_js(&chained(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -650,7 +652,7 @@ fn chained(s: Str) -> Str {
 #[wasm_bindgen(js_name = "lengthArithmetic")]
 pub fn __export_lengthArithmetic(s: js_sys::JsString) -> f64 {
     __stops::enter();
-    let __result = lengthArithmetic(__str_from_js(s));
+    let __result = lengthArithmetic(__js::argument(s));
     __stops::leave();
     __result
 }
@@ -666,7 +668,7 @@ fn lengthArithmetic(s: Str) -> f64 {
 #[wasm_bindgen(js_name = "Str")]
 pub fn __export_Str(Str: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&self::Str(__str_from_js(Str)));
+    let __result = __js::str_to_js(&self::Str(__js::argument(Str)));
     __stops::leave();
     __result
 }
@@ -684,35 +686,5 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

@@ -7,6 +7,11 @@ mod __rt {
     pub use tsrs_rt_core::{Array, Same, Str};
 }
 
+/// And the strings for JavaScript as `mod __js`.
+mod __js {
+    pub use tsrs_rt_js::{str_from_js, str_to_js};
+}
+
 mod web;
 
 pub use web::*;

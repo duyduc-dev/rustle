@@ -16,6 +16,8 @@ use __rt::Global;
 use __rt::GlobalVariable;
 use __rt::Str;
 
+mod __js;
+
 mod __console;
 
 mod __stops;
@@ -571,7 +573,7 @@ fn inputs(r#box: HTMLElement, log: Rc<Log>) {
 #[wasm_bindgen(js_name = "field")]
 pub fn __export_field(id: js_sys::JsString) {
     let __call = __web::enter();
-    field(__str_from_js(id));
+    field(__js::argument(id));
     __web::leave(__call);
 }
 
@@ -607,7 +609,7 @@ fn field(id: Str) {
 #[wasm_bindgen(js_name = "drop")]
 pub fn __export_drop(id: js_sys::JsString) -> js_sys::JsString {
     let __call = __web::enter();
-    let __result = __str_to_js(&drop(__str_from_js(id)));
+    let __result = __js::str_to_js(&drop(__js::argument(id)));
     __web::leave(__call);
     __result
 }
@@ -631,7 +633,7 @@ fn drop(id: Str) -> Str {
 #[wasm_bindgen(js_name = "wipe")]
 pub fn __export_wipe(id: js_sys::JsString) -> js_sys::JsString {
     let __call = __web::enter();
-    let __result = __str_to_js(&wipe(__str_from_js(id)));
+    let __result = __js::str_to_js(&wipe(__js::argument(id)));
     __web::leave(__call);
     __result
 }
@@ -655,7 +657,7 @@ fn wipe(id: Str) -> Str {
 #[wasm_bindgen(js_name = "move")]
 pub fn __export_move(id: js_sys::JsString) -> js_sys::JsString {
     let __call = __web::enter();
-    let __result = __str_to_js(&r#move(__str_from_js(id)));
+    let __result = __js::str_to_js(&r#move(__js::argument(id)));
     __web::leave(__call);
     __result
 }
@@ -1364,7 +1366,7 @@ fn main() {
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     let __call = __web::enter();
-    let __result = __str_to_js(&read(__str_from_js(id)));
+    let __result = __js::str_to_js(&read(__js::argument(id)));
     __web::leave(__call);
     __result
 }
@@ -1380,7 +1382,7 @@ fn read(id: Str) -> Str {
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
     let __call = __web::enter();
-    write(__str_from_js(id), __str_from_js(value), __exact_i32(times));
+    write(__js::argument(id), __js::argument(value), __exact_i32(times));
     __web::leave(__call);
 }
 
@@ -1421,36 +1423,6 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

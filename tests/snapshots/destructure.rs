@@ -15,6 +15,8 @@ use __rt::GlobalVariable;
 use __rt::Map;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -83,7 +85,7 @@ fn __init_globals() {
 #[wasm_bindgen(js_name = "declared")]
 pub fn __export_declared(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&declared(__exact_i32(a), __exact_i32(b)));
+    let __result = __js::str_to_js(&declared(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
     __result
 }
@@ -115,7 +117,7 @@ fn declared(a: i32, b: i32) -> Str {
 #[wasm_bindgen(js_name = "nested")]
 pub fn __export_nested(a: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&nested(__exact_i32(a)));
+    let __result = __js::str_to_js(&nested(__exact_i32(a)));
     __stops::leave();
     __result
 }
@@ -160,7 +162,7 @@ fn make() -> Rc<Point> {
 #[wasm_bindgen(js_name = "once")]
 pub fn __export_once() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&once());
+    let __result = __js::str_to_js(&once());
     __stops::leave();
     __result
 }
@@ -183,7 +185,7 @@ fn once() -> Str {
 #[wasm_bindgen(js_name = "looped")]
 pub fn __export_looped(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&looped(__exact_i32(n)));
+    let __result = __js::str_to_js(&looped(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -241,7 +243,7 @@ fn looped(n: i32) -> Str {
 #[wasm_bindgen(js_name = "pairs")]
 pub fn __export_pairs(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&pairs(__str_from_js(text)));
+    let __result = __js::str_to_js(&pairs(__js::argument(text)));
     __stops::leave();
     __result
 }
@@ -350,35 +352,5 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

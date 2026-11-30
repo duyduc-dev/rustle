@@ -7,6 +7,8 @@ mod __rt;
 use __rt::Array;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -16,7 +18,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(js_name = "whole")]
 pub fn __export_whole(x: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&whole(x));
+    let __result = __js::str_to_js(&whole(x));
     __stops::leave();
     __result
 }
@@ -503,20 +505,6 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

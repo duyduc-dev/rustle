@@ -6,6 +6,8 @@
 mod __rt;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -15,7 +17,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(js_name = "convert")]
 pub fn __export_convert(s: js_sys::JsString) -> f64 {
     __stops::enter();
-    let __result = convert(__str_from_js(s));
+    let __result = convert(__js::argument(s));
     __stops::leave();
     __result
 }
@@ -31,7 +33,7 @@ fn convert(s: Str) -> f64 {
 #[wasm_bindgen(js_name = "float")]
 pub fn __export_float(s: js_sys::JsString) -> f64 {
     __stops::enter();
-    let __result = float(__str_from_js(s));
+    let __result = float(__js::argument(s));
     __stops::leave();
     __result
 }
@@ -47,7 +49,7 @@ fn float(s: Str) -> f64 {
 #[wasm_bindgen(js_name = "integer")]
 pub fn __export_integer(s: js_sys::JsString) -> f64 {
     __stops::enter();
-    let __result = integer(__str_from_js(s));
+    let __result = integer(__js::argument(s));
     __stops::leave();
     __result
 }
@@ -63,7 +65,7 @@ fn integer(s: Str) -> f64 {
 #[wasm_bindgen(js_name = "based")]
 pub fn __export_based(s: js_sys::JsString, radix: f64) -> f64 {
     __stops::enter();
-    let __result = based(__str_from_js(s), radix);
+    let __result = based(__js::argument(s), radix);
     __stops::leave();
     __result
 }
@@ -79,7 +81,7 @@ fn based(s: Str, radix: f64) -> f64 {
 #[wasm_bindgen(js_name = "alsoByName")]
 pub fn __export_alsoByName(s: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&alsoByName(__str_from_js(s)));
+    let __result = __js::str_to_js(&alsoByName(__js::argument(s)));
     __stops::leave();
     __result
 }
@@ -95,7 +97,7 @@ fn alsoByName(s: Str) -> Str {
 #[wasm_bindgen(js_name = "fixed")]
 pub fn __export_fixed(x: f64, digits: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&fixed(x, digits));
+    let __result = __js::str_to_js(&fixed(x, digits));
     __stops::leave();
     __result
 }
@@ -111,7 +113,7 @@ fn fixed(x: f64, digits: f64) -> Str {
 #[wasm_bindgen(js_name = "whole")]
 pub fn __export_whole(x: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&whole(x));
+    let __result = __js::str_to_js(&whole(x));
     __stops::leave();
     __result
 }
@@ -127,7 +129,7 @@ fn whole(x: f64) -> Str {
 #[wasm_bindgen(js_name = "written")]
 pub fn __export_written(x: f64, i: f64, b: bool) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&written(x, __exact_i32(i), b));
+    let __result = __js::str_to_js(&written(x, __exact_i32(i), b));
     __stops::leave();
     __result
 }
@@ -143,7 +145,7 @@ fn written(x: f64, i: i32, b: bool) -> Str {
 #[wasm_bindgen(js_name = "kinds")]
 pub fn __export_kinds(x: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&kinds(x));
+    let __result = __js::str_to_js(&kinds(x));
     __stops::leave();
     __result
 }
@@ -175,7 +177,7 @@ fn others(b: bool, i: i32) -> f64 {
 #[wasm_bindgen(js_name = "limits")]
 pub fn __export_limits() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&limits());
+    let __result = __js::str_to_js(&limits());
     __stops::leave();
     __result
 }
@@ -191,7 +193,7 @@ fn limits() -> Str {
 #[wasm_bindgen(js_name = "total")]
 pub fn __export_total(list: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&total(__str_from_js(list)));
+    let __result = __js::str_to_js(&total(__js::argument(list)));
     __stops::leave();
     __result
 }
@@ -226,36 +228,6 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

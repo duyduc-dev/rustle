@@ -11,6 +11,8 @@ pub struct Generated {
     pub needs_console: bool,
     /// The file calls JavaScript through the `js_sys` library.
     pub needs_js: bool,
+    /// The crate needs `__js`, which passes strings to JavaScript.
+    pub needs_js_runtime: bool,
     /// The file uses `mod __stops`: it has exports, or variables at the top.
     pub has_stops: bool,
     /// The file has variables at the top, which are given values on loading.

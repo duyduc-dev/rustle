@@ -21,3 +21,4 @@ tsrs-frontend = { path = "crates/frontend" }
 tsrs-checker = { path = "crates/checker" }
 tsrs-codegen = { path = "crates/codegen" }
 tsrs-rt-core = { path = "crates/rt-core" }
+tsrs-rt-js = { path = "crates/rt-js" }

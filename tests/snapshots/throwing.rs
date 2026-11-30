@@ -11,6 +11,8 @@ use __rt::Array;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -109,7 +111,7 @@ fn never() -> i32 {
 #[wasm_bindgen(js_name = "totals")]
 pub fn __export_totals(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&totals(__exact_i32(n)));
+    let __result = __js::str_to_js(&totals(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -159,7 +161,7 @@ fn opening(start: i32) -> i32 {
 #[wasm_bindgen(js_name = "looking")]
 pub fn __export_looking(name: js_sys::JsString) -> i32 {
     __stops::enter();
-    let __result = looking(__str_from_js(name));
+    let __result = looking(__js::argument(name));
     __stops::leave();
     __result
 }
@@ -208,7 +210,7 @@ fn descend(n: i32, text: Str) -> Str {
 #[wasm_bindgen(js_name = "deep")]
 pub fn __export_deep(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&deep(__exact_i32(n)));
+    let __result = __js::str_to_js(&deep(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -240,36 +242,6 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

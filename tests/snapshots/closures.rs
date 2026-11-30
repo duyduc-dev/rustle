@@ -12,6 +12,8 @@ use __rt::Captured;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -178,7 +180,7 @@ fn sumOfEvenSquares(limit: i32) -> i32 {
 #[wasm_bindgen(js_name = "report")]
 pub fn __export_report(limit: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&report(__exact_i32(limit)));
+    let __result = __js::str_to_js(&report(__exact_i32(limit)));
     __stops::leave();
     __result
 }
@@ -274,19 +276,5 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

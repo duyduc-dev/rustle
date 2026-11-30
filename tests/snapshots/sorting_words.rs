@@ -12,6 +12,8 @@ use __rt::Array;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -27,7 +29,7 @@ struct Person {
 #[wasm_bindgen(js_name = "ordered")]
 pub fn __export_ordered(line: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&ordered(__str_from_js(line)));
+    let __result = __js::str_to_js(&ordered(__js::argument(line)));
     __stops::leave();
     __result
 }
@@ -38,7 +40,7 @@ fn ordered(line: Str) -> Str {
     let words: Array<Str> = line.split(&Str::ascii(" "));
     // from sorting_words.ts:12
     words.sort(|a: Str, b: Str| -> f64 {
-        return __locale_compare(&a, &b);
+        return __js::locale_compare(&a, &b);
     });
     // from sorting_words.ts:13
     return words.join(&Str::ascii("|"));
@@ -49,7 +51,7 @@ fn ordered(line: Str) -> Str {
 #[wasm_bindgen(js_name = "compared")]
 pub fn __export_compared(a: js_sys::JsString, b: js_sys::JsString) -> f64 {
     __stops::enter();
-    let __result = compared(__str_from_js(a), __str_from_js(b));
+    let __result = compared(__js::argument(a), __js::argument(b));
     __stops::leave();
     __result
 }
@@ -57,7 +59,7 @@ pub fn __export_compared(a: js_sys::JsString, b: js_sys::JsString) -> f64 {
 // from sorting_words.ts:16
 fn compared(a: Str, b: Str) -> f64 {
     // from sorting_words.ts:17
-    return __locale_compare(&a, &b);
+    return __js::locale_compare(&a, &b);
 }
 
 // from sorting_words.ts:20
@@ -65,7 +67,7 @@ fn compared(a: Str, b: Str) -> f64 {
 #[wasm_bindgen(js_name = "people")]
 pub fn __export_people(line: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&people(__str_from_js(line)));
+    let __result = __js::str_to_js(&people(__js::argument(line)));
     __stops::leave();
     __result
 }
@@ -78,7 +80,7 @@ fn people(line: Str) -> Str {
     });
     // from sorting_words.ts:22
     all.sort(|a: Rc<Person>, b: Rc<Person>| -> f64 {
-        return if a.age.get() != b.age.get() { f64::from(b.age.get() - a.age.get()) } else { __locale_compare(&a.name.get(), &b.name.get()) };
+        return if a.age.get() != b.age.get() { f64::from(b.age.get() - a.age.get()) } else { __js::locale_compare(&a.name.get(), &b.name.get()) };
     });
     // from sorting_words.ts:23
     return all.map(|p: Rc<Person>, _: i32| -> Str {
@@ -91,7 +93,7 @@ fn people(line: Str) -> Str {
 #[wasm_bindgen(js_name = "long_")]
 pub fn __export_long_(times: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&long_(__exact_i32(times)));
+    let __result = __js::str_to_js(&long_(__exact_i32(times)));
     __stops::leave();
     __result
 }
@@ -103,7 +105,7 @@ fn long_(times: i32) -> Str {
     // from sorting_words.ts:29
     let b: Str = Str::concat(&[&a, &Str::ascii("z")]);
     // from sorting_words.ts:30
-    return Str::concat(&[&Str::from(__locale_compare(&a, &b)), &Str::ascii(" "), &Str::from(__locale_compare(&b, &a)), &Str::ascii(" "), &Str::from(__locale_compare(&a, &a)), &Str::ascii(" "), &Str::from(a.length())]);
+    return Str::concat(&[&Str::from(__js::locale_compare(&a, &b)), &Str::ascii(" "), &Str::from(__js::locale_compare(&b, &a)), &Str::ascii(" "), &Str::from(__js::locale_compare(&a, &a)), &Str::ascii(" "), &Str::from(a.length())]);
 }
 
 // from sorting_words.ts:33
@@ -111,7 +113,7 @@ fn long_(times: i32) -> Str {
 #[wasm_bindgen(js_name = "modes")]
 pub fn __export_modes(first: js_sys::JsString, second: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&modes(__one_of(__str_from_js(first), &["Off", "auto", "on"]), __one_of(__str_from_js(second), &["Off", "auto", "on"])));
+    let __result = __js::str_to_js(&modes(__one_of(__js::argument(first), &["Off", "auto", "on"]), __one_of(__js::argument(second), &["Off", "auto", "on"])));
     __stops::leave();
     __result
 }
@@ -119,7 +121,7 @@ pub fn __export_modes(first: js_sys::JsString, second: js_sys::JsString) -> js_s
 // from sorting_words.ts:33
 fn modes(first: Str, second: Str) -> Str {
     // from sorting_words.ts:34
-    return Str::concat(&[&Str::from(__locale_compare(&first, &second)), &Str::ascii(" "), &Str::from(__locale_compare(&first, &Str::ascii("on")) < 0.0)]);
+    return Str::concat(&[&Str::from(__js::locale_compare(&first, &second)), &Str::ascii(" "), &Str::from(__js::locale_compare(&first, &Str::ascii("on")) < 0.0)]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
@@ -132,36 +134,6 @@ fn __exact_i32(value: f64) -> i32 {
     }
 }
 
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
-    }
-}
-
 /// Checks a string arriving from JavaScript: it must be one of those its type
 /// allows.
 #[track_caller]
@@ -170,27 +142,4 @@ fn __one_of(value: Str, texts: &[&str]) -> Str {
         panic!("expected one of {texts:?}");
     }
     value
-}
-
-/// `a.localeCompare(b)`. Only the browser knows the rules of the user's
-/// language, so both strings are copied to JavaScript.
-fn __locale_compare(a: &Str, b: &Str) -> f64 {
-    // JavaScript written here and shipped next to the Wasm. `units` is a view
-    // of the Wasm memory. A call takes a limited number of arguments, so a long
-    // string is made in pieces.
-    #[wasm_bindgen::prelude::wasm_bindgen(inline_js = r#"
-        function text(units) {
-            if (units.length <= 8192) return String.fromCharCode.apply(null, units);
-            let all = '';
-            for (let i = 0; i < units.length; i += 8192) {
-                all += String.fromCharCode.apply(null, units.subarray(i, i + 8192));
-            }
-            return all;
-        }
-        export function __tsrs_locale_compare(a, b) { return text(a).localeCompare(text(b)); }
-    "#)]
-    extern "C" {
-        fn __tsrs_locale_compare(a: &[u16], b: &[u16]) -> f64;
-    }
-    __tsrs_locale_compare(a.units(), b.units())
 }

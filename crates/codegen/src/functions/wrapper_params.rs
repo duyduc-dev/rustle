@@ -21,15 +21,15 @@ impl Generator {
                 ("f64".to_string(), format!("__exact_i32({value})"))
             }
             Type::String => {
-                self.need(Need::StrFromJs);
-                let converted = format!("__str_from_js({value})");
+                self.need(Need::JsRuntime);
+                let converted = format!("__js::argument({value})");
                 ("js_sys::JsString".to_string(), converted)
             }
             Type::Text(texts) => {
-                self.need(Need::StrFromJs);
+                self.need(Need::JsRuntime);
                 self.need(Need::OneOf);
                 let texts = rust_texts(texts.iter());
-                let converted = format!("__one_of(__str_from_js({value}), {texts})");
+                let converted = format!("__one_of(__js::argument({value}), {texts})");
                 ("js_sys::JsString".to_string(), converted)
             }
             other => (self.type_text(other), value.clone()),

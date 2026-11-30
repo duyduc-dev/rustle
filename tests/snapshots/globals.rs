@@ -15,6 +15,8 @@ use __rt::Global;
 use __rt::GlobalVariable;
 use __rt::Str;
 
+mod __js;
+
 mod __console;
 
 mod __stops;
@@ -160,7 +162,7 @@ fn add(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(more: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&write(__str_from_js(more)));
+    let __result = __js::str_to_js(&write(__js::argument(more)));
     __stops::leave();
     __result
 }
@@ -202,7 +204,7 @@ fn numbers(x: f64) -> f64 {
 #[wasm_bindgen(js_name = "list")]
 pub fn __export_list(id: f64, name: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&list(__exact_i32(id), __str_from_js(name)));
+    let __result = __js::str_to_js(&list(__exact_i32(id), __js::argument(name)));
     __stops::leave();
     __result
 }
@@ -252,7 +254,7 @@ fn objects() -> i32 {
 #[wasm_bindgen(js_name = "choose")]
 pub fn __export_choose(id: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&choose(__exact_i32(id)));
+    let __result = __js::str_to_js(&choose(__exact_i32(id)));
     __stops::leave();
     __result
 }
@@ -280,7 +282,7 @@ fn choose(id: i32) -> Str {
 #[wasm_bindgen(js_name = "either")]
 pub fn __export_either(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&either(__exact_i32(n)));
+    let __result = __js::str_to_js(&either(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -434,7 +436,7 @@ fn arrows(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "startedWith")]
 pub fn __export_startedWith() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&startedWith());
+    let __result = __js::str_to_js(&startedWith());
     __stops::leave();
     __result
 }
@@ -459,36 +461,6 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

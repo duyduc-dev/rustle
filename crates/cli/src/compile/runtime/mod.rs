@@ -4,10 +4,12 @@
 
 mod console_files;
 mod core_files;
+mod js_files;
 mod web_files;
 
 pub use console_files::CONSOLE;
 pub use core_files::CORE;
+pub use js_files::JS;
 pub use web_files::WEB;
 
 #[cfg(test)]
@@ -22,6 +24,7 @@ mod tests {
         let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for (folder, files) in [
             ("rt-core/src", CORE),
+            ("rt-js/src/js", JS),
             ("rt-web/src/web", WEB),
             ("rt-console/src/console", CONSOLE),
         ] {

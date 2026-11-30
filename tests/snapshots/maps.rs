@@ -17,6 +17,8 @@ use __rt::Map;
 use __rt::Set;
 use __rt::Str;
 
+mod __js;
+
 mod __console;
 
 mod __stops;
@@ -206,7 +208,7 @@ fn listed(map: Map<Str, i32>) -> Str {
 #[wasm_bindgen(js_name = "basics")]
 pub fn __export_basics(words: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&basics(__str_from_js(words)));
+    let __result = __js::str_to_js(&basics(__js::argument(words)));
     __stops::leave();
     __result
 }
@@ -252,7 +254,7 @@ fn basics(words: Str) -> Str {
 #[wasm_bindgen(js_name = "numbers")]
 pub fn __export_numbers(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&numbers(a, b));
+    let __result = __js::str_to_js(&numbers(a, b));
     __stops::leave();
     __result
 }
@@ -294,7 +296,7 @@ fn numbers(a: f64, b: f64) -> Str {
 #[wasm_bindgen(js_name = "identity")]
 pub fn __export_identity(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&identity(__exact_i32(n)));
+    let __result = __js::str_to_js(&identity(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -336,7 +338,7 @@ fn identity(n: i32) -> Str {
 #[wasm_bindgen(js_name = "changing")]
 pub fn __export_changing(mode: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&changing(__exact_i32(mode)));
+    let __result = __js::str_to_js(&changing(__exact_i32(mode)));
     __stops::leave();
     __result
 }
@@ -428,7 +430,7 @@ fn changing(mode: i32) -> Str {
 #[wasm_bindgen(js_name = "churn")]
 pub fn __export_churn(rounds: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&churn(__exact_i32(rounds)));
+    let __result = __js::str_to_js(&churn(__exact_i32(rounds)));
     __stops::leave();
     __result
 }
@@ -488,7 +490,7 @@ fn pair(value: Str, key: i32) {
 #[wasm_bindgen(js_name = "callbacks")]
 pub fn __export_callbacks(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&callbacks(__exact_i32(n)));
+    let __result = __js::str_to_js(&callbacks(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -556,7 +558,7 @@ fn callbacks(n: i32) -> Str {
 #[wasm_bindgen(js_name = "trees")]
 pub fn __export_trees(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&trees(__exact_i32(n)));
+    let __result = __js::str_to_js(&trees(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -659,7 +661,7 @@ fn deep(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "script")]
 pub fn __export_script(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&script(__str_from_js(text)));
+    let __result = __js::str_to_js(&script(__js::argument(text)));
     __stops::leave();
     __result
 }
@@ -713,36 +715,6 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

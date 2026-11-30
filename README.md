@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M35, `localeCompare`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M36, faster strings to and from JavaScript.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -679,7 +679,7 @@ uses strings.
   `s.length` counts it as two.
 - `localeCompare` orders text by the rules of the user's language, which only the
   browser knows, so both strings are copied to JavaScript on every call.
-  **Sorting 100,000 words with it takes 7 times as long as in JavaScript** (218 ms
+  **Sorting 100,000 words with it takes 7 times as long as in JavaScript** (219 ms
   against 32 ms). Comparing with `<` and `>` takes 23 ms against 28 ms, but puts
   `Z` before `a`.
 - `<`, `<=`, `>` and `>=` compare strings by their UTF-16 units, as JS does.
@@ -1502,7 +1502,7 @@ Printing costs much more than in JS, because each value is copied. With a
 90 ms for a small object with a label, against about 1 ms in JS. Printing a list
 of 1,000 numbers took 20 µs. A real console adds its own time to both.
 
-Moving a 1,000-character string into Wasm and back costs about 3.6 to 3.8 µs per call.
+Moving a 1,000-character string into Wasm and back costs about 3.2 to 3.9 µs per call.
 
 Reproduce with `node bench/bench.mjs`. The code is in
 [examples/](examples/).
@@ -1575,23 +1575,23 @@ painting are not counted.
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `sameElement(100000)`: one element's text, over and over | 13 ms [13-15] | 0.8 ms [0.8-1.0] | Wasm 16x faster, only thanks to delayed text |
-| `twoElements(100000)`: two elements in turn | 12 ms [11-15] | 26 ms [25-33] | **Wasm 2.2x slower** |
-| `createRows(20000)`: create, fill and append | 4.5 ms [4.5-5.5] | 13 ms [13-14] | **Wasm 2.9x slower** |
-| `readText(100000)`: read a text just written | 1.6 ms [1.4-1.7] | 0.3 ms [0.2-0.4] | faster, but the page is never asked: not typical |
-| `computeAndShow(100000000)`: arithmetic, few writes | 80 ms [80-81] | 80 ms [80-81] | equal |
-| `attributes(100000)`: set and read an attribute | 5.7 ms [5.6-5.8] | 53 ms [52-54] | **Wasm 9x slower** |
-| `inputValue(100000)`: set and read an input's value | 4.8 ms [4.7-4.9] | 31 ms [30-31] | **Wasm 6x slower** |
-| `addAndRemove(20000)`: create, append and remove | 5.2 ms [5.0-5.2] | 15 ms [14-15] | **Wasm 2.9x slower** |
-| 100,000 clicks on one listener | 81 ms [79-91] | 124 ms [121-130] | Wasm 1.5x slower |
+| `sameElement(100000)`: one element's text, over and over | 15 ms [14-15] | 0.8 ms [0.7-0.8] | Wasm 19x faster, only thanks to delayed text |
+| `twoElements(100000)`: two elements in turn | 12 ms [11-15] | 20 ms [20-21] | Wasm 1.7x slower |
+| `createRows(20000)`: create, fill and append | 7.3 ms [7.2-8.9] | 10 ms [10-14] | Wasm 1.4x slower |
+| `readText(100000)`: read a text just written | 1.6 ms [1.5-1.7] | 0.3 ms [0.2-0.5] | faster, but the page is never asked: not typical |
+| `computeAndShow(100000000)`: arithmetic, few writes | 83 ms [80-87] | 80 ms [80-83] | equal |
+| `attributes(100000)`: set and read an attribute | 5.6 ms [5.6-5.8] | 40 ms [39-41] | **Wasm 7x slower** |
+| `inputValue(100000)`: set and read an input's value | 4.8 ms [4.7-4.9] | 27 ms [26-27] | **Wasm 6x slower** |
+| `addAndRemove(20000)`: create, append and remove | 4.9 ms [4.8-5.0] | 13 ms [13-13] | **Wasm 2.7x slower** |
+| 100,000 clicks on one listener | 80 ms [75-95] | 93 ms [92-98] | Wasm 1.2x slower |
 
-In an earlier run, without delayed text, `sameElement` took 42 ms and `readText`
-14 ms; the other rows did not change beyond their usual spread. Keeping short
-strings in place took `sameElement` from 6.1 to 0.8 ms and `attributes` from 63
-to 53 ms. Passing strings to the page another way (UTF-16 directly) was slower:
-47 ms for `twoElements`. Attributes and values are slowest because strings are
-copied both ways. That per-call cost is under a microsecond, which matters in
-loops, not in handling what a person does.
+Without delayed text, `sameElement` took 42 ms and `readText` 14 ms. Strings go
+between the two sides as their UTF-16 units: JavaScript reads them from Wasm
+memory with `String.fromCharCode`, and writes them there with `charCodeAt`. That
+took `attributes` from 54 to 40 ms and the clicks from 120 to 93 ms. Attributes
+and values are still slowest because strings are copied both ways. That per-call
+cost is under a microsecond, which matters in loops, not in handling what a
+person does.
 
 Reproduce with `cargo tsrs build bench/dom.ts && node bench/dom.mjs`.
 
@@ -1663,6 +1663,7 @@ crates/codegen/     typed tree -> Rust source
 crates/rt-core/     runtime library used by generated code
 crates/rt-web/      browser runtime: elements, listeners
 crates/rt-console/  the runtime behind console
+crates/rt-js/       strings to and from JavaScript
 crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots, run tests and browser tests

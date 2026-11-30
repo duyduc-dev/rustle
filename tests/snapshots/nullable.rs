@@ -11,6 +11,8 @@ use __rt::Array;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -231,7 +233,7 @@ fn walk(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "walkWithFor")]
 pub fn __export_walkWithFor(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&walkWithFor(__exact_i32(n)));
+    let __result = __js::str_to_js(&walkWithFor(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -266,7 +268,7 @@ fn walkWithFor(n: i32) -> Str {
 #[wasm_bindgen(js_name = "branches")]
 pub fn __export_branches(pick: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&branches(__exact_i32(pick)));
+    let __result = __js::str_to_js(&branches(__exact_i32(pick)));
     __stops::leave();
     __result
 }
@@ -357,7 +359,7 @@ fn earlyExits(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "shortCircuit")]
 pub fn __export_shortCircuit(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&shortCircuit(__exact_i32(n)));
+    let __result = __js::str_to_js(&shortCircuit(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -396,7 +398,7 @@ fn shortCircuit(n: i32) -> Str {
 #[wasm_bindgen(js_name = "narrowingByAssignment")]
 pub fn __export_narrowingByAssignment(start: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&narrowingByAssignment(__exact_i32(start)));
+    let __result = __js::str_to_js(&narrowingByAssignment(__exact_i32(start)));
     __stops::leave();
     __result
 }
@@ -545,7 +547,7 @@ fn whileNull(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "fallbacks")]
 pub fn __export_fallbacks(pick: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&fallbacks(__exact_i32(pick)));
+    let __result = __js::str_to_js(&fallbacks(__exact_i32(pick)));
     __stops::leave();
     __result
 }
@@ -620,7 +622,7 @@ fn positive(value: i32) -> Option<i32> {
 #[wasm_bindgen(js_name = "comparisons")]
 pub fn __export_comparisons(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&comparisons(__exact_i32(a), __exact_i32(b)));
+    let __result = __js::str_to_js(&comparisons(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
     __result
 }
@@ -644,7 +646,7 @@ fn comparisons(a: i32, b: i32) -> Str {
 #[wasm_bindgen(js_name = "notANumber")]
 pub fn __export_notANumber() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&notANumber());
+    let __result = __js::str_to_js(&notANumber());
     __stops::leave();
     __result
 }
@@ -666,7 +668,7 @@ fn notANumber() -> Str {
 #[wasm_bindgen(js_name = "identity")]
 pub fn __export_identity() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&identity());
+    let __result = __js::str_to_js(&identity());
     __stops::leave();
     __result
 }
@@ -699,7 +701,7 @@ fn identity() -> Str {
 #[wasm_bindgen(js_name = "containers")]
 pub fn __export_containers() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&containers());
+    let __result = __js::str_to_js(&containers());
     __stops::leave();
     __result
 }
@@ -761,7 +763,7 @@ fn containers() -> Str {
 #[wasm_bindgen(js_name = "linkedList")]
 pub fn __export_linkedList(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&linkedList(__exact_i32(n)));
+    let __result = __js::str_to_js(&linkedList(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -1010,18 +1012,4 @@ fn __stack_check() {
 /// `a === b`: both null, or the very same object.
 fn __same<T>(a: &Option<Rc<T>>, b: &Option<Rc<T>>) -> bool {
     a.as_ref().map(Rc::as_ptr) == b.as_ref().map(Rc::as_ptr)
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
-    }
 }

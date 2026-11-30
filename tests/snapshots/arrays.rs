@@ -7,6 +7,8 @@ mod __rt;
 use __rt::Array;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -142,7 +144,7 @@ fn pushReturnsLength() -> i32 {
 #[wasm_bindgen(js_name = "assignmentShares")]
 pub fn __export_assignmentShares() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&assignmentShares());
+    let __result = __js::str_to_js(&assignmentShares());
     __stops::leave();
     __result
 }
@@ -166,7 +168,7 @@ fn assignmentShares() -> Str {
 #[wasm_bindgen(js_name = "functionsShare")]
 pub fn __export_functionsShare() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&functionsShare());
+    let __result = __js::str_to_js(&functionsShare());
     __stops::leave();
     __result
 }
@@ -240,7 +242,7 @@ fn squares(n: i32) -> Array<f64> {
 #[wasm_bindgen(js_name = "nested")]
 pub fn __export_nested(size: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&nested(__exact_i32(size)));
+    let __result = __js::str_to_js(&nested(__exact_i32(size)));
     __stops::leave();
     __result
 }
@@ -332,7 +334,7 @@ fn sameRowTwice() -> i32 {
 #[wasm_bindgen(js_name = "compoundElements")]
 pub fn __export_compoundElements(x: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&compoundElements(__exact_i32(x)));
+    let __result = __js::str_to_js(&compoundElements(__exact_i32(x)));
     __stops::leave();
     __result
 }
@@ -396,7 +398,7 @@ fn zeroDividedByZero(x: i32) -> f64 {
 #[wasm_bindgen(js_name = "indexIsEvaluatedOnce")]
 pub fn __export_indexIsEvaluatedOnce() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&indexIsEvaluatedOnce());
+    let __result = __js::str_to_js(&indexIsEvaluatedOnce());
     __stops::leave();
     __result
 }
@@ -473,7 +475,7 @@ fn overwrite(a: Array<i32>) -> i32 {
 #[wasm_bindgen(js_name = "usesItself")]
 pub fn __export_usesItself() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&usesItself());
+    let __result = __js::str_to_js(&usesItself());
     __stops::leave();
     __result
 }
@@ -559,7 +561,7 @@ fn popEmptyWithoutUsingIt() -> i32 {
 #[wasm_bindgen(js_name = "forOfSeesAddedItems")]
 pub fn __export_forOfSeesAddedItems() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&forOfSeesAddedItems());
+    let __result = __js::str_to_js(&forOfSeesAddedItems());
     __stops::leave();
     __result
 }
@@ -1084,18 +1086,4 @@ fn __rem(a: f64, b: f64) -> f64 {
         }
     }
     a % b
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
-    }
 }

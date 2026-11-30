@@ -13,6 +13,8 @@ use __rt::Field;
 use __rt::Set;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -28,7 +30,7 @@ struct Item {
 #[wasm_bindgen(js_name = "letters")]
 pub fn __export_letters(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&letters(__str_from_js(text)));
+    let __result = __js::str_to_js(&letters(__js::argument(text)));
     __stops::leave();
     __result
 }
@@ -77,7 +79,7 @@ fn letters(text: Str) -> Str {
 #[wasm_bindgen(js_name = "changing")]
 pub fn __export_changing(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&changing(__str_from_js(text)));
+    let __result = __js::str_to_js(&changing(__js::argument(text)));
     __stops::leave();
     __result
 }
@@ -118,7 +120,7 @@ fn changing(text: Str) -> Str {
 #[wasm_bindgen(js_name = "numbered")]
 pub fn __export_numbered(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&numbered(__exact_i32(n)));
+    let __result = __js::str_to_js(&numbered(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -223,35 +225,5 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

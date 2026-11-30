@@ -16,6 +16,8 @@ use __rt::Map;
 use __rt::Set;
 use __rt::Str;
 
+mod __js;
+
 mod __console;
 
 mod __stops;
@@ -102,7 +104,7 @@ fn next(mode: Str) -> Str {
 #[wasm_bindgen(js_name = "cycle")]
 pub fn __export_cycle(mode: js_sys::JsString, times: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&cycle(__one_of(__str_from_js(mode), &["auto", "off", "on"]), __exact_i32(times)));
+    let __result = __js::str_to_js(&cycle(__one_of(__js::argument(mode), &["auto", "off", "on"]), __exact_i32(times)));
     __stops::leave();
     __result
 }
@@ -138,7 +140,7 @@ fn cycle(mode: Str, times: i32) -> Str {
 #[wasm_bindgen(js_name = "echo")]
 pub fn __export_echo(mode: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&echo(__one_of(__str_from_js(mode), &["auto", "off", "on"])));
+    let __result = __js::str_to_js(&echo(__one_of(__js::argument(mode), &["auto", "off", "on"])));
     __stops::leave();
     __result
 }
@@ -154,7 +156,7 @@ fn echo(mode: Str) -> Str {
 #[wasm_bindgen(js_name = "describe")]
 pub fn __export_describe(mode: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&describe(__one_of(__str_from_js(mode), &["auto", "off", "on"])));
+    let __result = __js::str_to_js(&describe(__one_of(__js::argument(mode), &["auto", "off", "on"])));
     __stops::leave();
     __result
 }
@@ -183,7 +185,7 @@ fn describe(mode: Str) -> Str {
 #[wasm_bindgen(js_name = "words")]
 pub fn __export_words(line: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&words(__str_from_js(line)));
+    let __result = __js::str_to_js(&words(__js::argument(line)));
     __stops::leave();
     __result
 }
@@ -256,7 +258,7 @@ fn quiet(mode: Str) -> Option<Str> {
 #[wasm_bindgen(js_name = "narrowed")]
 pub fn __export_narrowed(mode: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&narrowed(__one_of(__str_from_js(mode), &["auto", "off", "on"])));
+    let __result = __js::str_to_js(&narrowed(__one_of(__js::argument(mode), &["auto", "off", "on"])));
     __stops::leave();
     __result
 }
@@ -303,7 +305,7 @@ fn narrowed(mode: Str) -> Str {
 #[wasm_bindgen(js_name = "collections")]
 pub fn __export_collections(steps: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&collections(__exact_i32(steps)));
+    let __result = __js::str_to_js(&collections(__exact_i32(steps)));
     __stops::leave();
     __result
 }
@@ -369,7 +371,7 @@ fn collections(steps: i32) -> Str {
 #[wasm_bindgen(js_name = "objects")]
 pub fn __export_objects(name: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&objects(__str_from_js(name)));
+    let __result = __js::str_to_js(&objects(__js::argument(name)));
     __stops::leave();
     __result
 }
@@ -421,36 +423,6 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

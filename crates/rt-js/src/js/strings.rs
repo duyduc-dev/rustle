@@ -1,0 +1,57 @@
+//! Strings, which both sides keep as UTF-16: the code units are passed as they
+//! are, unpaired surrogates included.
+
+use crate::__rt::Str;
+use wasm_bindgen::prelude::*;
+
+// JavaScript that is shipped next to the Wasm. A `&[u16]` arrives as a view of
+// the Wasm memory, which JavaScript reads or fills in place.
+#[wasm_bindgen(inline_js = r#"
+// A call takes a limited number of arguments, so a long string is made in pieces.
+export function __tsrs_string(units) {
+  if (units.length <= 8192) return String.fromCharCode.apply(null, units);
+  let all = '';
+  for (let i = 0; i < units.length; i += 8192) {
+    all += String.fromCharCode.apply(null, units.subarray(i, i + 8192));
+  }
+  return all;
+}
+export function __tsrs_read(text, units) {
+  for (let i = 0; i < units.length; i++) units[i] = text.charCodeAt(i);
+}
+export function __tsrs_locale_compare(a, b) {
+  return __tsrs_string(a).localeCompare(__tsrs_string(b));
+}
+"#)]
+extern "C" {
+    fn __tsrs_string(units: &[u16]) -> js_sys::JsString;
+    fn __tsrs_read(text: &js_sys::JsString, units: &mut [u16]);
+    fn __tsrs_locale_compare(a: &[u16], b: &[u16]) -> f64;
+}
+
+/// Copies a `Str` into a JavaScript string.
+pub fn str_to_js(value: &Str) -> js_sys::JsString {
+    __tsrs_string(value.units())
+}
+
+/// Copies a JavaScript string into a `Str`.
+pub fn str_from_js(value: js_sys::JsString) -> Str {
+    let mut units = vec![0; value.length() as usize];
+    __tsrs_read(&value, &mut units);
+    Str::from_units(units)
+}
+
+/// A string given to an exported function. JavaScript may pass something else.
+#[track_caller]
+pub fn argument(value: js_sys::JsString) -> Str {
+    if !value.is_string() {
+        panic!("expected a string");
+    }
+    str_from_js(value)
+}
+
+/// `a.localeCompare(b)`. Only the browser knows the rules of the user's
+/// language.
+pub fn locale_compare(a: &Str, b: &Str) -> f64 {
+    __tsrs_locale_compare(a.units(), b.units())
+}

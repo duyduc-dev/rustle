@@ -89,25 +89,6 @@ fn __same<T>(a: &Option<Rc<T>>, b: &Option<Rc<T>>) -> bool {
 }
 ";
 
-/// Moves strings between JavaScript and `Str`.
-pub(crate) const STR_FROM_JS: &str = "
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!(\"expected a string\");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-";
-
 pub(crate) const ONE_OF: &str = "
 /// Checks a string arriving from JavaScript: it must be one of those its type
 /// allows.
@@ -126,46 +107,5 @@ pub(crate) const THROW: &str = "
 #[track_caller]
 fn __throw(error: &str, message: &Str) -> ! {
     panic!(\"{error}: {}\", String::from_utf16_lossy(message.units()));
-}
-";
-
-pub(crate) const LOCALE_COMPARE: &str = "
-/// `a.localeCompare(b)`. Only the browser knows the rules of the user's
-/// language, so both strings are copied to JavaScript.
-fn __locale_compare(a: &Str, b: &Str) -> f64 {
-    // JavaScript written here and shipped next to the Wasm. `units` is a view
-    // of the Wasm memory. A call takes a limited number of arguments, so a long
-    // string is made in pieces.
-    #[wasm_bindgen::prelude::wasm_bindgen(inline_js = r#\"
-        function text(units) {
-            if (units.length <= 8192) return String.fromCharCode.apply(null, units);
-            let all = '';
-            for (let i = 0; i < units.length; i += 8192) {
-                all += String.fromCharCode.apply(null, units.subarray(i, i + 8192));
-            }
-            return all;
-        }
-        export function __tsrs_locale_compare(a, b) { return text(a).localeCompare(text(b)); }
-    \"#)]
-    extern \"C\" {
-        fn __tsrs_locale_compare(a: &[u16], b: &[u16]) -> f64;
-    }
-    __tsrs_locale_compare(a.units(), b.units())
-}
-";
-
-pub(crate) const STR_TO_JS: &str = "
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(\"\"), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
-    }
 }
 ";

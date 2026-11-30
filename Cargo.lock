@@ -745,11 +745,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "tsrs-rt-js"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "tsrs-rt-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "tsrs-rt-web"
 version = "0.1.0"
 dependencies = [
  "js-sys",
  "tsrs-rt-core",
+ "tsrs-rt-js",
  "wasm-bindgen",
  "web-sys",
 ]

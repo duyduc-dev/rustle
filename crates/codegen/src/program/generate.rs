@@ -66,7 +66,10 @@ fn finish(generator: Generator, has_stops: bool) -> Generated {
         rust,
         needs_runtime: generator.needs_runtime(),
         needs_web: generator.uses_dom,
-        needs_js: generator.has(Need::Js) || generator.has(Need::Console),
+        needs_js: generator.needs_js_runtime()
+            || generator.has(Need::Js)
+            || generator.has(Need::Console),
+        needs_js_runtime: generator.needs_js_runtime(),
         needs_console: generator.has(Need::Console),
         has_stops,
         has_globals: generator.has(Need::Globals),

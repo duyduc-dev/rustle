@@ -11,6 +11,8 @@ use __rt::Array;
 use __rt::Field;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -414,7 +416,7 @@ impl Checked {
 #[wasm_bindgen(js_name = "literals")]
 pub fn __export_literals(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&literals(n));
+    let __result = __js::str_to_js(&literals(n));
     __stops::leave();
     __result
 }
@@ -458,7 +460,7 @@ fn shorthand(x: f64) -> f64 {
 #[wasm_bindgen(js_name = "propertiesInOrder")]
 pub fn __export_propertiesInOrder() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&propertiesInOrder());
+    let __result = __js::str_to_js(&propertiesInOrder());
     __stops::leave();
     __result
 }
@@ -486,7 +488,7 @@ fn record(log: Array<Str>, text: Str, value: f64) -> f64 {
 #[wasm_bindgen(js_name = "sharing")]
 pub fn __export_sharing() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&sharing());
+    let __result = __js::str_to_js(&sharing());
     __stops::leave();
     __result
 }
@@ -526,7 +528,7 @@ fn r#move(mut point: Rc<Point>) {
 #[wasm_bindgen(js_name = "identity")]
 pub fn __export_identity() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&identity());
+    let __result = __js::str_to_js(&identity());
     __stops::leave();
     __result
 }
@@ -595,7 +597,7 @@ fn loopOverObjects(n: i32) -> f64 {
 #[wasm_bindgen(js_name = "compoundFields")]
 pub fn __export_compoundFields(k: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&compoundFields(__exact_i32(k)));
+    let __result = __js::str_to_js(&compoundFields(__exact_i32(k)));
     __stops::leave();
     __result
 }
@@ -655,7 +657,7 @@ fn zeroByZero(k: i32) -> f64 {
 #[wasm_bindgen(js_name = "fieldOrder")]
 pub fn __export_fieldOrder() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&fieldOrder());
+    let __result = __js::str_to_js(&fieldOrder());
     __stops::leave();
     __result
 }
@@ -703,7 +705,7 @@ fn change(items: Array<Rc<Totals>>) -> i32 {
 #[wasm_bindgen(js_name = "counters")]
 pub fn __export_counters(times: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&counters(__exact_i32(times)));
+    let __result = __js::str_to_js(&counters(__exact_i32(times)));
     __stops::leave();
     __result
 }
@@ -747,7 +749,7 @@ fn remember(order: Rc<Order>) {
 #[wasm_bindgen(js_name = "construction")]
 pub fn __export_construction(start: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&construction(start));
+    let __result = __js::str_to_js(&construction(start));
     __stops::leave();
     __result
 }
@@ -765,7 +767,7 @@ fn construction(start: f64) -> Str {
 #[wasm_bindgen(js_name = "constructedAndDropped")]
 pub fn __export_constructedAndDropped() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&constructedAndDropped());
+    let __result = __js::str_to_js(&constructedAndDropped());
     __stops::leave();
     __result
 }
@@ -820,7 +822,7 @@ fn fee(amount: i32) -> i32 {
 #[wasm_bindgen(js_name = "accounts")]
 pub fn __export_accounts(name: js_sys::JsString, amount: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&accounts(__str_from_js(name), __exact_i32(amount)));
+    let __result = __js::str_to_js(&accounts(__js::argument(name), __exact_i32(amount)));
     __stops::leave();
     __result
 }
@@ -840,7 +842,7 @@ fn accounts(name: Str, amount: i32) -> Str {
 #[wasm_bindgen(js_name = "oddNames")]
 pub fn __export_oddNames() -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&oddNames());
+    let __result = __js::str_to_js(&oddNames());
     __stops::leave();
     __result
 }
@@ -1034,35 +1036,5 @@ fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
         panic!("recursion is too deep");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }

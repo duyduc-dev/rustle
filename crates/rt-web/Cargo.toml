@@ -8,6 +8,7 @@ publish = false
 # dependency added here must also be added to the generated Cargo.toml.
 [dependencies]
 tsrs-rt-core = { workspace = true }
+tsrs-rt-js = { workspace = true }
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 web-sys = { workspace = true }

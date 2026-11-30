@@ -15,6 +15,8 @@ use __rt::Global;
 use __rt::GlobalVariable;
 use __rt::Str;
 
+mod __js;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
@@ -103,7 +105,7 @@ fn __init_globals() {
 #[wasm_bindgen(js_name = "whole")]
 pub fn __export_whole(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&whole(__exact_i32(a), __exact_i32(b)));
+    let __result = __js::str_to_js(&whole(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
     __result
 }
@@ -119,7 +121,7 @@ fn whole(a: i32, b: i32) -> Str {
 #[wasm_bindgen(js_name = "fractions")]
 pub fn __export_fractions(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&fractions(a, b));
+    let __result = __js::str_to_js(&fractions(a, b));
     __stops::leave();
     __result
 }
@@ -135,7 +137,7 @@ fn fractions(a: f64, b: f64) -> Str {
 #[wasm_bindgen(js_name = "mixed")]
 pub fn __export_mixed(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&mixed(a, __exact_i32(b)));
+    let __result = __js::str_to_js(&mixed(a, __exact_i32(b)));
     __stops::leave();
     __result
 }
@@ -151,7 +153,7 @@ fn mixed(a: f64, b: i32) -> Str {
 #[wasm_bindgen(js_name = "grouped")]
 pub fn __export_grouped(a: f64, b: f64, c: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&grouped(__exact_i32(a), __exact_i32(b), __exact_i32(c)));
+    let __result = __js::str_to_js(&grouped(__exact_i32(a), __exact_i32(b), __exact_i32(c)));
     __stops::leave();
     __result
 }
@@ -169,7 +171,7 @@ fn grouped(a: i32, b: i32, c: i32) -> Str {
 #[wasm_bindgen(js_name = "compounds")]
 pub fn __export_compounds(a: f64, n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&compounds(__exact_i32(a), n));
+    let __result = __js::str_to_js(&compounds(__exact_i32(a), n));
     __stops::leave();
     __result
 }
@@ -213,7 +215,7 @@ fn logged(log: Array<Str>, value: bool) -> bool {
 #[wasm_bindgen(js_name = "assigning")]
 pub fn __export_assigning(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&assigning(__exact_i32(n)));
+    let __result = __js::str_to_js(&assigning(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -257,7 +259,7 @@ fn assigning(n: i32) -> Str {
 #[wasm_bindgen(js_name = "digits")]
 pub fn __export_digits(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __str_to_js(&digits(__exact_i32(n)));
+    let __result = __js::str_to_js(&digits(__exact_i32(n)));
     __stops::leave();
     __result
 }
@@ -477,7 +479,7 @@ fn walk(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "hash")]
 pub fn __export_hash(text: js_sys::JsString) -> f64 {
     __stops::enter();
-    let __result = hash(__str_from_js(text));
+    let __result = hash(__js::argument(text));
     __stops::leave();
     __result
 }
@@ -509,36 +511,6 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
-    }
-}
-
-/// Copies a JavaScript string into a `Str`.
-#[track_caller]
-fn __str_from_js(value: js_sys::JsString) -> Str {
-    if !value.is_string() {
-        panic!("expected a string");
-    }
-    // The quick conversion turns unpaired surrogates into U+FFFD. Only if that
-    // character shows up is the exact, slower copy needed.
-    let text = String::from(&value);
-    if text.contains('\u{FFFD}') {
-        Str::from_units(value.iter().collect())
-    } else {
-        Str::new(&text)
-    }
-}
-
-/// Copies a `Str` into a JavaScript string.
-fn __str_to_js(value: &Str) -> js_sys::JsString {
-    match String::from_utf16(value.units()) {
-        Ok(text) => js_sys::JsString::from(text.as_str()),
-        // Unpaired surrogates: pass the code units, a limited number per call.
-        Err(_) => value
-            .units()
-            .chunks(4096)
-            .fold(js_sys::JsString::from(""), |joined, chunk| {
-                joined.concat(&js_sys::JsString::from_char_code(chunk))
-            }),
     }
 }
 

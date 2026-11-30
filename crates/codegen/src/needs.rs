@@ -19,14 +19,13 @@ pub(crate) enum Need {
     // Helper functions at the end of the file.
     Div,
     ExactI32,
-    LocaleCompare,
     OneOf,
     Rem,
     Same,
-    StrFromJs,
-    StrToJs,
     Throw,
     ToI32,
+    /// The runtime's `__js`, which passes strings to JavaScript.
+    JsRuntime,
     /// The runtime's `__console`.
     Console,
     /// A `? :` somewhere.
