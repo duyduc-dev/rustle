@@ -111,7 +111,9 @@ Rules that span crates:
 - `web.rs` is embedded and copied like rt-core, only for programs that mention the
   page. A listener from a stopped instance must never call into Wasm (the check is
   in its inline JavaScript). Anything that reads or changes the page must first
-  `flush` the delayed `textContent` write.
+  `flush` the delayed `textContent` write (reading or writing what text cannot
+  affect, such as an attribute or an input's value, need not). Any DOM operation
+  that can run listeners or custom element code goes through `call_out`.
 - Anything that can build long chains must be freed without deep recursion
   (generated `Drop` impls, `Captured`, `Chained`), and recursive functions that
   keep values in Wasm memory need `__stack_check` (`codegen/src/recursion.rs`).

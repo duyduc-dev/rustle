@@ -28,12 +28,15 @@ try {
           '<div id="h0">zero<span id="n0">nest</span></div><div id="h1"><span id="n1">one</span></div><div id="h2">two</div>';
         const seen = [];
         try {
+          // What inputs hold is not part of the HTML.
+          const look = () =>
+            stage.innerHTML + [...stage.querySelectorAll("input")].map((i) => ` [${i.value} ${i.checked}]`).join("");
           seen.push(window.test.program[name]());
-          seen.push(stage.innerHTML);
+          seen.push(look());
           // Twice round, as a listener may add or remove elements.
           for (let round = 0; round < 2; round++) {
             for (const element of [stage, ...stage.querySelectorAll("*")].slice(0, 40)) element.click();
-            seen.push(stage.innerHTML);
+            seen.push(look());
           }
         } catch (error) {
           seen.push(`threw ${error.message}`);

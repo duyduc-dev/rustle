@@ -19,11 +19,13 @@ const RESERVED_TYPES: &[&str] = &[
     "Chained",
     "Field",
     "HTMLElement",
+    "HTMLInputElement",
     // The enums generated for unions.
     "I32OrBoolean",
     "I32OrString",
     "I32OrStringOrBoolean",
     "Index",
+    "KeyboardEvent",
     "NumberOrBoolean",
     "NumberOrString",
     "NumberOrStringOrBoolean",
@@ -68,6 +70,8 @@ const RESERVED_TYPES: &[&str] = &[
 const BUILT_IN_TYPES: &[&str] = &[
     "Array",
     "HTMLElement",
+    "HTMLInputElement",
+    "KeyboardEvent",
     "boolean",
     "i32",
     "number",

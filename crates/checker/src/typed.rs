@@ -4,7 +4,9 @@
 //! its type, and every type conversion is written out as its own node. Because
 //! `codegen` only accepts these types, unchecked code cannot reach it.
 
-pub use tsrs_frontend::ast::{AssignOp, BinaryOp, DomOp, Type, UnaryOp};
+pub use tsrs_frontend::ast::{
+    AssignOp, BinaryOp, DomOp, ElementProperty, EventKind, Type, UnaryOp,
+};
 
 #[derive(Debug)]
 pub struct Program {

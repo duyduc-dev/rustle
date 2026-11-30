@@ -13,22 +13,24 @@ Last updated 2026-11-30.
 | M5 closures, array methods, unions, `switch` | done |
 | M6 browser and DOM runtime | done |
 | M7 developer experience | done |
+| M8 forms and lists: more of the DOM (added after the brief) | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M7 all fast and end-to-end tests (including the ones in headless
+At the end of M8 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## Next step: not decided
 
-Every milestone in the brief before the native phase is done. Ask the author which
-comes next. Candidates:
+Every milestone in the brief before the native phase is done, and M8. Ask the
+author which comes next. Candidates:
 
-- more of the DOM: attributes, input values, removing elements, more events,
-  timers. Without these, forms and lists with deletion cannot be written;
 - everyday language gaps: `console.log`, `Math.*`, `? :`, more string and array
-  methods;
-- speed gaps: formatting numbers, linked lists, creating closures, DOM strings;
-- the memory leaks from cycles, including listeners that use their own element;
+  methods, `parseFloat`;
+- the memory leaks from cycles, above all listeners that hold elements;
+- speed gaps: formatting numbers, linked lists, creating closures, and copying
+  strings to and from the page;
+- more of the DOM: inputs from the page's own HTML (`instanceof`), `submit`,
+  `style`, `querySelector`, timers;
 - the native and server phase, only when the author asks for it.
 
 ## Known limits and rough edges
@@ -45,9 +47,12 @@ to surprise:
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings. There are no module-level
   variables, `Math.*` or `console.log`.
-- The page support is small: elements, their text, and click listeners. No
-  attributes, input values, removal, other events or timers.
-- A listener that uses its own element keeps it alive for good.
+- The page support is partial: no `querySelector`, parents or children, `submit`,
+  timers or `style`; inputs only from `createElement("input")`; only `keydown`
+  receives an event, with `key`.
+- A listener that holds an element of its own part of the page keeps that part
+  alive, also after removal. Holding an `id` instead avoids it, except for an
+  input that reads its own value.
 - DOM-heavy code is slower than plain JS (see [DOM](../README.md#dom)).
 - `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
   guards against it in `rt-web`. Check again when upgrading; the author may want

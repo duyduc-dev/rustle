@@ -35,6 +35,11 @@ fn check(source: &str) {
 }
 
 #[test]
+fn todo() {
+    check("examples/todo.ts");
+}
+
+#[test]
 fn counter() {
     check("examples/counter.ts");
 }

@@ -1,19 +1,43 @@
-//! The page: `document`, elements, and click listeners.
+//! The page: `document`, elements, and listeners.
 //!
-//! Only a small part of the DOM is supported, under its real names.
+//! Only a part of the DOM is supported, under its real names.
 
 use tsrs_frontend::ast::{self, AssignOp, ExprKind, Pos, Type};
 
-use crate::typed::{self, DomOp};
+use crate::typed::{self, DomOp, ElementProperty, EventKind};
 use crate::{Checker, Place};
 
-const METHODS: &str = "elements support `textContent`, `appendChild` and `addEventListener` so far";
+const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `appendChild`, `remove`, \
+     `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
+
+const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
+     `const input: HTMLInputElement = document.createElement(\"input\");`";
 
 fn dom(op: DomOp, ty: Type, args: Vec<typed::Expr>) -> typed::Expr {
     typed::Expr {
         ty,
         kind: typed::ExprKind::Dom { op, args },
     }
+}
+
+/// The text of a string literal, if the expression is one.
+fn literal(expr: &ast::Expr) -> Option<String> {
+    match &expr.kind {
+        ExprKind::String(units) => String::from_utf16(units).ok(),
+        _ => None,
+    }
+}
+
+/// The property of this name, with its type, and whether only inputs have it.
+fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)> {
+    Some(match name {
+        "textContent" => (ElementProperty::TextContent, Type::String, false),
+        "className" => (ElementProperty::ClassName, Type::String, false),
+        "id" => (ElementProperty::Id, Type::String, false),
+        "value" => (ElementProperty::Value, Type::String, true),
+        "checked" => (ElementProperty::Checked, Type::Boolean, true),
+        _ => return None,
+    })
 }
 
 impl Checker {
@@ -26,6 +50,10 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let (name, ty) = match op {
             DomOp::GetElementById => ("getElementById", Type::Nullable(Box::new(Type::Element))),
+            // As in TS, the type follows from the tag when it is written here.
+            _ if args.first().and_then(literal).as_deref() == Some("input") => {
+                ("createElement", Type::Input)
+            }
             _ => ("createElement", Type::Element),
         };
         let [arg] = args else {
@@ -43,59 +71,122 @@ impl Checker {
         method: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        match method {
+        let text_or_null = Type::Nullable(Box::new(Type::String));
+        // What the method takes besides the element, and what it gives.
+        let (op, params, result) = match method {
             // JS returns the child. Nothing is returned here.
-            "appendChild" => {
-                let [child] = args else {
-                    self.wrong_argument_count(pos, method, 1, args.len());
-                    return None;
-                };
-                let child = self.expect(child, &Type::Element)?;
-                Some(dom(DomOp::AppendChild, Type::Void, vec![element, child]))
-            }
-            "addEventListener" => {
-                let [event, listener] = args else {
-                    self.wrong_argument_count(pos, method, 2, args.len());
-                    return None;
-                };
-                let click = "click".encode_utf16().collect::<Vec<u16>>();
-                if !matches!(&event.kind, ExprKind::String(units) if *units == click) {
-                    return self.fail(event.pos, "only `\"click\"` listeners are supported so far");
-                }
-                // JS ignores a function that is already listening. A function
-                // written here is new every time, so there is nothing to ignore.
-                if !matches!(listener.kind, ExprKind::Arrow(_)) {
-                    return self.fail_with_help(
-                        listener.pos,
-                        "a listener must be an arrow function written here",
-                        "write `(): void => { ... }` and call your function inside it",
-                    );
-                }
-                let expected = Type::Function {
-                    params: Vec::new(),
-                    returns: Box::new(Type::Void),
-                };
-                let listener = self.expect(listener, &expected)?;
-                Some(dom(DomOp::OnClick, Type::Void, vec![element, listener]))
-            }
+            "appendChild" => (DomOp::AppendChild, vec![Type::Element], Type::Void),
+            "remove" => (DomOp::Remove, vec![], Type::Void),
+            "getAttribute" => (DomOp::GetAttribute, vec![Type::String], text_or_null),
+            "setAttribute" => (
+                DomOp::SetAttribute,
+                vec![Type::String, Type::String],
+                Type::Void,
+            ),
+            "removeAttribute" => (DomOp::RemoveAttribute, vec![Type::String], Type::Void),
+            "addEventListener" => return self.add_listener(pos, element, args),
             _ => {
-                let message = format!("method `{method}` is not supported on `HTMLElement`");
-                self.fail_with_help(pos, message, METHODS)
+                let found = crate::type_name(&element.ty);
+                let message = format!("method `{method}` is not supported on `{found}`");
+                return self.fail_with_help(pos, message, MEMBERS);
             }
+        };
+        if args.len() != params.len() {
+            self.wrong_argument_count(pos, method, params.len(), args.len());
+            return None;
         }
+        // Every argument is checked before giving up on any of them.
+        let checked: Vec<Option<typed::Expr>> = args
+            .iter()
+            .zip(&params)
+            .map(|(arg, param)| self.expect(arg, param))
+            .collect();
+        let mut values = vec![element];
+        for value in checked {
+            values.push(value?);
+        }
+        Some(dom(op, result, values))
+    }
+
+    fn add_listener(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let [name, listener] = args else {
+            self.wrong_argument_count(pos, "addEventListener", 2, args.len());
+            return None;
+        };
+        let event = match literal(name).as_deref() {
+            Some("click") => EventKind::Click,
+            Some("input") => EventKind::Input,
+            Some("change") => EventKind::Change,
+            Some("keydown") => EventKind::Keydown,
+            _ => {
+                return self.fail_with_help(
+                    name.pos,
+                    "this event is not supported",
+                    "write the name here: \"click\", \"input\", \"change\" or \"keydown\"",
+                );
+            }
+        };
+        // JS ignores a function that is already listening. A function written
+        // here is new every time, so there is nothing to ignore.
+        let ExprKind::Arrow(arrow) = &listener.kind else {
+            return self.fail_with_help(
+                listener.pos,
+                "a listener must be an arrow function written here",
+                "write `(): void => { ... }` and call your function inside it",
+            );
+        };
+        let with_event = !arrow.params.is_empty();
+        if with_event && event != EventKind::Keydown {
+            return self.fail_with_help(
+                listener.pos,
+                "only a `keydown` listener can receive the event",
+                "remove the parameter",
+            );
+        }
+        let expected = Type::Function {
+            params: if with_event {
+                vec![Type::KeyboardEvent]
+            } else {
+                Vec::new()
+            },
+            returns: Box::new(Type::Void),
+        };
+        let listener = self.expect(listener, &expected)?;
+        let op = DomOp::Listen { event, with_event };
+        Some(dom(op, Type::Void, vec![element, listener]))
     }
 
     pub(crate) fn element_property(
         &mut self,
         pos: Pos,
         element: typed::Expr,
-        property: &str,
+        name: &str,
     ) -> Option<typed::Expr> {
-        if property == "textContent" {
-            return Some(dom(DomOp::Text, Type::String, vec![element]));
+        let (property, ty) = self.find_property(pos, &element.ty, name, "is not supported on")?;
+        Some(dom(DomOp::Read(property), ty, vec![element]))
+    }
+
+    fn find_property(
+        &mut self,
+        pos: Pos,
+        element: &Type,
+        name: &str,
+        problem: &str,
+    ) -> Option<(ElementProperty, Type)> {
+        let found = crate::type_name(element);
+        let message = format!("property `{name}` {problem} `{found}`");
+        match property_named(name) {
+            Some((_, _, true)) if *element != Type::Input => {
+                self.fail_with_help(pos, message, INPUT_HELP)
+            }
+            Some((property, ty, _)) => Some((property, ty)),
+            None => self.fail_with_help(pos, message, MEMBERS),
         }
-        let message = format!("property `{property}` is not supported on `HTMLElement`");
-        self.fail_with_help(pos, message, METHODS)
     }
 
     /// `element.property = value`
@@ -103,26 +194,37 @@ impl Checker {
         &mut self,
         pos: Pos,
         element: typed::Expr,
-        property: &str,
+        name: &str,
         op: AssignOp,
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
-        if property != "textContent" {
-            let message = format!("property `{property}` of an `HTMLElement` cannot be assigned");
-            return self.fail_with_help(pos, message, METHODS);
-        }
-        let place = Place::Field(property.to_string());
+        let (property, ty) = self.find_property(pos, &element.ty, name, "cannot be assigned on")?;
+        let place = Place::Field(name.to_string());
         // For `+=`, what comes back is the text to add.
-        let value = self.assigned_value(pos, &Type::String, &place, op, value)?;
+        let value = self.assigned_value(pos, &ty, &place, op, value)?;
         let op = if op == AssignOp::Set {
-            DomOp::SetText
+            DomOp::Write(property)
         } else {
-            DomOp::AppendText
+            DomOp::Append(property)
         };
         Some(typed::StmtKind::Call(dom(
             op,
             Type::Void,
             vec![element, value],
         )))
+    }
+
+    /// `event.key`
+    pub(crate) fn event_property(
+        &mut self,
+        pos: Pos,
+        event: typed::Expr,
+        name: &str,
+    ) -> Option<typed::Expr> {
+        if name == "key" {
+            return Some(dom(DomOp::Key, Type::String, vec![event]));
+        }
+        let message = format!("property `{name}` is not supported on `KeyboardEvent`");
+        self.fail_with_help(pos, message, "`key` is the one property supported")
     }
 }

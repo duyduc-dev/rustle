@@ -1,5 +1,5 @@
-//! The browser runtime: DOM elements, click listeners, and what happens to them
-//! when the program stops.
+//! The browser runtime: DOM elements, listeners, and what happens to them when
+//! the program stops.
 //!
 //! `tsrs build` copies this file into the crates it generates, so it must stay a
 //! single file.
@@ -23,18 +23,19 @@ export function __tsrs_stopped() { stopped = true; }
 
 export function __tsrs_listen(target, type, handler) {
   const born = instance;
-  target.addEventListener(type, () => {
+  target.addEventListener(type, (event) => {
     // A listener made before a stop must not call into Wasm again: its data is
     // in memory that is damaged or gone.
     if (stopped || born !== instance) return;
     try {
-      handler();
+      // Only a keyboard event has a key. Other listeners ignore what is passed.
+      handler(event.key ?? "");
     } catch (error) {
       // A stop has already reported itself. Anything else, such as too many
       // nested calls, is reported here.
       if (!stopped) {
         stopped = true;
-        console.error(`tsrs stopped: a click handler did not finish: ${error}`);
+        console.error(`tsrs stopped: a ${type} listener did not finish: ${error}`);
       }
       throw error;
     }
@@ -43,6 +44,14 @@ export function __tsrs_listen(target, type, handler) {
 
 export function __tsrs_text(node) { return node.textContent; }
 export function __tsrs_set_text(node, text) { node.textContent = text; }
+export function __tsrs_remove(node) { node.remove(); }
+export function __tsrs_attribute(node, name) { return node.getAttribute(name); }
+export function __tsrs_set_attribute(node, name, value) { node.setAttribute(name, value); }
+export function __tsrs_remove_attribute(node, name) { node.removeAttribute(name); }
+export function __tsrs_value(node) { return node.value; }
+export function __tsrs_set_value(node, value) { node.value = value; }
+export function __tsrs_checked(node) { return node.checked; }
+export function __tsrs_set_checked(node, checked) { node.checked = checked; }
 "#)]
 extern "C" {
     fn __tsrs_started();
@@ -52,6 +61,28 @@ extern "C" {
     // `catch` turns a JavaScript exception into an `Err`.
     #[wasm_bindgen(catch)]
     fn __tsrs_set_text(node: &web_sys::Element, text: js_sys::JsString) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    fn __tsrs_remove(node: &web_sys::Element) -> Result<(), JsValue>;
+    fn __tsrs_attribute(
+        node: &web_sys::Element,
+        name: js_sys::JsString,
+    ) -> Option<js_sys::JsString>;
+    #[wasm_bindgen(catch)]
+    fn __tsrs_set_attribute(
+        node: &web_sys::Element,
+        name: js_sys::JsString,
+        value: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    fn __tsrs_remove_attribute(
+        node: &web_sys::Element,
+        name: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    fn __tsrs_value(node: &web_sys::Element) -> js_sys::JsString;
+    #[wasm_bindgen(catch)]
+    fn __tsrs_set_value(node: &web_sys::Element, value: js_sys::JsString) -> Result<(), JsValue>;
+    fn __tsrs_checked(node: &web_sys::Element) -> bool;
+    fn __tsrs_set_checked(node: &web_sys::Element, checked: bool);
 }
 
 #[wasm_bindgen]
@@ -215,17 +246,123 @@ impl HTMLElement {
         PENDING.set(Some((self.clone(), text)));
     }
 
-    /// `element.addEventListener("click", listener)`
-    pub fn on_click(&self, listener: Rc<dyn Fn()>) {
+    /// `element.remove()`
+    #[track_caller]
+    pub fn remove(&self) {
+        flush();
+        // Removing the element that has the focus can run listeners at once.
+        call_out(|| __tsrs_remove(&self.node));
+    }
+
+    /// `element.getAttribute(name)`
+    pub fn get_attribute(&self, name: &Str) -> Option<Str> {
+        __tsrs_attribute(&self.node, str_to_js(name)).map(str_from_js)
+    }
+
+    /// `element.setAttribute(name, value)`
+    #[track_caller]
+    pub fn set_attribute(&self, name: &Str, value: Str) {
+        flush();
+        let (name, value) = (str_to_js(name), str_to_js(&value));
+        call_out(|| __tsrs_set_attribute(&self.node, name, value));
+    }
+
+    /// `element.removeAttribute(name)`
+    #[track_caller]
+    pub fn remove_attribute(&self, name: &Str) {
+        flush();
+        let name = str_to_js(name);
+        call_out(|| __tsrs_remove_attribute(&self.node, name));
+    }
+
+    /// `element.className`, which is the `class` attribute.
+    pub fn class_name(&self) -> Str {
+        self.get_attribute(&Str::new("class"))
+            .unwrap_or_else(|| Str::new(""))
+    }
+
+    #[track_caller]
+    pub fn set_class_name(&self, value: Str) {
+        self.set_attribute(&Str::new("class"), value);
+    }
+
+    /// `element.id`, which is the `id` attribute.
+    pub fn id(&self) -> Str {
+        self.get_attribute(&Str::new("id"))
+            .unwrap_or_else(|| Str::new(""))
+    }
+
+    #[track_caller]
+    pub fn set_id(&self, value: Str) {
+        self.set_attribute(&Str::new("id"), value);
+    }
+
+    // The checker allows the next four on an `HTMLInputElement` only.
+
+    /// `input.value`
+    pub fn value(&self) -> Str {
+        str_from_js(__tsrs_value(&self.node))
+    }
+
+    #[track_caller]
+    pub fn set_value(&self, value: Str) {
+        let value = str_to_js(&value);
+        // A file input refuses any value but "".
+        call_out(|| __tsrs_set_value(&self.node, value));
+    }
+
+    /// `input.checked`
+    pub fn checked(&self) -> bool {
+        __tsrs_checked(&self.node)
+    }
+
+    pub fn set_checked(&self, checked: bool) {
+        __tsrs_set_checked(&self.node, checked);
+    }
+
+    /// `element.addEventListener(kind, listener)`
+    pub fn on(&self, kind: &str, listener: Rc<dyn Fn()>) {
+        self.listen(kind, move |_| listener());
+    }
+
+    /// `element.addEventListener("keydown", (event) => ...)`
+    pub fn on_keydown(&self, listener: Rc<dyn Fn(KeyboardEvent)>) {
+        self.listen("keydown", move |key| {
+            listener(KeyboardEvent {
+                key: str_from_js(key),
+            });
+        });
+    }
+
+    // `impl Fn(..)` accepts any closure with this shape.
+    fn listen(&self, kind: &str, run: impl Fn(js_sys::JsString) + 'static) {
         // A `Closure` is a Rust closure that JavaScript can call. Handing it
-        // over with `into_js_value` lets JS free it along with the element,
-        // unless the listener holds that element: Rust's handle keeps it alive.
-        let handler = Closure::<dyn Fn()>::new(move || {
+        // over with `into_js_value` lets JS free it along with the element.
+        // An element it holds, in a part of the page that holds the listener,
+        // keeps that part alive: Rust's handle counts as a use.
+        let handler = Closure::<dyn Fn(js_sys::JsString)>::new(move |key| {
             let call = enter();
-            listener();
+            run(key);
             leave(call);
         });
-        __tsrs_listen(&self.node, "click", handler.into_js_value());
+        __tsrs_listen(&self.node, kind, handler.into_js_value());
+    }
+}
+
+/// An `<input>`. In Rust it is the same type as any element: only the checker
+/// tells them apart.
+pub type HTMLInputElement = HTMLElement;
+
+/// What a `keydown` listener receives.
+#[derive(Clone)]
+pub struct KeyboardEvent {
+    key: Str,
+}
+
+impl KeyboardEvent {
+    /// `event.key`, such as "a" or "Enter".
+    pub fn key(&self) -> Str {
+        self.key.clone()
     }
 }
 

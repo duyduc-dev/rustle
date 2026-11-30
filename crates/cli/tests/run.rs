@@ -116,6 +116,11 @@ fn loader_names_cannot_be_exported() {
             "export function f(s: string): string {\n\
              const e: HTMLElement = document.createElement(s);\n\
              e.addEventListener(\"click\", (): void => {});\n\
+             e.addEventListener(\"keydown\", (k: KeyboardEvent): void => { f(k.key); });\n\
+             const i: HTMLInputElement = document.createElement(\"input\");\n\
+             i.checked = !i.checked;\n\
+             i.value += e.getAttribute(s) ?? \"\";\n\
+             i.remove();\n\
              return e.textContent;\n}\n",
         ),
     ];
@@ -169,6 +174,7 @@ fn page_matches_js_in_chrome() {
         "tests/dom/page.ts",
         "tests/dom/stops.ts",
         "examples/counter.ts",
+        "examples/todo.ts",
     ] {
         run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
             .arg("build")

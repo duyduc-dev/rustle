@@ -124,7 +124,7 @@ fn addCounter(title: Str, step: i32, total: Rc<Total>, parent: HTMLElement) {
     // from counter.ts:62
     counter.show();
     // from counter.ts:64
-    element(Str::new("button"), Str::new("-"), r#box.clone()).on_click({
+    element(Str::new("button"), Str::new("-"), r#box.clone()).on("click", {
         let counter = Rc::clone(&counter);
         Rc::new(move || {
             // from counter.ts:65
@@ -132,7 +132,7 @@ fn addCounter(title: Str, step: i32, total: Rc<Total>, parent: HTMLElement) {
         })
     });
     // from counter.ts:67
-    element(Str::new("button"), Str::new("+"), r#box.clone()).on_click({
+    element(Str::new("button"), Str::new("+"), r#box.clone()).on("click", {
         let counter = Rc::clone(&counter);
         Rc::new(move || {
             // from counter.ts:68
@@ -140,7 +140,7 @@ fn addCounter(title: Str, step: i32, total: Rc<Total>, parent: HTMLElement) {
         })
     });
     // from counter.ts:70
-    element(Str::new("button"), Str::new("reset"), r#box.clone()).on_click({
+    element(Str::new("button"), Str::new("reset"), r#box.clone()).on("click", {
         let counter = Rc::clone(&counter);
         Rc::new(move || {
             // from counter.ts:71

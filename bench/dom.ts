@@ -59,6 +59,37 @@ export function computeAndShow(steps: i32): void {
   }
 }
 
+export function attributes(times: i32): i32 {
+  const element: HTMLElement = host();
+  let total: i32 = 0;
+  for (let i: i32 = 0; i < times; i++) {
+    element.setAttribute("data-n", "some value");
+    total += (element.getAttribute("data-n") ?? "").length;
+  }
+  return total;
+}
+
+export function inputValue(times: i32): i32 {
+  const input: HTMLInputElement = document.createElement("input");
+  let total: i32 = 0;
+  for (let i: i32 = 0; i < times; i++) {
+    input.value = "what was typed";
+    total += input.value.length;
+  }
+  return total;
+}
+
+export function addAndRemove(count: i32): void {
+  const element: HTMLElement = host();
+  element.textContent = "";
+  for (let i: i32 = 0; i < count; i++) {
+    const row: HTMLElement = document.createElement("p");
+    row.className = "row";
+    element.appendChild(row);
+    row.remove();
+  }
+}
+
 // One listener, clicked many times by the benchmark.
 export function listen(): void {
   const button: HTMLElement = document.createElement("button");

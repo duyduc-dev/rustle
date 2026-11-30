@@ -1,7 +1,8 @@
 """Random programs that change the page in a tangle of ways: text written, added
-and read through several handles to the same elements, elements moved, found and
-clicked. Wasm must leave the same page as JS and return the same results. This
-mainly attacks the delayed writing of `textContent`.
+and read through several handles to the same elements, elements moved, removed,
+found and clicked, attributes and inputs changed. Wasm must leave the same page
+as JS and return the same results. This mainly attacks the delayed writing of
+`textContent`.
 
 usage: python3 -I gen_dom.py <seed> <out dir>
 """
@@ -13,6 +14,8 @@ seed, out = int(sys.argv[1]), sys.argv[2]
 R = random.Random(seed)
 HOSTS = ["h0", "h1", "h2", "n0", "n1"]
 VARS = ["a", "b", "c", "d"]
+INPUTS = ["x", "y"]
+ATTRIBUTES = ["title", "data-a", "id", "class", "type"]
 
 HEADER = """function find(id: string): HTMLElement {
   return document.getElementById(id) ?? document.createElement("s");
@@ -26,19 +29,62 @@ function bang(element: HTMLElement): string {
 
 
 def element():
-    return R.choice(VARS + VARS + ["list[0]", "list[1]", "box.item", f'find("{R.choice(HOSTS)}")'])
+    return R.choice(VARS + VARS + INPUTS + ["list[0]", "list[1]", "box.item", f'find("{R.choice(HOSTS)}")'])
+
+
+def attribute_value(name):
+    if name == "id":
+        return f'"{R.choice(HOSTS + [""])}"'
+    if name == "type":
+        return f'"{R.choice(["text", "checkbox", "number"])}"'
+    return value(0)
 
 
 def value(depth=1):
     choices = [f'"{R.choice(["", "x", "yy", " ", "<i>"])}"', "`n${n}`", f'"{R.randint(0, 9)}"']
     if depth > 0:
         choices += [f"{element()}.textContent", f"bang({element()})", f"{value(0)} + {element()}.textContent",
-                    f"{element()}.textContent.slice(0, 3)"]
+                    f"{element()}.textContent.slice(0, 3)", f"{element()}.className", f"{element()}.id",
+                    f'({element()}.getAttribute("{R.choice(ATTRIBUTES)}") ?? "-")', f"{R.choice(INPUTS)}.value"]
     return R.choice(choices)
+
+
+def page_statement(pad):
+    """Attributes, removal and inputs."""
+    pick = R.randrange(10)
+    name = R.choice(ATTRIBUTES)
+    if pick == 0:
+        return [f"{pad}{element()}.remove();"]
+    if pick == 1:
+        return [f'{pad}{element()}.setAttribute("{name}", {attribute_value(name)});']
+    if pick == 2:
+        return [f'{pad}{element()}.removeAttribute("{name}");']
+    if pick == 3:
+        return [f"{pad}{element()}.className {R.choice(['=', '+='])} {value()};"]
+    if pick == 4:
+        return [f"{pad}{element()}.id = {attribute_value('id')};"]
+    if pick == 5:
+        # A number input drops what is not a number: the same in both.
+        return [f"{pad}{R.choice(INPUTS)}.value {R.choice(['=', '+='])} {value()};"]
+    if pick == 6:
+        v = R.choice(INPUTS)
+        return [f"{pad}{v}.checked = {R.choice([f'!{v}.checked', 'true', 'false'])};"]
+    if pick == 7:
+        v = R.choice(INPUTS)
+        return [f"{pad}log += `${{{v}.value}},${{{v}.checked}}|`;"]
+    if pick == 8:
+        # Only into `stage`, which no input contains: anywhere else might.
+        return [f'{pad}find("stage").appendChild({R.choice(INPUTS)});']
+    v = R.choice(INPUTS)
+    return [f'{pad}{v}.setAttribute("type", "checkbox");', f'{pad}find("stage").appendChild({v});',
+            f'{pad}{v}.addEventListener("{R.choice(["change", "input", "click"])}", (): void => {{',
+            f"{pad}  {element()}.textContent += `${{{v}.checked}}`;", f"{pad}}});"]
 
 
 def statement(depth, indent):
     pad = "  " * indent
+    if R.random() < 0.3:
+        return page_statement(pad)
     pick = R.randrange(15 if depth > 0 else 12)
     if pick in (0, 1, 2):
         return [f"{pad}{element()}.textContent = {value()};"]
@@ -94,7 +140,10 @@ for index in range(120):
     body = ['  let log: string = "";', f"  const n: i32 = {index};",
             '  let a: HTMLElement = find("h0");', '  let b: HTMLElement = find("h0");',
             '  let c: HTMLElement = find("h1");', '  let d: HTMLElement = document.createElement("p");',
-            "  const list: HTMLElement[] = [find(\"h2\"), d];", "  const box: Slot = { item: c };"]
+            "  const list: HTMLElement[] = [find(\"h2\"), d];", "  const box: Slot = { item: c };",
+            '  const x: HTMLInputElement = document.createElement("input");',
+            '  const y: HTMLInputElement = document.createElement("input");',
+            '  find("h2").appendChild(x);']
     for _ in range(R.randint(4, 14)):
         body += statement(2, 1)
     body.append("  return `${log}${a.textContent}/${b.textContent}/${c.textContent}/${d.textContent}`;")

@@ -69,6 +69,57 @@ export function burst(times: i32): void {
   }
 }
 
+// An input whose `change` listener stops the program, and which can be removed
+// while it has the focus.
+export function watched(): void {
+  const app: HTMLElement | null = document.getElementById("app");
+  if (app === null) {
+    return;
+  }
+  const input: HTMLInputElement = document.createElement("input");
+  input.id = "watched";
+  app.appendChild(input);
+  input.addEventListener("change", (): void => {
+    const none: i32[] = [];
+    input.value = `${none[1]}`; // stop: inner
+  });
+  input.addEventListener("keydown", (event: KeyboardEvent): void => {
+    if (event.key === "s") {
+      const none: i32[] = [];
+      input.value = `${none[2]}`; // stop: key
+    }
+  });
+}
+
+export function unwatch(): string {
+  const input: HTMLElement | null = document.getElementById("watched");
+  if (input !== null) {
+    input.remove();
+  }
+  return "removed";
+}
+
+// Code on the page that runs during an operation must see every earlier write.
+// The test makes `x-reader` elements note what `host` holds when they change.
+export function observed(): void {
+  const app: HTMLElement | null = document.getElementById("app");
+  const host: HTMLElement | null = document.getElementById("host");
+  if (app === null || host === null) {
+    return;
+  }
+  const reader: HTMLElement = make("x-reader", "", app);
+  host.textContent = "first";
+  reader.setAttribute("data-x", "1");
+  host.textContent = "second";
+  reader.removeAttribute("data-x");
+  host.textContent = "third";
+  reader.remove();
+}
+
+export function badName(): void {
+  document.createElement("p").setAttribute("not a name", ""); // stop: name
+}
+
 export function badTag(): void {
   document.createElement("not a tag"); // stop: tag
 }

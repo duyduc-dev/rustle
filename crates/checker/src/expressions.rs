@@ -84,6 +84,12 @@ impl Checker {
         if checked.ty == *target {
             return Some(checked);
         }
+        if matches!(checked.ty, Type::Nullable(_)) && is_input_for(&checked.ty, target) {
+            return Some(as_element(checked));
+        }
+        if matches!(checked.ty, Type::Nullable(_)) && is_input_for(&checked.ty, target) {
+            return Some(as_element(checked));
+        }
         if *inner == Type::Number && checked.ty == Type::Nullable(Box::new(Type::I32)) {
             return Some(typed::Expr {
                 ty: target.clone(),
@@ -103,6 +109,14 @@ impl Checker {
     ) -> Option<typed::Expr> {
         if checked.ty == *target {
             return Some(checked);
+        }
+        // An input is an element, and in Rust the same type.
+        if is_input_for(&checked.ty, target) {
+            return Some(as_element(checked));
+        }
+        // An input is an element, and in Rust the same type.
+        if is_input_for(&checked.ty, target) {
+            return Some(as_element(checked));
         }
         if checked.ty == Type::I32 && *target == Type::Number {
             return Some(widen(checked));
@@ -279,7 +293,11 @@ impl Checker {
         };
         if matches!(
             checked.ty,
-            Type::Object(_) | Type::Function { .. } | Type::Element
+            Type::Object(_)
+                | Type::Function { .. }
+                | Type::Element
+                | Type::Input
+                | Type::KeyboardEvent
         ) {
             let found = type_name(&checked.ty);
             return self.fail(
@@ -616,6 +634,14 @@ impl Checker {
                 let ty = checked.ty.clone();
                 let left = checked_left.map(|left| widen_nullable(left, &Type::Number));
                 (ty, left, checked)
+            } else if is_element(&inner)
+                && is_element(&checked.ty)
+                && *without_null(&checked.ty) != inner
+            {
+                // An input on one side and an element on the other: as in TS,
+                // the result is an element.
+                let checked = as_element(checked);
+                (checked.ty.clone(), checked_left.map(as_element), checked)
             } else if checked.ty == nullable(&inner) {
                 (checked.ty.clone(), checked_left, checked)
             } else if inner == Type::Number && checked.ty == nullable(&Type::I32) {
@@ -797,7 +823,7 @@ impl Checker {
             return self.needs_narrowing(pos, object_ast, message, needed);
         }
         match (object.ty.clone(), method) {
-            (Type::Element, _) => self.element_method(pos, object, method, args),
+            (Type::Element | Type::Input, _) => self.element_method(pos, object, method, args),
             (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::Array(element), "push") => {
@@ -960,7 +986,12 @@ impl Checker {
         } else {
             self.operands(left, right, hint)
         };
-        let (left, right) = (left?, right?);
+        let (mut left, mut right) = (left?, right?);
+        // An input compared with any element is compared as an element.
+        if matches!(op, Equal | NotEqual) && is_element(&left.ty) && is_element(&right.ty) {
+            left = as_element(left);
+            right = as_element(right);
+        }
         let (a, b) = (left.ty.clone(), right.ty.clone());
 
         let either_nullable = matches!(a, Type::Nullable(_)) || matches!(b, Type::Nullable(_));
@@ -981,7 +1012,7 @@ impl Checker {
         let both_string = a == Type::String && b == Type::String;
         let both_boolean = a == Type::Boolean && b == Type::Boolean;
         // Objects and elements compare by identity, as in JS.
-        let same_object = a == b && matches!(a, Type::Object(_) | Type::Element);
+        let same_object = a == b && matches!(a, Type::Object(_) | Type::Element | Type::Input);
         let both_numeric = is_numeric(&a) && is_numeric(&b);
         let needs = match op {
             And | Or if !both_boolean => Some("`boolean` operands"),
@@ -1140,7 +1171,7 @@ impl Checker {
         let numbers = is_numeric(&a) && is_numeric(&b);
         let comparable = matches!(
             a,
-            Type::Boolean | Type::String | Type::Object(_) | Type::Element
+            Type::Boolean | Type::String | Type::Object(_) | Type::Element | Type::Input
         );
         if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
             return self.fail(pos, "comparing arrays is not supported yet");
@@ -1401,6 +1432,32 @@ fn is_numeric(ty: &Type) -> bool {
 /// Can a value of this type be turned into a string?
 fn has_text(ty: &Type) -> bool {
     matches!(ty, Type::String | Type::Number | Type::I32 | Type::Boolean)
+}
+
+/// Can this value be used as the target only because an input is an element?
+fn is_input_for(from: &Type, target: &Type) -> bool {
+    match target {
+        Type::Element => *from == Type::Input,
+        Type::Nullable(inner) => {
+            **inner == Type::Element
+                && matches!(from, Type::Nullable(held) if **held == Type::Input)
+        }
+        _ => false,
+    }
+}
+
+/// An element or input, possibly `null`.
+fn is_element(ty: &Type) -> bool {
+    matches!(without_null(ty), Type::Element | Type::Input)
+}
+
+/// The same value, seen as an element and not as an input.
+fn as_element(expr: typed::Expr) -> typed::Expr {
+    let ty = match &expr.ty {
+        Type::Nullable(_) => Type::Nullable(Box::new(Type::Element)),
+        _ => Type::Element,
+    };
+    typed::Expr { ty, ..expr }
 }
 
 /// Turns an `i32` expression into a `number` one.

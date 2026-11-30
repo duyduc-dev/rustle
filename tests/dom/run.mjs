@@ -1,11 +1,12 @@
 // Runs DOM programs in headless Chrome.
 //
-// - page.ts and examples/counter.ts run as plain JS and as Wasm. After every
-//   step both pages must look the same.
+// - page.ts, examples/counter.ts and examples/todo.ts run as plain JS and as
+//   Wasm. After every step both pages must look the same.
 // - stops.ts checks what a stop does to the page.
 // - The pages that `tsrs build` generates are loaded and used.
 //
-// usage: node run.mjs <work dir>, after `tsrs build` of those three files there.
+// usage: node run.mjs <work dir>, after `tsrs build` of page.ts, stops.ts,
+// counter.ts and todo.ts there.
 // Set CHROME to the browser binary if it is not at the macOS default.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -22,6 +23,7 @@ const programs = {
   page: join(root, "tests/dom/page.ts"),
   stops: join(root, "tests/dom/stops.ts"),
   counter: join(root, "examples/counter.ts"),
+  todo: join(root, "examples/todo.ts"),
 };
 writeFileSync(join(work, "tsrs-runtime.mjs"), readFileSync(join(root, "types/tsrs-runtime.mjs")));
 for (const [name, source] of Object.entries(programs)) {
@@ -51,7 +53,46 @@ const click = (text) =>
     button.click();
     return true;
   }, text);
-const look = () => inPage(() => document.body.innerHTML.replace(/<script[^]*<\/script>/, ""));
+// What inputs hold is not part of the HTML.
+const look = () =>
+  inPage(() => [
+    document.body.innerHTML.replace(/<script[^]*<\/script>/, ""),
+    [...document.querySelectorAll("input")].map((input) => [input.value, input.checked]),
+  ]);
+
+/** Gives an element the focus, with its text selected. */
+const focus = (selector) =>
+  inPage((selector) => {
+    const element = document.querySelector(selector);
+    element?.focus();
+    element?.select?.();
+    return !!element;
+  }, selector);
+
+// Typing and key presses go through the browser, as a person's would, so that
+// it fires the events it really fires.
+async function type(selector, text) {
+  const found = await focus(selector);
+  await chrome.send("Input.insertText", { text });
+  return found;
+}
+
+async function press(selector, key) {
+  const found = await focus(selector);
+  const typed = key === "Enter" ? "\r" : key;
+  const code = key === "Enter" ? 13 : key.toUpperCase().charCodeAt(0);
+  const event = { key, windowsVirtualKeyCode: code };
+  await chrome.send("Input.dispatchKeyEvent", { type: "keyDown", text: typed, ...event });
+  await chrome.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+  return found;
+}
+
+const tap = (selector) =>
+  inPage((selector) => {
+    const element = document.querySelector(selector);
+    element?.click();
+    return !!element;
+  }, selector);
 const text = (selector) => inPage((selector) => document.querySelector(selector).textContent, selector);
 const seen = () => inPage(() => ({ reports: window.test.reports, errors: window.test.errors }));
 
@@ -77,6 +118,23 @@ const scripts = {
     ["click", "remove"], ["call", "read", "host"], ["call", "write", "host", "n", 50], ["call", "read", "host"],
     ["call", "read", "app"], ["call", "read", "nowhere"], ["call", "write", "app", "all", 2], ["call", "main"],
     ["click", "row 1"],
+    // The second run of `main` made the elements that are used from here.
+    ["type", "section:last-of-type #typed", "hello"], ["press", "section:last-of-type #typed", "a"],
+    ["press", "section:last-of-type #typed", "Enter"], ["tap", "section:last-of-type #check"],
+    ["tap", "section:last-of-type #check"],
+    ["call", "field", "r"], ["type", "#r", "one"], ["call", "drop", "r"],
+    ["call", "field", "w"], ["type", "#w", "two"], ["call", "wipe", "w"],
+    ["call", "field", "m"], ["type", "#m", "three"], ["call", "move", "m"], ["type", "#m", "again"],
+    ["call", "drop", "m"], ["call", "read", "host"],
+  ],
+  todo: [
+    ["call", "main"], ["click", "Add"], ["type", "#app > input", "milk"], ["click", "Add"],
+    ["type", "#app > input", "bread"], ["press", "#app > input", "Enter"],
+    ["press", "#app > input", "Enter"], ["press", "#app > input", "x"],
+    ["tap", "#app li:nth-of-type(1) input"], ["tap", "#app li:nth-of-type(2) input"],
+    ["tap", "#app li:nth-of-type(1) input"], ["press", "#app > input", "Enter"],
+    ["tap", "#app li:nth-of-type(2) button"], ["tap", "#app li:nth-of-type(1) button"],
+    ["tap", "#app li:nth-of-type(1) button"], ["type", "#app > input", "eggs"], ["click", "Add"],
   ],
   counter: [
     ["call", "main"], ["click", "+"], ["click", "+"], ["click", "-"], ["click", "reset"], ["click", "+"],
@@ -87,7 +145,7 @@ async function trace(name, impl) {
   await open(name, impl);
   const steps = [];
   for (const [kind, target, ...args] of scripts[name]) {
-    const outcome = kind === "call" ? await call(target, ...args) : await click(target);
+    const outcome = await { call, click, tap, type, press }[kind](target, ...args);
     steps.push({ step: `${kind} ${target}`, outcome, page: await look() });
   }
   return { steps, ...(await seen()) };
@@ -186,8 +244,50 @@ async function stopTests() {
   equal("listeners are off after it", await text("output"), "0");
   equal("calls go on working", await call("poke", "."), { result: null });
 
+  // Every earlier write is on the page when code runs during an operation.
+  await open("stops", "wasm");
+  await inPage(() => {
+    window.noted = [];
+    const note = () => window.noted.push(document.getElementById("host").textContent);
+    customElements.define("x-reader", class extends HTMLElement {
+      static observedAttributes = ["data-x"];
+      attributeChangedCallback() { note(); }
+      disconnectedCallback() { note(); }
+    });
+  });
+  await call("main");
+  await call("observed");
+  equal("writes are seen in order", await inPage(() => window.noted), ["first", "second", "third"]);
+
+  // A stop in a listener that runs in the middle of another call. That call goes
+  // on, as it would in JS, and the page is switched off.
+  await open("stops", "wasm");
+  await call("main");
+  await call("watched");
+  await type("#watched", "x");
+  equal("the interrupted call finishes", await call("unwatch"), { result: "removed" });
+  ({ reports } = await seen());
+  equal("the inner stop is reported", reports[0], `${at("inner")}index 1 is out of range for length 0`);
+  await click("count");
+  equal("listeners are off after it", await text("output"), "0");
+  equal("calls go on working afterwards", await call("poke", "."), { result: null });
+
+  // Other events stop and switch off in the same way.
+  await open("stops", "wasm");
+  await call("main");
+  await call("watched");
+  await press("#watched", "s");
+  ({ reports } = await seen());
+  equal("a stop in a keydown listener", reports, [`${at("key")}index 2 is out of range for length 0`]);
+  await click("count");
+  equal("and listeners are off", await text("output"), "0");
+
   // Errors from the DOM are stops with a line.
-  for (const [fn, marker, reason] of [["badTag", "tag", /createElement/], ["cycle", "cycle", /appendChild/]]) {
+  for (const [fn, marker, reason] of [
+    ["badTag", "tag", /createElement/],
+    ["cycle", "cycle", /appendChild/],
+    ["badName", "name", /setAttribute/],
+  ]) {
     await open("stops", "wasm");
     await call("main");
     const outcome = await call(fn);
@@ -234,6 +334,12 @@ async function pageTests() {
   equal("the banner is gone", (await banner()).hidden, true);
   await click("count");
   equal("and the page works", await text("output"), "1");
+
+  await chrome.open("/build/todo/index.html", "() => !!document.querySelector('#app ul')");
+  await type("#app > input", "write tests");
+  await press("#app > input", "Enter");
+  equal("the to-do page adds a task", await text("#app li span"), "write tests");
+  equal("and counts it", await text("#app p"), "1 left to do");
 }
 
 try {
@@ -241,11 +347,20 @@ try {
     const js = await trace(name, "js");
     const wasm = await trace(name, "wasm");
     equal(`${name}: JS reports nothing`, [js.reports, js.errors], [[], []]);
+    if (name === "page") {
+      // The comparison only means something if listeners did run in the middle
+      // of these calls.
+      for (const [fn, id, text] of [["drop", "r", "one"], ["wipe", "w", "two"], ["move", "m", "three"]]) {
+        const step = js.steps.find((s) => s.step === `call ${fn}`);
+        const during = `[${id} changed to ${text}]`;
+        equal(`a listener runs inside ${fn}`, step.outcome.result?.includes(during), true);
+      }
+    }
     equal(`${name}: Wasm reports nothing`, [wasm.reports, wasm.errors], [[], []]);
     for (let i = 0; i < js.steps.length; i++) {
       equal(`${name}, step ${i + 1} (${js.steps[i].step})`, wasm.steps[i], js.steps[i]);
-      // A missing button would make the comparison say nothing.
-      if (js.steps[i].step.startsWith("click")) equal(`${name}: step ${i + 1} found its button`, js.steps[i].outcome, true);
+      // A missing element would make the comparison say nothing.
+      if (!js.steps[i].step.startsWith("call")) equal(`${name}: step ${i + 1} found its element`, js.steps[i].outcome, true);
     }
   }
   await stopTests();

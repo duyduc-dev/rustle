@@ -600,6 +600,12 @@ fn element_type_names_are_taken() {
         "type HTMLElement = number;",
         "t.ts:1:6: error: `HTMLElement` is a reserved type name",
     );
+    for name in ["HTMLInputElement", "KeyboardEvent"] {
+        expect_error(
+            &format!("interface {name} {{ a: number; }}"),
+            &format!("t.ts:1:11: error: `{name}` is a reserved type name"),
+        );
+    }
 }
 
 #[test]
@@ -607,6 +613,8 @@ fn only_programs_that_mention_the_page_need_one() {
     let uses_dom = |source: &str| parse("t.ts", source).unwrap().uses_dom;
     assert!(!uses_dom("function f(): void {}"));
     assert!(uses_dom("function f(e: HTMLElement): void {}"));
+    assert!(uses_dom("function f(e: HTMLInputElement | null): void {}"));
+    assert!(uses_dom("function f(e: KeyboardEvent): void {}"));
     assert!(uses_dom("function f(e: HTMLElement[] | null): void {}"));
     assert!(uses_dom(
         "function f(): void { document.createElement(\"p\"); }"

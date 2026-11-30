@@ -1256,16 +1256,16 @@ fn page_operations_check_their_values() {
 #[test]
 fn only_part_of_an_element_is_supported() {
     expect_page_error(
-        "e.remove();",
-        "method `remove` is not supported on `HTMLElement`",
+        "e.focus();",
+        "method `focus` is not supported on `HTMLElement`",
     );
     expect_page_error(
-        "const x: string = e.id;",
-        "property `id` is not supported on `HTMLElement`",
+        "const x: string = e.title;",
+        "property `title` is not supported on `HTMLElement`",
     );
     expect_page_error(
-        "e.id = s;",
-        "property `id` of an `HTMLElement` cannot be assigned",
+        "e.title = s;",
+        "property `title` cannot be assigned on `HTMLElement`",
     );
     expect_page_error(
         "if (e) {}",
@@ -1282,15 +1282,75 @@ fn only_part_of_an_element_is_supported() {
 }
 
 #[test]
-fn listeners_are_click_arrows() {
+fn only_inputs_have_a_value() {
     expect_page_error(
-        "e.addEventListener(\"input\", (): void => {});",
-        "only `\"click\"` listeners are supported so far",
+        "const v: string = e.value;",
+        "property `value` is not supported on `HTMLElement`",
     );
     expect_page_error(
+        "e.checked = true;",
+        "property `checked` cannot be assigned on `HTMLElement`",
+    );
+    // As in TS, only a tag written in place gives an input.
+    expect_page_error(
+        "const i: HTMLInputElement = document.createElement(s);",
+        "expected `HTMLInputElement`, found `HTMLElement`",
+    );
+    expect_page_error(
+        "const i: HTMLInputElement = e;",
+        "expected `HTMLInputElement`, found `HTMLElement`",
+    );
+    // An input seen as an element has lost what only inputs have.
+    expect_page_error(
+        "const x: HTMLElement = document.createElement(\"input\"); x.value = s;",
+        "property `value` cannot be assigned on `HTMLElement`",
+    );
+    // An array of inputs is not an array of elements: either could be added to.
+    expect_page_error(
+        "const a: HTMLInputElement[] = []; const b: HTMLElement[] = a;",
+        "expected `HTMLElement[]`, found `HTMLInputElement[]`",
+    );
+}
+
+#[test]
+fn input_properties_have_types() {
+    let input = "const i: HTMLInputElement = document.createElement(\"input\");";
+    expect_page_error(
+        &format!("{input} i.value = 1;"),
+        "expected `string`, found `number`",
+    );
+    expect_page_error(
+        &format!("{input} i.checked = s;"),
+        "expected `boolean`, found `string`",
+    );
+    expect_page_error(
+        &format!("{input} i.checked += true;"),
+        "field `checked` is a `boolean`, so it can only be assigned with `=`",
+    );
+}
+
+#[test]
+fn attributes_may_be_missing() {
+    expect_page_error(
+        "const a: string = e.getAttribute(s);",
+        "expected `string`, found `string | null`",
+    );
+    expect_page_error(
+        "e.setAttribute(s);",
+        "`setAttribute` expects 2 arguments, found 1",
+    );
+    expect_page_error("e.setAttribute(s, 1);", "expected `string`, found `number`");
+    expect_page_error("e.remove(e);", "`remove` expects 0 arguments, found 1");
+}
+
+#[test]
+fn listeners_are_arrows_for_known_events() {
+    for body in [
+        "e.addEventListener(\"focus\", (): void => {});",
         "e.addEventListener(s, (): void => {});",
-        "only `\"click\"` listeners are supported so far",
-    );
+    ] {
+        expect_page_error(body, "this event is not supported");
+    }
     // JS would add a function only once, however often it is passed.
     expect_page_error(
         "e.addEventListener(\"click\", log);",
@@ -1303,6 +1363,18 @@ fn listeners_are_click_arrows() {
     expect_page_error(
         "e.addEventListener(\"click\");",
         "`addEventListener` expects 2 arguments, found 1",
+    );
+    expect_page_error(
+        "e.addEventListener(\"click\", (k: KeyboardEvent): void => {});",
+        "only a `keydown` listener can receive the event",
+    );
+    expect_page_error(
+        "e.addEventListener(\"keydown\", (k: string): void => {});",
+        "expected `(KeyboardEvent) => void`, found `(string) => void`",
+    );
+    expect_page_error(
+        "e.addEventListener(\"keydown\", (k: KeyboardEvent): void => { const c: string = k.code; });",
+        "property `code` is not supported on `KeyboardEvent`",
     );
 }
 
@@ -1335,6 +1407,39 @@ fn elements_are_ordinary_values() {
            for (const row of rows) { row.label.textContent += 1; }\n\
            e.addEventListener(\"click\", (): void => { e.textContent = \"x\"; });\n\
            return document.createElement(\"i\").appendChild(e);\n\
+         }",
+    );
+}
+
+#[test]
+fn inputs_are_elements_too() {
+    expect_accepted(
+        "interface Entry { box: HTMLInputElement; any: HTMLElement | null; }\n\
+         function show(e: HTMLElement): void { e.remove(); }\n\
+         function pick(i: HTMLInputElement | null): HTMLElement | null { return i; }\n\
+         function f(): void {\n\
+           const i: HTMLInputElement = document.createElement(\"input\");\n\
+           let e: HTMLElement = i;\n\
+           let m: HTMLElement | null = i;\n\
+           m = pick(i);\n\
+           show(i);\n\
+           e.appendChild(i);\n\
+           const all: HTMLElement[] = [i, e];\n\
+           const fields: Entry[] = [{ box: i, any: i }];\n\
+           const same: boolean = i === e && e === i && m === i && i !== m;\n\
+           const found: HTMLElement = m ?? i;\n\
+           const spare: HTMLInputElement | null = i;\n\
+           const mixed: HTMLElement = spare ?? e;\n\
+           const maybe: HTMLElement | null = spare ?? m;\n\
+           const other: HTMLElement | null = m ?? spare;\n\
+           i.value += 1;\n\
+           i.checked = !i.checked;\n\
+           i.className += \" on\";\n\
+           const type: string = i.getAttribute(\"type\") ?? \"text\";\n\
+           i.addEventListener(\"keydown\", (event: KeyboardEvent): void => {\n\
+             if (event.key === \"Enter\") { show(i); }\n\
+           });\n\
+           i.addEventListener(\"change\", (): void => {});\n\
          }",
     );
 }

@@ -1,8 +1,28 @@
 //! Calls into the browser runtime, `__web`.
 
-use tsrs_checker::typed::{DomOp, Expr, ExprKind};
+use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind};
 
 use crate::Generator;
+
+/// The runtime's methods that read and write a property.
+fn methods(property: ElementProperty) -> (&'static str, &'static str) {
+    match property {
+        ElementProperty::TextContent => ("text_content", "set_text_content"),
+        ElementProperty::ClassName => ("class_name", "set_class_name"),
+        ElementProperty::Id => ("id", "set_id"),
+        ElementProperty::Value => ("value", "set_value"),
+        ElementProperty::Checked => ("checked", "set_checked"),
+    }
+}
+
+fn event_name(event: EventKind) -> &'static str {
+    match event {
+        EventKind::Click => "click",
+        EventKind::Input => "input",
+        EventKind::Change => "change",
+        EventKind::Keydown => "keydown",
+    }
+}
 
 impl Generator {
     pub(crate) fn dom(&mut self, op: DomOp, args: &[Expr]) -> String {
@@ -17,24 +37,56 @@ impl Generator {
                 let parent = self.borrowed(parent);
                 format!("{parent}.append_child(&{})", self.borrowed(child))
             }
-            (DomOp::Text, [element]) => format!("{}.text_content()", self.borrowed(element)),
-            (DomOp::SetText, [element, value]) => {
+            (DomOp::Remove, [element]) => format!("{}.remove()", self.borrowed(element)),
+            (DomOp::GetAttribute, [element, name]) => {
                 let element = self.borrowed(element);
-                format!("{element}.set_text_content({})", self.expression(value))
+                format!("{element}.get_attribute(&{})", self.borrowed(name))
             }
-            (DomOp::AppendText, [element, value]) => self.append_text(element, value),
-            (DomOp::OnClick, [element, listener]) => {
+            (DomOp::SetAttribute, [element, name, value]) => {
                 let element = self.borrowed(element);
-                format!("{element}.on_click({})", self.expression(listener))
+                let name = self.borrowed(name);
+                let value = self.expression(value);
+                format!("{element}.set_attribute(&{name}, {value})")
             }
+            (DomOp::RemoveAttribute, [element, name]) => {
+                let element = self.borrowed(element);
+                format!("{element}.remove_attribute(&{})", self.borrowed(name))
+            }
+            (DomOp::Read(property), [element]) => {
+                format!("{}.{}()", self.borrowed(element), methods(property).0)
+            }
+            (DomOp::Write(property), [element, value]) => {
+                let element = self.borrowed(element);
+                let value = self.expression(value);
+                format!("{element}.{}({value})", methods(property).1)
+            }
+            (DomOp::Append(property), [element, value]) => {
+                self.append_property(property, element, value)
+            }
+            (DomOp::Listen { event, with_event }, [element, listener]) => {
+                let element = self.borrowed(element);
+                let listener = self.expression(listener);
+                if with_event {
+                    format!("{element}.on_keydown({listener})")
+                } else {
+                    format!("{element}.on(\"{}\", {listener})", event_name(event))
+                }
+            }
+            (DomOp::Key, [event]) => format!("{}.key()", self.borrowed(event)),
             _ => unreachable!("the checker gives each operation its arguments"),
         }
     }
 
-    /// `element.textContent += value`. As in JS, the element is found once, and
-    /// its text is read before `value` is worked out.
-    fn append_text(&mut self, element: &Expr, value: &Expr) -> String {
+    /// `element.property += value`. As in JS, the element is found once, and the
+    /// property is read before `value` is worked out.
+    fn append_property(
+        &mut self,
+        property: ElementProperty,
+        element: &Expr,
+        value: &Expr,
+    ) -> String {
         self.uses_str = true;
+        let (read, write) = methods(property);
         let simple = matches!(element.kind, ExprKind::Variable(_));
         // A name of its own must own the element: a borrowed one might come from
         // a temporary value that is gone by the next line.
@@ -45,12 +97,11 @@ impl Generator {
         };
         let name = if simple { target.as_str() } else { "__element" };
         let value = self.borrowed(value);
-        let write =
-            format!("{name}.set_text_content(Str::concat(&[&{name}.text_content(), &{value}]))");
+        let line = format!("{name}.{write}(Str::concat(&[&{name}.{read}(), &{value}]))");
         if simple {
-            write
+            line
         } else {
-            format!("{{\n    let __element = {target};\n    {write};\n}}")
+            format!("{{\n    let __element = {target};\n    {line};\n}}")
         }
     }
 }

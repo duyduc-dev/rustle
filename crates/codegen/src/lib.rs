@@ -224,7 +224,7 @@ pub fn generate(program: &Program) -> Generated {
         kinds_asked: BTreeSet::new(),
         uses_chained: false,
         uses_dom: program.uses_dom,
-        uses_element: false,
+        page_types: BTreeSet::new(),
         holding_functions: recursion::types_holding_functions(program),
         class: None,
         recursive: recursion::functions_to_check(program),
@@ -328,8 +328,8 @@ pub fn generate(program: &Program) -> Generated {
     }
     if generator.uses_dom {
         header.push_str("\nmod __web;\n");
-        if generator.uses_element {
-            header.push_str("use __web::HTMLElement;\n");
+        for name in &generator.page_types {
+            header.push_str(&format!("use __web::{name};\n"));
         }
     }
     generator.out.insert_str(header_end, &header);
@@ -419,8 +419,8 @@ struct Generator {
     uses_chained: bool,
     /// The program runs in a page.
     uses_dom: bool,
-    /// The file names the element type.
-    uses_element: bool,
+    /// The browser types the file names.
+    page_types: BTreeSet<&'static str>,
     /// The object types through which a function can be reached.
     holding_functions: HashSet<String>,
     /// The class whose methods are being written.
@@ -1292,7 +1292,11 @@ impl Generator {
             // Using one of these by value would move it away, so the new owner
             // gets a clone. That copies only a handle.
             ExprKind::Variable(name) => match &expr.ty {
-                Type::String | Type::Array(_) | Type::Element => {
+                Type::String
+                | Type::Array(_)
+                | Type::Element
+                | Type::Input
+                | Type::KeyboardEvent => {
                     format!("{}.clone()", rust_name(name))
                 }
                 Type::Union(_) | Type::Tagged(_) if !is_copy(&expr.ty) => {
@@ -1460,7 +1464,8 @@ impl Generator {
                 // needs parentheses: `a - (b - c)`.
                 let right_parens = precedence(right) <= own;
                 // Comparing two strings or elements only reads them.
-                let (left, right) = if matches!(left.ty, Type::String | Type::Element) {
+                let (left, right) = if matches!(left.ty, Type::String | Type::Element | Type::Input)
+                {
                     (self.comparand(left), self.comparand(right))
                 } else {
                     (self.wrap(left, left_parens), self.wrap(right, right_parens))
@@ -1646,8 +1651,16 @@ impl Generator {
                 return self.union_type(&members);
             }
             Type::Element => {
-                self.uses_element = true;
+                self.page_types.insert("HTMLElement");
                 "HTMLElement"
+            }
+            Type::Input => {
+                self.page_types.insert("HTMLInputElement");
+                "HTMLInputElement"
+            }
+            Type::KeyboardEvent => {
+                self.page_types.insert("KeyboardEvent");
+                "KeyboardEvent"
             }
             Type::Void => "()",
         };

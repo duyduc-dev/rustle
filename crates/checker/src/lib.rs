@@ -170,6 +170,8 @@ impl Checker {
                     | Type::Tagged(_)
                     | Type::Function { .. }
                     | Type::Element
+                    | Type::Input
+                    | Type::KeyboardEvent
             )
         };
         if function.exported && (types.any(shared) || shared(&function.return_type)) {
@@ -717,6 +719,8 @@ pub fn type_name(ty: &Type) -> String {
         Type::String => "string",
         Type::Void => "void",
         Type::Element => "HTMLElement",
+        Type::Input => "HTMLInputElement",
+        Type::KeyboardEvent => "KeyboardEvent",
     };
     name.to_string()
 }

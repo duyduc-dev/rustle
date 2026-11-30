@@ -6,9 +6,9 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M7, developer tools.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M8, forms and lists.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
-functions, closures, branches, `switch`, loops, page elements and click listeners
+functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
 reloads the page after each change. Next: not decided yet.
 
@@ -162,9 +162,9 @@ fn sumTo(n: f64) -> f64 {
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
   `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` and `for ... of`.
-- The page: `HTMLElement`, `document.getElementById`, `document.createElement`,
-  `appendChild`, `textContent` and `addEventListener("click", ...)`. See
-  [The page](#the-page).
+- The page: elements and inputs, finding, creating, appending and removing them,
+  their text, attributes and values, and `click`, `input`, `change` and `keydown`
+  listeners. See [The page](#the-page).
 
 Anything else is rejected with an error.
 
@@ -666,46 +666,40 @@ return values.map(|n: i32, _: i32| -> i32 {
 
 ## The page
 
-A part of the DOM works, under its real names. From
-[examples/counter.ts](examples/counter.ts):
-
-```ts
-export function main(): void {
-  const app: HTMLElement | null = document.getElementById("app");
-  if (app === null) {
-    return;
-  }
-  const button: HTMLElement = document.createElement("button");
-  let count: i32 = 0;
-  button.textContent = "0";
-  app.appendChild(button);
-  // ...
-}
-```
+A part of the DOM works, under its real names. Two examples:
+[examples/counter.ts](examples/counter.ts) and a to-do list,
+[examples/todo.ts](examples/todo.ts).
 
 ```sh
-cargo tsrs build examples/counter.ts
-python3 -m http.server 8080 --bind 127.0.0.1 --directory build/counter
-open http://127.0.0.1:8080
+cargo tsrs serve examples/todo.ts      # open http://127.0.0.1:8080
 ```
 
 The generated page runs an exported `main(): void` when it loads. `main` can
 build its interface inside `<div id="app">`.
 
-A listener, from the same example:
-
 ```ts
-element("button", "+", box).addEventListener("click", (): void => {
-  counter.change(1);
+const input: HTMLInputElement = document.createElement("input");
+input.addEventListener("keydown", (event: KeyboardEvent): void => {
+  if (event.key === "Enter") {
+    list.add(input.value);
+    input.value = "";
+    allow(button, input);
+  }
 });
 ```
 
 ```rust
-element(Str::new("button"), Str::new("+"), r#box.clone()).on_click({
-    let counter = Rc::clone(&counter);
-    Rc::new(move || {
-        // from counter.ts:68
-        counter.change(1);
+let input: HTMLInputElement = __web::create_element(&Str::new("input"));
+input.on_keydown({
+    let list = Rc::clone(&list);          // the listener keeps its own handles
+    let input = input.clone();
+    let button = button.clone();
+    Rc::new(move |event: KeyboardEvent| {
+        if event.key() == "Enter" {
+            list.add(input.value());
+            input.set_value(Str::new(""));
+            allow(button.clone(), input.clone());
+        }
     })
 });
 ```
@@ -713,11 +707,15 @@ element(Str::new("button"), Str::new("+"), r#box.clone()).on_click({
 | TS | Rust | Notes |
 |---|---|---|
 | `HTMLElement` | `HTMLElement`, from the browser runtime | a shared handle to an element of the page |
+| `HTMLInputElement` | another name for the same Rust type | only the checker tells them apart |
 | `document.getElementById(id)` | `__web::get_element_by_id(&id)` | gives `Option<HTMLElement>` |
-| `document.createElement(tag)` | `__web::create_element(&tag)` | |
-| `a.appendChild(b)` | `a.append_child(&b)` | returns nothing |
-| `e.textContent`, `e.textContent = s` | `e.text_content()`, `e.set_text_content(s)` | |
-| `e.addEventListener("click", f)` | `e.on_click(f)` | `f` runs later, called by the browser |
+| `document.createElement(tag)` | `__web::create_element(&tag)` | an input when `"input"` is written there |
+| `a.appendChild(b)`, `e.remove()` | `a.append_child(&b)`, `e.remove()` | `appendChild` returns nothing |
+| `e.textContent`, `e.textContent = s` | `e.text_content()`, `e.set_text_content(s)` | the same for `className`, `id`, `value`, `checked` |
+| `e.getAttribute(n)` | `e.get_attribute(&n)` | gives `Option<Str>`: check for `null` |
+| `e.setAttribute(n, v)`, `e.removeAttribute(n)` | `e.set_attribute(&n, v)`, `e.remove_attribute(&n)` | |
+| `e.addEventListener("click", f)` | `e.on("click", f)` | `f` runs later, called by the browser |
+| `... ("keydown", (event) => ...)` | `e.on_keydown(f)` | `f` receives the event |
 | `a === b` | `a == b` | the very same element |
 
 The runtime is [crates/rt-web/src/web.rs](crates/rt-web/src/web.rs), built on
@@ -726,19 +724,47 @@ uses the page.
 
 **Rules and limits**
 
-- Only `click` listeners, and the listener must be an arrow function written in
-  place. JavaScript adds one function only once however often it is passed, which
-  tsrs function values cannot imitate. A listener gets no event object.
-- Not yet: attributes, `id`, `className`, `style`, input values, other events,
-  removing elements (assigning `textContent` removes an element's children),
-  `querySelector`, timers.
+- Listeners: `click`, `input`, `change` and `keydown`, with the name written in
+  place. The listener must be an arrow function written there too: JavaScript adds
+  one function only once however often it is passed, which tsrs function values
+  cannot imitate.
+- Only a `keydown` listener can take the event, and only `event.key` can be read.
+- `value` and `checked` need an `HTMLInputElement`, which today only
+  `document.createElement("input")` gives. Inputs written in your own HTML cannot
+  be reached. An input can be used wherever an element is wanted.
+- Not yet: `style` (use `setAttribute("style", ...)`), `querySelector`, children
+  and parents, `submit` and `preventDefault`, other events, timers.
 - There are no module-level variables. Keep state in objects that listeners use.
 - Exported functions cannot take or return elements.
-- **Memory leak:** a listener that uses its own element, such as
-  `button.addEventListener("click", (): void => { button.textContent = "x"; })`,
-  keeps that element alive for good. JavaScript would free both once the element
-  is discarded. In a test, 60,000 such discarded buttons holding 1 KB or more each
-  grew the Wasm memory to 235 MB; without the self-reference it stayed at 9 MB.
+- Listeners can interrupt each other, as in JS: removing, moving or replacing an
+  input that has the focus runs its `change` listener at once, in the middle of
+  your code.
+
+**Memory leak.** A listener that holds an element of the part of the page it sits
+in keeps that whole part alive, also after it is removed. JavaScript would free
+it. For rows that come and go, give each an `id`, let its listeners hold the id,
+and look the elements up:
+
+```ts
+const id: string = `task-${this.made}`;
+row.id = id;
+remove.addEventListener("click", (): void => {
+  this.discard(id);          // finds the row with getElementById, then removes it
+});
+```
+
+Measured in headless Chrome, after adding and removing rows:
+
+| What a row's listener holds | DOM nodes kept per 10,000 removed rows |
+|---|---|
+| the row itself | 40,000 |
+| another element in the row | 50,000 |
+| only the row's `id` | 0 |
+
+Plain JavaScript kept none in all three cases. The to-do example holds ids: after
+8,000 tasks were added and deleted, the page had as many nodes as at the start.
+An input whose listener reads its own `value`, removed from the page, is kept in
+the same way, and there is no workaround for that yet.
 
 **Delayed text.** `textContent` is written to the page when something else needs
 the page, or when the call ends. Assigning one element many times in a row writes
@@ -968,16 +994,22 @@ painting are not counted.
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `sameElement(100000)`: one element's text, over and over | 13 ms [13-15] | 6.1 ms [6.1-6.2] | Wasm 2.1x faster, only thanks to delayed text |
-| `twoElements(100000)`: two elements in turn | 12 ms [11-15] | 32 ms [31-39] | **Wasm 2.7x slower** |
-| `createRows(20000)`: create, fill and append | 4.5 ms [4.4-4.9] | 13 ms [13-14] | **Wasm 2.9x slower** |
-| `readText(100000)`: read a text just written | 1.7 ms [1.6-2.8] | 0.3 ms [0.2-0.4] | faster, but the page is never asked: not typical |
-| `computeAndShow(100000000)`: arithmetic, few writes | 80 ms [80-82] | 80 ms [80-82] | equal |
-| 100,000 clicks on one listener | 85 ms [75-108] | 121 ms [113-147] | Wasm 1.4x slower |
+| `sameElement(100000)`: one element's text, over and over | 13 ms [13-15] | 6.1 ms [6.0-6.2] | Wasm 2.1x faster, only thanks to delayed text |
+| `twoElements(100000)`: two elements in turn | 12 ms [11-15] | 33 ms [31-41] | **Wasm 2.8x slower** |
+| `createRows(20000)`: create, fill and append | 4.8 ms [4.6-5.3] | 14 ms [13-15] | **Wasm 2.9x slower** |
+| `readText(100000)`: read a text just written | 1.6 ms [1.6-1.7] | 0.2 ms [0.2-0.4] | faster, but the page is never asked: not typical |
+| `computeAndShow(100000000)`: arithmetic, few writes | 81 ms [80-81] | 81 ms [80-82] | equal |
+| `attributes(100000)`: set and read an attribute | 5.6 ms [5.5-5.7] | 63 ms [62-64] | **Wasm 11x slower** |
+| `inputValue(100000)`: set and read an input's value | 4.9 ms [4.7-4.9] | 34 ms [34-35] | **Wasm 7x slower** |
+| `addAndRemove(20000)`: create, append and remove | 5.2 ms [5.0-5.2] | 16 ms [15-16] | **Wasm 3x slower** |
+| 100,000 clicks on one listener | 79 ms [76-93] | 128 ms [123-130] | Wasm 1.6x slower |
 
-Without delayed text, `sameElement` took 42 ms and `readText` 14 ms; the other
-rows did not change beyond their usual spread. Passing strings to the page another
-way (UTF-16 directly) was slower: 47 ms for `twoElements`.
+In an earlier run, without delayed text, `sameElement` took 42 ms and `readText`
+14 ms; the other rows did not change beyond their usual spread. Passing strings to
+the page another way (UTF-16 directly) was slower: 47 ms for `twoElements`.
+Attributes and values are slowest because strings are copied both ways. That
+per-call cost is under a microsecond, which matters in loops, not in handling what
+a person does.
 
 Reproduce with `cargo tsrs build bench/dom.ts && node bench/dom.mjs`.
 

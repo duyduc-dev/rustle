@@ -19,6 +19,9 @@ const CASES = [
   { fn: "createRows", args: [20_000] },
   { fn: "readText", args: [100_000] },
   { fn: "computeAndShow", args: [100_000_000] },
+  { fn: "attributes", args: [100_000] },
+  { fn: "inputValue", args: [100_000] },
+  { fn: "addAndRemove", args: [20_000] },
   // Not a function call: the button that `listen` makes is clicked this often.
   { fn: "listen", args: [], clicks: 100_000 },
 ];

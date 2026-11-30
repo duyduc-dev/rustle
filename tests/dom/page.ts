@@ -173,6 +173,147 @@ function clicking(box: HTMLElement, log: Log): void {
   });
 }
 
+function attributes(box: HTMLElement, log: Log): void {
+  const e: HTMLElement = make("div", "x", box);
+  log.line(`[${e.className}] [${e.id}] ${e.getAttribute("title") === null}`);
+  e.className = "one";
+  e.className += " two";
+  e.id = "made";
+  e.id += 2;
+  e.setAttribute("title", "t");
+  log.line(`${e.className} ${e.id} ${e.getAttribute("title") ?? "none"}`);
+  log.line(e.getAttribute("class") ?? "none");
+  log.line(`${document.getElementById("made2") === e}`);
+  e.id = "";
+  log.line(`${document.getElementById("made2") === null} [${e.getAttribute("id") ?? "none"}]`);
+  e.removeAttribute("title");
+  e.removeAttribute("never");
+  const title: string | null = e.getAttribute("title");
+  log.line(`${title === null}`);
+  e.setAttribute("data-odd", "\ud800 \"<>&\n 😀");
+  const odd: string = e.getAttribute("data-odd") ?? "";
+  log.line(`${odd.length} ${odd}`);
+  e.setAttribute("UPPER", "case");
+  log.line(e.getAttribute("upper") ?? "none");
+  // Attributes do not disturb text that is still waiting.
+  e.textContent = "later";
+  e.className = "three";
+  log.line(`${e.textContent} ${e.className}`);
+}
+
+function removing(box: HTMLElement, log: Log): void {
+  const parent: HTMLElement = make("div", "", box);
+  const child: HTMLElement = make("span", "child", parent);
+  child.textContent = "waiting";
+  child.remove();
+  log.line(`[${parent.textContent}] ${child.textContent}`);
+  child.remove();
+  parent.appendChild(child);
+  log.line(parent.textContent);
+  const named: HTMLElement = make("p", "named", box);
+  named.id = "gone";
+  named.remove();
+  log.line(`${document.getElementById("gone") === null}`);
+  parent.textContent = "pending";
+  parent.remove();
+  log.line(parent.textContent);
+}
+
+function describe(event: KeyboardEvent): string {
+  return `<${event.key}>`;
+}
+
+function inputs(box: HTMLElement, log: Log): void {
+  const input: HTMLInputElement = document.createElement("input");
+  input.id = "typed";
+  box.appendChild(input);
+  log.line(`[${input.value}] ${input.checked}`);
+  input.value = "a\ud800b";
+  input.value += 1;
+  log.line(`${input.value} ${input.value.length}`);
+  // A text input drops line breaks.
+  input.value = "line\nbreak";
+  log.line(input.value);
+  input.setAttribute("value", "default");
+  log.line(input.value);
+
+  const check: HTMLInputElement = document.createElement("input");
+  check.setAttribute("type", "checkbox");
+  check.id = "check";
+  box.appendChild(check);
+  check.checked = true;
+  log.line(`${check.checked} ${check.value}`);
+  check.checked = !check.checked;
+
+  const seen: KeyboardEvent[] = [];
+  input.addEventListener("input", (): void => {
+    log.line(`input ${input.value}`);
+  });
+  input.addEventListener("change", (): void => {
+    log.line(`change ${input.value}`);
+  });
+  input.addEventListener("keydown", (event: KeyboardEvent): void => {
+    seen.push(event);
+    const first: KeyboardEvent = seen[0];
+    log.line(`${describe(event)} first ${first.key} of ${seen.length}: ${input.value}`);
+  });
+  input.addEventListener("keydown", (): void => {
+    log.line("keydown, event ignored");
+  });
+  check.addEventListener("click", (): void => {
+    log.line(`click ${check.checked}`);
+  });
+  check.addEventListener("input", (): void => {
+    log.line(`input ${check.checked}`);
+  });
+  check.addEventListener("change", (): void => {
+    log.line(`change ${check.checked}`);
+  });
+  // Elements other than inputs can listen too.
+  box.addEventListener("keydown", (event: KeyboardEvent): void => {
+    log.line(`box saw ${event.key}`);
+  });
+}
+
+// A new input whose `change` listener writes to the page. Removing, wiping or
+// moving it while it has the focus runs that listener in the middle of the call.
+export function field(id: string): void {
+  const app: HTMLElement = find("app");
+  const holder: HTMLElement = make("div", "", app);
+  holder.id = "holder-" + id;
+  const input: HTMLInputElement = document.createElement("input");
+  input.id = id;
+  holder.appendChild(input);
+  input.addEventListener("change", (): void => {
+    const note: HTMLElement = find("host");
+    note.textContent += `[${id} changed to ${input.value}]`;
+  });
+}
+
+export function drop(id: string): string {
+  const host: HTMLElement = find("host");
+  host.textContent = "dropping ";
+  find(id).remove();
+  host.textContent += " dropped";
+  return host.textContent;
+}
+
+export function wipe(id: string): string {
+  const host: HTMLElement = find("host");
+  host.textContent = "wiping ";
+  find("holder-" + id).textContent = "wiped";
+  host.textContent += " wiped";
+  return host.textContent;
+}
+
+export function move(id: string): string {
+  const host: HTMLElement = find("host");
+  host.textContent = "moving ";
+  find("app").appendChild(find(id));
+  host.textContent += " moved";
+  return host.textContent;
+}
+
 export function main(): void {
   const app: HTMLElement | null = document.getElementById("app");
   if (app === null) {
@@ -186,6 +327,9 @@ export function main(): void {
   finding(log);
   text(app, log);
   clicking(app, log);
+  attributes(app, log);
+  removing(app, log);
+  inputs(make("section", "", app), log);
 }
 
 // Exports see what earlier calls wrote.

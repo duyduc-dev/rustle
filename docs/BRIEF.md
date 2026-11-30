@@ -188,3 +188,9 @@ Added after the original brief.
 | 2026-11-30 | M7: all generated crates in `build/` share `build/.cargo-target`, so libraries compile once. Each crate therefore has its own package name. |
 | 2026-11-30 | M7: a quick build is the release build without link-time optimization and `wasm-opt`. A debug build was rejected: up to 36x slower to run. |
 | 2026-11-30 | M7: `wasm-opt` stays at the level `wasm-pack` uses. Other levels measured the same. |
+| 2026-11-30 | After M7 the author chose more of the DOM as M8: removal, attributes, inputs and more events. |
+| 2026-11-30 | M8: `HTMLInputElement` is a type of its own in the checker and the same type in Rust. Only `createElement("input")` gives one; `instanceof` is not supported. |
+| 2026-11-30 | M8: only a `keydown` listener receives the event, with `key` alone. |
+| 2026-11-30 | M8: `className` and `id` are read and written as the attributes they reflect. |
+| 2026-11-30 | M8 finding: removing or moving a focused input runs its listeners at once, so every operation that can do this counts as calling out. |
+| 2026-11-30 | M8 finding: removal makes the listener leak common. Not solved; listeners that hold only an `id` do not leak. Attributes and input values are 7x to 11x slower than plain JS. |

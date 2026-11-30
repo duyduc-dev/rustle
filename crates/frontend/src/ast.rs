@@ -148,6 +148,10 @@ pub enum Type {
     },
     /// `HTMLElement`, an element of the page.
     Element,
+    /// `HTMLInputElement`, an `<input>` element. It is also an `HTMLElement`.
+    Input,
+    /// `KeyboardEvent`, what a `keydown` listener receives.
+    KeyboardEvent,
     /// Only valid as a return type.
     Void,
 }
@@ -340,14 +344,44 @@ pub enum DomOp {
     CreateElement,
     /// `parent.appendChild(child)`
     AppendChild,
-    /// `element.textContent`
-    Text,
-    /// `element.textContent = value`
-    SetText,
-    /// `element.textContent += value`
-    AppendText,
-    /// `element.addEventListener("click", listener)`
-    OnClick,
+    /// `element.remove()`
+    Remove,
+    GetAttribute,
+    SetAttribute,
+    RemoveAttribute,
+    /// `element.property`
+    Read(ElementProperty),
+    /// `element.property = value`
+    Write(ElementProperty),
+    /// `element.property += value`
+    Append(ElementProperty),
+    /// `element.addEventListener(event, listener)`. `with_event` is set when the
+    /// listener receives the event.
+    Listen {
+        event: EventKind,
+        with_event: bool,
+    },
+    /// `event.key`
+    Key,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ElementProperty {
+    TextContent,
+    ClassName,
+    Id,
+    /// Of an input.
+    Value,
+    /// Of an input.
+    Checked,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum EventKind {
+    Click,
+    Input,
+    Change,
+    Keydown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

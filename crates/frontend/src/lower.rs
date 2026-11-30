@@ -430,10 +430,10 @@ impl Lowerer {
                 Ok(Type::Array(Box::new(element)))
             }
             TSType::TSTypeReference(reference)
-                if reference.type_arguments.is_none() && is_named(reference, "HTMLElement") =>
+                if reference.type_arguments.is_none() && page_type(reference).is_some() =>
             {
                 self.uses_dom.set(true);
-                Ok(Type::Element)
+                Ok(page_type(reference).expect("just checked"))
             }
             TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
                 let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
@@ -1659,6 +1659,17 @@ pub(crate) enum FunctionKind {
     Plain,
     Method,
     Constructor,
+}
+
+/// The browser type this names, if it does.
+fn page_type(reference: &js::TSTypeReference) -> Option<Type> {
+    [
+        ("HTMLElement", Type::Element),
+        ("HTMLInputElement", Type::Input),
+        ("KeyboardEvent", Type::KeyboardEvent),
+    ]
+    .into_iter()
+    .find_map(|(name, ty)| is_named(reference, name).then_some(ty))
 }
 
 /// Is this the type name `i32`?
