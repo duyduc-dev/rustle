@@ -93,6 +93,18 @@ pub const CORE: &[(&str, &str)] = &[
 
 pub const WEB: &[(&str, &str)] = &[
     (
+        "__web/style.rs",
+        include_str!("../../../rt-web/src/web/style.rs"),
+    ),
+    (
+        "__web/query.rs",
+        include_str!("../../../rt-web/src/web/query.rs"),
+    ),
+    (
+        "__web/classes.rs",
+        include_str!("../../../rt-web/src/web/classes.rs"),
+    ),
+    (
         "__web/attributes.rs",
         include_str!("../../../rt-web/src/web/attributes.rs"),
     ),

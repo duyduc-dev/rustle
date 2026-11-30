@@ -225,3 +225,84 @@ fn inputs_are_elements_too() {
          }",
     );
 }
+
+#[test]
+fn queries_classes_and_styles_are_checked() {
+    let source =
+        |body: &str| format!("function f(e: HTMLElement, s: string, n: number): void {{ {body} }}");
+    for (body, message) in [
+        (
+            "e.classList.item(0);",
+            "method `item` is not supported on `classList`",
+        ),
+        (
+            "e.style.item(0);",
+            "method `item` is not supported on `style`",
+        ),
+        (
+            "e.classList.add();",
+            "`add` expects at least 1 argument, found 0",
+        ),
+        (
+            "e.classList.add(s, n);",
+            "expected `string`, found `number`",
+        ),
+        (
+            "e.classList.toggle(s, s);",
+            "expected `boolean`, found `string`",
+        ),
+        (
+            "e.classList.contains(s, s);",
+            "`contains` expects 1 argument, found 2",
+        ),
+        (
+            "e.style.setProperty(s);",
+            "`setProperty` expects 2 arguments, found 1",
+        ),
+        (
+            "e.style.colour = s;",
+            "style property `colour` is not supported",
+        ),
+        (
+            "s = e.style.colour;",
+            "style property `colour` is not supported",
+        ),
+        (
+            "e.style.color += s;",
+            "a style property can only be assigned with `=`",
+        ),
+        ("e.style.width = n;", "expected `string`, found `number`"),
+        (
+            "const x: HTMLElement = e.querySelector(s);",
+            "expected `HTMLElement`, found `HTMLElement | null`",
+        ),
+        (
+            "e.querySelector();",
+            "`querySelector` expects 1 argument, found 0",
+        ),
+        (
+            "document.querySelector(n);",
+            "expected `string`, found `number`",
+        ),
+        (
+            "const c: string = e.classList;",
+            "property `classList` is not supported on `HTMLElement`",
+        ),
+    ] {
+        let messages: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(messages, [message], "{body}");
+    }
+    expect_accepted(
+        "class Look { style: string = \"a\"; classList: string[] = []; }\n\
+         function f(e: HTMLElement, s: string, look: Look, maybe: HTMLInputElement | null): void {\n\
+           e.classList.add(s, \"b\"); e.classList.remove(s); const on: boolean = e.classList.toggle(s) && e.classList.toggle(s, true) && e.classList.contains(s);\n\
+           e.style.color = s; e.style.setProperty(s, s); e.style.removeProperty(s); const v: string = e.style.color + e.style.getPropertyValue(s);\n\
+           const a: HTMLElement | null = e.querySelector(s); const b: HTMLInputElement | null = document.querySelector(s);\n\
+           maybe = e.querySelector(s); const c: HTMLElement | null = e.querySelector(\"input\"); const d: HTMLInputElement | null = e.querySelector(\"input\");\n\
+           look.style = s; look.classList.push(look.style);\n\
+         }",
+    );
+}

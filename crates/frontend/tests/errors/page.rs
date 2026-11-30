@@ -6,11 +6,12 @@ use tsrs_frontend::parse;
 
 #[test]
 fn only_part_of_document_is_supported() {
-    let help = "tsrs supports `document.getElementById(id)` and `document.createElement(tag)`";
+    let help = "tsrs supports `document.getElementById(id)`, `document.createElement(tag)` \
+                and `document.querySelector(selector)`";
     for (body, message) in [
         (
-            "document.querySelector(\"p\");",
-            "`document.querySelector` is not supported",
+            "document.querySelectorAll(\"p\");",
+            "`document.querySelectorAll` is not supported",
         ),
         (
             "let t: string = document.title;",

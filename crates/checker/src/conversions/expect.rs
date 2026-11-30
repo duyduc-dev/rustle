@@ -7,6 +7,7 @@ use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
 use crate::conversions::null;
 use crate::conversions::wrap;
+use crate::dom::as_input_query;
 use crate::expressions::Branches;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -87,12 +88,9 @@ impl Checker {
         if matches!(expr.kind, ExprKind::Null) {
             return Some(null(target.clone()));
         }
-        let checked = self.raw(expr, Some(inner))?;
+        let checked = as_input_query(self.raw(expr, Some(inner))?, inner);
         if checked.ty == *target {
             return Some(checked);
-        }
-        if matches!(checked.ty, Type::Nullable(_)) && is_input_for(&checked.ty, target) {
-            return Some(as_element(checked));
         }
         if matches!(checked.ty, Type::Nullable(_)) && is_input_for(&checked.ty, target) {
             return Some(as_element(checked));

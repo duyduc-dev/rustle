@@ -20,9 +20,10 @@ Last updated 2026-12-01.
 | M9d the other `console` methods | done |
 | M10 each string literal made once | done |
 | M11 faster powers, `split`, case changes, number text | done |
+| M12a `querySelector`, `classList`, `style` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M11 all fast and end-to-end tests (including the ones in headless
+At the end of M12a all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -33,8 +34,8 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps, in order
 
-1. M12: more of the page: finding elements by selector, timers, `style`, form
-   `submit`.
+1. M12b: timers (`setTimeout`, `setInterval`) and form `submit` with
+   `preventDefault`.
 2. M13: the memory leaks from listeners that hold elements.
 
 Possible later:
@@ -67,9 +68,9 @@ to surprise:
   and `console.trace` shows Wasm frames, not source lines.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` with
   an exponent other than 2 or 0.5 calls JavaScript.
-- The page support is partial: no `querySelector`, parents or children, `submit`,
-  timers or `style`; inputs only from `createElement("input")`; only `keydown`
-  receives an event, with `key`.
+- The page support is partial: no `querySelectorAll` (TypeScript types it as a
+  list that is not an array), parents or children, `submit` or timers; only
+  `keydown` receives an event, with `key`.
 - A listener that holds an element of its own part of the page keeps that part
   alive, also after removal. Holding an `id` instead avoids it, except for an
   input that reads its own value.

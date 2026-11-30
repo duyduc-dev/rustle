@@ -1,11 +1,30 @@
 //! Operations on the page.
 
-/// Something done to the page. The first two start from `document`; the checker
+/// Something done to the page. The first three start from `document`; the checker
 /// finds the others, which are about an element.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DomOp {
     GetElementById,
     CreateElement,
+    /// `querySelector`, on `document` or on an element when `within`. `input` is
+    /// set when the result must be an `<input>`.
+    QuerySelector {
+        within: bool,
+        input: bool,
+    },
+    /// `element.classList.add(...)`
+    ClassAdd,
+    ClassRemove,
+    ClassToggle,
+    ClassContains,
+    /// `element.style.setProperty(name, value)`
+    StyleSetProperty,
+    StyleGetProperty,
+    StyleRemoveProperty,
+    /// `element.style.color`, with the name as an argument.
+    StyleRead,
+    /// `element.style.color = value`
+    StyleWrite,
     /// `parent.appendChild(child)`
     AppendChild,
     /// `element.remove()`

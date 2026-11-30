@@ -1,5 +1,6 @@
 //! Methods of arrays and strings.
 
+use crate::dom::part_of;
 use crate::expressions::is_string_method;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -37,6 +38,13 @@ impl Checker {
         args: &[ast::Expr],
         or_null: bool,
     ) -> Option<typed::Expr> {
+        // `element.classList` and `element.style` exist only to be used at once.
+        if let Some((owner, part)) = part_of(object) {
+            let owner = self.value(owner, None)?;
+            if matches!(owner.ty, Type::Element | Type::Input) {
+                return self.part_method(pos, owner, part, method, args);
+            }
+        }
         let object_ast = object;
         let object = self.value(object, None)?;
         if matches!(object.ty, Type::Nullable(_)) {

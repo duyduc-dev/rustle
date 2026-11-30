@@ -339,6 +339,54 @@ function printing(box: HTMLElement): void {
   });
 }
 
+// Finding elements by selector, and changing their classes and styles.
+function styling(box: HTMLElement): void {
+  box.id = "styled";
+  const first: HTMLElement = make("p", "one", box);
+  first.className = "item first";
+  const second: HTMLElement = make("p", "two", box);
+  second.classList.add("item", "second", "item");
+  const found: HTMLElement | null = document.querySelector("#styled .item");
+  const within: HTMLElement | null = box.querySelector(".second");
+  const missing: HTMLElement | null = box.querySelector(".none");
+  console.log(found === first, within === second, missing, document.querySelector("#styled p + p") === second);
+  second.classList.remove("second", "absent");
+  const on: boolean = first.classList.toggle("chosen");
+  const off: boolean = first.classList.toggle("first");
+  const forced: boolean = first.classList.toggle("forced", on);
+  const kept: boolean = first.classList.toggle("chosen", true);
+  console.log(on, off, forced, kept, first.classList.contains("item"), first.classList.contains("first"));
+  first.style.color = "red";
+  first.style.backgroundColor = "rgb(1, 2, 3)";
+  first.style.width = "not a width";
+  first.style.marginTop = "4px";
+  second.style.setProperty("border-left", "2px solid blue");
+  second.style.setProperty("--own", "yes");
+  second.style.setProperty("color", "green");
+  second.style.removeProperty("color");
+  const color: string = first.style.color;
+  console.log(color, first.style.width, second.style.getPropertyValue("--own"), second.style.getPropertyValue("color"));
+  const input: HTMLInputElement = document.createElement("input");
+  input.className = "field";
+  box.appendChild(input);
+  const byTag: HTMLInputElement | null = box.querySelector("input");
+  const byClass: HTMLInputElement | null = document.querySelector("#styled .field");
+  if (byTag !== null && byClass !== null) {
+    byTag.value = "typed here";
+    console.log(byClass.value, byTag === byClass);
+  }
+  // A query sees every earlier write: this text removes the elements inside.
+  const holder: HTMLElement = make("div", "", box);
+  make("b", "inside", holder);
+  holder.textContent = "replaced";
+  console.log(holder.querySelector("b"));
+  const toggler: HTMLElement = make("button", "toggle", box);
+  toggler.addEventListener("click", (): void => {
+    toggler.classList.toggle("pressed");
+    toggler.style.fontWeight = toggler.classList.contains("pressed") ? "bold" : "";
+  });
+}
+
 export function main(): void {
   const app: HTMLElement | null = document.getElementById("app");
   if (app === null) {
@@ -356,6 +404,7 @@ export function main(): void {
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));
+  styling(make("aside", "", app));
 }
 
 // Exports see what earlier calls wrote.

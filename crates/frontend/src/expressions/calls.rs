@@ -41,6 +41,10 @@ impl Lowerer {
                 let op = match member.property.name.as_str() {
                     "getElementById" => DomOp::GetElementById,
                     "createElement" => DomOp::CreateElement,
+                    "querySelector" => DomOp::QuerySelector {
+                        within: false,
+                        input: false,
+                    },
                     other => {
                         return Err(self
                             .error(member.span, format!("`document.{other}` is not supported"))

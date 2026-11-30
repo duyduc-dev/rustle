@@ -16,6 +16,7 @@ export const scripts = {
     ["call", "field", "m"], ["type", "#m", "three"], ["call", "move", "m"], ["type", "#m", "again"],
     ["call", "drop", "m"], ["call", "read", "host"],
     ["press", "article:last-of-type #printed", "z"], ["press", "article:last-of-type #printed", "Enter"],
+    ["tap", "aside:last-of-type button"], ["tap", "aside:last-of-type button"], ["tap", "aside:last-of-type button"],
   ],
   todo: [
     ["call", "main"], ["click", "Add"], ["type", "#app > input", "milk"], ["click", "Add"],

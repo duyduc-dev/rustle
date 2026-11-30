@@ -53,8 +53,8 @@ pub(crate) const RESERVED_EXPORTS: &[&str] = &[
 
 pub(crate) const BAD_TARGET: &str = "only variables, fields and array elements can be assigned to";
 
-pub(crate) const DOCUMENT_HELP: &str =
-    "tsrs supports `document.getElementById(id)` and `document.createElement(tag)`";
+pub(crate) const DOCUMENT_HELP: &str = "tsrs supports `document.getElementById(id)`, `document.createElement(tag)` \
+     and `document.querySelector(selector)`";
 
 /// Functions that exist without being declared in the file.
 pub(crate) const BUILTINS: &[&str] = &["toI32"];

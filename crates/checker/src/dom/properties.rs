@@ -8,8 +8,9 @@ use crate::typed::DomOp;
 use crate::typed::ElementProperty;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
-pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `appendChild`, `remove`, \
-     `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
+pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `classList`, `style`, \
+     `appendChild`, `remove`, `querySelector`, `getAttribute`, `setAttribute`, \
+     `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
      `const input: HTMLInputElement = document.createElement(\"input\");`";

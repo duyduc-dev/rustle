@@ -5,7 +5,10 @@
 mod document;
 mod helpers;
 mod methods;
+mod parts;
 mod properties;
 
+pub(crate) use document::*;
 pub(crate) use helpers::*;
+pub(crate) use parts::*;
 pub(crate) use properties::*;

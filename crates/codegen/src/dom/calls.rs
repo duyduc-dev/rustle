@@ -14,6 +14,11 @@ impl Generator {
             (DomOp::CreateElement, [tag]) => {
                 format!("__web::create_element(&{})", self.borrowed(tag))
             }
+            (DomOp::QuerySelector { input, .. }, args) => self.query_text(input, args),
+            (DomOp::ClassAdd | DomOp::ClassRemove | DomOp::ClassToggle, _)
+            | (DomOp::ClassContains | DomOp::StyleRead | DomOp::StyleWrite, _)
+            | (DomOp::StyleSetProperty | DomOp::StyleGetProperty, _)
+            | (DomOp::StyleRemoveProperty, _) => self.part_text(op, args),
             (DomOp::AppendChild, [parent, child]) => {
                 let parent = self.borrowed(parent);
                 format!("{parent}.append_child(&{})", self.borrowed(child))

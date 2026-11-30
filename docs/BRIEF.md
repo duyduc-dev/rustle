@@ -217,4 +217,7 @@ Added after the original brief.
 | 2026-12-01 | M11: `x ** 2` and `x ** 0.5` are computed in Wasm, after checking 20 million inputs each against `Math.pow`; other exponents still call JavaScript. |
 | 2026-12-01 | M11: whole numbers and ASCII case changes have their own short paths. Strings still take two allocations each, which is most of what is left. |
 | 2026-12-01 | M11 finding: smaller stack frames mean a deep recursion may now end in the engine's `RangeError` before our own stop. Both were already allowed. |
+| 2026-12-01 | M12a: `querySelector` gives an input where TypeScript's types would, and the program stops if the element found is another kind. This is how inputs of the page's own HTML are reached. |
+| 2026-12-01 | M12a: `classList` and `style` are not values of their own; a property or method of one is used at once. `style` accepts a fixed list of common names after a dot. |
+| 2026-12-01 | M12a: `querySelectorAll` is left out: TypeScript gives it a type that is not an array. |
 

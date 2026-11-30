@@ -74,6 +74,9 @@ async function domErrors({ open, call, click, text, seen }) {
     ["badTag", "tag", /createElement/],
     ["cycle", "cycle", /appendChild/],
     ["badName", "name", /setAttribute/],
+    ["badSelector", "selector", /selector/],
+    ["badClass", "class", /class name/],
+    ["notInput", "kind", /not an <input>/],
   ]) {
     await open("stops", "wasm");
     await call("main");

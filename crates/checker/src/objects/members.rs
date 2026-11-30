@@ -1,5 +1,6 @@
 //! `this`, properties, methods and `new`.
 
+use crate::dom::{Part, part_of};
 use crate::objects::field_local;
 use crate::objects::kind_of;
 use crate::state::Checker;
@@ -40,6 +41,12 @@ impl Checker {
                 ty: field.ty,
                 kind: typed::ExprKind::Variable(field_local(property)),
             });
+        }
+        if let Some((owner, Part::Style)) = part_of(object) {
+            let owner = self.value(owner, None)?;
+            if matches!(owner.ty, Type::Element | Type::Input) {
+                return self.style_property(pos, owner, property);
+            }
         }
         let object_ast = object;
         let object = self.value(object, None)?;

@@ -1,5 +1,6 @@
 //! Assignment to fields.
 
+use crate::dom::{Part, part_of};
 use crate::objects::field_local;
 use crate::state::Checker;
 use crate::state::Place;
@@ -54,6 +55,12 @@ impl Checker {
             });
         }
 
+        if let Some((owner, Part::Style)) = part_of(object) {
+            let owner = self.value(owner, None)?;
+            if matches!(owner.ty, Type::Element | Type::Input) {
+                return self.style_assignment(pos, owner, field, op, value);
+            }
+        }
         let object_ast = object;
         let Some(object) = self.value(object, None) else {
             // Still look for mistakes in the value.

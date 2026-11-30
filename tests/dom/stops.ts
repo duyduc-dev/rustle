@@ -124,6 +124,18 @@ export function badTag(): void {
   document.createElement("not a tag"); // stop: tag
 }
 
+export function badSelector(): void {
+  const found: HTMLElement | null = document.querySelector("p..q"); // stop: selector
+}
+
+export function badClass(): void {
+  document.createElement("p").classList.add("two words"); // stop: class
+}
+
+export function notInput(): void {
+  const found: HTMLInputElement | null = document.querySelector("#app"); // stop: kind
+}
+
 export function cycle(): void {
   const outer: HTMLElement = document.createElement("div");
   const inner: HTMLElement = make("div", "", outer);

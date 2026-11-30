@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M11, faster powers, `split`, case changes and number text.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M12a, `querySelector`, `classList` and `style`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -165,9 +165,9 @@ fn sumTo(n: f64) -> f64 {
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `for ... of` and
   [methods](#array-methods).
-- The page: elements and inputs, finding, creating, appending and removing them,
-  their text, attributes and values, and `click`, `input`, `change` and `keydown`
-  listeners. See [The page](#the-page).
+- The page: elements and inputs, finding (also by selector), creating, appending
+  and removing them, their text, attributes, classes, styles and values, and
+  `click`, `input`, `change` and `keydown` listeners. See [The page](#the-page).
 
 Anything else is rejected with an error.
 
@@ -891,6 +891,11 @@ input.on_keydown({
 | `e.addEventListener("click", f)` | `e.on("click", f)` | `f` runs later, called by the browser |
 | `... ("keydown", (event) => ...)` | `e.on_keydown(f)` | `f` receives the event |
 | `a === b` | `a == b` | the very same element |
+| `document.querySelector(s)`, `e.querySelector(s)` | `__web::query_selector(&s)`, `e.query_selector(&s)` | gives `Option<HTMLElement>` |
+| `e.classList.add(a, b)`, `remove` | `e.add_classes(&[&a, &b])`, `remove_classes` | |
+| `e.classList.toggle(c)`, `toggle(c, on)`, `contains(c)` | `toggle_class`, `force_class`, `has_class` | |
+| `e.style.color`, `e.style.color = v` | `e.style(&name)`, `e.set_style(&name, &v)` | common properties |
+| `e.style.setProperty(n, v)`, `getPropertyValue`, `removeProperty` | `set_style_property`, `style_property`, `remove_style_property` | any CSS name |
 
 The runtime is [crates/rt-web/src/web](crates/rt-web/src/web), built on
 [`web-sys`](https://crates.io/crates/web-sys), and copied into every build that
@@ -903,11 +908,19 @@ uses the page.
   one function only once however often it is passed, which tsrs function values
   cannot imitate.
 - Only a `keydown` listener can take the event, and only `event.key` can be read.
-- `value` and `checked` need an `HTMLInputElement`, which today only
-  `document.createElement("input")` gives. Inputs written in your own HTML cannot
-  be reached. An input can be used wherever an element is wanted.
-- Not yet: `style` (use `setAttribute("style", ...)`), `querySelector`, children
-  and parents, `submit` and `preventDefault`, other events, timers.
+- `value` and `checked` need an `HTMLInputElement`. `createElement("input")`
+  gives one, and so does `querySelector` where an input is wanted, which is how an
+  input written in your own HTML is reached:
+  `const name: HTMLInputElement | null = document.querySelector("#name");`. If
+  what is found is not an `<input>`, the program **stops**. An input can be used
+  wherever an element is wanted.
+- `querySelector` stops the program on a selector that is not valid, and
+  `classList` on a class name that is empty or has a space.
+- `classList` and `style` can only be used at once: they cannot be stored or
+  passed on. After a dot, `style` knows about 60 common properties and rejects
+  others; use `setProperty` for the rest.
+- Not yet: `querySelectorAll`, children and parents, `submit` and
+  `preventDefault`, other events, timers.
 - There are no module-level variables. Keep state in objects that listeners use.
 - Exported functions cannot take or return elements.
 - Listeners can interrupt each other, as in JS: removing, moving or replacing an

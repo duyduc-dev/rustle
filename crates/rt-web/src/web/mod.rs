@@ -9,13 +9,16 @@
 
 mod attributes;
 mod calls;
+mod classes;
 mod document;
 mod element;
 mod events;
 mod inputs;
 mod pending;
+mod query;
 mod shim;
 mod strings;
+mod style;
 mod text;
 mod tree;
 
@@ -30,3 +33,4 @@ pub use document::*;
 pub use element::*;
 pub use events::KeyboardEvent;
 pub use pending::*;
+pub use query::*;
