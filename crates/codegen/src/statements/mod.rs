@@ -9,5 +9,4 @@ mod jumps;
 mod loops;
 mod simple;
 
-pub(crate) use assign::*;
 pub(crate) use jumps::*;

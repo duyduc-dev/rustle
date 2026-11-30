@@ -1,0 +1,25 @@
+//! The helper functions at the end of a generated file.
+
+use crate::generator::Generator;
+use crate::helpers::{DIV, EXACT_I32, REM, SAME, STACK_CHECK, STR_FROM_JS, STR_TO_JS, TO_I32};
+
+impl Generator {
+    /// Writes the helpers that the code written so far calls.
+    pub(crate) fn helper_functions(&mut self) {
+        let helpers = [
+            (self.uses_to_i32, TO_I32),
+            (self.uses_exact_i32, EXACT_I32),
+            (self.uses_div, DIV),
+            (self.uses_rem, REM),
+            (!self.recursive.is_empty(), STACK_CHECK),
+            (self.uses_same, SAME),
+            (self.uses_str_from_js, STR_FROM_JS),
+            (self.uses_str_to_js, STR_TO_JS),
+        ];
+        for (used, text) in helpers {
+            if used {
+                self.out.push_str(text);
+            }
+        }
+    }
+}
