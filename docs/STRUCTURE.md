@@ -26,11 +26,11 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls` |
+| `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `sort` |
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `properties` |
-| `expressions/` | Expressions. Files: `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
@@ -39,7 +39,7 @@ splitting a TS class across files.
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `loops`, `returns` |
 | `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
 | `type_name.rs` | How a type is written in source. |
-| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `program`, `statements`, `strings` |
+| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `lists`, `program`, `statements`, `strings` |
 
 ## `crates/codegen/src`: write Rust
 
@@ -48,7 +48,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
 | `console/` | `console.log`: the call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names` |
-| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
@@ -80,13 +80,18 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `array.rs` | `Array`, a JavaScript array. |
+| `array_copy.rs` | New arrays from old ones, `slice` and `concat`, and `reverse`. |
 | `array_iter.rs` | `for ... of` over an array. |
+| `array_join.rs` | `join`. |
 | `array_methods.rs` | Array methods that take a callback. |
+| `array_search.rs` | Looking for a value in an array: `indexOf` and `includes`. |
+| `array_sort.rs` | `sort`. |
 | `captured.rs` | `Captured`, a value held by a closure. |
 | `chained.rs` | `Chained`, a field that leads on to more objects. |
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |
 | `index.rs` | Array and string indexes. |
 | `release.rs` | Freeing long chains without deep recursion. |
+| `same.rs` | `===` between the items of arrays. |
 | `string.rs` | `Str`, a string that behaves like a JavaScript string. |
 | `string_case.rs` | `toUpperCase` and `toLowerCase`. |
 | `string_edit.rs` | Making new strings: `replace`, `repeat` and `padStart`. |

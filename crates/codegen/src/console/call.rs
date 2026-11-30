@@ -1,6 +1,5 @@
 //! A call of `console.log`.
 
-use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
 
@@ -14,20 +13,15 @@ impl Generator {
                 ExprKind::Null => "&__console::Null".to_string(),
                 _ => {
                     self.note_logged(&arg.ty);
-                    // Printing only reads, so a variable is lent as it is.
-                    if matches!(arg.kind, ExprKind::Variable(_)) {
-                        format!("&{}", self.borrowed(arg))
-                    } else if matches!(
+                    if matches!(
                         arg.kind,
                         ExprKind::Arrow(_) | ExprKind::FunctionRef(_) | ExprKind::Wrap(_)
                     ) {
                         // A new function must say which function type it is.
                         format!("&({})", self.array_item(arg))
-                    } else if precedence(arg) < UNARY {
-                        // `&a + b` would borrow only `a`.
-                        format!("&({})", self.whole(arg))
                     } else {
-                        format!("&{}", self.whole(arg))
+                        // Printing only reads.
+                        self.lent(arg)
                     }
                 }
             })

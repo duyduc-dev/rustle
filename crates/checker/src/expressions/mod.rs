@@ -1,5 +1,6 @@
 //! Expressions.
 
+mod array_methods;
 mod arrays;
 mod binary;
 mod calls;
@@ -8,6 +9,7 @@ mod conditional;
 mod conditions;
 mod console;
 mod fitted;
+mod list_methods;
 mod literals;
 mod math;
 mod methods;

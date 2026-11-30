@@ -1,7 +1,7 @@
 //! Which names code declares and uses.
 
 use crate::walk::children;
-use tsrs_checker::typed::{Expr, ExprKind, Stmt, StmtKind};
+use tsrs_checker::typed::{Expr, ExprKind, ListMethod, Stmt, StmtKind};
 
 /// Does the loop body itself declare a variable with this name?
 pub(crate) fn declares(body: &[Stmt], name: &str) -> bool {
@@ -62,5 +62,9 @@ pub(crate) fn has_effects(expr: &Expr) -> bool {
             | ExprKind::Pop(_)
             | ExprKind::Apply { .. }
             | ExprKind::ArrayCall { .. }
+            | ExprKind::ListCall {
+                method: ListMethod::Reverse,
+                ..
+            }
     ) || children(expr).into_iter().any(has_effects)
 }

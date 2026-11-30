@@ -1,0 +1,51 @@
+//! `sort`, whose callback compares two items.
+
+use crate::expressions::is_numeric;
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed::{self, ArrayMethod};
+use tsrs_frontend::ast::{self, Pos, Type};
+
+impl Checker {
+    /// `object.sort(compare)`
+    pub(crate) fn sort(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        element: Type,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let item = type_name(&element);
+        let shape = format!("such as `(a: {item}, b: {item}): number => ...`");
+        // Without one, JS compares the items as text: `10` before `9`.
+        let [arg] = args else {
+            if args.is_empty() {
+                let message = "`sort` needs a function that compares two items";
+                return self.fail_with_help(pos, message, shape);
+            }
+            self.wrong_argument_count(pos, "sort", 1, args.len());
+            return None;
+        };
+        let callback = self.value(arg, None)?;
+        let fits = matches!(&callback.ty, Type::Function { params, returns }
+            if *params == [element.clone(), element.clone()] && is_numeric(returns));
+        if !fits {
+            let found = type_name(&callback.ty);
+            let message = format!(
+                "`sort` needs a function that takes two `{item}` items and returns a number, \
+                 found `{found}`"
+            );
+            return self.fail_with_help(arg.pos, message, shape);
+        }
+        Some(typed::Expr {
+            ty: object.ty.clone(),
+            kind: typed::ExprKind::ArrayCall {
+                object: Box::new(object),
+                method: ArrayMethod::Sort,
+                callback: Box::new(callback),
+                index: None,
+                initial: None,
+            },
+        })
+    }
+}

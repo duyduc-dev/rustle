@@ -115,6 +115,15 @@ fn console_log_prints_what_js_prints() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_methods_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/array_methods.ts",
+        "tests/run/array_methods.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn float_division_matches_js() {
     compare_with_js(
         "tests/run/float_division.ts",

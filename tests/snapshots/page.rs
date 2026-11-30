@@ -673,19 +673,34 @@ fn printing(r#box: HTMLElement) {
     let rows: Array<HTMLElement> = Array::from_vec(vec![shown.clone(), input.clone()]);
     // from page.ts:327
     __console::log(&[&rows.length(), &input]);
-    // from page.ts:328
+    // from page.ts:329
+    let again: Option<HTMLElement> = __web::get_element_by_id(&Str::new("printed"));
+    // from page.ts:330
+    let inputs: Array<HTMLInputElement> = Array::from_vec(vec![input.clone()]);
+    // from page.ts:331
+    if again.is_some() {
+        // from page.ts:332
+        __console::log(&[&rows.index_of(&again.clone().unwrap()), &rows.includes_from(&shown, 1.0), &inputs.includes(&input)]);
+    }
+    // from page.ts:334
+    let bigger: Option<HTMLElement> = rows.find(|row: HTMLElement, _: i32| -> bool {
+        return row == input;
+    });
+    // from page.ts:335
+    __console::log(&[&bigger, &rows.copy().reverse()]);
+    // from page.ts:336
     input.on_keydown({
         let shown = shown.clone();
         Rc::new(move |event: KeyboardEvent| {
-            // from page.ts:329
+            // from page.ts:337
             shown.set_text_content(event.key());
-            // from page.ts:330
+            // from page.ts:338
             __console::log(&[&event, &shown]);
         })
     });
 }
 
-// from page.ts:334
+// from page.ts:342
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "main")]
 pub fn __export_main() {
@@ -694,42 +709,42 @@ pub fn __export_main() {
     __web::leave(__call);
 }
 
-// from page.ts:334
+// from page.ts:342
 fn main() {
-    // from page.ts:335
+    // from page.ts:343
     let app: Option<HTMLElement> = __web::get_element_by_id(&Str::new("app"));
-    // from page.ts:336
+    // from page.ts:344
     if app.is_none() {
-        // from page.ts:337
+        // from page.ts:345
         return;
     }
-    // from page.ts:339
-    let log: Rc<Log> = Log::new(make(Str::new("ul"), Str::new(""), app.clone().unwrap()));
-    // from page.ts:340
-    reading(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:341
-    handles(Rc::clone(&log));
-    // from page.ts:342
-    order(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:343
-    moving(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:344
-    finding(Rc::clone(&log));
-    // from page.ts:345
-    text(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:346
-    clicking(app.clone().unwrap(), Rc::clone(&log));
     // from page.ts:347
-    attributes(app.clone().unwrap(), Rc::clone(&log));
+    let log: Rc<Log> = Log::new(make(Str::new("ul"), Str::new(""), app.clone().unwrap()));
     // from page.ts:348
-    removing(app.clone().unwrap(), Rc::clone(&log));
+    reading(app.clone().unwrap(), Rc::clone(&log));
     // from page.ts:349
-    inputs(make(Str::new("section"), Str::new(""), app.clone().unwrap()), Rc::clone(&log));
+    handles(Rc::clone(&log));
     // from page.ts:350
+    order(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:351
+    moving(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:352
+    finding(Rc::clone(&log));
+    // from page.ts:353
+    text(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:354
+    clicking(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:355
+    attributes(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:356
+    removing(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:357
+    inputs(make(Str::new("section"), Str::new(""), app.clone().unwrap()), Rc::clone(&log));
+    // from page.ts:358
     printing(make(Str::new("article"), Str::new(""), app.clone().unwrap()));
 }
 
-// from page.ts:354
+// from page.ts:362
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
@@ -739,13 +754,13 @@ pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from page.ts:354
+// from page.ts:362
 fn read(id: Str) -> Str {
-    // from page.ts:355
+    // from page.ts:363
     return find(id.clone()).text_content();
 }
 
-// from page.ts:358
+// from page.ts:366
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
@@ -754,17 +769,17 @@ pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64)
     __web::leave(__call);
 }
 
-// from page.ts:358
+// from page.ts:366
 fn write(id: Str, value: Str, times: i32) {
-    // from page.ts:359
+    // from page.ts:367
     let element: HTMLElement = find(id.clone());
-    // from page.ts:360
+    // from page.ts:368
     {
         let mut i: i32 = 0;
         while i < times {
-            // from page.ts:361
+            // from page.ts:369
             element.set_text_content(Str::concat(&[&value, &Str::from(i)]));
-            // from page.ts:360
+            // from page.ts:368
             i += 1;
         }
     }

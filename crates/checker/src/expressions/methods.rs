@@ -6,29 +6,36 @@ use crate::type_name::type_name;
 use crate::typed;
 use tsrs_frontend::ast::{self, Pos, Type};
 
-pub(crate) fn array_method(name: &str) -> Option<typed::ArrayMethod> {
-    use crate::typed::ArrayMethod as Method;
-    Some(match name {
-        "map" => Method::Map,
-        "filter" => Method::Filter,
-        "forEach" => Method::ForEach,
-        "reduce" => Method::Reduce,
-        "some" => Method::Some,
-        "every" => Method::Every,
-        "findIndex" => Method::FindIndex,
-        _ => return None,
-    })
-}
-
 impl Checker {
-    /// Strings have `slice`, arrays have `push` and `pop`, and classes have
-    /// their own methods.
+    /// Strings and arrays have methods built in, and classes have their own.
     pub(crate) fn method_call(
         &mut self,
         pos: Pos,
         object: &ast::Expr,
         method: &str,
         args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        self.method_on(pos, object, method, args, false)
+    }
+
+    /// The call in `object.method(...) ?? null` where the method is `find`,
+    /// which an array offers only there.
+    pub(crate) fn find_or_null(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        self.method_on(pos, object, "find", args, true)
+    }
+
+    fn method_on(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        method: &str,
+        args: &[ast::Expr],
+        or_null: bool,
     ) -> Option<typed::Expr> {
         let object_ast = object;
         let object = self.value(object, None)?;
@@ -52,45 +59,34 @@ impl Checker {
             (Type::Element | Type::Input, _) => self.element_method(pos, object, method, args),
             (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
             (Type::String, "slice") => self.slice(pos, object, args),
-            (Type::Array(element), "push") => {
-                let [arg] = args else {
-                    self.wrong_argument_count(pos, "push", 1, args.len());
-                    return None;
-                };
-                Some(typed::Expr {
-                    ty: Type::I32,
-                    kind: typed::ExprKind::Push {
-                        value: Box::new(self.expect(arg, &element)?),
-                        object: Box::new(object),
-                    },
-                })
-            }
-            (Type::Array(element), "pop") => {
-                if !args.is_empty() {
-                    self.wrong_argument_count(pos, "pop", 0, args.len());
-                    return None;
-                }
-                Some(typed::Expr {
-                    ty: *element,
-                    kind: typed::ExprKind::Pop(Box::new(object)),
-                })
-            }
             (Type::String, name) => self.string_method(pos, object, name, args),
-            (Type::Array(element), name) if array_method(name).is_some() => {
-                let method = array_method(name).expect("just checked");
-                self.array_call(pos, object, *element, name, method, args)
-            }
-            (Type::Array(_), name) => {
-                let help = if name == "find" {
-                    "`find` can return `undefined`: use `findIndex`"
-                } else {
-                    "arrays support `push`, `pop`, `map`, `filter`, `forEach`, `reduce`, \
-                     `some`, `every` and `findIndex` so far"
-                };
-                self.fail_with_help(pos, message, help)
+            (Type::Array(element), name) => {
+                self.array_member(pos, object, *element, name, args, or_null)
             }
             _ => self.fail(pos, message),
         }
+    }
+
+    /// Reports a method called with fewer than `required` arguments or more
+    /// than `most`.
+    pub(crate) fn argument_range(
+        &mut self,
+        pos: Pos,
+        name: &str,
+        found: usize,
+        required: usize,
+        most: usize,
+    ) -> Option<()> {
+        if (required..=most).contains(&found) {
+            return Some(());
+        }
+        let expected = if required == most {
+            let plural = if required == 1 { "" } else { "s" };
+            format!("{required} argument{plural}")
+        } else {
+            format!("{required} to {most} arguments")
+        };
+        self.fail(pos, format!("`{name}` expects {expected}, found {found}"))
     }
 
     pub(crate) fn slice(

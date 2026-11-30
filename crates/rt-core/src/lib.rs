@@ -7,13 +7,18 @@
 #![allow(dead_code, unused_imports)]
 
 mod array;
+mod array_copy;
 mod array_iter;
+mod array_join;
 mod array_methods;
+mod array_search;
+mod array_sort;
 mod captured;
 mod chained;
 mod field;
 mod index;
 mod release;
+mod same;
 mod string;
 mod string_case;
 mod string_edit;
@@ -25,11 +30,13 @@ mod string_traits;
 
 pub use array::*;
 pub use array_iter::*;
+pub use array_join::*;
 pub use captured::*;
 pub use chained::*;
 pub use field::*;
 pub use index::*;
 pub use release::*;
+pub use same::*;
 pub use string::*;
 
 #[cfg(test)]

@@ -325,6 +325,14 @@ function printing(box: HTMLElement): void {
   box.appendChild(input);
   const rows: HTMLElement[] = [shown, input];
   console.log(rows.length, input);
+  // Elements are found by identity, however they were reached.
+  const again: HTMLElement | null = document.getElementById("printed");
+  const inputs: HTMLInputElement[] = [input];
+  if (again !== null) {
+    console.log(rows.indexOf(again), rows.includes(shown, 1), inputs.includes(input));
+  }
+  const bigger: HTMLElement | null = rows.find((row: HTMLElement): boolean => row === input) ?? null;
+  console.log(bigger, rows.slice().reverse());
   input.addEventListener("keydown", (event: KeyboardEvent): void => {
     shown.textContent = event.key;
     console.log(event, shown);

@@ -5,11 +5,13 @@
 //! `codegen` only accepts these types, unchecked code cannot reach it.
 
 mod expressions;
+mod lists;
 mod program;
 mod statements;
 mod strings;
 
 pub use expressions::*;
+pub use lists::*;
 pub use program::*;
 pub use statements::*;
 pub use strings::*;

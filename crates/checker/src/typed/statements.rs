@@ -13,6 +13,10 @@ pub enum ArrayMethod {
     Some,
     Every,
     FindIndex,
+    /// Only as `items.find(...) ?? null`.
+    Find,
+    /// Its callback compares two items.
+    Sort,
 }
 
 /// The cases of a `switch` that share one body.

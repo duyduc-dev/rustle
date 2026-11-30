@@ -93,6 +93,28 @@ impl Generator {
                 format!("{object}.{}.get()", rust_name(field))
             }
 
+            // Strings and arrays.
+            ExprKind::Concat(_)
+            | ExprKind::ToStr(_)
+            | ExprKind::Length(_)
+            | ExprKind::CharAt { .. }
+            | ExprKind::ElementAt { .. }
+            | ExprKind::StringCall { .. }
+            | ExprKind::Slice { .. }
+            | ExprKind::ArrayLiteral(_)
+            | ExprKind::Push { .. }
+            | ExprKind::Pop(_)
+            | ExprKind::ListCall { .. }
+            | ExprKind::ArrayCall { .. } => self.collection(expr),
+
+            // The page.
+            ExprKind::Dom { op, args } => self.dom(*op, args),
+        }
+    }
+
+    /// A string or array expression.
+    fn collection(&mut self, expr: &Expr) -> String {
+        match &expr.kind {
             // Strings.
             ExprKind::Concat(parts) => self.joined(parts),
             ExprKind::ToStr(inner) => self.text_of(inner),
@@ -116,6 +138,11 @@ impl Generator {
                 format!("{object}.push({})", self.expression(value))
             }
             ExprKind::Pop(object) => format!("{}.pop()", self.borrowed(object)),
+            ExprKind::ListCall {
+                object,
+                method,
+                args,
+            } => self.list_call_text(object, *method, args),
             ExprKind::ArrayCall {
                 object,
                 method,
@@ -129,9 +156,7 @@ impl Generator {
                 index.as_ref(),
                 initial.as_deref(),
             ),
-
-            // The page.
-            ExprKind::Dom { op, args } => self.dom(*op, args),
+            _ => unreachable!("every other kind is written by `expression`"),
         }
     }
 }

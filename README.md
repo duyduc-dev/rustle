@@ -6,11 +6,11 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M9b, `console.log` and string methods.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M9c, array methods.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
-reloads the page after each change. Next: array methods.
+reloads the page after each change.
 
 ## One-time setup
 
@@ -163,8 +163,8 @@ fn sumTo(n: f64) -> f64 {
 - Strings: literals, template literals, `+`, `+=`, comparisons, `.length`,
   [methods](#string-methods),
   `s[i]` and `s.slice(start, end)`.
-- Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
-  `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` and `for ... of`.
+- Arrays: literals, `a[i]` (also assigned to), `.length`, `for ... of` and
+  [methods](#array-methods).
 - The page: elements and inputs, finding, creating, appending and removing them,
   their text, attributes and values, and `click`, `input`, `change` and `keydown`
   listeners. See [The page](#the-page).
@@ -432,8 +432,52 @@ When no part calls a function, `a[i] += v` is simply
   array.
 - `for ... of` visits items added during the loop, as in JS.
 - Exported functions cannot take or return arrays.
-- Not yet: other methods (`sort`, `indexOf`, `join` and so on) and comparing
-  arrays.
+- Not yet: comparing arrays.
+
+### Array methods
+
+| TS | Rust (`Array`) | Notes |
+|---|---|---|
+| `push`, `pop` | `push`, `pop` | |
+| `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
+| `find(...) ?? null` | `find` | only in this form |
+| `sort(compare)` | `sort` | the comparison is required |
+| `indexOf`, `includes` | `index_of`, `includes` | numbers, booleans, strings, objects and elements, each also `\| null` |
+| `join` | `join` | numbers, booleans and strings, each also `\| null` |
+| `slice`, `concat` | `copy`, `slice`, `concat` | a new array; `concat` takes arrays of the same type, not single items |
+| `reverse` | `reverse` | changes the array, as in JS |
+
+```ts
+function topScores(scores: number[]): string {
+  const best: number[] = scores.slice().sort((a: number, b: number): number => b - a);
+  const high: number | null = best.find((n: number): boolean => n > 90) ?? null;
+  return `${best.slice(0, 3).join(", ")} ${high === null ? "none" : "some"}`;
+}
+```
+
+```rust
+let best: Array<f64> = scores.copy().sort(|a: f64, b: f64| -> f64 {
+    return b - a;
+});
+let high: Option<f64> = best.find(|n: f64, _: i32| -> bool {
+    return n > 90.0;
+});
+```
+
+- `find` gives `undefined` in JS when nothing matches, and tsrs has no
+  `undefined`. So it is written `items.find(...) ?? null`. For another fallback,
+  store that first: `const found: Item | null = items.find(...) ?? null;` and then
+  `found ?? other`. (TypeScript rejects `find(...) ?? null ?? other` on one line.)
+- Without a comparison, JS sorts numbers as text (`10` before `9`), so `sort`
+  requires one.
+- A comparison must put the items in one consistent order. One that does not, such
+  as `a - b` where there is a `NaN` or two equal infinities, gives some order in
+  both, but **not the same order** as JS. Nothing is lost and nothing stops.
+- The comparison is called in a different order than in JS, which shows only if it
+  counts or prints its calls.
+- `sort` keeps equal items in their order, as JS does. It sorts a copy and writes
+  it back, so the comparison sees the array as it was.
+- `find` **stops** if the callback shortens the array, like `findIndex`.
 
 ## Objects and classes
 
@@ -755,8 +799,8 @@ return values.map(|n: i32, _: i32| -> i32 {
   `(x: number) => number`.
 - Array methods look at the length once, as in JS. If a callback shortens the
   array, `forEach`, `filter`, `reduce` and `some` end early as JS does, while
-  `map` and `findIndex` **stop**: JS would produce holes or pass `undefined`.
-- `find` is missing because it returns `undefined`. Use `findIndex`.
+  `map`, `find` and `findIndex` **stop**: JS would produce holes or pass
+  `undefined`.
 - A check cannot narrow a variable that an arrow function assigns, because any
   call might set it back to `null`. Copy it into a `const` first.
 - An arrow function cannot call itself. Use a declared function for recursion.
@@ -977,8 +1021,8 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: bitwise operators, other integer types, other `console` methods,
-  regular expressions, and most array methods (`indexOf`, `join`, `sort` and so
-  on).
+  regular expressions, and the remaining array methods (`splice`, `shift`,
+  `unshift`, `flat` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See
@@ -1021,8 +1065,12 @@ two runs:
 | `searchText(2000)`: `indexOf` in a loop | 32 ms [32-33] | 54 ms [53-55] | Wasm 1.7x slower |
 | `splitAndJoin(200)`: `split`, `toUpperCase` | 13 ms [12-13] | 26 ms [25-26] | Wasm 2x slower |
 | `replaceText(1000)`: `replaceAll` | 37 ms [36-38] | 18 ms [18-19] | Wasm 2x faster |
+| `sortScattered(10)`: sort 100,000 numbers | 202 ms [200-209] | 75 ms [74-75] | Wasm 2.7x faster |
+| `sortEntries(10)`: sort 100,000 objects | 216 ms [213-219] | 119 ms [119-120] | Wasm 1.8x faster |
+| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-45] | 91 ms [90-91] | Wasm 2x slower |
+| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 68 ms [65-72] | 106 ms [104-109] | Wasm 1.6x slower |
 
-The last six were measured on 2026-11-30. `powers` shows the cost of `**`:
+The last four were measured on 2026-12-01, and the six before them on 2026-11-30. `powers` shows the cost of `**`:
 JavaScript's engine replaces `x ** 0.5` with a cheaper operation, while tsrs calls
 `Math.pow` from Wasm each time. Write `Math.sqrt(x)` for square roots, and `x * x`
 for squares.
@@ -1032,6 +1080,9 @@ a list of shapes 20 million times. Both were added later and measured on their
 own; the generated code of the other benchmarks has not changed since. Plain JS
 ranged widely on `sumMixed`, and Wasm on `totalArea` (medians from 33 to 44 ms in
 three runs), so treat both ratios as rough.
+
+Why sorting is faster and searching slower has not been measured. `join` of
+numbers took 168 ms while it made a string for each number first.
 
 Most of the time of `searchText` goes to its string literal: `text.indexOf("cde")`
 makes a new `"cde"` on every call. With the literal kept in a variable first, the

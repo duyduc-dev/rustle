@@ -125,7 +125,49 @@ fn arrays() {
         ("a.push();", "`push` expects 1 argument, found 0"),
         ("a.push(1, 2);", "`push` expects 1 argument, found 2"),
         ("n = a.pop(1);", "`pop` expects 0 arguments, found 1"),
-        ("a.sort();", "method `sort` is not supported on `number[]`"),
+        (
+            "a.splice(1);",
+            "method `splice` is not supported on `number[]`",
+        ),
+        (
+            "n = a.find((x: number): boolean => x > 0);",
+            "`find` can return `undefined`, which tsrs does not have",
+        ),
+        (
+            "n = a.find((x: number): boolean => x > 0) ?? 0;",
+            "`find` can return `undefined`, which tsrs does not have",
+        ),
+        (
+            "let m: number | null = a.find((x: number): number => x) ?? null;",
+            "the callback of `find` must return a `boolean`",
+        ),
+        (
+            "n = a.find((x: number): boolean => x > 0) ?? null;",
+            "expected `number`, found `number | null`",
+        ),
+        (
+            "k = a.indexOf();",
+            "`indexOf` expects 1 to 2 arguments, found 0",
+        ),
+        ("k = a.indexOf(s);", "expected `number`, found `string`"),
+        ("k = i.indexOf(n);", "expected `i32`, found `number`"),
+        ("b = a.includes(n, s);", "expected `number`, found `string`"),
+        ("s = a.join(n);", "expected `string`, found `number`"),
+        ("a = a.slice(s);", "expected `number`, found `string`"),
+        ("a = a.concat(n);", "expected `number[]`, found `number`"),
+        ("a = a.concat(i);", "expected `number[]`, found `i32[]`"),
+        (
+            "a = a.reverse(1);",
+            "`reverse` expects 0 arguments, found 1",
+        ),
+        (
+            "let g: number[][] = []; k = g.indexOf(a);",
+            "`indexOf` does not work on items of type `number[]`",
+        ),
+        (
+            "let m: (number | string)[] = []; s = m.join();",
+            "`join` does not work on items of type `number | string`",
+        ),
         ("n = a[s];", "an index must be a number, found `string`"),
         ("a[b] = 1;", "an index must be a number, found `boolean`"),
         ("a[0] = s;", "expected `number`, found `string`"),
@@ -172,6 +214,26 @@ fn arrays() {
          a[0] += k; i[k]++; k = a.length + i.push(2); for (let x of i) { x += 1; n += x; } \
          let g: string[][] = [[], [s]]; g[0].push(s); s = g[1][0] + g[0].length;",
     ));
+    expect_accepted(
+        "interface Item { id: i32; }\n\
+         class Shelf { find(id: i32): Item | null { return null; } }\n\
+         function f(a: number[], i: i32[], s: (string | null)[], items: Item[], shelf: Shelf, e: HTMLElement[]): void {\n\
+           let n: number | null = a.find((x: number): boolean => x > 0) ?? null;\n\
+           n = i.find((x: i32, at: number): boolean => at > 1) ?? null;\n\
+           const t: string | null = s.find((x: string | null): boolean => x === null) ?? null;\n\
+           const m: number | string | null = i.find((x: i32): boolean => true) ?? null;\n\
+           const item: Item | null = items.find((x: Item): boolean => x.id === 1) ?? null;\n\
+           const second: Item | null = items.find((x: Item): boolean => x.id === 2) ?? null;\n\
+           const other: Item = second ?? items[0];\n\
+           const shelved: Item | null = shelf.find(1) ?? null;\n\
+           let k: i32 = a.indexOf(1) + a.indexOf(1, 2.5) + i.indexOf(2, 1) + s.indexOf(null) + items.indexOf(items[0]);\n\
+           const b: boolean = a.includes(0) && s.includes(\"a\", 1) && e.includes(e[0]);\n\
+           const text: string = a.join() + s.join(\", \") + i.join(\"\") + [true].join();\n\
+           a.sort((x: number, y: number): number => x - y).reverse();\n\
+           items.sort((x: Item, y: Item): i32 => x.id - y.id);\n\
+           const copy: number[] = a.slice().slice(1).slice(0, -1).concat().concat(a, [], [1, 2]);\n\
+         }",
+    );
 }
 
 #[test]

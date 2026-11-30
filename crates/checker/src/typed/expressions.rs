@@ -4,6 +4,7 @@ use crate::typed::ArrayMethod;
 use crate::typed::Arrow;
 use crate::typed::BinaryOp;
 use crate::typed::DomOp;
+use crate::typed::ListMethod;
 use crate::typed::MathFn;
 use crate::typed::StringMethod;
 use crate::typed::Type;
@@ -167,6 +168,13 @@ pub enum ExprKind {
     CharAt {
         object: Box<Expr>,
         index: Box<Expr>,
+    },
+    /// An array method without a callback. Only the optional arguments that
+    /// were written are listed.
+    ListCall {
+        object: Box<Expr>,
+        method: ListMethod,
+        args: Vec<Expr>,
     },
     /// Any other method of a string. Only the optional arguments that were
     /// written are listed.

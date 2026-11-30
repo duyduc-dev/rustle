@@ -3,6 +3,23 @@
 /// A path inside the generated crate's `src`, and the text of the file.
 // `include_str!` copies a file's text into the compiled program.
 pub const CORE: &[(&str, &str)] = &[
+    ("__rt/same.rs", include_str!("../../../rt-core/src/same.rs")),
+    (
+        "__rt/array_sort.rs",
+        include_str!("../../../rt-core/src/array_sort.rs"),
+    ),
+    (
+        "__rt/array_search.rs",
+        include_str!("../../../rt-core/src/array_search.rs"),
+    ),
+    (
+        "__rt/array_join.rs",
+        include_str!("../../../rt-core/src/array_join.rs"),
+    ),
+    (
+        "__rt/array_copy.rs",
+        include_str!("../../../rt-core/src/array_copy.rs"),
+    ),
     (
         "__rt/string_split.rs",
         include_str!("../../../rt-core/src/string_split.rs"),

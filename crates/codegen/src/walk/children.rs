@@ -49,7 +49,9 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
             else_value,
         } => vec![condition, then_value, else_value],
         ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
-        ExprKind::MethodCall { object, args, .. } | ExprKind::StringCall { object, args, .. } => {
+        ExprKind::MethodCall { object, args, .. }
+        | ExprKind::StringCall { object, args, .. }
+        | ExprKind::ListCall { object, args, .. } => {
             std::iter::once(&**object).chain(args).collect()
         }
         ExprKind::Binary { left, right, .. } => vec![left, right],

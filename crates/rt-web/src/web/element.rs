@@ -5,6 +5,7 @@ use std::rc::Rc;
 use wasm_bindgen::JsValue;
 
 use super::flush;
+use crate::__rt::Same;
 
 /// An element of the page. Cloning it gives another handle to the same element.
 // `Rc` is a shared handle, so a clone does not have to ask JavaScript for a new
@@ -19,6 +20,13 @@ impl PartialEq for HTMLElement {
     /// `a === b`: the very same element, however it was found.
     fn eq(&self, other: &HTMLElement) -> bool {
         self.node == other.node
+    }
+}
+
+/// So that `indexOf` and `includes` can look for an element in an array.
+impl Same for HTMLElement {
+    fn same(&self, other: &HTMLElement) -> bool {
+        self == other
     }
 }
 

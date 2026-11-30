@@ -75,6 +75,21 @@ impl<T: Clone> Array<T> {
         !self.some(|item, index| !f(item, index))
     }
 
+    /// `a.find(f)`, with `None` where JS gives `undefined`. Stops if the array
+    /// gets shorter meanwhile: JS would pass `undefined` to the callback.
+    #[track_caller]
+    pub fn find(&self, f: impl Fn(T, i32) -> bool) -> Option<T> {
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during find()");
+            };
+            if f(item.clone(), index) {
+                return Some(item);
+            }
+        }
+        None
+    }
+
     /// `a.findIndex(f)`. Stops if the array gets shorter meanwhile: JS would pass
     /// `undefined` to the callback.
     #[track_caller]

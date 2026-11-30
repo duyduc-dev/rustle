@@ -5,6 +5,7 @@ mod calls;
 mod collections;
 mod conditional;
 mod dispatch;
+mod lists;
 mod literals;
 mod math;
 mod nullable;

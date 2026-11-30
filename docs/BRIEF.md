@@ -206,3 +206,7 @@ Added after the original brief.
 | 2026-11-30 | M9b: string methods are Rust code on `Str` that gives JavaScript's results, checked against Node. `replace` and `split` take text only; `charCodeAt` needs its argument, as in TypeScript. |
 | 2026-11-30 | M9b finding: string literals are allocated at every use, which makes `indexOf("abc")` in a loop 1.7x slower than plain JS (faster than JS with the literal in a variable). Not changed yet. |
 | 2026-11-30 | M9b finding: `toUpperCase` and `toLowerCase` differ for 41 characters, because Rust 1.100.0 follows Unicode 18 and Node 26.13 Unicode 17. Left as it is. |
+| 2026-12-01 | M9c: the author chose that `find` is allowed only as `items.find(...) ?? null`. |
+| 2026-12-01 | M9c: `sort` requires a comparison and is a merge sort of our own, since Rust's sort may stop the program on an inconsistent one. With such a comparison the order differs from JS. |
+| 2026-12-01 | M9c: `indexOf` and `includes` work on numbers, booleans, strings, objects and elements; `join` on numbers, booleans and strings; `concat` takes arrays only. |
+| 2026-12-01 | M9c finding: sorting is 1.8x to 2.7x faster than plain JS; searching number arrays is 2x slower and `join` of numbers 1.6x slower. |

@@ -96,6 +96,10 @@ node tools/fuzz/check_strings.mjs build/strings/pkg
 cargo tsrs build tests/run/string_methods.ts
 node tools/fuzz/check_string_methods.mjs build/string_methods/pkg 1
 
+# Random calls of every function that uses the newer array methods
+cargo tsrs build tests/run/array_methods.ts
+node tools/fuzz/check_array_methods.mjs build/array_methods/pkg 1
+
 # The case of every Unicode character. It reports the characters that Rust's
 # newer Unicode knows and Node's does not: see the README.
 node tools/fuzz/check_unicode.mjs build/string_methods/pkg

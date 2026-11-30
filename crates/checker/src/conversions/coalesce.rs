@@ -24,7 +24,46 @@ impl Checker {
         right: &ast::Expr,
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
-        let checked_left = self.raw(left, None);
+        // An array has `find` only here, where "not found" becomes `null`.
+        let find = match (&left.kind, &right.kind) {
+            (
+                ExprKind::MethodCall {
+                    object,
+                    method,
+                    args,
+                },
+                ExprKind::Null,
+            ) if method == "find" => Some((object, args)),
+            _ => None,
+        };
+        let checked_left = match find {
+            Some((object, args)) => {
+                let call = self.find_or_null(left.pos, object, args)?;
+                if matches!(
+                    call.kind,
+                    typed::ExprKind::ArrayCall {
+                        method: typed::ArrayMethod::Find,
+                        ..
+                    }
+                ) {
+                    return Some(call);
+                }
+                // A method of a class that happens to have this name.
+                Some(call)
+            }
+            None => self.raw(left, None),
+        };
+        self.coalesce_checked(left, checked_left, right, wanted)
+    }
+
+    /// `??` once its left side has been checked.
+    fn coalesce_checked(
+        &mut self,
+        left: &ast::Expr,
+        checked_left: Option<typed::Expr>,
+        right: &ast::Expr,
+        wanted: Option<&Type>,
+    ) -> Option<typed::Expr> {
         let inner = match checked_left.as_ref().map(|checked| &checked.ty) {
             Some(Type::Nullable(inner)) => (**inner).clone(),
             Some(other) => {

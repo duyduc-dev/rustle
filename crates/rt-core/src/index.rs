@@ -34,6 +34,16 @@ impl Index for i32 {
     }
 }
 
+/// Where an argument of `slice`, or a position to search from, points in
+/// something of this length, by the rules of JS: fractions are dropped, negative
+/// values count from the end, and the result is kept within the bounds.
+pub(crate) fn relative_bound(value: f64, length: usize) -> usize {
+    let length = length as f64;
+    let whole = if value.is_nan() { 0.0 } else { value.trunc() };
+    let from_start = if whole < 0.0 { length + whole } else { whole };
+    from_start.clamp(0.0, length) as usize
+}
+
 // The return type `!` means this function never returns.
 #[track_caller]
 pub(crate) fn out_of_range(index: f64, length: usize) -> ! {

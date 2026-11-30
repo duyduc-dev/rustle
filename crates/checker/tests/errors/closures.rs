@@ -48,7 +48,20 @@ fn closures_are_checked() {
             "let g: () => void = c.m;",
             "`m` is a method and can only be called",
         ),
-        ("a.sort();", "method `sort` is not supported on `i32[]`"),
+        (
+            "a.sort();",
+            "`sort` needs a function that compares two items",
+        ),
+        (
+            "a.sort(double);",
+            "`sort` needs a function that takes two `i32` items and returns a number, \
+             found `(i32) => i32`",
+        ),
+        (
+            "a.sort((x: i32, y: i32): boolean => x < y);",
+            "`sort` needs a function that takes two `i32` items and returns a number, \
+             found `(i32, i32) => boolean`",
+        ),
         ("a.map(k);", "`map` needs a function, found `i32`"),
         (
             "a.map((x: number): number => x);",

@@ -1,5 +1,6 @@
 //! Whether a value is borrowed, cloned or moved.
 
+use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::types::is_copy;
@@ -16,6 +17,18 @@ impl Generator {
             }
             ExprKind::Wrap(inner) => format!("Some({})", self.array_item(inner)),
             _ => self.expression(item),
+        }
+    }
+
+    /// A reference to a value, for code that only reads it.
+    pub(crate) fn lent(&mut self, expr: &Expr) -> String {
+        if matches!(expr.kind, ExprKind::Variable(_)) {
+            format!("&{}", self.borrowed(expr))
+        } else if precedence(expr) < UNARY {
+            // `&a + b` would borrow only `a`.
+            format!("&({})", self.whole(expr))
+        } else {
+            format!("&{}", self.whole(expr))
         }
     }
 

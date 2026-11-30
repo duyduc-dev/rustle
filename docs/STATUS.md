@@ -1,6 +1,6 @@
 # Status and handover
 
-Last updated 2026-11-30.
+Last updated 2026-12-01.
 
 ## Where the work stands
 
@@ -16,27 +16,29 @@ Last updated 2026-11-30.
 | M8 forms and lists: more of the DOM (added after the brief) | done |
 | M9a `? :`, `Math`, `**` | done |
 | M9b `console.log`, string methods | done |
-| M9c array methods | next |
+| M9c array methods | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M9b all fast and end-to-end tests (including the ones in headless
+At the end of M9c all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: M9c, array methods
+## Next step: the author's choice
 
-M9 (everyday language features) was approved on 2026-11-30. M9a (`? :`, `Math`,
-`**`) and M9b (`console.log`, string methods) are done.
+M9 (everyday language features) is done. The author asked about the other
+`console` methods on 2026-12-01.
 
-**M9c, waiting for one answer.** `indexOf`, `includes`, `join`, `slice`,
-`concat`, `reverse`, `sort` (comparator required, own algorithm so that a bad
-comparator cannot stop the program), `find`. Question: **A (recommended)** allow
-`find` only as `items.find(...) ?? null`, or B leave it out.
+**M9d, proposed and waiting for an answer:** `console.error`, `warn`, `info`,
+`debug`, `table`, `group`, `groupCollapsed`, `groupEnd`, `time`, `timeEnd`,
+`count`, `countReset` and `assert`. Left out: `trace` (it would show Wasm frames,
+not source lines) and `dir`.
 
 Possible later:
 
 - `x ** 2` and similar without calling JavaScript;
 - the memory leaks from cycles, above all listeners that hold elements;
-- speed: copying strings, formatting numbers, linked lists, creating closures;
+- speed: allocating each string literal once, copying strings, formatting
+  numbers, linked lists, creating closures, searching number arrays;
+- more array methods (`splice`, `shift`, `unshift`, `flat`);
 - more of the DOM: inputs from the page's own HTML, `submit`, `style`,
   `querySelector`, timers;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
@@ -73,6 +75,8 @@ to surprise:
 - `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
   guards against it in `rt-web`. Check again when upgrading; the author may want
   to report it upstream.
+- `sort` with an inconsistent comparison (`NaN`, or `a - b` with two equal
+  infinities) gives another order than JS.
 - `toUpperCase` and `toLowerCase` differ from Node for 41 characters (a newer
   Unicode in Rust). Check again when either is upgraded, with
   `tools/fuzz/check_unicode.mjs`.

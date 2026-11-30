@@ -55,6 +55,11 @@ fn console() {
 }
 
 #[test]
+fn array_methods() {
+    check("tests/run/array_methods.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

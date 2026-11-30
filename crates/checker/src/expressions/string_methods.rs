@@ -69,16 +69,7 @@ impl Checker {
             let message = format!("method `{name}` is not supported on `string`");
             return self.fail_with_help(pos, message, METHODS);
         };
-        if args.len() < required || args.len() > takes.len() {
-            let found = args.len();
-            let expected = if required == takes.len() {
-                let plural = if required == 1 { "" } else { "s" };
-                format!("{required} argument{plural}")
-            } else {
-                format!("{required} to {} arguments", takes.len())
-            };
-            return self.fail(pos, format!("`{name}` expects {expected}, found {found}"));
-        }
+        self.argument_range(pos, name, args.len(), required, takes.len())?;
         // Every argument is checked before giving up on any of them.
         let checked: Vec<Option<typed::Expr>> = args
             .iter()

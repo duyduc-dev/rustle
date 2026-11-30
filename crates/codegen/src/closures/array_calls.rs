@@ -22,15 +22,19 @@ impl Generator {
             ArrayMethod::Some => "some",
             ArrayMethod::Every => "every",
             ArrayMethod::FindIndex => "find_index",
+            ArrayMethod::Find => "find",
+            ArrayMethod::Sort => "sort",
         };
         let Type::Function { params, .. } = &callback.ty else {
             unreachable!("the checker only accepts functions here");
         };
-        // The runtime always passes an index, wanted or not.
         let names: &[&str] = match method {
             ArrayMethod::Reduce => &["__total", "__item"],
+            ArrayMethod::Sort => &["__a", "__b"],
             _ => &["__item"],
         };
+        // Except in `sort`, the runtime always passes an index, wanted or not.
+        let indexed = method != ArrayMethod::Sort;
 
         // A known function can be named inside the closure. Anything else is
         // worked out once, before the first call.
@@ -40,7 +44,7 @@ impl Generator {
             _ => None,
         };
         let closure = match (&callback.kind, &direct) {
-            (ExprKind::Arrow(arrow), _) => self.inline_arrow(arrow, names.len()),
+            (ExprKind::Arrow(arrow), _) => self.inline_arrow(arrow, names.len(), indexed),
             (_, direct) => {
                 let mut taken = Vec::new();
                 let mut passed = Vec::new();
@@ -57,23 +61,29 @@ impl Generator {
                             _ => "__index".to_string(),
                         });
                     }
-                    None => taken.push("_: i32".to_string()),
+                    None if indexed => taken.push("_: i32".to_string()),
+                    None => {}
                 }
                 let function = direct.clone().unwrap_or_else(|| "__callback".to_string());
                 format!("|{}| {function}({})", taken.join(", "), passed.join(", "))
             }
         };
 
+        // `find` in an array of `T | null` gives `null` for both a `null` item and
+        // none at all.
+        let flatten = method == ArrayMethod::Find && matches!(params[0], Type::Nullable(_));
+        let suffix = if flatten { ".flatten()" } else { "" };
         let held = direct.is_none() && !matches!(callback.kind, ExprKind::Arrow(_));
         if !held {
             let object = self.borrowed(object);
-            return match initial {
+            let call = match initial {
                 Some(initial) => {
                     let initial = self.expression(initial);
                     format!("{object}.{name}({closure}, {initial})")
                 }
                 None => format!("{object}.{name}({closure})"),
             };
+            return format!("{call}{suffix}");
         }
         // In the order JS evaluates them: the array, then the function.
         let object = self.expression(object);
@@ -85,7 +95,7 @@ impl Generator {
         let indented = |text: String| text.replace('\n', "\n    ");
         format!(
             "{{\n    let __array = {};\n    let __callback = {};\n    \
-             __array.{name}({closure}{})\n}}",
+             __array.{name}({closure}{}){suffix}\n}}",
             indented(object),
             indented(callback),
             indented(initial)
@@ -94,11 +104,12 @@ impl Generator {
 
     /// An arrow function handed straight to an array method. It only lives during
     /// the call, so it can borrow what it uses.
-    pub(crate) fn inline_arrow(&mut self, arrow: &Arrow, fixed: usize) -> String {
+    pub(crate) fn inline_arrow(&mut self, arrow: &Arrow, fixed: usize, indexed: bool) -> String {
         let mut params = self.arrow_parameters(arrow);
         let mut converted = None;
         match arrow.params.get(fixed) {
-            None => params.push("_: i32".to_string()),
+            None if indexed => params.push("_: i32".to_string()),
+            None => {}
             Some(index) if index.ty == Type::Number => {
                 let mutable = if index.mutable { "mut " } else { "" };
                 converted = Some(format!("{mutable}{}: f64", rust_name(&index.name)));

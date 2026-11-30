@@ -72,28 +72,7 @@ impl Checker {
             );
         }
         let returns = *returns;
-        // What the callback must return, if it may not return anything, and what
-        // the whole call gives.
-        let (needs, ty) = match method {
-            Method::Map if returns == Type::Void => (Some("a value".to_string()), Type::Void),
-            Method::Map => (None, Type::Array(Box::new(returns.clone()))),
-            Method::ForEach => (None, Type::Void),
-            Method::Filter | Method::Some | Method::Every | Method::FindIndex => {
-                let needs = (returns != Type::Boolean).then(|| "a `boolean`".to_string());
-                let ty = match method {
-                    Method::Filter => Type::Array(Box::new(element.clone())),
-                    Method::FindIndex => Type::I32,
-                    _ => Type::Boolean,
-                };
-                (needs, ty)
-            }
-            Method::Reduce => {
-                let total = &params[0];
-                let needs = (returns != *total)
-                    .then(|| format!("`{}`, like its first parameter", type_name(total)));
-                (needs, returns.clone())
-            }
-        };
+        let (needs, ty) = callback_result(method, &element, &params[0], &returns);
         if let Some(needs) = needs {
             return self.fail(
                 callback_ast.pos,
@@ -114,5 +93,36 @@ impl Checker {
                 initial,
             },
         })
+    }
+}
+
+/// What the callback must return instead, if what it returns will not do, and
+/// what the whole call gives. `first` is the callback's first parameter.
+fn callback_result(
+    method: Method,
+    element: &Type,
+    first: &Type,
+    returns: &Type,
+) -> (Option<String>, Type) {
+    let boolean = || (*returns != Type::Boolean).then(|| "a `boolean`".to_string());
+    match method {
+        Method::Map if *returns == Type::Void => (Some("a value".to_string()), Type::Void),
+        Method::Map => (None, Type::Array(Box::new(returns.clone()))),
+        Method::ForEach => (None, Type::Void),
+        Method::Filter => (boolean(), Type::Array(Box::new(element.clone()))),
+        Method::Some | Method::Every => (boolean(), Type::Boolean),
+        Method::FindIndex => (boolean(), Type::I32),
+        // `null` stands for "not found", also where the items may be it.
+        Method::Find => match element {
+            Type::Nullable(_) => (boolean(), element.clone()),
+            _ => (boolean(), Type::Nullable(Box::new(element.clone()))),
+        },
+        Method::Reduce => {
+            // `reduce`'s first parameter is the running total.
+            let needs = (returns != first)
+                .then(|| format!("`{}`, like its first parameter", type_name(first)));
+            (needs, returns.clone())
+        }
+        Method::Sort => unreachable!("`sort` is checked by itself"),
     }
 }
