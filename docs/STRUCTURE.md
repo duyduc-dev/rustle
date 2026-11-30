@@ -19,7 +19,7 @@ splitting a TS class across files.
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
-| `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `dispatch`, `do_while`, `loops`, `switch` |
+| `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `switch` |
 | `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
 
 ## `crates/checker/src`: check types

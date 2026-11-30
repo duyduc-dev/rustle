@@ -2,7 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::global_name;
-use tsrs_checker::typed::{Stmt, StmtKind};
+use tsrs_checker::typed::{LoopVariable, Stmt, StmtKind};
 
 impl Generator {
     pub(crate) fn statement(&mut self, statement: &Stmt) {
@@ -46,12 +46,20 @@ impl Generator {
                 self.line(&format!("let this = {object};"));
             }
             StmtKind::ForOf {
+                second,
                 name,
                 mutable,
                 shared,
                 iterable,
                 body,
-            } => self.for_of(name, *mutable, *shared, iterable, body),
+            } => {
+                let first = LoopVariable {
+                    name: name.clone(),
+                    mutable: *mutable,
+                    shared: *shared,
+                };
+                self.for_of(&first, second.as_ref(), iterable, body);
+            }
             StmtKind::Call(call) => self.call_statement(call),
             StmtKind::If {
                 condition,

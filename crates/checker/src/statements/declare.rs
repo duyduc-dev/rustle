@@ -24,4 +24,24 @@ impl Checker {
             value: checked?,
         })
     }
+
+    /// One name of a destructuring: a variable of the type of its value.
+    pub(crate) fn part(
+        &mut self,
+        id: BindingId,
+        name: &str,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let value = self.value(value, None)?;
+        let ty = value.ty.clone();
+        self.variables.insert(id, ty.clone());
+        let shared = self.shared.contains(&id);
+        Some(typed::StmtKind::Let {
+            name: name.to_string(),
+            ty,
+            mutable: self.reassigned.contains(&id) && !shared,
+            shared,
+            value,
+        })
+    }
 }

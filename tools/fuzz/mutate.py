@@ -43,6 +43,7 @@ MUTATIONS = {
     "move an optional dot": (r"\?\.|(?<=\w)\.(?=\w)", lambda m: R.choice(["?.", ".", "?.[0].", "?.()."])),
     "use a collection": (r"\b(Map|Set)\b|\.(get|set|add|has|delete|clear|keys|values|size|forEach)\b", lambda m: R.choice(["Map", "Set", "Array"]) if not m.group(0).startswith(".") else R.choice([".get", ".set", ".add", ".has", ".delete", ".clear", ".keys", ".values", ".size", ".forEach", ".entries"])),
     "change type arguments": (r"<(string|i32|number|Tree|Item)(, \w+)?>", lambda m: R.choice(["", "<string>", "<i32, i32>", "<number[], i32>", "<Tree, string>", "<string | null>", "<string, Set<string>>"])),
+    "damage a pattern": (r"const \{ [^}]+ \}|const \[\w+, \w+\]|const (\w+) of", lambda m: R.choice(["const { x }", "const { x, ...y }", "const { x = 1 }", "const [a]", "const [a, b]", "let [a, b, c]", "const { a: { b } }", "const {}", "const []", "const item of"])),
     "print": (r"\n(?=  [a-z])", lambda m: "\n  console.log(" + R.choice(["", "a", "s", "n", "this", "null", "[]", "[null]", "{}", "x, y", "log", "console", "head", "(): void => {}", "a < b", "1 + 2", "b ? a : null", "[a, null]", "new Button()"]) + ");\n"),
     "damage a listener": (r"listen\(|\(\): void => \{", lambda m: R.choice(["a.addEventListener(\"click\", ", "a.addEventListener(b, ", "(x: i32): void => {", "(): i32 => {", m.group(0)])),
     "change a kind": (r'(kind: |kind === |kind !== |case )"(\w+)"', lambda m: m.group(1) + '"' + R.choice(["a", "b", "c", "z", "circle", "square", "dot", "self", "nope", m.group(2)]) + '"'),

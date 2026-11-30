@@ -4,7 +4,8 @@ use crate::ast::BindingId;
 use crate::lower::Binding;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
-use oxc_ast::ast::{self as js, BindingPattern, Statement, VariableDeclarationKind};
+use crate::statements::bound_names;
+use oxc_ast::ast::{self as js, Statement, VariableDeclarationKind};
 use oxc_span::Span;
 
 impl Lowerer {
@@ -40,7 +41,7 @@ impl Lowerer {
     pub(crate) fn predeclare(&mut self, declaration: &js::VariableDeclaration) -> Lowered<()> {
         let is_const = declaration.kind == VariableDeclarationKind::Const;
         for declarator in &declaration.declarations {
-            if let BindingPattern::BindingIdentifier(id) = &declarator.id {
+            for id in bound_names(&declarator.id) {
                 self.declare(id.name.as_str(), is_const, id.span)?;
             }
         }

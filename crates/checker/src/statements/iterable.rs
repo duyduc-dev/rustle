@@ -32,7 +32,8 @@ impl Checker {
             Type::Nullable(_) => return self.may_be_null(expr, &iterable.ty),
             Type::Map(..) => {
                 let message = "a `Map` cannot be looped over directly";
-                let help = "loop over `map.keys()` or `map.values()`";
+                let help = "write `for (const [key, value] of map)`, or loop over `map.keys()` \
+                            or `map.values()`";
                 return self.fail_with_help(expr.pos, message, help);
             }
             other => {
@@ -42,5 +43,31 @@ impl Checker {
             }
         };
         Some((iterable, item))
+    }
+
+    /// The map whose pairs `for (const [k, v] of ...)` goes through, written as
+    /// the map itself or as its `entries()`, with the types of a pair.
+    pub(crate) fn pairs(&mut self, expr: &ast::Expr) -> Option<(typed::Expr, Type, Type)> {
+        let map = match &expr.kind {
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } if method == "entries" && args.is_empty() => object,
+            _ => expr,
+        };
+        let checked = self.value(map, None)?;
+        match &checked.ty {
+            Type::Map(key, value) => {
+                let (key, value) = ((**key).clone(), (**value).clone());
+                Some((checked, key, value))
+            }
+            Type::Nullable(_) => self.may_be_null(map, &checked.ty),
+            other => {
+                let found = type_name(other);
+                let message = format!("only a map gives pairs, found `{found}`");
+                self.fail(expr.pos, message)
+            }
+        }
     }
 }

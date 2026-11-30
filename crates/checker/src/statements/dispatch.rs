@@ -44,12 +44,14 @@ impl Checker {
                 op,
                 value,
             } => self.field_assignment(pos, object, field, *op, value)?,
+            StmtKind::Part { id, name, value } => self.part(*id, name, value)?,
             StmtKind::ForOf {
                 id,
                 name,
+                second,
                 iterable,
                 body,
-            } => self.for_of(*id, name, iterable, body)?,
+            } => self.for_of(*id, name, second.as_ref(), iterable, body)?,
             StmtKind::Call(call) => typed::StmtKind::Call(self.call_statement(call)?),
             StmtKind::If {
                 condition,

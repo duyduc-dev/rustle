@@ -31,9 +31,10 @@ Last updated 2026-12-01.
 | M19 `?.` | done |
 | M20 `Map` and `Set` | done |
 | M21 speed of maps and sets | done |
+| M22 destructuring of objects and map pairs | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M21 all fast and end-to-end tests (including the ones in headless
+At the end of M22 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -42,11 +43,15 @@ On 2026-12-01 the author asked for the recommended item to be picked and
 implemented, one milestone after another, with new items proposed when the list
 is empty, until they say stop. The native and server phase still waits for them.
 
-## Next steps, in order
+## Next steps
 
-The list agreed so far is done. Proposed next, in this order:
+Nothing is agreed beyond what is done. Ideas, roughly by how much a program is
+likely to want them:
 
-1. M22: destructuring, so that `for (const [key, value] of map)` works.
+- spread `...` in array and object literals;
+- `as const`-free unions of text, such as `type Mode = "on" | "off"`;
+- keeping the hash of a string, which word counting spends its time on;
+- `async` and `fetch`, which need a design of their own.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
 the leak from listeners that hold their own elements, and another memory

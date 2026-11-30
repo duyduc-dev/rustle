@@ -1,9 +1,13 @@
 //! Loops.
 
+use crate::ast::BindingId;
+use crate::ast::Expr;
+use crate::ast::ExprKind;
 use crate::ast::Stmt;
 use crate::ast::StmtKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
+use crate::statements::bound_names;
 use oxc_ast::ast::{
     self as js, BindingPattern, ForStatementInit, ForStatementLeft, Statement,
     VariableDeclarationKind,
@@ -87,30 +91,71 @@ impl Lowerer {
             return Err(self.error(declaration.span, "use `const` or `let` here"));
         }
         let declarator = &declaration.declarations[0];
-        let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-            return Err(self.error(declarator.span, "destructuring is not supported yet"));
-        };
         if declarator.type_annotation.is_some() {
             return Err(self.error(
                 declarator.span,
                 "the loop variable of `for ... of` cannot have a type annotation",
             ));
         }
-        let name = id.name.as_str();
         self.scopes.push(HashMap::new());
         self.predeclare(declaration)?;
-        // The variable is declared but not yet set while the list is evaluated,
+        // The variables are declared but not yet set while the list is evaluated,
         // so `for (const a of a)` is an error, as in JS.
         let iterable = self.expression(&node.right)?;
-        self.mark_initialized(name);
-        let binding = self.variable(name, id.span)?;
-        let body = self.loop_body(&node.body)?;
+        let lowered = match &declarator.id {
+            BindingPattern::BindingIdentifier(id) => {
+                let (id, name) = self.loop_name(id)?;
+                (id, name, None, self.loop_body(&node.body)?)
+            }
+            BindingPattern::ArrayPattern(pattern) => {
+                let names = bound_names(&declarator.id);
+                let [key, value] = names[..] else {
+                    let message = "a map gives pairs: write `for (const [key, value] of map)`";
+                    return Err(self.error(pattern.span, message));
+                };
+                if pattern.rest.is_some() || pattern.elements.len() != 2 {
+                    return Err(self.error(pattern.span, "this pattern is not supported"));
+                }
+                let (id, name) = self.loop_name(key)?;
+                let second = self.loop_name(value)?;
+                (id, name, Some(second), self.loop_body(&node.body)?)
+            }
+            BindingPattern::ObjectPattern(pattern) => {
+                // The item gets a name of its own, and the body begins by taking
+                // it apart.
+                let id = self.next_id;
+                self.next_id += 1;
+                let name = format!("__source{id}");
+                let source = Expr {
+                    pos: self.position(pattern.span),
+                    kind: ExprKind::Variable {
+                        id,
+                        name: name.clone(),
+                    },
+                };
+                let mut body = Vec::new();
+                self.parts(pattern, &source, &mut body)?;
+                body.extend(self.loop_body(&node.body)?);
+                (id, name, None, body)
+            }
+            other => return Err(self.error(other.span(), "this pattern is not supported")),
+        };
         self.scopes.pop();
+        let (id, name, second, body) = lowered;
         Ok(StmtKind::ForOf {
-            id: binding.id,
-            name: name.to_string(),
+            id,
+            name,
+            second,
             iterable,
             body,
         })
+    }
+
+    /// Declares one variable of a `for ... of` as set.
+    fn loop_name(&mut self, id: &js::BindingIdentifier) -> Lowered<(BindingId, String)> {
+        let name = id.name.as_str();
+        self.mark_initialized(name);
+        let binding = self.variable(name, id.span)?;
+        Ok((binding.id, name.to_string()))
     }
 }

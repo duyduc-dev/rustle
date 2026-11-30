@@ -83,3 +83,40 @@ fn maps_and_sets_are_checked() {
          m.forEach((x: i32): void => {}); s.forEach((a: string, b: string): void => {});",
     ));
 }
+
+#[test]
+fn destructuring_is_checked() {
+    let source = |body: &str| {
+        format!(
+            "interface P {{ x: i32; }} class C {{ private hidden: i32 = 0; }}\n\
+             function f(p: P, c: C, m: Map<string, i32>, a: i32[], q: P | null, s: string): void {{ {body} }}"
+        )
+    };
+    for (body, message) in [
+        ("const { y }: P = p;", "property `y` does not exist on `P`"),
+        ("const { x }: P = q;", "expected `P`, found `P | null`"),
+        (
+            "const { x }: P = p; s = x;",
+            "expected `string`, found `i32`",
+        ),
+        (
+            "for (const [k, v] of a) {}",
+            "only a map gives pairs, found `i32[]`",
+        ),
+        (
+            "for (const [k, v] of m) { s = v; }",
+            "expected `string`, found `i32`",
+        ),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    let hidden = errors(&source("const { hidden }: C = c;"));
+    assert_eq!(hidden.len(), 1, "{hidden:?}");
+    expect_accepted(&source(
+        "const { x }: P = p; for (const [k, v] of m.entries()) { s = k; const n: i32 = v + x; }",
+    ));
+}

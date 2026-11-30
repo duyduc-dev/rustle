@@ -65,9 +65,18 @@ pub enum StmtKind {
         body: Vec<Stmt>,
     },
     /// `for (const name of iterable)`
+    /// One name of `const { a, b }: T = value`. Its type is that of the value.
+    Part {
+        id: BindingId,
+        name: String,
+        value: Expr,
+    },
     ForOf {
         id: BindingId,
         name: String,
+        /// For `for (const [key, value] of map)`: `value`, with `id` and `name`
+        /// for the key.
+        second: Option<(BindingId, String)>,
         iterable: Expr,
         body: Vec<Stmt>,
     },

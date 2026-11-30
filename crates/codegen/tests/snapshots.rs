@@ -85,6 +85,11 @@ fn maps() {
 }
 
 #[test]
+fn destructure() {
+    check("tests/run/destructure.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

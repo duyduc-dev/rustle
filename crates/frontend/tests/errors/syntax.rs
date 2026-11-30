@@ -260,3 +260,38 @@ fn maps_and_sets_say_what_they_hold() {
         expect_body_error(body, message);
     }
 }
+
+#[test]
+fn only_some_destructuring_is_supported() {
+    for (body, message) in [
+        (
+            "const [x]: number[] = a;",
+            "only objects can be destructured here",
+        ),
+        (
+            "const { x } = a;",
+            "a destructuring needs a type annotation, as in `const { a }: T = value`",
+        ),
+        (
+            "const { ...rest }: number = n;",
+            "`...` is not supported in a destructuring",
+        ),
+        (
+            "let p: number = 1; const { x = 1 }: number = p;",
+            "defaults and nested patterns are not supported in a destructuring",
+        ),
+        (
+            "for (const [a] of n) {}",
+            "a map gives pairs: write `for (const [key, value] of map)`",
+        ),
+        (
+            "for (const [a, , b] of n) {}",
+            "this pattern is not supported",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", &format!("function f(n: number): void {{ {body} }}")) {
+            Ok(_) => panic!("expected an error for: {body}"),
+            Err(error) => assert_eq!(error.message, message, "{body}"),
+        }
+    }
+}

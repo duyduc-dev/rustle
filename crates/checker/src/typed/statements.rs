@@ -21,6 +21,14 @@ pub enum ArrayMethod {
     EachEntry,
 }
 
+/// A variable that a loop sets each time around.
+#[derive(Debug, Clone)]
+pub struct LoopVariable {
+    pub name: String,
+    pub mutable: bool,
+    pub shared: bool,
+}
+
 /// The cases of a `switch` that share one body.
 #[derive(Debug, Clone)]
 pub struct Case {
@@ -93,6 +101,9 @@ pub enum StmtKind {
     },
     /// `for (const name of iterable)`
     ForOf {
+        /// For a loop over the pairs of a map: the variable for the value, `name`
+        /// being the key.
+        second: Option<LoopVariable>,
         name: String,
         mutable: bool,
         shared: bool,

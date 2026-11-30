@@ -1,0 +1,1 @@
+{"calls": {"declared": [[1, 2], [-5, 7]], "nested": [[3], [0]], "once": [[]], "looped": [[0], [1], [5]], "pairs": [[""], ["a b a"], ["x stop y z"], ["gone a gone"]], "grouped": [[0], [1], [10], [100]]}}

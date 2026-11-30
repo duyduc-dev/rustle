@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M21, faster maps and sets.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M22, destructuring.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -163,7 +163,8 @@ fn sumTo(n: f64) -> f64 {
 - `console.log` and the other [`console` methods](#console).
 - Reading and writing numbers: [`Number`, `parseInt`, `toFixed` and
   others](#numbers-and-text).
-- [`Map` and `Set`](#map-and-set).
+- [`Map` and `Set`](#map-and-set), and [destructuring](#destructuring) of
+  objects and of a map's pairs.
 - Strings: literals, template literals, `+`, `+=`, comparisons, `.length`,
   [methods](#string-methods),
   `s[i]` and `s.slice(start, end)`.
@@ -377,10 +378,30 @@ for word in text.split(&Str::new(" ")).iter() {
 - Entries keep the order they were added in, and a loop behaves as in JS while the
   map changes: it visits what is added and skips what is removed before it gets
   there.
-- Not yet: looping over a map's pairs, which needs destructuring, `entries`, and
-  starting a `Map` with entries.
+- Pairs are looped over [by destructuring](#destructuring). A `Map` cannot be
+  started with entries yet.
 - Like arrays, maps cannot cross to or from JavaScript, and one that holds itself
   is never freed. Long chains of maps are freed without running out of stack.
+
+## Destructuring
+
+```ts
+const { x, y: height }: Point = point;
+for (const [word, count] of counts) { ... }
+```
+
+```rust
+let __source7: Rc<Point> = Rc::clone(&point);
+let x: i32 = __source7.x.get();
+let height: i32 = __source7.y.get();
+for (word, count) in counts.entries() { ... }
+```
+
+- An object can be taken apart into plain names, in a declaration with a type
+  annotation, or as the variable of `for ... of`.
+- A map's pairs can be looped over, as `of map` or `of map.entries()`.
+- Not supported: defaults, `...`, nested patterns, arrays (JavaScript gives
+  `undefined` past the end) and patterns in parameters or at the top level.
 
 ## Type errors
 
