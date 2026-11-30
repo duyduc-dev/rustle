@@ -23,6 +23,8 @@ impl Generator {
             ArrayMethod::Filter => "filter",
             ArrayMethod::ForEach => "for_each",
             ArrayMethod::Reduce => "reduce",
+            ArrayMethod::ReduceRight => "reduce_right",
+            ArrayMethod::FlatMap => "flat_map",
             ArrayMethod::Some => "some",
             ArrayMethod::Every => "every",
             ArrayMethod::FindIndex => "find_index",
@@ -34,7 +36,7 @@ impl Generator {
             unreachable!("the checker only accepts functions here");
         };
         let names: &[&str] = match method {
-            ArrayMethod::Reduce => &["__total", "__item"],
+            ArrayMethod::Reduce | ArrayMethod::ReduceRight => &["__total", "__item"],
             ArrayMethod::Sort => &["__a", "__b"],
             _ => &["__item"],
         };

@@ -26,6 +26,13 @@ impl Checker {
                 return Some((view, *item));
             }
         }
+        if let Some(found) = self.all_found(expr) {
+            let found = found?;
+            let Type::Array(item) = found.ty.clone() else {
+                unreachable!("all that is found makes a list");
+            };
+            return Some((found, *item));
+        }
         let iterable = self.iterable(expr)?;
         let item = match &iterable.ty {
             Type::Array(item) | Type::Set(item) => (**item).clone(),
@@ -38,8 +45,9 @@ impl Checker {
             }
             other => {
                 let found = type_name(other);
-                let message =
-                    format!("`for ... of` and `...` work on arrays and sets, found `{found}`");
+                let message = format!(
+                    "`for ... of`, `...` and `Array.from` need an array or a set, not `{found}`"
+                );
                 return self.fail(expr.pos, message);
             }
         };

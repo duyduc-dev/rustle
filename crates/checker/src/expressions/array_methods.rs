@@ -6,7 +6,7 @@ use crate::typed::{self, ArrayMethod, ListMethod};
 use tsrs_frontend::ast::{self, Pos, Type};
 
 const METHODS: &str = "arrays support `push`, `pop`, `shift`, `unshift`, `map`, `filter`, \
-     `forEach`, `reduce`, `some`, `every`, `find`, `findIndex`, `sort`, `indexOf`, \
+     `forEach`, `reduce`, `reduceRight`, `flatMap`, `some`, `every`, `find`, `findIndex`, `sort`, `indexOf`, \
      `lastIndexOf`, `includes`, `at`, `join`, `slice`, `concat`, `reverse`, `splice` and \
      `flat` so far";
 
@@ -17,6 +17,8 @@ fn callback_method(name: &str) -> Option<ArrayMethod> {
         "filter" => ArrayMethod::Filter,
         "forEach" => ArrayMethod::ForEach,
         "reduce" => ArrayMethod::Reduce,
+        "reduceRight" => ArrayMethod::ReduceRight,
+        "flatMap" => ArrayMethod::FlatMap,
         "some" => ArrayMethod::Some,
         "every" => ArrayMethod::Every,
         "findIndex" => ArrayMethod::FindIndex,

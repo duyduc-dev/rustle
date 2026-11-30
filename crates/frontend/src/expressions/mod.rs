@@ -1,6 +1,7 @@
 //! Expressions.
 
 mod access;
+mod array_object;
 mod arrows;
 mod calls;
 mod conditional;
@@ -14,6 +15,8 @@ mod objects;
 mod operator_kinds;
 mod operators;
 mod optional;
+mod queries;
 mod unsupported;
 
 pub(crate) use operators::*;
+pub(crate) use queries::query_method;

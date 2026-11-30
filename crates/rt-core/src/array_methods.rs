@@ -58,6 +58,32 @@ impl<T: Clone> Array<T> {
         total
     }
 
+    /// `a.reduceRight(f, initial)`: from the last item to the first. As in JS,
+    /// an item that is gone by the time it is reached is passed over.
+    pub fn reduce_right<U>(&self, f: impl Fn(U, T, i32) -> U, initial: U) -> U {
+        let mut total = initial;
+        // `rev` walks a range backwards.
+        for index in (0..self.length()).rev() {
+            if let Some(item) = self.item(index) {
+                total = f(total, item, index);
+            }
+        }
+        total
+    }
+
+    /// `a.flatMap(f)`: the items of what `f` gives for each item, in one array.
+    /// Each result is copied at once, as in JS.
+    pub fn flat_map<U: Clone>(&self, f: impl Fn(T, i32) -> Array<U>) -> Array<U> {
+        let mut all = Vec::new();
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            all.extend_from_slice(&f(item, index).items.borrow());
+        }
+        Array::from_vec(all)
+    }
+
     /// `a.some(f)`
     pub fn some(&self, f: impl Fn(T, i32) -> bool) -> bool {
         for index in 0..self.length() {

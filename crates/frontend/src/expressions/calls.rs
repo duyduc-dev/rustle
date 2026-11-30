@@ -4,6 +4,7 @@ use crate::ast::DomOp;
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::TypeKind;
+use crate::expressions::query_method;
 use crate::lower::DOCUMENT_HELP;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
@@ -14,6 +15,20 @@ impl Lowerer {
     pub(crate) fn call(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
         if node.optional {
             return Err(self.error(node.span, "optional calls `?.()` are not supported"));
+        }
+        let query = match &node.callee {
+            Expression::StaticMemberExpression(member) if !member.optional => {
+                query_method(member.property.name.as_str()).map(|all| (member, all))
+            }
+            _ => None,
+        };
+        if let Some((member, all)) = query {
+            if self.is_document(&member.object) {
+                return self.query(node, None, all);
+            }
+            if node.type_arguments.is_some() {
+                return self.query(node, Some(&member.object), all);
+            }
         }
         if node.type_arguments.is_some() {
             return Err(self.error(node.span, "generic calls are not supported yet"));
@@ -58,10 +73,6 @@ impl Lowerer {
                 let op = match member.property.name.as_str() {
                     "getElementById" => DomOp::GetElementById,
                     "createElement" => DomOp::CreateElement,
-                    "querySelector" => DomOp::QuerySelector {
-                        within: false,
-                        input: false,
-                    },
                     other => {
                         return Err(self
                             .error(member.span, format!("`document.{other}` is not supported"))
@@ -73,6 +84,11 @@ impl Lowerer {
                     op,
                     args: self.arguments(&node.arguments)?,
                 })
+            }
+            Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_array_object(&member.object) =>
+            {
+                self.array_from(node, member.property.name.as_str())
             }
             Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_console(&member.object) =>

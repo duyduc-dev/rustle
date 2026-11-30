@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M25, default parameter values.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M26, more array methods and `querySelectorAll`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -759,6 +759,8 @@ When no part calls a function, `a[i] += v` is simply
 | `push`, `pop`, `shift`, `unshift` | the same names | `push` and `unshift` take one item; using the value of `pop` or `shift` on an empty array stops |
 | `splice(start, count, ...items)` | `splice(start, count, vec![...])`, `splice_from(start)` | changes the array and returns what was taken out |
 | `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
+| `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |
+| `Array.from(items)` | the same as `[...items]` | an array, a set, or a map's `keys()` or `values()`; no mapping function |
 | `find(...) ?? null` | `find` | only in this form |
 | `at(i) ?? other` | `at` | a negative `i` counts from the end; only on the left of `??` |
 | `flat()` | `flat` | one level: an array of arrays into one array |
@@ -1189,6 +1191,7 @@ input.on_keydown({
 | `setTimeout(f, ms)`, `setInterval(f, ms)` | `__web::set_timeout(f, ms)`, `set_interval` | give a `number`; `f` is any `() => void` |
 | `clearTimeout(id)`, `clearInterval(id)` | `__web::clear_timeout(id)`, `clear_interval` | |
 | `document.querySelector(s)`, `e.querySelector(s)` | `__web::query_selector(&s)`, `e.query_selector(&s)` | gives `Option<HTMLElement>` |
+| `Array.from(document.querySelectorAll(s))`, `for (const e of ...)` | `__web::query_selector_all(&s)` | gives `Array<HTMLElement>` |
 | `e.classList.add(a, b)`, `remove` | `e.add_classes(&[&a, &b])`, `remove_classes` | |
 | `e.classList.toggle(c)`, `toggle(c, on)`, `contains(c)` | `toggle_class`, `force_class`, `has_class` | |
 | `e.style.color`, `e.style.color = v` | `e.style(&name)`, `e.set_style(&name, &v)` | common properties |
@@ -1216,13 +1219,18 @@ uses the page.
   `const name: HTMLInputElement | null = document.querySelector("#name");`. If
   what is found is not an `<input>`, the program **stops**. An input can be used
   wherever an element is wanted.
-- `querySelector` stops the program on a selector that is not valid, and
+- JavaScript's `querySelectorAll` does not give an array, so it can only be used
+  in `Array.from(...)`, `[...]` or `for ... of`. TypeScript calls what it finds
+  `Element`: write `querySelectorAll<HTMLElement>(s)` to satisfy it, or
+  `<HTMLInputElement>` for inputs, which stops the program if one is something
+  else.
+- `querySelector` and `querySelectorAll` stop the program on a selector that is
+  not valid, and
   `classList` on a class name that is empty or has a space.
 - `classList` and `style` can only be used at once: they cannot be stored or
   passed on. After a dot, `style` knows about 60 common properties and rejects
   others; use `setProperty` for the rest.
-- Not yet: `querySelectorAll`, children and parents, other events and other
-  properties of events.
+- Not yet: children and parents, other events and other properties of events.
 - Exported functions cannot take or return elements.
 - Listeners can interrupt each other, as in JS: removing, moving or replacing an
   input that has the focus runs its `change` listener at once, in the middle of
@@ -1363,7 +1371,7 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: `?.()`, other integer types, regular expressions, and the remaining
-  array and string methods (`flatMap`, `reduceRight`, `entries` and so on).
+  array and string methods (`findLast`, `entries`, `localeCompare` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

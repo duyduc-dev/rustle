@@ -1,4 +1,4 @@
-//! `document`, and finding elements.
+//! The calls on `document`.
 
 use crate::dom::dom;
 use crate::dom::literal;
@@ -17,7 +17,10 @@ impl Checker {
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
         match op {
-            DomOp::QuerySelector { within, .. } => return self.query(pos, within, None, args),
+            DomOp::QuerySelector { all: true, .. } => return self.needs_array_from(pos),
+            DomOp::QuerySelector { within, input, .. } => {
+                return self.query_from(pos, within, input, false, args);
+            }
             DomOp::SetTimer { repeats } => return self.set_timer(pos, repeats, args),
             DomOp::ClearTimer { repeats } => return self.clear_timer(pos, repeats, args),
             _ => {}
@@ -37,27 +40,6 @@ impl Checker {
         let arg = self.expect(arg, &Type::String)?;
         Some(dom(op, ty, vec![arg]))
     }
-
-    /// `querySelector(selector)`, within `element` if there is one.
-    pub(crate) fn query(
-        &mut self,
-        pos: Pos,
-        within: bool,
-        element: Option<typed::Expr>,
-        args: &[ast::Expr],
-    ) -> Option<typed::Expr> {
-        let [selector] = args else {
-            self.wrong_argument_count(pos, "querySelector", 1, args.len());
-            return None;
-        };
-        // As in TS, the selector "input" finds an input.
-        let input = literal(selector).as_deref() == Some("input");
-        let selector = self.expect(selector, &Type::String)?;
-        let found = if input { Type::Input } else { Type::Element };
-        let values = element.into_iter().chain([selector]).collect();
-        let op = DomOp::QuerySelector { within, input };
-        Some(dom(op, Type::Nullable(Box::new(found)), values))
-    }
 }
 
 /// Where an input is wanted, as in `const x: HTMLInputElement | null =
@@ -66,12 +48,15 @@ impl Checker {
 pub(crate) fn as_input_query(found: typed::Expr, wanted: &Type) -> typed::Expr {
     match found.kind {
         typed::ExprKind::Dom {
-            op: DomOp::QuerySelector { within, .. },
+            op: DomOp::QuerySelector {
+                within, all: false, ..
+            },
             args,
         } if *wanted == Type::Input => {
             let op = DomOp::QuerySelector {
                 within,
                 input: true,
+                all: false,
             };
             dom(op, Type::Nullable(Box::new(Type::Input)), args)
         }

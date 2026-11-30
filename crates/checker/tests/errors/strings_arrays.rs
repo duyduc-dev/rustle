@@ -222,7 +222,7 @@ fn arrays() {
         ),
         (
             "for (const c of s) {}",
-            "`for ... of` and `...` work on arrays and sets, found `string`",
+            "`for ... of`, `...` and `Array.from` need an array or a set, not `string`",
         ),
         (
             "for (const x of a) { s = x; }",

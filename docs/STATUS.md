@@ -35,9 +35,10 @@ Last updated 2026-12-01.
 | M23 spread in array and object literals | done |
 | M24 text unions and `switch` on a string | done |
 | M25 default parameter values | done |
+| M26 `flatMap`, `reduceRight`, `Array.from` and `querySelectorAll` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M25 all fast and end-to-end tests (including the ones in headless
+At the end of M26 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -67,7 +68,7 @@ Possible later:
 - `console.trace` naming the source line;
 - speed: fewer allocations (strings take two each), keeping the hash of a
   string, copying strings, linked lists, searching number arrays;
-- `flatMap`, `reduceRight` and `querySelectorAll`;
+- `findLast`, `localeCompare` and an element's children and parent;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
   generator, one shared walk of the syntax trees, the long scripts in
   `tools/fuzz/`;
@@ -93,8 +94,7 @@ to surprise:
   and `console.trace` shows Wasm frames, not source lines.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` with
   an exponent other than 2 or 0.5 calls JavaScript.
-- The page support is partial: no `querySelectorAll` (TypeScript types it as a
-  list that is not an array), no parents or children; only `keydown` and
+- The page support is partial: no parents or children; only `keydown` and
   `submit` listeners receive an event.
 - A listener that holds an element of its own part of the page keeps that part
   alive, also after removal. Holding an `id` instead avoids it, except for an

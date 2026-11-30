@@ -17,7 +17,7 @@ impl Checker {
         method: typed::ArrayMethod,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        let reduce = method == Method::Reduce;
+        let reduce = matches!(method, Method::Reduce | Method::ReduceRight);
         let expected_args = if reduce { 2 } else { 1 };
         if args.len() != expected_args {
             self.wrong_argument_count(pos, name, expected_args, args.len());
@@ -117,8 +117,15 @@ fn callback_result(
             Type::Nullable(_) => (boolean(), element.clone()),
             _ => (boolean(), Type::Nullable(Box::new(element.clone()))),
         },
-        Method::Reduce => {
-            // `reduce`'s first parameter is the running total.
+        Method::FlatMap => match returns {
+            Type::Array(_) => (None, returns.clone()),
+            _ => (
+                Some("an array: for one value each, use `map`".to_string()),
+                Type::Void,
+            ),
+        },
+        Method::Reduce | Method::ReduceRight => {
+            // The first parameter is the running total.
             let needs = (returns != first)
                 .then(|| format!("`{}`, like its first parameter", type_name(first)));
             (needs, returns.clone())

@@ -4,11 +4,12 @@ use crate::generator::Generator;
 use tsrs_checker::typed::{DomOp, Expr, Type};
 
 impl Generator {
-    pub(crate) fn query_text(&mut self, input: bool, args: &[Expr]) -> String {
-        let name = if input {
-            "query_input"
-        } else {
-            "query_selector"
+    pub(crate) fn query_text(&mut self, input: bool, all: bool, args: &[Expr]) -> String {
+        let name = match (input, all) {
+            (false, false) => "query_selector",
+            (true, false) => "query_input",
+            (false, true) => "query_selector_all",
+            (true, true) => "query_input_all",
         };
         match args {
             [selector] => format!("__web::{name}({})", self.lent(selector)),

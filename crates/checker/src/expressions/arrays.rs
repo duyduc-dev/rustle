@@ -1,5 +1,6 @@
 //! Arrays: literals, indexes and loops over them.
 
+use crate::conversions::is_wider_text;
 use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -62,7 +63,8 @@ impl Checker {
             items.push(match &item.kind {
                 ExprKind::Spread(source) => {
                     self.spread_items(source).and_then(|(spread, found)| {
-                        if found == element {
+                        // Some texts are strings, and the same in Rust.
+                        if found == element || is_wider_text(&found, &element) {
                             return Some(spread);
                         }
                         let expected = type_name(&element);

@@ -1,0 +1,106 @@
+//! Finding elements by a selector.
+
+use crate::dom::dom;
+use crate::dom::literal;
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use crate::typed::DomOp;
+use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+
+impl Checker {
+    /// A query as the frontend writes it down: on `document`, or with the
+    /// element as the first argument.
+    pub(crate) fn query_from(
+        &mut self,
+        pos: Pos,
+        within: bool,
+        input: bool,
+        all: bool,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        if !within {
+            return self.query(pos, None, input, all, args);
+        }
+        let (element, args) = args.split_first().expect("the element comes first");
+        let element = self.value(element, None)?;
+        if !matches!(element.ty, Type::Element | Type::Input) {
+            let found = type_name(&element.ty);
+            return self.fail(
+                pos,
+                format!("only an element can be searched, not a `{found}`"),
+            );
+        }
+        self.query(pos, Some(element), input, all, args)
+    }
+
+    /// `querySelector(selector)` or `querySelectorAll(selector)`, within
+    /// `element` if there is one.
+    pub(crate) fn query(
+        &mut self,
+        pos: Pos,
+        element: Option<typed::Expr>,
+        input: bool,
+        all: bool,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let name = if all {
+            "querySelectorAll"
+        } else {
+            "querySelector"
+        };
+        let [selector] = args else {
+            self.wrong_argument_count(pos, name, 1, args.len());
+            return None;
+        };
+        // As in TS, the selector "input" finds inputs.
+        let input = input || literal(selector).as_deref() == Some("input");
+        let selector = self.expect(selector, &Type::String)?;
+        let found = Box::new(if input { Type::Input } else { Type::Element });
+        let ty = if all {
+            Type::Array(found)
+        } else {
+            Type::Nullable(found)
+        };
+        let within = element.is_some();
+        let values = element.into_iter().chain([selector]).collect();
+        let op = DomOp::QuerySelector { within, input, all };
+        Some(dom(op, ty, values))
+    }
+
+    /// `expr` as the items of a `querySelectorAll`, if it is one. It may only be
+    /// gone through, since JS does not give an array.
+    pub(crate) fn all_found(&mut self, expr: &ast::Expr) -> Option<Option<typed::Expr>> {
+        match &expr.kind {
+            ExprKind::Document {
+                op:
+                    DomOp::QuerySelector {
+                        within,
+                        input,
+                        all: true,
+                    },
+                args,
+            } => Some(self.query_from(expr.pos, *within, *input, true, args)),
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } if method == "querySelectorAll" => {
+                let Some(owner) = self.value(object, None) else {
+                    return Some(None);
+                };
+                // A class may have a method of this name.
+                matches!(owner.ty, Type::Element | Type::Input)
+                    .then(|| self.query(expr.pos, Some(owner), false, true, args))
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn needs_array_from<T>(&mut self, pos: Pos) -> Option<T> {
+        let message = "`querySelectorAll` does not give an array";
+        let help = "write `Array.from(...querySelectorAll(...))`, or loop over it with \
+                    `for ... of`";
+        self.fail_with_help(pos, message, help)
+    }
+}

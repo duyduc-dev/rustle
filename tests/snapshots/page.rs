@@ -66,12 +66,12 @@ thread_local! {
     static __g_board: Global<HTMLElement> = const { Global::new() };
 }
 
-// from page.ts:458
+// from page.ts:485
 fn __init_globals() {
     __g_kept.write(Array::new());
-    // from page.ts:459
+    // from page.ts:486
     __g_clicks.write(0);
-    // from page.ts:460
+    // from page.ts:487
     __g_board.write(__web::create_element(&Str::literal(1, "div")));
 }
 
@@ -813,189 +813,261 @@ fn styling(r#box: HTMLElement) {
 }
 
 // from page.ts:391
-fn timing(r#box: HTMLElement) {
+fn listing(r#box: HTMLElement) {
     // from page.ts:392
-    let log: HTMLElement = make(Str::new("p"), Str::literal(3, ""), r#box.clone());
+    r#box.set_id(Str::literal(117, "listed"));
     // from page.ts:393
-    let start: HTMLElement = make(Str::literal(27, "button"), Str::literal(117, "start"), r#box.clone());
+    let list: HTMLElement = make(Str::literal(118, "ul"), Str::literal(3, ""), r#box.clone());
     // from page.ts:394
-    start.set_class_name(Str::literal(117, "start"));
-    // from page.ts:395
-    let pending: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
-    // from page.ts:396
-    let ticks: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    for word in Array::from_vec(vec![Str::new("a"), Str::new("b"), Str::new("c")]).iter() {
+        // from page.ts:395
+        make(Str::literal(0, "li"), word.clone(), list.clone()).set_class_name(Str::literal(119, "entry"));
+    }
     // from page.ts:397
+    let all: Array<HTMLElement> = {
+        let mut __items = Vec::new();
+        __items.extend(__web::query_selector_all(&Str::literal(120, "#listed .entry")).iter());
+        Array::from_vec(__items)
+    };
+    // from page.ts:398
+    let within: Array<HTMLElement> = {
+        let mut __items = Vec::new();
+        __items.extend(list.query_selector_all(&Str::literal(121, "li + li")).iter());
+        Array::from_vec(__items)
+    };
+    // from page.ts:399
+    __console::call(__console::Method::Log, &[&all.length(), &within.map(|item: HTMLElement, _: i32| -> Str {
+        return item.text_content();
+    }).join(&Str::new(",")), &(all.get(1) == within.get(0))]);
+    // from page.ts:400
+    __console::call(__console::Method::Log, &[&{
+        let mut __items = Vec::new();
+        __items.extend(r#box.query_selector_all(&Str::literal(91, ".none")).iter());
+        Array::from_vec(__items)
+    }.length(), &within]);
+    // from page.ts:402
+    for item in __web::query_selector_all(&Str::literal(122, "#listed li")).iter() {
+        // from page.ts:403
+        item.set_text_content(Str::concat(&[&item.text_content(), &item.text_content()]));
+        // from page.ts:404
+        make(Str::literal(0, "li"), Str::literal(123, "new"), list.clone()).set_class_name(Str::literal(124, "added"));
+    }
+    // from page.ts:406
+    let both: Array<HTMLElement> = {
+        let mut __items = Vec::new();
+        __items.extend(list.query_selector_all(&Str::literal(125, ".added")).iter());
+        __items.extend(all.iter());
+        Array::from_vec(__items)
+    };
+    // from page.ts:407
+    __console::call(__console::Method::Log, &[&both.length(), &both.map(|item: HTMLElement, _: i32| -> Str {
+        return item.text_content();
+    }).join(&Str::new("|"))]);
+    // from page.ts:408
+    make(Str::literal(58, "input"), Str::literal(3, ""), r#box.clone()).set_class_name(Str::literal(38, "one"));
+    // from page.ts:409
+    make(Str::literal(58, "input"), Str::literal(3, ""), r#box.clone()).set_class_name(Str::literal(87, "two"));
+    // from page.ts:410
+    let fields: Array<HTMLInputElement> = {
+        let mut __items = Vec::new();
+        __items.extend(r#box.query_input_all(&Str::literal(58, "input")).iter());
+        Array::from_vec(__items)
+    };
+    // from page.ts:411
+    for field in fields.iter() {
+        // from page.ts:412
+        field.set_value(field.class_name());
+    }
+    // from page.ts:414
+    __console::call(__console::Method::Log, &[&fields.flat_map(|field: HTMLInputElement, _: i32| -> Array<Str> {
+        return Array::from_vec(vec![field.value()]);
+    }).join(&Str::new(","))]);
+}
+
+// from page.ts:418
+fn timing(r#box: HTMLElement) {
+    // from page.ts:419
+    let log: HTMLElement = make(Str::new("p"), Str::literal(3, ""), r#box.clone());
+    // from page.ts:420
+    let start: HTMLElement = make(Str::literal(27, "button"), Str::literal(126, "start"), r#box.clone());
+    // from page.ts:421
+    start.set_class_name(Str::literal(126, "start"));
+    // from page.ts:422
+    let pending: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
+    // from page.ts:423
+    let ticks: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    // from page.ts:424
     let begin: Rc<dyn Fn()> = {
         let log = log.clone();
         let ticks = Rc::clone(&ticks);
         let pending = Rc::clone(&pending);
         Rc::new(move || {
-            // from page.ts:398
+            // from page.ts:425
             log.set_text_content(Str::concat(&[&log.text_content(), &Str::new("[")]));
-            // from page.ts:399
+            // from page.ts:426
             let own: Rc<Cell<i32>> = Rc::new(Cell::new(0));
-            // from page.ts:400
+            // from page.ts:427
             let every: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
-            // from page.ts:401
+            // from page.ts:428
             every.set(__web::set_interval({
                 let own = Rc::clone(&own);
                 let ticks = Rc::clone(&ticks);
                 let log = log.clone();
                 let every = Rc::clone(&every);
                 Rc::new(move || {
-                    // from page.ts:402
+                    // from page.ts:429
                     own.set(own.get() + 1);
-                    // from page.ts:403
+                    // from page.ts:430
                     ticks.set(ticks.get() + 1);
-                    // from page.ts:404
-                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(118, "tick "), &Str::from(own.get()), &Str::new(" ")])]));
-                    // from page.ts:405
+                    // from page.ts:431
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(127, "tick "), &Str::from(own.get()), &Str::new(" ")])]));
+                    // from page.ts:432
                     if own.get() == 3 {
-                        // from page.ts:406
+                        // from page.ts:433
                         __web::clear_interval(every.get());
-                        // from page.ts:407
+                        // from page.ts:434
                         log.set_text_content(Str::concat(&[&log.text_content(), &Str::new("]")]));
                     }
                 })
             } as Rc<dyn Fn()>, 5.0));
-            // from page.ts:410
+            // from page.ts:437
             pending.set(__web::set_timeout({
                 let log = log.clone();
                 let ticks = Rc::clone(&ticks);
                 Rc::new(move || {
-                    // from page.ts:411
-                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(119, "late after "), &Str::from(ticks.get()), &Str::new(" ")])]));
+                    // from page.ts:438
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(128, "late after "), &Str::from(ticks.get()), &Str::new(" ")])]));
                 })
             } as Rc<dyn Fn()>, 150.0));
-            // from page.ts:413
+            // from page.ts:440
             __web::set_timeout({
                 let log = log.clone();
                 Rc::new(move || {
-                    // from page.ts:414
-                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(120, "soon ")]));
+                    // from page.ts:441
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(129, "soon ")]));
                 })
             } as Rc<dyn Fn()>, 0.0);
-            // from page.ts:416
+            // from page.ts:443
             let cancelled: f64 = __web::set_timeout({
                 let log = log.clone();
                 Rc::new(move || {
-                    // from page.ts:417
-                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(121, "never ")]));
+                    // from page.ts:444
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(130, "never ")]));
                 })
             } as Rc<dyn Fn()>, 1.0);
-            // from page.ts:419
+            // from page.ts:446
             __web::clear_timeout(cancelled);
-            // from page.ts:420
-            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(122, "set ")]));
+            // from page.ts:447
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(131, "set ")]));
         })
     };
-    // from page.ts:422
+    // from page.ts:449
     start.on("click", {
         let begin = Captured::new(Rc::clone(&begin));
         Rc::new(move || {
             __stack_check();
-            // from page.ts:423
+            // from page.ts:450
             begin();
         })
     });
-    // from page.ts:425
-    let cancel: HTMLElement = make(Str::literal(27, "button"), Str::literal(123, "cancel"), r#box.clone());
-    // from page.ts:426
-    cancel.set_class_name(Str::literal(123, "cancel"));
-    // from page.ts:427
+    // from page.ts:452
+    let cancel: HTMLElement = make(Str::literal(27, "button"), Str::literal(132, "cancel"), r#box.clone());
+    // from page.ts:453
+    cancel.set_class_name(Str::literal(132, "cancel"));
+    // from page.ts:454
     cancel.on("click", {
         let begin = Captured::new(Rc::clone(&begin));
         let pending = Rc::clone(&pending);
         let log = log.clone();
         Rc::new(move || {
             __stack_check();
-            // from page.ts:428
+            // from page.ts:455
             begin();
-            // from page.ts:429
+            // from page.ts:456
             __web::clear_timeout(pending.get());
-            // from page.ts:430
-            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(124, "cancelled ")]));
+            // from page.ts:457
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(133, "cancelled ")]));
         })
     });
-    // from page.ts:433
-    let form: HTMLElement = make(Str::literal(125, "form"), Str::literal(3, ""), r#box.clone());
-    // from page.ts:434
+    // from page.ts:460
+    let form: HTMLElement = make(Str::literal(134, "form"), Str::literal(3, ""), r#box.clone());
+    // from page.ts:461
     let input: HTMLInputElement = __web::create_element(&Str::literal(58, "input"));
-    // from page.ts:435
+    // from page.ts:462
     form.append_child(&input);
-    // from page.ts:436
-    let send: HTMLElement = make(Str::literal(27, "button"), Str::literal(126, "send"), form.clone());
-    // from page.ts:437
-    send.set_class_name(Str::literal(126, "send"));
-    // from page.ts:438
+    // from page.ts:463
+    let send: HTMLElement = make(Str::literal(27, "button"), Str::literal(135, "send"), form.clone());
+    // from page.ts:464
+    send.set_class_name(Str::literal(135, "send"));
+    // from page.ts:465
     let sent: Rc<Cell<i32>> = Rc::new(Cell::new(0));
-    // from page.ts:439
+    // from page.ts:466
     form.on_submit({
         let sent = Rc::clone(&sent);
         let log = log.clone();
         let input = input.clone();
         Rc::new(move |event: SubmitEvent| {
-            // from page.ts:440
+            // from page.ts:467
             event.prevent_default();
-            // from page.ts:441
+            // from page.ts:468
             sent.set(sent.get() + 1);
-            // from page.ts:442
-            log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(127, "sent "), &Str::from(sent.get()), &Str::literal(29, ": "), &input.value(), &Str::new(" ")])]));
-            // from page.ts:443
+            // from page.ts:469
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(136, "sent "), &Str::from(sent.get()), &Str::literal(29, ": "), &input.value(), &Str::new(" ")])]));
+            // from page.ts:470
             input.set_value(Str::literal(3, ""));
         })
     });
-    // from page.ts:445
+    // from page.ts:472
     form.on("submit", {
         let log = log.clone();
         Rc::new(move || {
-            // from page.ts:446
-            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(128, "(again) ")]));
+            // from page.ts:473
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(137, "(again) ")]));
         })
     });
-    // from page.ts:449
+    // from page.ts:476
     input.on_keydown({
         let log = log.clone();
         Rc::new(move |event: KeyboardEvent| {
-            // from page.ts:450
+            // from page.ts:477
             if event.key() == "q" {
-                // from page.ts:451
+                // from page.ts:478
                 event.prevent_default();
-                // from page.ts:452
-                log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(129, "no q ")]));
+                // from page.ts:479
+                log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(138, "no q ")]));
             }
         })
     });
 }
 
-// from page.ts:462
+// from page.ts:489
 fn counting(r#box: HTMLElement) {
-    // from page.ts:463
+    // from page.ts:490
     let board: HTMLElement = __g_board.read();
-    // from page.ts:468
+    // from page.ts:495
     let kept: Array<Str> = __g_kept.read();
-    // from page.ts:463
+    // from page.ts:490
     r#box.append_child(&board);
-    // from page.ts:464
-    let button: HTMLElement = make(Str::literal(27, "button"), Str::literal(130, "remember"), r#box.clone());
-    // from page.ts:465
-    button.set_class_name(Str::literal(130, "remember"));
-    // from page.ts:466
+    // from page.ts:491
+    let button: HTMLElement = make(Str::literal(27, "button"), Str::literal(139, "remember"), r#box.clone());
+    // from page.ts:492
+    button.set_class_name(Str::literal(139, "remember"));
+    // from page.ts:493
     button.on("click", {
         let kept = kept.clone();
         let board = board.clone();
         Rc::new(move || {
-            // from page.ts:467
+            // from page.ts:494
             __g_clicks.write(__g_clicks.read() + 1);
-            // from page.ts:468
+            // from page.ts:495
             kept.push(Str::concat(&[&Str::literal(71, "click "), &Str::from(__g_clicks.read())]));
-            // from page.ts:469
-            board.set_text_content(kept.join(&Str::literal(131, ", ")));
+            // from page.ts:496
+            board.set_text_content(kept.join(&Str::literal(140, ", ")));
         })
     });
 }
 
-// from page.ts:473
+// from page.ts:500
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "main")]
 pub fn __export_main() {
@@ -1004,48 +1076,50 @@ pub fn __export_main() {
     __web::leave(__call);
 }
 
-// from page.ts:473
+// from page.ts:500
 fn main() {
-    // from page.ts:474
+    // from page.ts:501
     let app: Option<HTMLElement> = __web::get_element_by_id(&Str::literal(23, "app"));
-    // from page.ts:475
+    // from page.ts:502
     if app.is_none() {
-        // from page.ts:476
+        // from page.ts:503
         return;
     }
-    // from page.ts:478
-    let log: Rc<Log> = Log::new(make(Str::literal(132, "ul"), Str::literal(3, ""), app.clone().unwrap()));
-    // from page.ts:479
+    // from page.ts:505
+    let log: Rc<Log> = Log::new(make(Str::literal(118, "ul"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:506
     reading(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:480
+    // from page.ts:507
     handles(Rc::clone(&log));
-    // from page.ts:481
+    // from page.ts:508
     order(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:482
+    // from page.ts:509
     moving(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:483
+    // from page.ts:510
     finding(Rc::clone(&log));
-    // from page.ts:484
+    // from page.ts:511
     text(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:485
+    // from page.ts:512
     clicking(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:486
+    // from page.ts:513
     attributes(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:487
+    // from page.ts:514
     removing(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:488
-    inputs(make(Str::literal(133, "section"), Str::literal(3, ""), app.clone().unwrap()), Rc::clone(&log));
-    // from page.ts:489
-    printing(make(Str::literal(134, "article"), Str::literal(3, ""), app.clone().unwrap()));
-    // from page.ts:490
-    styling(make(Str::literal(135, "aside"), Str::literal(3, ""), app.clone().unwrap()));
-    // from page.ts:491
-    timing(make(Str::literal(136, "footer"), Str::literal(3, ""), app.clone().unwrap()));
-    // from page.ts:492
-    counting(make(Str::literal(137, "nav"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:515
+    inputs(make(Str::literal(141, "section"), Str::literal(3, ""), app.clone().unwrap()), Rc::clone(&log));
+    // from page.ts:516
+    printing(make(Str::literal(142, "article"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:517
+    styling(make(Str::literal(143, "aside"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:518
+    listing(make(Str::literal(144, "header"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:519
+    timing(make(Str::literal(145, "footer"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:520
+    counting(make(Str::literal(146, "nav"), Str::literal(3, ""), app.clone().unwrap()));
 }
 
-// from page.ts:496
+// from page.ts:524
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
@@ -1055,13 +1129,13 @@ pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from page.ts:496
+// from page.ts:524
 fn read(id: Str) -> Str {
-    // from page.ts:497
+    // from page.ts:525
     return find(id.clone()).text_content();
 }
 
-// from page.ts:500
+// from page.ts:528
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
@@ -1070,17 +1144,17 @@ pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64)
     __web::leave(__call);
 }
 
-// from page.ts:500
+// from page.ts:528
 fn write(id: Str, value: Str, times: i32) {
-    // from page.ts:501
+    // from page.ts:529
     let element: HTMLElement = find(id.clone());
-    // from page.ts:502
+    // from page.ts:530
     {
         let mut i: i32 = 0;
         while i < times {
-            // from page.ts:503
+            // from page.ts:531
             element.set_text_content(Str::concat(&[&value, &Str::from(i)]));
-            // from page.ts:502
+            // from page.ts:530
             i += 1;
         }
     }

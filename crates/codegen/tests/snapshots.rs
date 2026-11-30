@@ -90,6 +90,11 @@ fn destructure() {
 }
 
 #[test]
+fn more_arrays() {
+    check("tests/run/more_arrays.ts");
+}
+
+#[test]
 fn defaults() {
     check("tests/run/defaults.ts");
 }

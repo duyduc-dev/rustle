@@ -31,7 +31,8 @@ impl Checker {
             ),
             "removeAttribute" => (DomOp::RemoveAttribute, vec![Type::String], Type::Void),
             "addEventListener" => return self.add_listener(pos, element, args),
-            "querySelector" => return self.query(pos, true, Some(element), args),
+            "querySelector" => return self.query(pos, Some(element), false, false, args),
+            "querySelectorAll" => return self.needs_array_from(pos),
             _ => {
                 let found = crate::type_name(&element.ty);
                 let message = format!("method `{method}` is not supported on `{found}`");

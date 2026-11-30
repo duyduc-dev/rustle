@@ -10,6 +10,7 @@ mod reserved;
 mod unions;
 
 pub(crate) use aliases::without_null;
+pub(crate) use annotations::page_type;
 pub(crate) use objects::*;
 pub(crate) use register::*;
 pub(crate) use reserved::*;

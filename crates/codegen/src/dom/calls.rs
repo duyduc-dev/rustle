@@ -14,7 +14,7 @@ impl Generator {
             (DomOp::CreateElement, [tag]) => {
                 format!("__web::create_element(&{})", self.borrowed(tag))
             }
-            (DomOp::QuerySelector { input, .. }, args) => self.query_text(input, args),
+            (DomOp::QuerySelector { input, all, .. }, args) => self.query_text(input, all, args),
             (DomOp::SetTimer { repeats }, args) => self.set_timer_text(repeats, args),
             (DomOp::ClearTimer { repeats }, [id]) => {
                 let name = if repeats {

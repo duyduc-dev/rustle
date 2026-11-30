@@ -387,6 +387,33 @@ function styling(box: HTMLElement): void {
   });
 }
 
+// Finding every element that a selector names.
+function listing(box: HTMLElement): void {
+  box.id = "listed";
+  const list: HTMLElement = make("ul", "", box);
+  for (const word of ["a", "b", "c"]) {
+    make("li", word, list).className = "entry";
+  }
+  const all: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>("#listed .entry"));
+  const within: HTMLElement[] = Array.from(list.querySelectorAll<HTMLElement>("li + li"));
+  console.log(all.length, within.map((item: HTMLElement): string => item.textContent).join(), all[1] === within[0]);
+  console.log(Array.from(box.querySelectorAll(".none")).length, within);
+  // What is found does not change as the page does.
+  for (const item of document.querySelectorAll<HTMLElement>("#listed li")) {
+    item.textContent = item.textContent + item.textContent;
+    make("li", "new", list).className = "added";
+  }
+  const both: HTMLElement[] = [...list.querySelectorAll<HTMLElement>(".added"), ...all];
+  console.log(both.length, both.map((item: HTMLElement): string => item.textContent).join("|"));
+  make("input", "", box).className = "one";
+  make("input", "", box).className = "two";
+  const fields: HTMLInputElement[] = Array.from(box.querySelectorAll<HTMLInputElement>("input"));
+  for (const field of fields) {
+    field.value = field.className;
+  }
+  console.log(fields.flatMap((field: HTMLInputElement): string[] => [field.value]).join());
+}
+
 // Timers, and a form that is sent without leaving the page.
 function timing(box: HTMLElement): void {
   const log: HTMLElement = make("p", "", box);
@@ -488,6 +515,7 @@ export function main(): void {
   inputs(make("section", "", app), log);
   printing(make("article", "", app));
   styling(make("aside", "", app));
+  listing(make("header", "", app));
   timing(make("footer", "", app));
   counting(make("nav", "", app));
 }

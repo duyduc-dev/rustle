@@ -15,7 +15,7 @@ splitting a TS class across files.
 |---|---|
 | `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
-| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `unsupported` |
+| `expressions/` | Expressions. Files: `access`, `array_object`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `queries`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `defaults`, `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
@@ -29,7 +29,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `each_entry`, `sort` |
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `texts`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
-| `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
+| `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `queries`, `timers` |
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `text_comparisons`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |

@@ -165,6 +165,15 @@ fn destructuring_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn more_arrays_match_js() {
+    compare_with_js(
+        "tests/run/more_arrays.ts",
+        "tests/run/more_arrays.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn defaults_match_js() {
     compare_with_js("tests/run/defaults.ts", "tests/run/defaults.cases.json");
 }

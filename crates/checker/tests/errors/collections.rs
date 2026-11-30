@@ -133,7 +133,7 @@ fn spread_is_checked() {
         ("a = [...n];", "expected `i32` items, found `number`"),
         (
             "a = [1, ...s];",
-            "`for ... of` and `...` work on arrays and sets, found `string`",
+            "`for ... of`, `...` and `Array.from` need an array or a set, not `string`",
         ),
         ("const r: P = { ...q };", "expected `P`, found `Q`"),
         ("const r: P = { ...m };", "expected `P`, found `P | null`"),
@@ -164,4 +164,53 @@ fn spread_is_checked() {
         "a = [...a, 1, ...a]; const r: P = { ...p }; const t: P = { ...p, ...r, y: 2 }; \
          const keys: string[] = [...w.keys()]; const all: i32[] = [...w.values(), ...new Set(a)];",
     ));
+}
+
+#[test]
+fn more_array_methods_are_checked() {
+    let source =
+        |body: &str| format!("function f(a: i32[], s: string, e: HTMLElement): void {{ {body} }}");
+    for (body, message) in [
+        (
+            "const b: i32[] = a.flatMap((v: i32): i32 => v);",
+            "the callback of `flatMap` must return an array: for one value each, use `map`",
+        ),
+        (
+            "const b: i32 = a.reduceRight((t: i32, v: i32): i32 => t);",
+            "`reduceRight` expects 2 arguments, found 1",
+        ),
+        (
+            "const b: string[] = Array.from(s);",
+            "`for ... of`, `...` and `Array.from` need an array or a set, not `string`",
+        ),
+        (
+            "const b: HTMLElement[] = document.querySelectorAll(\"p\");",
+            "`querySelectorAll` does not give an array",
+        ),
+        (
+            "e.querySelectorAll(\"p\").forEach((p: HTMLElement): void => {});",
+            "`querySelectorAll` does not give an array",
+        ),
+        (
+            "const b: i32[] = Array.from(a.querySelectorAll<HTMLElement>(\"p\"));",
+            "only an element can be searched, not a `i32[]`",
+        ),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "const b: i32[] = Array.from(a); const c: HTMLElement[] = [...e.querySelectorAll(\"p\")]; \
+         for (const p of document.querySelectorAll(\"p\")) { p.remove(); } \
+         const one: HTMLInputElement | null = e.querySelector<HTMLInputElement>(\"#x\"); \
+         const all: HTMLInputElement[] = Array.from(document.querySelectorAll<HTMLInputElement>(\".x\"));",
+    ));
+    // A class may have a method of that name.
+    expect_accepted(
+        "class C { querySelectorAll(s: string): i32[] { return [1]; } } \
+         function f(c: C): i32[] { return [...c.querySelectorAll(\"\")]; }",
+    );
 }

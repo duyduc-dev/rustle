@@ -10,6 +10,8 @@ pub enum ArrayMethod {
     Filter,
     ForEach,
     Reduce,
+    ReduceRight,
+    FlatMap,
     Some,
     Every,
     FindIndex,

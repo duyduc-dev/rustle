@@ -166,6 +166,16 @@ export function notInput(): void {
   const found: HTMLInputElement | null = document.querySelector("#app"); // stop: kind
 }
 
+export function badSelectorAll(): void {
+  for (const found of document.querySelectorAll("p[")) { // stop: every
+    found.remove();
+  }
+}
+
+export function notInputs(): void {
+  const found: HTMLInputElement[] = Array.from(document.querySelectorAll<HTMLInputElement>("#app")); // stop: kinds
+}
+
 export function cycle(): void {
   const outer: HTMLElement = document.createElement("div");
   const inner: HTMLElement = make("div", "", outer);

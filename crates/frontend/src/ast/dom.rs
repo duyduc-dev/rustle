@@ -6,11 +6,13 @@
 pub enum DomOp {
     GetElementById,
     CreateElement,
-    /// `querySelector`, on `document` or on an element when `within`. `input` is
-    /// set when the result must be an `<input>`.
+    /// `querySelector`, or `querySelectorAll` when `all`, on `document` or on an
+    /// element when `within`. `input` is set when what is found must be an
+    /// `<input>`.
     QuerySelector {
         within: bool,
         input: bool,
+        all: bool,
     },
     /// `element.classList.add(...)`
     ClassAdd,

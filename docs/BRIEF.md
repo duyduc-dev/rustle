@@ -243,4 +243,5 @@ Added after the original brief.
 | 2026-12-01 | M23: `...` in an object literal takes only the type being made, so that every property has a value; in an array literal the item type must match exactly. Not in calls. |
 | 2026-12-01 | M24: a type of literal texts is a plain `Str` in Rust, not an `enum`. Every string operation works on it unchanged, and the checker alone keeps other texts out. A check on a `string` does not make it one of them. `switch` on a string matches its position among the cases' texts. |
 | 2026-12-01 | M25: a parameter's default value becomes a generated function that a call leaving the argument out calls, so it is evaluated as in JS and no call site copies the expression. It cannot use parameters or `this`. `?` parameters are rejected: `=== null` on one would differ from JS. |
+| 2026-12-01 | M26: `querySelectorAll` may only be gone through (`Array.from`, `...`, `for ... of`), since JavaScript gives a `NodeList` there, not an array. `Array.from(x)` is read as `[...x]`. |
 

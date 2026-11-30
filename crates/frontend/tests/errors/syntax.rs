@@ -334,3 +334,27 @@ fn default_values_have_places() {
         assert_eq!(message(source), expected, "{source}");
     }
 }
+
+#[test]
+fn built_in_calls_with_types() {
+    for (body, expected) in [
+        (
+            "Array.isArray(n);",
+            "of `Array`, only `Array.from(items)` is supported",
+        ),
+        (
+            "Array.from(n, n);",
+            "of `Array`, only `Array.from(items)` is supported",
+        ),
+        (
+            "document.querySelector<number>(\"p\");",
+            "only `HTMLElement` and `HTMLInputElement` can be asked for",
+        ),
+        (
+            "n.toString<number>();",
+            "generic calls are not supported yet",
+        ),
+    ] {
+        expect_body_error(body, expected);
+    }
+}
