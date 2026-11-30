@@ -1,0 +1,120 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+**Read [docs/STATUS.md](docs/STATUS.md) first**: where the work stands, the next
+step, and how to set up a machine.
+
+`tsrs` (repository `rustle`) compiles a restricted, statically typed subset of
+TypeScript to Rust, then to Wasm. [docs/BRIEF.md](docs/BRIEF.md) holds the plan
+and the table of design decisions. [README.md](README.md) documents the supported
+language, how each feature maps to Rust, and measured performance.
+
+## Working with the author
+
+- The author is an experienced TypeScript developer and a Rust beginner. Known:
+  ownership, borrowing, `Vec`, `HashMap`, `String`/`&str`, `Option`, `Result`.
+  Not yet familiar: `Rc`, `RefCell`, `Arc`, traits, lifetimes, async. Explain
+  each new Rust concept the first time, briefly, with a TS comparison.
+- Keep Rust simple, in the compiler and in generated code. Avoid lifetimes,
+  macros and `unsafe` unless necessary.
+- Work in milestones. Before one, give a 5-10 line plan and **wait for OK** if it
+  involves a design choice. After one, say what was built, how to run it, and
+  which Rust concepts appeared. Show generated Rust next to its source.
+- Say plainly when something is harder than expected or Wasm is not faster than
+  plain JS.
+- Check current crate and tool versions before pinning them, and report the
+  choice.
+- Do **not** start the native/server phase (tokio, hyper, async) until told to.
+- Record new design decisions in the table in `docs/BRIEF.md`, and update
+  `docs/STATUS.md` when a milestone ends.
+
+## Commits
+
+- **Never put AI attribution in a commit or pull request** (no `Co-Authored-By`,
+  no "Generated with" line), and **never an email address**. The author's rule;
+  it overrides default attribution settings.
+- `user.email` is set to the empty string in this repository's git config.
+- One commit per milestone step, then push to `origin main`. Before pushing, this
+  must print `0`:
+
+  ```sh
+  git log origin/main..HEAD --format=raw | grep -ciE '@|co-authored|claude|anthropic'
+  ```
+
+## Commands
+
+Run from the repository root.
+
+```sh
+cargo tsrs build examples/shapes.ts        # -> build/shapes/ (alias in .cargo/config.toml)
+python3 -m http.server 8080 --bind 127.0.0.1 --directory build/shapes
+
+cargo test                                 # fast: snapshots, error messages, runtime
+cargo test -- --ignored                    # slow: builds Wasm and compares with plain JS
+cargo fmt --all
+cargo clippy --all-targets -- -D warnings
+npx -p typescript tsc -p tsconfig.json     # examples and run tests must also be valid TS
+node bench/bench.mjs                       # needs the examples built first
+```
+
+One test:
+
+```sh
+cargo test -p tsrs-checker --test errors conditions_must_be_boolean
+cargo test -p tsrs-codegen --test snapshots strings
+cargo test -p tsrs --test run tagged_unions_match_js -- --ignored
+UPDATE_SNAPSHOTS=1 cargo test              # accept new generated Rust; review the diff
+```
+
+[tools/fuzz/README.md](tools/fuzz/README.md) describes the random-program tests.
+Run the relevant ones after changing the checker's or code generator's rules.
+
+## Architecture
+
+```
+source -> frontend (oxc, then our ast.rs) -> checker (typed.rs) -> codegen (String)
+       -> cli writes build/<name>/ -> wasm-pack
+```
+
+- **frontend** parses with `oxc`, copies the result into its own tree, rejects
+  everything unsupported, resolves each variable to a `BindingId`, and handles
+  type names (`types.rs`). It stops at the first error.
+- **checker** turns that tree into a separate typed tree, the only input codegen
+  accepts. It collects all errors: a failed check returns `None` and callers give
+  up quietly. **Invariant: whatever it accepts, `rustc` accepts.** A `rustc`
+  error in generated code is a bug in tsrs. Narrowing (`narrow.rs`) tracks which
+  kinds each variable can still hold, and codegen relies on it: an unsound rule
+  shows up as an `unwrap` or `unreachable!()` stop at run time.
+- **codegen** builds Rust text by hand so that `// from file.ts:12` comments
+  survive. Invisible line marks in that text become the table that lets a stop
+  report its source line.
+- **cli** writes a standalone crate. `crates/rt-core/src/lib.rs` is embedded with
+  `include_str!` and copied in as `__rt.rs`, so a dependency added to rt-core must
+  also be added to the generated manifest, and the version constants in
+  `cli/src/main.rs` must match the workspace `Cargo.toml`.
+
+Rules that span crates:
+
+- Names starting with `__` belong to generated code. Source files may not use
+  them.
+- A type name the generated Rust uses must be listed in `RESERVED_TYPES`
+  (`frontend/src/types.rs`). A name the JS loader declares must be in
+  `RESERVED_EXPORTS` (`frontend/src/lower.rs`); a run test checks this.
+- Every export goes through a generated wrapper that calls `__stops::enter` and
+  `leave`. A call that never reached `leave` gets the Wasm instance replaced.
+  This assumes calls do not overlap.
+- Anything that can build long chains must be freed without deep recursion
+  (generated `Drop` impls, `Captured`, `Chained`), and recursive functions that
+  keep values in Wasm memory need `__stack_check` (`codegen/src/recursion.rs`).
+  Check both when adding a kind of type, expression or statement.
+- `__div` works around an LLVM bug, and `__rem` is a speed shortcut. Keep
+  generated arithmetic going through them.
+
+## Tests for a new feature
+
+- error messages and accepted programs: `crates/{frontend,checker}/tests/errors.rs`
+- generated Rust: a function in `crates/codegen/tests/snapshots.rs`
+- behaviour: `tests/run/<name>.ts` and `<name>.cases.json`, plus a function in
+  `crates/cli/tests/run.rs`. Every export needs cases. The format is explained at
+  the top of `tests/run/compare.mjs`.

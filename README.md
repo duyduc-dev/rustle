@@ -3,7 +3,8 @@
 A restricted, statically typed, TypeScript-like language that compiles to Rust,
 then to Wasm (browser) and later to a native binary (server).
 
-The full plan is in [docs/BRIEF.md](docs/BRIEF.md).
+The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
+step are in [docs/STATUS.md](docs/STATUS.md).
 
 **Status: M5c, which completes closures and unions.** Numbers, `i32`, booleans,
 strings, arrays, interfaces, classes, nullable values, unions (of simple types and
@@ -843,6 +844,7 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
   identical, listed failures must stop with the expected message, and the module
   must keep working after running out of stack.
 - **Runtime library** (`crates/rt-core`): `Str` and `Array` tested natively.
+- **Random programs** ([tools/fuzz](tools/fuzz/README.md)): run by hand.
 
 Checks:
 
@@ -863,8 +865,10 @@ crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots and run tests
 bench/              JS vs Wasm benchmark
+tools/fuzz/         random-program tests
 types/              declarations for editors, and a shim to run files in Node
 docs/BRIEF.md       project brief and decisions
+docs/STATUS.md      where the work stands, and setting up a machine
 ```
 
 Each crate keeps its code in its own `src/` folder.

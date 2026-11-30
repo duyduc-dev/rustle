@@ -1,0 +1,78 @@
+# Random-program tests
+
+Scripts that write many random tsrs programs and check that the compiled Wasm
+behaves like JavaScript. They are run by hand, not by `cargo test`. They need
+Python 3, Node and wasm-pack.
+
+Set these up once, from the repository root. Work folders go outside the
+repository.
+
+```sh
+cargo build -p tsrs
+ROOT=$PWD
+TSRS=$ROOT/target/debug/tsrs
+FUZZ=$ROOT/tools/fuzz
+WORK=$(mktemp -d)
+```
+
+Each number after a script name is a random seed: use several.
+
+## Same results as JavaScript
+
+| Script | Covers |
+|---|---|
+| `gen_basic.py` | numbers, `i32`, booleans, strings, calls, loops |
+| `gen_arrays.py` | the above and arrays |
+| `gen_objects.py` | the above, objects, classes and `T \| null` |
+| `gen_closures.py` | closures, function values, array methods |
+
+The first three also write a JS version that throws exactly where tsrs should
+stop. Add `tame` as a third argument for small inputs, so that fewer calls stop.
+
+```sh
+cd "$WORK" && mkdir -p objects closures
+python3 -I "$FUZZ/gen_objects.py" 1 objects
+(cd objects && "$TSRS" build fuzz.ts) && node "$FUZZ/check_oracle.mjs" objects
+
+python3 -I "$FUZZ/gen_closures.py" 1 closures
+(cd closures && "$TSRS" build fuzz.ts) && node "$FUZZ/check_same.mjs" closures
+```
+
+## Unsound narrowing
+
+These write small functions that use nullable and union values carelessly. The
+checker rejects most. Every accepted one must run identically in JS and Wasm.
+
+| Script | Attacks |
+|---|---|
+| `narrow_null.py` | null checks, loops and jumps |
+| `narrow_closures.py` | the same with closures |
+| `narrow_unions.py` | `typeof` on unions |
+| `narrow_tagged.py` | `kind` checks and `switch` |
+
+```sh
+cd "$WORK" && mkdir -p tagged
+python3 -I "$FUZZ/narrow_tagged.py" 1 tagged "$TSRS" && node "$FUZZ/check_narrow.mjs" tagged
+```
+
+## Damaged source
+
+`mutate.py` damages a valid program many times. Each result must be rejected with
+a source position or compile. `BUG` in its output means a crash or invalid Rust.
+
+```sh
+cd "$WORK" && mkdir -p mutated
+# <program dir> <work dir> <tsrs> <count> <file name> <seed> [functions to keep]
+python3 -I "$FUZZ/mutate.py" tagged mutated "$TSRS" 500 narrow.ts 1
+```
+
+## Other checks
+
+```sh
+# Number formatting and string operations on many random values
+cd "$ROOT" && cargo tsrs build tests/run/strings.ts
+node tools/fuzz/check_strings.mjs build/strings/pkg
+
+# A generated page in headless Chrome, while it is being served on port 8080
+node tools/fuzz/page_check.mjs "$(mktemp -d)" http://127.0.0.1:8080 '{"totalArea": ["100", "3"]}'
+```
