@@ -90,6 +90,11 @@ fn destructure() {
 }
 
 #[test]
+fn sorting_words() {
+    check("tests/run/sorting_words.ts");
+}
+
+#[test]
 fn walking() {
     check("tests/run/walking.ts");
 }

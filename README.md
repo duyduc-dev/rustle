@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M34, random tests of the newer features.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M35, `localeCompare`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -677,6 +677,11 @@ uses strings.
   `s.characters()` in the generated code, which makes an array of them first. As
   in JS, a surrogate pair such as an emoji is one character here, though
   `s.length` counts it as two.
+- `localeCompare` orders text by the rules of the user's language, which only the
+  browser knows, so both strings are copied to JavaScript on every call.
+  **Sorting 100,000 words with it takes 7 times as long as in JavaScript** (218 ms
+  against 32 ms). Comparing with `<` and `>` takes 23 ms against 28 ms, but puts
+  `Z` before `a`.
 - `<`, `<=`, `>` and `>=` compare strings by their UTF-16 units, as JS does.
 - Strings are **copied** when they cross between JS and Wasm. Unpaired surrogates
   survive the trip.
@@ -695,6 +700,7 @@ uses strings.
 | `replace`, `replaceAll` | `replace`, `replace_all` | text to find, not a regular expression; `$&` and the like work |
 | `repeat`, `padStart`, `padEnd` | `repeat`, `pad_start`, `pad_end` | a result over 2^29 units stops, as JS refuses it |
 | `charCodeAt(i)` | `char_code_at(i)` | `NaN` outside the string |
+| `a.localeCompare(b)` | `__locale_compare(&a, &b)` | asks JavaScript; no locale or options |
 
 All give the results JS gives, with one exception. Rust 1.100.0 follows Unicode
 18, newer than the Unicode 17 of Node 26.13: 41 characters have a case pair in
@@ -1421,7 +1427,7 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: `?.()`, other integer types, regular expressions, and the remaining
-  array and string methods (`keys` of an array, `localeCompare` and so on).
+  array and string methods (`keys` of an array, `codePointAt` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

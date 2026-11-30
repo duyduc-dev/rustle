@@ -129,6 +129,31 @@ fn __throw(error: &str, message: &Str) -> ! {
 }
 ";
 
+pub(crate) const LOCALE_COMPARE: &str = "
+/// `a.localeCompare(b)`. Only the browser knows the rules of the user's
+/// language, so both strings are copied to JavaScript.
+fn __locale_compare(a: &Str, b: &Str) -> f64 {
+    // JavaScript written here and shipped next to the Wasm. `units` is a view
+    // of the Wasm memory. A call takes a limited number of arguments, so a long
+    // string is made in pieces.
+    #[wasm_bindgen::prelude::wasm_bindgen(inline_js = r#\"
+        function text(units) {
+            if (units.length <= 8192) return String.fromCharCode.apply(null, units);
+            let all = '';
+            for (let i = 0; i < units.length; i += 8192) {
+                all += String.fromCharCode.apply(null, units.subarray(i, i + 8192));
+            }
+            return all;
+        }
+        export function __tsrs_locale_compare(a, b) { return text(a).localeCompare(text(b)); }
+    \"#)]
+    extern \"C\" {
+        fn __tsrs_locale_compare(a: &[u16], b: &[u16]) -> f64;
+    }
+    __tsrs_locale_compare(a.units(), b.units())
+}
+";
+
 pub(crate) const STR_TO_JS: &str = "
 /// Copies a `Str` into a JavaScript string.
 fn __str_to_js(value: &Str) -> js_sys::JsString {

@@ -1,6 +1,7 @@
 //! Calls of string methods, which the runtime's `Str` provides.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, StringMethod, Type};
 
 impl Generator {
@@ -11,6 +12,9 @@ impl Generator {
         args: &[Expr],
     ) -> String {
         let object = self.borrowed(object);
+        if method == StringMethod::LocaleCompare {
+            return self.locale_compare_text(&object, &args[0]);
+        }
         let values: Vec<String> = args
             .iter()
             .map(|arg| match arg.ty {
@@ -20,6 +24,14 @@ impl Generator {
             .collect();
         let name = runtime_name(method, values.len());
         format!("{object}.{name}({})", values.join(", "))
+    }
+
+    /// `a.localeCompare(b)`, which JavaScript answers.
+    fn locale_compare_text(&mut self, object: &str, other: &Expr) -> String {
+        self.need(Need::LocaleCompare);
+        self.need(Need::Str);
+        let other = self.borrowed(other);
+        format!("__locale_compare(&{object}, &{other})")
     }
 }
 
@@ -47,6 +59,7 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         ReplaceAll => return "replace_all",
         Repeat => return "repeat",
         CharCodeAt => return "char_code_at",
+        LocaleCompare => unreachable!("written as a function"),
         Characters => return "characters",
     };
     if count == 1 { short } else { long }

@@ -171,6 +171,15 @@ fn assigning_what_is_in_use_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn sorting_words_matches_js() {
+    compare_with_js(
+        "tests/run/sorting_words.ts",
+        "tests/run/sorting_words.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn walking_matches_js() {
     compare_with_js("tests/run/walking.ts", "tests/run/walking.cases.json");
 }

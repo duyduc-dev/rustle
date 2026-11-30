@@ -272,3 +272,25 @@ fn exports_cannot_pass_arrays() {
     }
     expect_accepted("function g(a: number[]): number[] { return a; }");
 }
+
+#[test]
+fn locale_compare_takes_one_string() {
+    let source = |body: &str| format!("function f(s: string, n: i32): number {{ return {body}; }}");
+    for (body, message) in [
+        (
+            "s.localeCompare()",
+            "`localeCompare` expects 1 argument, found 0",
+        ),
+        (
+            "s.localeCompare(s, \"de\")",
+            "`localeCompare` expects 1 argument, found 2",
+        ),
+        ("s.localeCompare(n)", "expected `string`, found `i32`"),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+}

@@ -44,9 +44,10 @@ Last updated 2026-12-01.
 | M32 faster string keys | done |
 | M33 looping over strings and array `entries()` | done |
 | M34 random tests of the newer features, which found a bug in M33 | done |
+| M35 `localeCompare` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M34 all fast and end-to-end tests (including the ones in headless
+At the end of M35 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -76,7 +77,9 @@ Possible later:
 - `console.trace` naming the source line;
 - speed: fewer allocations (long strings take two each), keeping the hash of a
   string, copying strings, linked lists, searching number arrays;
-- `localeCompare`, an element's `children`, `event.target` and more events;
+- an element's `children`, `event.target` and more events;
+- passing strings to JavaScript faster, as `localeCompare` now does, also for
+  the page and the console;
 - code cleanups left out of the refactoring: one shared walk of the syntax
   trees, the long scripts in `tools/fuzz/`;
 - the native and server phase, only when the author asks for it. `pow` and

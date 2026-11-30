@@ -18,6 +18,8 @@ pub enum StringMethod {
     PadStart,
     PadEnd,
     CharCodeAt,
+    /// With one argument: the user's own language rules.
+    LocaleCompare,
     CharAt,
     Substring,
     LastIndexOf,
