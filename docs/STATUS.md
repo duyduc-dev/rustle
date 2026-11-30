@@ -19,19 +19,45 @@ Last updated 2026-11-30.
 At the end of M8 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: not decided
+## Next step: refactoring
 
-Every milestone in the brief before the native phase is done, and M8. Ask the
-author which comes next. Candidates:
+The author asked for it on 2026-11-30. The plan below is **proposed, not approved
+or started**.
 
-- everyday language gaps: `console.log`, `Math.*`, `? :`, more string and array
-  methods, `parseFloat`;
-- the memory leaks from cycles, above all listeners that hold elements;
-- speed gaps: formatting numbers, linked lists, creating closures, and copying
-  strings to and from the page;
-- more of the DOM: inputs from the page's own HTML (`instanceof`), `submit`,
-  `style`, `querySelector`, timers;
-- the native and server phase, only when the author asks for it.
+Pure refactoring: no new features and no change in behaviour. The proof is that
+the generated Rust and the error messages stay identical, for the examples, the
+tests and many random programs.
+
+1. Split the three largest files into modules by topic: `codegen/src/lib.rs`
+   (1844 lines), `frontend/src/lower.rs` (1708) and `checker/src/expressions.rs`
+   (1554).
+2. Break up the eight functions longer than 100 lines that are not tests (the
+   longest, code generation of an expression, is 239), mostly as one method for
+   each kind of node.
+3. Replace the 15 `uses_*` flags in the code generator with one set of what the
+   file needs.
+4. Move the Rust text of the generated helper functions into its own file.
+
+Left out unless asked for:
+
+- one shared way to walk the syntax trees. About a dozen functions walk them on
+  their own, and some have catch-all arms, so a new kind of node can be missed.
+  This is the most useful change for safety and also the riskiest;
+- sharing the string conversion that the generated code and `rt-web` each have
+  (this changes the generated Rust).
+
+## After the refactoring
+
+Nothing is decided. Candidates, with the first one recommended:
+
+1. everyday language features: `console.log`, `Math.*`, `? :`, more string and
+   array methods, `parseFloat`;
+2. the memory leaks from cycles, above all listeners that hold elements;
+3. speed: copying strings to and from the page, formatting numbers, linked lists,
+   creating closures;
+4. more of the DOM: inputs from the page's own HTML (`instanceof`), `submit`,
+   `style`, `querySelector`, timers;
+5. the native and server phase, only when the author asks for it.
 
 ## Known limits and rough edges
 
