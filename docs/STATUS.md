@@ -42,9 +42,10 @@ Last updated 2026-12-01.
 | M30 cleanup: one set for what generated files need | done |
 | M31 more page events, `focus` and `blur` | done |
 | M32 faster string keys | done |
+| M33 looping over strings and array `entries()` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M32 all fast and end-to-end tests (including the ones in headless
+At the end of M33 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on

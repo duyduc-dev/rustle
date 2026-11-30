@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M32, faster string keys.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M33, looping over strings and positions.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -400,7 +400,9 @@ for (word, count) in counts.entries() { ... }
 
 - An object can be taken apart into plain names, in a declaration with a type
   annotation, or as the variable of `for ... of`.
-- A map's pairs can be looped over, as `of map` or `of map.entries()`.
+- A map's pairs can be looped over, as `of map` or `of map.entries()`, and an
+  array's positions with their items, as `of items.entries()`. The position is an
+  `i32`.
 - Not supported: defaults, `...`, nested patterns, arrays (JavaScript gives
   `undefined` past the end) and patterns in parameters or at the top level.
 
@@ -421,9 +423,8 @@ let all: Array<i32> = {
 };
 ```
 
-- In an array literal, `...` takes arrays, sets, and a map's `keys()` or
-  `values()`, with items of exactly the array's item type. Strings cannot be
-  spread.
+- In an array literal, `...` takes arrays, sets, strings, and a map's `keys()` or
+  `values()`, with items of exactly the array's item type.
 - In an object literal, `...` takes an object of the very type being made, and
   what is written after it replaces its properties. A property written before it
   is an error, as in TypeScript. The type must be annotated.
@@ -672,6 +673,10 @@ uses strings.
   Appending to a copy leaves the original as it was.
 - A `const fn`, such as `Str::ascii`, is a Rust function the compiler can run
   while it compiles.
+- `for (const c of s)`, `[...s]` and `Array.from(s)` go through the characters:
+  `s.characters()` in the generated code, which makes an array of them first. As
+  in JS, a surrogate pair such as an emoji is one character here, though
+  `s.length` counts it as two.
 - `<`, `<=`, `>` and `>=` compare strings by their UTF-16 units, as JS does.
 - Strings are **copied** when they cross between JS and Wasm. Unpaired surrogates
   survive the trip.
@@ -795,7 +800,8 @@ When no part calls a function, `a[i] += v` is simply
 | `splice(start, count, ...items)` | `splice(start, count, vec![...])`, `splice_from(start)` | changes the array and returns what was taken out |
 | `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex`, `findLastIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
 | `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |
-| `Array.from(items)` | the same as `[...items]` | an array, a set, or a map's `keys()` or `values()`; no mapping function |
+| `Array.from(items)` | the same as `[...items]` | an array, a set, a string, or a map's `keys()` or `values()`; no mapping function |
+| `for (const [i, item] of a.entries())` | `for (i, item) in a.entries()` | |
 | `find(...) ?? null`, `findLast(...) ?? null` | `find`, `find_last` | only in this form |
 | `at(i) ?? other` | `at` | a negative `i` counts from the end; only on the left of `??` |
 | `flat()` | `flat` | one level: an array of arrays into one array |
@@ -1415,7 +1421,7 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: `?.()`, other integer types, regular expressions, and the remaining
-  array and string methods (`entries`, `localeCompare` and so on).
+  array and string methods (`keys` of an array, `localeCompare` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

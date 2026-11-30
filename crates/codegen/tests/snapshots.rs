@@ -90,6 +90,11 @@ fn destructure() {
 }
 
 #[test]
+fn walking() {
+    check("tests/run/walking.ts");
+}
+
+#[test]
 fn throwing() {
     check("tests/run/throwing.ts");
 }

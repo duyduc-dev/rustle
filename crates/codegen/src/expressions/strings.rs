@@ -47,6 +47,7 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         ReplaceAll => return "replace_all",
         Repeat => return "repeat",
         CharCodeAt => return "char_code_at",
+        Characters => return "characters",
     };
     if count == 1 { short } else { long }
 }

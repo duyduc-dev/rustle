@@ -1,4 +1,4 @@
-//! Taking a string apart: `split` and `trim`.
+//! Taking a string apart: `split`, `trim` and its characters.
 
 use super::Array;
 use super::Str;
@@ -42,6 +42,22 @@ impl Str {
     /// `s.trimEnd()`
     pub fn trim_end(&self) -> Str {
         self.part(0, before_space(self.units()).len())
+    }
+
+    /// The characters, as `for (const c of s)` finds them: a pair of surrogates
+    /// is one, and a surrogate alone is one too.
+    pub fn characters(&self) -> Array<Str> {
+        let units = self.units();
+        let mut found = Vec::new();
+        let mut start = 0;
+        while start < units.len() {
+            let paired = matches!(units[start], 0xd800..=0xdbff)
+                && matches!(units.get(start + 1), Some(0xdc00..=0xdfff));
+            let end = start + if paired { 2 } else { 1 };
+            found.push(self.part(start, end));
+            start = end;
+        }
+        Array::from_vec(found)
     }
 
     /// The units from `start` up to `end`, both within the string.

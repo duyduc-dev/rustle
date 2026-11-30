@@ -101,7 +101,7 @@ fn destructuring_is_checked() {
         ),
         (
             "for (const [k, v] of a) {}",
-            "only a map gives pairs, found `i32[]`",
+            "only a map or `entries()` gives pairs, found `i32[]`",
         ),
         (
             "for (const [k, v] of m) { s = v; }",
@@ -131,10 +131,7 @@ fn spread_is_checked() {
     };
     for (body, message) in [
         ("a = [...n];", "expected `i32` items, found `number`"),
-        (
-            "a = [1, ...s];",
-            "`for ... of`, `...` and `Array.from` need an array or a set, not `string`",
-        ),
+        ("a = [1, ...s];", "expected `i32` items, found `string`"),
         ("const r: P = { ...q };", "expected `P`, found `Q`"),
         ("const r: P = { ...m };", "expected `P`, found `P | null`"),
         (
@@ -180,8 +177,8 @@ fn more_array_methods_are_checked() {
             "`reduceRight` expects 2 arguments, found 1",
         ),
         (
-            "const b: string[] = Array.from(s);",
-            "`for ... of`, `...` and `Array.from` need an array or a set, not `string`",
+            "const b: string[] = Array.from(a[0]);",
+            "`for ... of`, `...` and `Array.from` need an array, a set or a string, not `i32`",
         ),
         (
             "const b: HTMLElement[] = document.querySelectorAll(\"p\");",
@@ -248,4 +245,17 @@ fn finding_is_checked() {
          const c: HTMLInputElement | null = e.closest<HTMLInputElement>(\".x\"); \
          const d: HTMLElement | null = e.closest(\"p\")?.parentElement ?? null;",
     ));
+}
+
+#[test]
+fn strings_and_entries_are_gone_through() {
+    expect_accepted(
+        "function f(s: string, a: string[]): void { for (const c of s) { a.push(c); } \
+         const b: string[] = [...s]; const d: string[] = Array.from(s); \
+         for (const [i, v] of a.entries()) { const n: i32 = i; const w: string = v; } }",
+    );
+    let found = errors("function f(s: string): void { for (const [i, c] of s.entries()) {} }");
+    assert_eq!(found.len(), 1);
+    let found = errors("function f(a: i32[]): void { for (const [i, v] of a.keys()) {} }");
+    assert_eq!(found.len(), 1);
 }

@@ -221,8 +221,8 @@ fn arrays() {
             "`a` is a `number[]`, so it can only be assigned with `=`",
         ),
         (
-            "for (const c of s) {}",
-            "`for ... of`, `...` and `Array.from` need an array or a set, not `string`",
+            "for (const c of b) {}",
+            "`for ... of`, `...` and `Array.from` need an array, a set or a string, not `boolean`",
         ),
         (
             "for (const x of a) { s = x; }",

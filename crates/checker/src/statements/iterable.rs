@@ -6,8 +6,8 @@ use crate::typed;
 use tsrs_frontend::ast::{self, ExprKind, Type};
 
 impl Checker {
-    /// The value after `of`, and the type of each item: of an array, a set, or
-    /// the keys or values of a map.
+    /// The value after `of`, and the type of each item: of an array, a set, a
+    /// string, or the keys or values of a map.
     pub(crate) fn walked(&mut self, expr: &ast::Expr) -> Option<(typed::Expr, Type)> {
         if let ExprKind::MethodCall {
             object,
@@ -33,7 +33,11 @@ impl Checker {
             };
             return Some((found, *item));
         }
-        let iterable = self.iterable(expr)?;
+        let mut iterable = self.iterable(expr)?;
+        // A string is gone through by its characters, which it never changes.
+        if iterable.ty.is_string() {
+            iterable = characters(iterable);
+        }
         let item = match &iterable.ty {
             Type::Array(item) | Type::Set(item) => (**item).clone(),
             Type::Nullable(_) => return self.may_be_null(expr, &iterable.ty),
@@ -46,7 +50,8 @@ impl Checker {
             other => {
                 let found = type_name(other);
                 let message = format!(
-                    "`for ... of`, `...` and `Array.from` need an array or a set, not `{found}`"
+                    "`for ... of`, `...` and `Array.from` need an array, a set or a string, \
+                     not `{found}`"
                 );
                 return self.fail(expr.pos, message);
             }
@@ -54,29 +59,46 @@ impl Checker {
         Some((iterable, item))
     }
 
-    /// The map whose pairs `for (const [k, v] of ...)` goes through, written as
-    /// the map itself or as its `entries()`, with the types of a pair.
+    /// What `for (const [a, b] of ...)` goes through, with the types of a pair:
+    /// a map, written as itself or as its `entries()`, or the `entries()` of an
+    /// array.
     pub(crate) fn pairs(&mut self, expr: &ast::Expr) -> Option<(typed::Expr, Type, Type)> {
-        let map = match &expr.kind {
+        let (source, entries) = match &expr.kind {
             ExprKind::MethodCall {
                 object,
                 method,
                 args,
-            } if method == "entries" && args.is_empty() => object,
-            _ => expr,
+            } if method == "entries" && args.is_empty() => (&**object, true),
+            _ => (expr, false),
         };
-        let checked = self.value(map, None)?;
+        let checked = self.value(source, None)?;
         match &checked.ty {
             Type::Map(key, value) => {
                 let (key, value) = ((**key).clone(), (**value).clone());
                 Some((checked, key, value))
             }
-            Type::Nullable(_) => self.may_be_null(map, &checked.ty),
+            Type::Array(item) if entries => {
+                let item = (**item).clone();
+                Some((checked, Type::I32, item))
+            }
+            Type::Nullable(_) => self.may_be_null(source, &checked.ty),
             other => {
                 let found = type_name(other);
-                let message = format!("only a map gives pairs, found `{found}`");
+                let message = format!("only a map or `entries()` gives pairs, found `{found}`");
                 self.fail(expr.pos, message)
             }
         }
+    }
+}
+
+/// The characters of a string, as an array of strings.
+fn characters(text: typed::Expr) -> typed::Expr {
+    typed::Expr {
+        ty: Type::Array(Box::new(Type::String)),
+        kind: typed::ExprKind::StringCall {
+            object: Box::new(text),
+            method: typed::StringMethod::Characters,
+            args: Vec::new(),
+        },
     }
 }
