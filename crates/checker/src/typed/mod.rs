@@ -1,0 +1,16 @@
+//! The typed tree: what the checker produces and `codegen` consumes.
+//!
+//! It looks like the parsed tree, with two differences: every expression knows
+//! its type, and every type conversion is written out as its own node. Because
+//! `codegen` only accepts these types, unchecked code cannot reach it.
+
+mod expressions;
+mod program;
+mod statements;
+
+pub use expressions::*;
+pub use program::*;
+pub use statements::*;
+pub use tsrs_frontend::ast::{
+    AssignOp, BinaryOp, DomOp, ElementProperty, EventKind, Type, UnaryOp,
+};

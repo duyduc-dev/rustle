@@ -1,0 +1,103 @@
+//! Statements.
+
+use crate::typed::AssignOp;
+use crate::typed::Expr;
+use crate::typed::Type;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ArrayMethod {
+    Map,
+    Filter,
+    ForEach,
+    Reduce,
+    Some,
+    Every,
+    FindIndex,
+}
+
+/// The cases of a `switch` that share one body.
+#[derive(Debug, Clone)]
+pub struct Case {
+    /// The members of the union that lead here.
+    pub members: Vec<String>,
+    pub is_default: bool,
+    pub body: Vec<Stmt>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Stmt {
+    pub line: usize,
+    pub kind: StmtKind,
+}
+
+#[derive(Debug, Clone)]
+pub enum StmtKind {
+    Let {
+        name: String,
+        ty: Type,
+        mutable: bool,
+        shared: bool,
+        value: Expr,
+    },
+    Assign {
+        name: String,
+        shared: bool,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// `object[index] op value`
+    AssignElement {
+        object: Expr,
+        index: Expr,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// `object.field op value`
+    AssignField {
+        object: Expr,
+        field: String,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// In a constructor: every field now has a value, so `this` can be created.
+    Construct {
+        class: String,
+        fields: Vec<(String, Expr)>,
+    },
+    /// A function call whose result is ignored.
+    Call(Expr),
+    If {
+        condition: Expr,
+        then_body: Vec<Stmt>,
+        else_body: Option<Vec<Stmt>>,
+    },
+    Loop {
+        /// Shared loop variables, which get a fresh cell each time around, as
+        /// `let` does in JS.
+        rebind: Vec<String>,
+        init: Vec<Stmt>,
+        condition: Option<Expr>,
+        update: Option<Box<Stmt>>,
+        body: Vec<Stmt>,
+    },
+    /// `for (const name of iterable)`
+    ForOf {
+        name: String,
+        mutable: bool,
+        shared: bool,
+        iterable: Expr,
+        body: Vec<Stmt>,
+    },
+    Block(Vec<Stmt>),
+    /// `switch (subject.kind)`
+    Switch {
+        /// The variable, with its declared type.
+        subject: Expr,
+        cases: Vec<Case>,
+        /// Some case always matches.
+        exhaustive: bool,
+    },
+    Break,
+    Continue,
+    Return(Option<Expr>),
+}

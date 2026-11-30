@@ -1,0 +1,95 @@
+//! The kinds of value a variable may hold.
+
+use std::collections::{BTreeSet, HashMap};
+use tsrs_frontend::ast::{BindingId, Type, TypeTag};
+
+/// One kind of value, as `typeof`, a null check and a `kind` property tell them
+/// apart.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Kind {
+    Null,
+    Number,
+    String,
+    Boolean,
+    /// An object of this type.
+    Object(String),
+    /// Arrays and functions.
+    Other,
+}
+
+pub(crate) type Kinds = BTreeSet<Kind>;
+
+/// For each variable listed, the kinds it can still hold. One that is not listed
+/// may hold anything its type allows.
+pub(crate) type Narrowed = HashMap<BindingId, Kinds>;
+
+/// Every kind a value of this type can be.
+pub(crate) fn kinds_of(ty: &Type) -> Kinds {
+    let kind = match ty {
+        Type::Number | Type::I32 => Kind::Number,
+        Type::String => Kind::String,
+        Type::Boolean => Kind::Boolean,
+        Type::Object(name) => Kind::Object(name.clone()),
+        Type::Union(members) => return members.iter().flat_map(kinds_of).collect(),
+        Type::Tagged(names) => return names.iter().cloned().map(Kind::Object).collect(),
+        Type::Nullable(inner) => {
+            let mut kinds = kinds_of(inner);
+            kinds.insert(Kind::Null);
+            return kinds;
+        }
+        _ => Kind::Other,
+    };
+    Kinds::from([kind])
+}
+
+pub(crate) fn tag_kind(tag: TypeTag) -> Kind {
+    match tag {
+        TypeTag::Number => Kind::Number,
+        TypeTag::String => Kind::String,
+        TypeTag::Boolean => Kind::Boolean,
+    }
+}
+
+/// Can a check tell us more about a variable of this type?
+pub(crate) fn can_narrow(ty: &Type) -> bool {
+    matches!(ty, Type::Nullable(_) | Type::Union(_) | Type::Tagged(_))
+}
+
+/// The type of a variable declared as `declared` that can only hold `kinds`.
+pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
+    let (inner, nullable) = match declared {
+        Type::Nullable(inner) => (&**inner, true),
+        other => (other, false),
+    };
+    let possible = |ty: &Type| !kinds_of(ty).is_disjoint(kinds);
+    let narrowed = match inner {
+        Type::Union(members) => {
+            let mut kept: Vec<Type> = members.iter().filter(|m| possible(m)).cloned().collect();
+            match kept.len() {
+                // Only `null`, or nothing at all: leave the type alone.
+                0 => return declared.clone(),
+                1 => kept.remove(0),
+                _ => Type::Union(kept),
+            }
+        }
+        Type::Tagged(names) => {
+            let mut kept: Vec<String> = names
+                .iter()
+                .filter(|name| kinds.contains(&Kind::Object((*name).clone())))
+                .cloned()
+                .collect();
+            match kept.len() {
+                0 => return declared.clone(),
+                1 => Type::Object(kept.remove(0)),
+                _ => Type::Tagged(kept),
+            }
+        }
+        single if possible(single) => single.clone(),
+        _ => return declared.clone(),
+    };
+    if nullable && kinds.contains(&Kind::Null) {
+        Type::Nullable(Box::new(narrowed))
+    } else {
+        narrowed
+    }
+}

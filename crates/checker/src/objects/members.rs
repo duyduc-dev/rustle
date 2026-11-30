@@ -1,0 +1,146 @@
+//! `this`, properties, methods and `new`.
+
+use crate::objects::field_local;
+use crate::objects::kind_of;
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+
+impl Checker {
+    pub(crate) fn this(&mut self, pos: Pos) -> Option<typed::Expr> {
+        if self.building() {
+            return self.fail(pos, "`this` cannot be used until every field has a value");
+        }
+        let class = self.class.clone().expect("the frontend allows `this` here");
+        Some(typed::Expr {
+            ty: Type::Object(class),
+            kind: typed::ExprKind::This,
+        })
+    }
+
+    /// `object.property`
+    pub(crate) fn member(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        property: &str,
+    ) -> Option<typed::Expr> {
+        // Before `this` exists, `this.field` reads the stand-in local.
+        if matches!(object.kind, ExprKind::This) && self.building() {
+            let class = self.class.clone().expect("in a constructor");
+            let field = self.find_field(pos, &class, property)?;
+            if self.is_unset(property) {
+                return self.fail(
+                    pos,
+                    format!("field `{property}` is read before it has a value"),
+                );
+            }
+            return Some(typed::Expr {
+                ty: field.ty,
+                kind: typed::ExprKind::Variable(field_local(property)),
+            });
+        }
+        let object_ast = object;
+        let object = self.value(object, None)?;
+        match &object.ty {
+            Type::Nullable(_) => self.may_be_null(object_ast, &object.ty),
+            Type::Object(owner) if property == "kind" && self.tag_of(owner).is_some() => {
+                Some(kind_of(object))
+            }
+            Type::Tagged(_) if property == "kind" => Some(kind_of(object)),
+            Type::Tagged(members) => {
+                let members = members.clone();
+                self.shared_field(pos, object_ast, object, &members, property)
+            }
+            Type::Element | Type::Input => self.element_property(pos, object, property),
+            Type::KeyboardEvent => self.event_property(pos, object, property),
+            Type::String | Type::Array(_) if property == "length" => Some(typed::Expr {
+                ty: Type::I32,
+                kind: typed::ExprKind::Length(Box::new(object)),
+            }),
+            Type::Object(owner) => {
+                let field = self.find_field(pos, &owner.clone(), property)?;
+                Some(typed::Expr {
+                    ty: field.ty,
+                    kind: typed::ExprKind::Field {
+                        object: Box::new(object),
+                        field: property.to_string(),
+                    },
+                })
+            }
+            Type::Union(_) => {
+                let found = type_name(&object.ty);
+                let message = format!("property `{property}` does not exist on `{found}`");
+                let needed = (property == "length").then_some(&Type::String);
+                self.needs_narrowing(pos, object_ast, message, needed)
+            }
+            other => {
+                let found = type_name(other);
+                self.fail(
+                    pos,
+                    format!("property `{property}` does not exist on `{found}`"),
+                )
+            }
+        }
+    }
+
+    pub(crate) fn new_object(
+        &mut self,
+        pos: Pos,
+        class: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let params = self.types[class].constructor_params.clone();
+        let args = self.arguments(pos, class, &params, args)?;
+        Some(typed::Expr {
+            ty: Type::Object(class.to_string()),
+            kind: typed::ExprKind::New {
+                class: class.to_string(),
+                args,
+            },
+        })
+    }
+
+    /// A call to a method that a class declares.
+    pub(crate) fn own_method_call(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        owner: &str,
+        method: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let info = &self.types[owner];
+        let Some(found) = info.methods.get(method).cloned() else {
+            if info.fields.iter().any(|field| field.name == method) {
+                // A field that holds a function can be called like a method.
+                let field = self.find_field(pos, owner, method)?;
+                let value = typed::Expr {
+                    ty: field.ty,
+                    kind: typed::ExprKind::Field {
+                        object: Box::new(object),
+                        field: method.to_string(),
+                    },
+                };
+                return self.apply_value(pos, method, value, args);
+            }
+            return self.fail(
+                pos,
+                format!("method `{method}` does not exist on `{owner}`"),
+            );
+        };
+        if found.private && self.class.as_deref() != Some(owner) {
+            return self.fail(pos, format!("`{method}` is private to `{owner}`"));
+        }
+        let args = self.arguments(pos, method, &found.signature.params, args)?;
+        Some(typed::Expr {
+            ty: found.signature.return_type,
+            kind: typed::ExprKind::MethodCall {
+                object: Box::new(object),
+                method: method.to_string(),
+                args,
+            },
+        })
+    }
+}

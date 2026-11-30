@@ -1,0 +1,105 @@
+//! Assignment to fields.
+
+use crate::objects::field_local;
+use crate::state::Checker;
+use crate::state::Place;
+use crate::type_name::type_name;
+use crate::typed;
+use tsrs_frontend::ast::{self, AssignOp, ExprKind, Pos, Type};
+
+impl Checker {
+    pub(crate) fn field_assignment(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        field: &str,
+        op: AssignOp,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let place = Place::Field(field.to_string());
+        let on_this = matches!(object.kind, ExprKind::This);
+        if on_this && self.building() {
+            let class = self.class.clone().expect("in a constructor");
+            let info = self.find_field(pos, &class, field)?;
+            if self.is_unset(field) {
+                if op != AssignOp::Set {
+                    return self.fail(
+                        pos,
+                        format!("field `{field}` is read before it has a value"),
+                    );
+                }
+                // Reported once: do not also complain that it is never set.
+                if let Some(construction) = &mut self.constructor {
+                    construction.unset.remove(field);
+                }
+                return self.fail_with_help(
+                    pos,
+                    format!(
+                        "field `{field}` must get its first value directly in the constructor, \
+                         not inside a block, `if` or loop"
+                    ),
+                    "give it a value first, then change it",
+                );
+            }
+            let name = field_local(field);
+            if let Some(construction) = &mut self.constructor {
+                construction.changed.insert(name.clone());
+            }
+            let value = self.assigned_value(pos, &info.ty, &place, op, value)?;
+            return Some(typed::StmtKind::Assign {
+                name,
+                shared: false,
+                op,
+                value,
+            });
+        }
+
+        let object_ast = object;
+        let Some(object) = self.value(object, None) else {
+            // Still look for mistakes in the value.
+            self.value(value, None);
+            return None;
+        };
+        if matches!(object.ty, Type::Nullable(_)) {
+            return self.may_be_null(object_ast, &object.ty);
+        }
+        if field == "kind" {
+            let tagged = match &object.ty {
+                Type::Object(owner) => self.tag_of(owner).is_some(),
+                other => matches!(other, Type::Tagged(_)),
+            };
+            if tagged {
+                return self.fail(pos, "`kind` cannot be changed");
+            }
+        }
+        if matches!(object.ty, Type::Element | Type::Input) {
+            return self.element_assignment_to(pos, object, field, op, value);
+        }
+        if matches!(object.ty, Type::Tagged(_)) {
+            let union = type_name(&object.ty);
+            let message = format!("`{field}` of a `{union}` cannot be assigned");
+            return self.needs_narrowing(pos, object_ast, message, None);
+        }
+        let Type::Object(owner) = object.ty.clone() else {
+            let found = type_name(&object.ty);
+            let message = if field == "length" {
+                format!("`length` of a `{found}` cannot be assigned")
+            } else {
+                format!("property `{field}` does not exist on `{found}`")
+            };
+            return self.fail(pos, message);
+        };
+        let info = self.find_field(pos, &owner, field)?;
+        // A constructor may still set its own `readonly` fields.
+        if info.readonly && !(on_this && self.constructor.is_some()) {
+            return self.fail(pos, format!("`{field}` is readonly"));
+        }
+        let value = self.assigned_value(pos, &info.ty, &place, op, value)?;
+        Some(typed::StmtKind::AssignField {
+            object,
+            field: field.to_string(),
+            op,
+            value,
+        })
+    }
+}

@@ -1,0 +1,97 @@
+//! Arrays: literals, indexes and loops over them.
+
+use crate::expressions::is_numeric;
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use tsrs_frontend::ast::{self, Pos, Type};
+
+impl Checker {
+    /// The list a `for ... of` walks.
+    pub(crate) fn iterable(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        self.value(expr, None)
+    }
+
+    /// An index into a string or an array.
+    pub(crate) fn index_value(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        // Whole literals such as `a[0]` are written as integers.
+        let checked = self.value(expr, Some(&Type::I32))?;
+        if !is_numeric(&checked.ty) {
+            let found = type_name(&checked.ty);
+            return self.fail(
+                expr.pos,
+                format!("an index must be a number, found `{found}`"),
+            );
+        }
+        Some(checked)
+    }
+
+    /// The element type comes from the surroundings if they give one, and
+    /// otherwise from the first element.
+    pub(crate) fn array_literal(
+        &mut self,
+        pos: Pos,
+        elements: &[ast::Expr],
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        let mut items = Vec::new();
+        let element = match expected {
+            Some(Type::Array(element)) => (**element).clone(),
+            _ => {
+                let Some(first) = elements.first() else {
+                    return self.fail_with_help(
+                        pos,
+                        "cannot tell the element type of an empty array",
+                        "declare a variable with a type, such as `const items: number[] = []`",
+                    );
+                };
+                let first = self.value(first, None)?;
+                let element = first.ty.clone();
+                items.push(Some(first));
+                element
+            }
+        };
+        // Check every element before giving up on any of them.
+        for item in &elements[items.len()..] {
+            items.push(self.expect(item, &element));
+        }
+        Some(typed::Expr {
+            ty: Type::Array(Box::new(element)),
+            kind: typed::ExprKind::ArrayLiteral(items.into_iter().collect::<Option<Vec<_>>>()?),
+        })
+    }
+
+    pub(crate) fn index(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        index: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        let object_ast = object;
+        let object = self.value(object, None);
+        let index = self.index_value(index);
+        let (object, index) = (object?, index?);
+        if matches!(object.ty, Type::Nullable(_)) {
+            return self.may_be_null(object_ast, &object.ty);
+        }
+        let (object, index) = (Box::new(object), Box::new(index));
+        match &object.ty {
+            Type::String => Some(typed::Expr {
+                ty: Type::String,
+                kind: typed::ExprKind::CharAt { object, index },
+            }),
+            Type::Array(element) => Some(typed::Expr {
+                ty: (**element).clone(),
+                kind: typed::ExprKind::ElementAt { object, index },
+            }),
+            Type::Union(_) | Type::Tagged(_) => {
+                let message = format!("`{}` cannot be indexed", type_name(&object.ty));
+                self.needs_narrowing(pos, object_ast, message, Some(&Type::String))
+            }
+            other => {
+                let found = type_name(other);
+                self.fail(pos, format!("`{found}` cannot be indexed"))
+            }
+        }
+    }
+}

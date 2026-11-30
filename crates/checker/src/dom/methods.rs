@@ -1,0 +1,109 @@
+//! Methods of elements, and listeners.
+
+use crate::dom::MEMBERS;
+use crate::dom::dom;
+use crate::dom::literal;
+use crate::state::Checker;
+use crate::typed;
+use crate::typed::DomOp;
+use crate::typed::EventKind;
+use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+
+impl Checker {
+    pub(crate) fn element_method(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        method: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let text_or_null = Type::Nullable(Box::new(Type::String));
+        // What the method takes besides the element, and what it gives.
+        let (op, params, result) = match method {
+            // JS returns the child. Nothing is returned here.
+            "appendChild" => (DomOp::AppendChild, vec![Type::Element], Type::Void),
+            "remove" => (DomOp::Remove, vec![], Type::Void),
+            "getAttribute" => (DomOp::GetAttribute, vec![Type::String], text_or_null),
+            "setAttribute" => (
+                DomOp::SetAttribute,
+                vec![Type::String, Type::String],
+                Type::Void,
+            ),
+            "removeAttribute" => (DomOp::RemoveAttribute, vec![Type::String], Type::Void),
+            "addEventListener" => return self.add_listener(pos, element, args),
+            _ => {
+                let found = crate::type_name(&element.ty);
+                let message = format!("method `{method}` is not supported on `{found}`");
+                return self.fail_with_help(pos, message, MEMBERS);
+            }
+        };
+        if args.len() != params.len() {
+            self.wrong_argument_count(pos, method, params.len(), args.len());
+            return None;
+        }
+        // Every argument is checked before giving up on any of them.
+        let checked: Vec<Option<typed::Expr>> = args
+            .iter()
+            .zip(&params)
+            .map(|(arg, param)| self.expect(arg, param))
+            .collect();
+        let mut values = vec![element];
+        for value in checked {
+            values.push(value?);
+        }
+        Some(dom(op, result, values))
+    }
+
+    pub(crate) fn add_listener(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let [name, listener] = args else {
+            self.wrong_argument_count(pos, "addEventListener", 2, args.len());
+            return None;
+        };
+        let event = match literal(name).as_deref() {
+            Some("click") => EventKind::Click,
+            Some("input") => EventKind::Input,
+            Some("change") => EventKind::Change,
+            Some("keydown") => EventKind::Keydown,
+            _ => {
+                return self.fail_with_help(
+                    name.pos,
+                    "this event is not supported",
+                    "write the name here: \"click\", \"input\", \"change\" or \"keydown\"",
+                );
+            }
+        };
+        // JS ignores a function that is already listening. A function written
+        // here is new every time, so there is nothing to ignore.
+        let ExprKind::Arrow(arrow) = &listener.kind else {
+            return self.fail_with_help(
+                listener.pos,
+                "a listener must be an arrow function written here",
+                "write `(): void => { ... }` and call your function inside it",
+            );
+        };
+        let with_event = !arrow.params.is_empty();
+        if with_event && event != EventKind::Keydown {
+            return self.fail_with_help(
+                listener.pos,
+                "only a `keydown` listener can receive the event",
+                "remove the parameter",
+            );
+        }
+        let expected = Type::Function {
+            params: if with_event {
+                vec![Type::KeyboardEvent]
+            } else {
+                Vec::new()
+            },
+            returns: Box::new(Type::Void),
+        };
+        let listener = self.expect(listener, &expected)?;
+        let op = DomOp::Listen { event, with_event };
+        Some(dom(op, Type::Void, vec![element, listener]))
+    }
+}

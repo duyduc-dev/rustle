@@ -1,0 +1,44 @@
+//! How a type is written in source.
+
+use tsrs_frontend::ast::Type;
+
+/// How a type is written in source.
+pub fn type_name(ty: &Type) -> String {
+    let name = match ty {
+        Type::Array(element) => {
+            let element_name = type_name(element);
+            return match **element {
+                Type::Nullable(_) | Type::Union(_) | Type::Tagged(_) | Type::Function { .. } => {
+                    format!("({element_name})[]")
+                }
+                _ => format!("{element_name}[]"),
+            };
+        }
+        Type::Nullable(inner) => {
+            let inner_name = type_name(inner);
+            return match **inner {
+                Type::Function { .. } => format!("({inner_name}) | null"),
+                _ => format!("{inner_name} | null"),
+            };
+        }
+        Type::Union(members) => {
+            let members: Vec<String> = members.iter().map(type_name).collect();
+            return members.join(" | ");
+        }
+        Type::Tagged(names) => return names.join(" | "),
+        Type::Function { params, returns } => {
+            let params: Vec<String> = params.iter().map(type_name).collect();
+            return format!("({}) => {}", params.join(", "), type_name(returns));
+        }
+        Type::Object(name) => return name.clone(),
+        Type::Number => "number",
+        Type::I32 => "i32",
+        Type::Boolean => "boolean",
+        Type::String => "string",
+        Type::Void => "void",
+        Type::Element => "HTMLElement",
+        Type::Input => "HTMLInputElement",
+        Type::KeyboardEvent => "KeyboardEvent",
+    };
+    name.to_string()
+}

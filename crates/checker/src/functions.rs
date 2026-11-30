@@ -1,0 +1,94 @@
+//! Functions and methods.
+
+use crate::state::Checker;
+use crate::statements::always_returns_in;
+use crate::typed;
+use tsrs_frontend::ast::{self, StmtKind, Type};
+
+impl Checker {
+    pub(crate) fn function(&mut self, function: &ast::Function) -> typed::Function {
+        self.enter(function);
+
+        let mut types = function.params.iter().map(|param| &param.ty);
+        let shared = |ty: &Type| {
+            matches!(
+                ty,
+                Type::Array(_)
+                    | Type::Object(_)
+                    | Type::Nullable(_)
+                    | Type::Union(_)
+                    | Type::Tagged(_)
+                    | Type::Function { .. }
+                    | Type::Element
+                    | Type::Input
+                    | Type::KeyboardEvent
+            )
+        };
+        if function.exported && (types.any(shared) || shared(&function.return_type)) {
+            self.fail_with_help::<()>(
+                function.pos,
+                format!(
+                    "exported function `{}` cannot take or return an array, an object, a \
+                     function, a union or `null`",
+                    function.name
+                ),
+                "exports pass numbers, booleans and strings only: remove `export`",
+            );
+        }
+
+        let body = self.block(&function.body);
+
+        if function.return_type != Type::Void
+            && !always_returns_in(&self.exhaustive, &function.body)
+        {
+            let help = self.missing_return_help(&function.body);
+            self.fail_with_help::<()>(
+                function.pos,
+                format!(
+                    "function `{}` does not return a value on every path",
+                    function.name
+                ),
+                help,
+            );
+        }
+
+        typed::Function {
+            name: function.name.clone(),
+            exported: function.exported,
+            params: self.params(&function.params),
+            return_type: function.return_type.clone(),
+            body,
+            line: function.pos.line,
+        }
+    }
+
+    /// How to give a function a value on every path.
+    pub(crate) fn missing_return_help(&self, body: &[ast::Stmt]) -> String {
+        let plain = "add a `return` at the end of the function".to_string();
+        let Some(StmtKind::Switch { id, .. }) = body.last().map(|last| &last.kind) else {
+            return plain;
+        };
+        match self.unmatched.get(id) {
+            Some(tags) => format!(
+                "the `switch` has no `case` for {}: add it, or a `return` after the `switch`",
+                tags.join(" or ")
+            ),
+            None => plain,
+        }
+    }
+
+    pub(crate) fn params(&self, params: &[ast::Param]) -> Vec<typed::Param> {
+        params
+            .iter()
+            .map(|param| {
+                let shared = self.shared.contains(&param.id);
+                typed::Param {
+                    name: param.name.clone(),
+                    ty: param.ty.clone(),
+                    mutable: self.reassigned.contains(&param.id) && !shared,
+                    shared,
+                }
+            })
+            .collect()
+    }
+}

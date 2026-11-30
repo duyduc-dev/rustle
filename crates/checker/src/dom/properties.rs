@@ -1,0 +1,96 @@
+//! Properties of elements and events.
+
+use crate::dom::dom;
+use crate::state::Checker;
+use crate::state::Place;
+use crate::typed;
+use crate::typed::DomOp;
+use crate::typed::ElementProperty;
+use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
+
+pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `appendChild`, `remove`, \
+     `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
+
+pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
+     `const input: HTMLInputElement = document.createElement(\"input\");`";
+
+/// The property of this name, with its type, and whether only inputs have it.
+pub(crate) fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)> {
+    Some(match name {
+        "textContent" => (ElementProperty::TextContent, Type::String, false),
+        "className" => (ElementProperty::ClassName, Type::String, false),
+        "id" => (ElementProperty::Id, Type::String, false),
+        "value" => (ElementProperty::Value, Type::String, true),
+        "checked" => (ElementProperty::Checked, Type::Boolean, true),
+        _ => return None,
+    })
+}
+
+impl Checker {
+    pub(crate) fn element_property(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        name: &str,
+    ) -> Option<typed::Expr> {
+        let (property, ty) = self.find_property(pos, &element.ty, name, "is not supported on")?;
+        Some(dom(DomOp::Read(property), ty, vec![element]))
+    }
+
+    pub(crate) fn find_property(
+        &mut self,
+        pos: Pos,
+        element: &Type,
+        name: &str,
+        problem: &str,
+    ) -> Option<(ElementProperty, Type)> {
+        let found = crate::type_name(element);
+        let message = format!("property `{name}` {problem} `{found}`");
+        match property_named(name) {
+            Some((_, _, true)) if *element != Type::Input => {
+                self.fail_with_help(pos, message, INPUT_HELP)
+            }
+            Some((property, ty, _)) => Some((property, ty)),
+            None => self.fail_with_help(pos, message, MEMBERS),
+        }
+    }
+
+    /// `element.property = value`
+    pub(crate) fn element_assignment_to(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        name: &str,
+        op: AssignOp,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let (property, ty) = self.find_property(pos, &element.ty, name, "cannot be assigned on")?;
+        let place = Place::Field(name.to_string());
+        // For `+=`, what comes back is the text to add.
+        let value = self.assigned_value(pos, &ty, &place, op, value)?;
+        let op = if op == AssignOp::Set {
+            DomOp::Write(property)
+        } else {
+            DomOp::Append(property)
+        };
+        Some(typed::StmtKind::Call(dom(
+            op,
+            Type::Void,
+            vec![element, value],
+        )))
+    }
+
+    /// `event.key`
+    pub(crate) fn event_property(
+        &mut self,
+        pos: Pos,
+        event: typed::Expr,
+        name: &str,
+    ) -> Option<typed::Expr> {
+        if name == "key" {
+            return Some(dom(DomOp::Key, Type::String, vec![event]));
+        }
+        let message = format!("property `{name}` is not supported on `KeyboardEvent`");
+        self.fail_with_help(pos, message, "`key` is the one property supported")
+    }
+}

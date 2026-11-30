@@ -1,11 +1,23 @@
-//! `switch (value.kind)` on a union of object types.
+//! `switch` on the `kind` of a union.
 
+use crate::narrow;
+use crate::narrow::Kind;
+use crate::narrow::Kinds;
+use crate::state::Checker;
+use crate::statements::always_returns_in;
+use crate::statements::has_break;
+use crate::type_name::type_name;
+use crate::typed;
 use std::collections::{BTreeSet, HashSet};
-
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
-use crate::narrow::{self, Kind, Kinds};
-use crate::{Checker, always_returns_in, has_break, type_name, typed};
+/// Does every path through this `switch` end in `return`, or never end?
+pub(crate) fn switch_returns(exhaustive: &HashSet<usize>, id: usize, cases: &[ast::Case]) -> bool {
+    exhaustive.contains(&id)
+        && cases
+            .iter()
+            .all(|case| always_returns_in(exhaustive, &case.body) && !has_break(&case.body))
+}
 
 impl Checker {
     pub(crate) fn switch(
@@ -136,12 +148,4 @@ impl Checker {
             exhaustive,
         })
     }
-}
-
-/// Does every path through this `switch` end in `return`, or never end?
-pub(crate) fn switch_returns(exhaustive: &HashSet<usize>, id: usize, cases: &[ast::Case]) -> bool {
-    exhaustive.contains(&id)
-        && cases
-            .iter()
-            .all(|case| always_returns_in(exhaustive, &case.body) && !has_break(&case.body))
 }

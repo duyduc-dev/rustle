@@ -1,0 +1,148 @@
+//! Object literals.
+
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use std::collections::HashSet;
+use tsrs_frontend::ast::{self, ExprKind, Pos, Property, Type, TypeKind};
+
+/// The text of a string written in the source.
+pub(crate) fn literal_text(expr: &ast::Expr) -> Option<String> {
+    match &expr.kind {
+        ExprKind::String(units) => String::from_utf16(units).ok(),
+        _ => None,
+    }
+}
+
+impl Checker {
+    pub(crate) fn object_literal(
+        &mut self,
+        pos: Pos,
+        properties: &[Property],
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        let name = match expected {
+            Some(Type::Object(name)) => name.clone(),
+            Some(Type::Tagged(members)) => self.literal_member(pos, properties, members)?,
+            Some(other) => {
+                let found = type_name(other);
+                return self.fail(pos, format!("expected `{found}`, found an object"));
+            }
+            None => {
+                return self.fail_with_help(
+                    pos,
+                    "cannot tell what type this object is",
+                    "give it a type, such as `const point: Point = { ... }`",
+                );
+            }
+        };
+        if self.types[&name].kind == TypeKind::Class {
+            return self.fail(
+                pos,
+                format!("`{name}` is a class: create it with `new {name}(...)`"),
+            );
+        }
+        let fields = self.types[&name].fields.clone();
+        let tag = self.types[&name].tag.clone();
+        let mut given = HashSet::new();
+        let mut tag_given = false;
+        // Check every property before giving up on any of them.
+        let mut checked = Vec::new();
+        for property in properties {
+            let property_name = &property.name;
+            // The `kind` is part of the type, so it is not stored.
+            if property_name == "kind"
+                && let Some(tag) = &tag
+            {
+                if tag_given {
+                    self.fail::<()>(property.pos, "property `kind` is given twice");
+                    checked.push(None);
+                } else if literal_text(&property.value).as_ref() != Some(tag) {
+                    self.fail::<()>(
+                        property.value.pos,
+                        format!("the `kind` of a `{name}` is always \"{tag}\""),
+                    );
+                    checked.push(None);
+                }
+                tag_given = true;
+                continue;
+            }
+            let Some(field) = fields.iter().find(|field| field.name == *property_name) else {
+                self.fail::<()>(
+                    property.pos,
+                    format!("`{name}` has no property `{property_name}`"),
+                );
+                checked.push(None);
+                continue;
+            };
+            if !given.insert(property_name.clone()) {
+                self.fail::<()>(
+                    property.pos,
+                    format!("property `{property_name}` is given twice"),
+                );
+                checked.push(None);
+                continue;
+            }
+            let value = self.expect(&property.value, &field.ty);
+            checked.push(value.map(|value| (property_name.clone(), value)));
+        }
+        let mut missing: Vec<String> = fields
+            .iter()
+            .filter(|field| !given.contains(&field.name))
+            .map(|field| format!("`{}`", field.name))
+            .collect();
+        if tag.is_some() && !tag_given {
+            missing.insert(0, "`kind`".to_string());
+        }
+        if !missing.is_empty() {
+            return self.fail(
+                pos,
+                format!("this `{name}` is missing {}", missing.join(", ")),
+            );
+        }
+        Some(typed::Expr {
+            ty: Type::Object(name.clone()),
+            kind: typed::ExprKind::ObjectLiteral {
+                name,
+                fields: checked.into_iter().collect::<Option<Vec<_>>>()?,
+            },
+        })
+    }
+
+    /// Which member of a union an object literal is, going by its `kind`.
+    pub(crate) fn literal_member(
+        &mut self,
+        pos: Pos,
+        properties: &[Property],
+        members: &[String],
+    ) -> Option<String> {
+        let union = members.join(" | ");
+        let kind = properties.iter().find(|property| property.name == "kind");
+        let Some(kind) = kind else {
+            let example = self
+                .tag_of(&members[0])
+                .expect("members have one")
+                .to_string();
+            return self.fail_with_help(
+                pos,
+                format!("this object needs a `kind` to say which of `{union}` it is"),
+                format!("add one, such as `kind: \"{example}\"`"),
+            );
+        };
+        let found = literal_text(&kind.value).and_then(|text| self.member_with_tag(members, &text));
+        match found {
+            Some(member) => Some(member),
+            None => {
+                let tags: Vec<String> = members
+                    .iter()
+                    .filter_map(|member| self.tag_of(member))
+                    .map(|tag| format!("\"{tag}\""))
+                    .collect();
+                self.fail(
+                    kind.value.pos,
+                    format!("the `kind` here must be written as {}", tags.join(" or ")),
+                )
+            }
+        }
+    }
+}

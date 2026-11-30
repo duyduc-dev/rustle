@@ -1,0 +1,106 @@
+//! Calls to functions.
+
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+
+impl Checker {
+    /// A call whose result is ignored.
+    pub(crate) fn call_statement(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        match &expr.kind {
+            // A method may return nothing, which only a statement allows.
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } => self.method_call(expr.pos, object, method, args),
+            ExprKind::New { .. } | ExprKind::Document { .. } => self.value(expr, None),
+            ExprKind::Apply { callee, args } => self.apply(expr.pos, callee, args),
+            _ => self.call(expr),
+        }
+    }
+
+    /// A call to a function, which may return nothing.
+    pub(crate) fn call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let ExprKind::Call { callee, args } = &expr.kind else {
+            unreachable!("the frontend only builds calls here");
+        };
+        if callee == "toI32" {
+            return self.conversion_to_i32(expr.pos, args);
+        }
+        let signature = self.signatures[callee].clone();
+        let args = self.arguments(expr.pos, callee, &signature.params, args)?;
+        Some(typed::Expr {
+            ty: signature.return_type,
+            kind: typed::ExprKind::Call {
+                callee: callee.clone(),
+                args,
+            },
+        })
+    }
+
+    /// The arguments of a call, checked against the parameter types.
+    pub(crate) fn arguments(
+        &mut self,
+        pos: Pos,
+        callee: &str,
+        params: &[Type],
+        args: &[ast::Expr],
+    ) -> Option<Vec<typed::Expr>> {
+        if args.len() != params.len() {
+            self.wrong_argument_count(pos, callee, params.len(), args.len());
+            // Still look for mistakes inside the arguments.
+            for arg in args {
+                self.value(arg, None);
+            }
+            return None;
+        }
+        // Check every argument before giving up on any of them.
+        let checked: Vec<Option<typed::Expr>> = args
+            .iter()
+            .zip(params)
+            .map(|(arg, param)| self.expect(arg, param))
+            .collect();
+        // A list of `Option`s becomes `None` if any item is `None`.
+        checked.into_iter().collect()
+    }
+
+    pub(crate) fn wrong_argument_count(
+        &mut self,
+        pos: Pos,
+        callee: &str,
+        expected: usize,
+        found: usize,
+    ) {
+        let plural = if expected == 1 { "" } else { "s" };
+        self.fail::<()>(
+            pos,
+            format!("`{callee}` expects {expected} argument{plural}, found {found}"),
+        );
+    }
+
+    pub(crate) fn conversion_to_i32(
+        &mut self,
+        pos: Pos,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let [arg] = args else {
+            self.wrong_argument_count(pos, "toI32", 1, args.len());
+            return None;
+        };
+        let checked = self.value(arg, None)?;
+        match &checked.ty {
+            // Already an `i32`: nothing to convert.
+            Type::I32 => Some(checked),
+            Type::Number => Some(typed::Expr {
+                ty: Type::I32,
+                kind: typed::ExprKind::ToI32(Box::new(checked)),
+            }),
+            other => self.fail(
+                arg.pos,
+                format!("expected `number`, found `{}`", type_name(other)),
+            ),
+        }
+    }
+}

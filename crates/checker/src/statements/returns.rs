@@ -1,0 +1,88 @@
+//! `return`, and whether every path returns.
+
+use crate::state::Checker;
+use crate::switch;
+use crate::type_name::type_name;
+use crate::typed;
+use std::collections::HashSet;
+use tsrs_frontend::ast::{self, ExprKind, Pos, StmtKind, Type};
+
+/// Does every path through these statements end in `return` (or never end)?
+///
+/// This must not be more generous than `rustc`, or accepted code would fail to
+/// compile.
+pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) -> bool {
+    let returns = |body: &[ast::Stmt]| always_returns_in(exhaustive, body);
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::Return(_) => true,
+        StmtKind::Block(body) => returns(body),
+        StmtKind::If {
+            then_body,
+            else_body: Some(else_body),
+            ..
+        } => returns(then_body) && returns(else_body),
+        StmtKind::Loop {
+            condition, body, ..
+        } => is_endless(condition.as_ref()) && !has_break(body),
+        StmtKind::Switch { id, cases, .. } => switch::switch_returns(exhaustive, *id, cases),
+        _ => false,
+    })
+}
+
+/// `while (true)` and `for (;;)` only end through `break` or `return`.
+pub(crate) fn is_endless(condition: Option<&ast::Expr>) -> bool {
+    condition.is_none_or(|c| matches!(c.kind, ExprKind::Boolean(true)))
+}
+
+/// Is there a `break` that leaves the loop owning these statements?
+pub(crate) fn has_break(statements: &[ast::Stmt]) -> bool {
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::Break => true,
+        StmtKind::Block(body) => has_break(body),
+        StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        } => has_break(then_body) || else_body.as_deref().is_some_and(has_break),
+        // A `break` in a nested loop leaves that loop.
+        _ => false,
+    })
+}
+
+impl Checker {
+    /// `Option<Option<..>>`: the outer `None` means an error was reported, the
+    /// inner one is a plain `return;`.
+    pub(crate) fn returned_value(
+        &mut self,
+        pos: Pos,
+        value: Option<&ast::Expr>,
+    ) -> Option<Option<typed::Expr>> {
+        let expected = self.return_type.clone();
+        match value {
+            None if expected == Type::Void => Some(None),
+            None => self.fail(
+                pos,
+                format!("`return` needs a value of type `{}`", type_name(&expected)),
+            ),
+            Some(value) if expected == Type::Void => {
+                // `return log();` is fine when `log` returns nothing either.
+                if let ExprKind::Call { .. }
+                | ExprKind::MethodCall { .. }
+                | ExprKind::Apply { .. }
+                | ExprKind::Document { .. } = value.kind
+                {
+                    let call = self.call_statement(value)?;
+                    if call.ty == Type::Void {
+                        return Some(Some(call));
+                    }
+                }
+                let message = format!(
+                    "{} returns `void`, so `return` cannot have a value",
+                    self.function_name
+                );
+                self.fail(value.pos, message)
+            }
+            Some(value) => Some(Some(self.expect(value, &expected)?)),
+        }
+    }
+}

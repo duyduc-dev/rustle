@@ -1,0 +1,79 @@
+//! A file: its types and functions.
+
+use crate::typed::Stmt;
+use crate::typed::Type;
+
+#[derive(Debug)]
+pub struct Program {
+    pub file_name: String,
+    /// The `type` names given to unions of objects, with their members.
+    pub union_names: Vec<(String, Vec<String>)>,
+    pub types: Vec<TypeDecl>,
+    pub functions: Vec<Function>,
+    /// The file mentions the page, so it can only run in a browser.
+    pub uses_dom: bool,
+}
+
+/// An interface or a class. Both become a Rust struct.
+#[derive(Debug)]
+pub struct TypeDecl {
+    pub name: String,
+    /// The value of its `kind` property, if it has a literal one.
+    pub tag: Option<String>,
+    /// Source line of the name.
+    pub line: usize,
+    pub fields: Vec<Field>,
+    /// Set for every class, even one that declares none.
+    pub constructor: Option<Function>,
+    pub methods: Vec<Function>,
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub name: String,
+    pub ty: Type,
+    pub line: usize,
+}
+
+#[derive(Debug)]
+pub struct Function {
+    pub name: String,
+    pub exported: bool,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    /// Source line of the function's name.
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct Param {
+    pub name: String,
+    pub ty: Type,
+    /// Assigned to somewhere in the function.
+    pub mutable: bool,
+    /// Captured by an arrow function and also assigned: kept in a shared cell.
+    pub shared: bool,
+}
+
+/// An arrow function used as a value, or passed straight to an array method.
+#[derive(Debug, Clone)]
+pub struct Arrow {
+    /// Different for every arrow function in the file.
+    pub id: usize,
+    /// The source line it starts on.
+    pub line: usize,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    /// The outer variables it uses.
+    pub captures: Vec<Capture>,
+    pub uses_this: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Capture {
+    pub name: String,
+    pub ty: Type,
+    pub shared: bool,
+}

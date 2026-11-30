@@ -1,0 +1,99 @@
+//! Strings and values turned into text.
+
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use tsrs_frontend::ast::{self, Pos, Type};
+
+/// Can a value of this type be turned into a string?
+pub(crate) fn has_text(ty: &Type) -> bool {
+    matches!(ty, Type::String | Type::Number | Type::I32 | Type::Boolean)
+}
+
+pub(crate) fn string_literal(units: Vec<u16>) -> typed::Expr {
+    typed::Expr {
+        ty: Type::String,
+        kind: typed::ExprKind::String(units),
+    }
+}
+
+/// Wraps a number or boolean in a conversion to string.
+pub(crate) fn as_text(expr: typed::Expr) -> typed::Expr {
+    if expr.ty == Type::String {
+        expr
+    } else {
+        typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::ToStr(Box::new(expr)),
+        }
+    }
+}
+
+/// Joins strings. Nested joins are flattened, so `a + b + c` is one operation,
+/// and empty literals are dropped.
+pub(crate) fn concat(parts: Vec<typed::Expr>) -> typed::Expr {
+    let mut flat = Vec::new();
+    for part in parts {
+        match part.kind {
+            typed::ExprKind::Concat(inner) => flat.extend(inner),
+            typed::ExprKind::String(ref units) if units.is_empty() => {}
+            _ => flat.push(part),
+        }
+    }
+    match flat.len() {
+        0 => string_literal(Vec::new()),
+        1 => flat.remove(0),
+        _ => typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::Concat(flat),
+        },
+    }
+}
+
+impl Checker {
+    /// An expression turned into a string.
+    pub(crate) fn text(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let checked = self.value(expr, None)?;
+        if !has_text(&checked.ty) {
+            return self.no_text(expr.pos, &checked.ty);
+        }
+        Some(as_text(checked))
+    }
+
+    pub(crate) fn no_text<T>(&mut self, pos: Pos, ty: &Type) -> Option<T> {
+        let message = format!("cannot turn `{}` into text", type_name(ty));
+        if matches!(ty, Type::Nullable(_)) {
+            return self.fail_with_help(pos, message, "give a fallback, such as `value ?? \"\"`");
+        }
+        if matches!(ty, Type::Union(_)) {
+            return self.fail_with_help(pos, message, "use a template literal: `${...}`");
+        }
+        self.fail(pos, message)
+    }
+
+    /// A value in a template literal, where a union may stand as it is: every
+    /// member has a text.
+    pub(crate) fn in_template(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let checked = self.value(expr, None)?;
+        if !matches!(checked.ty, Type::Union(_)) && !has_text(&checked.ty) {
+            return self.no_text(expr.pos, &checked.ty);
+        }
+        Some(as_text(checked))
+    }
+
+    pub(crate) fn template(
+        &mut self,
+        texts: &[Vec<u16>],
+        values: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        // Check every value before giving up on any of them.
+        let values: Vec<Option<typed::Expr>> =
+            values.iter().map(|value| self.in_template(value)).collect();
+        let mut parts = vec![string_literal(texts[0].clone())];
+        for (value, text) in values.into_iter().zip(&texts[1..]) {
+            parts.push(value?);
+            parts.push(string_literal(text.clone()));
+        }
+        Some(concat(parts))
+    }
+}
