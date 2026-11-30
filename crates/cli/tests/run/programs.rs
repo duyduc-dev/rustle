@@ -165,6 +165,12 @@ fn destructuring_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn assigning_what_is_in_use_matches_js() {
+    compare_with_js("tests/run/in_use.ts", "tests/run/in_use.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn walking_matches_js() {
     compare_with_js("tests/run/walking.ts", "tests/run/walking.cases.json");
 }
