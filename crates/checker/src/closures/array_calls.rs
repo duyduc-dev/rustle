@@ -123,6 +123,6 @@ fn callback_result(
                 .then(|| format!("`{}`, like its first parameter", type_name(first)));
             (needs, returns.clone())
         }
-        Method::Sort => unreachable!("`sort` is checked by itself"),
+        Method::Sort | Method::EachEntry => unreachable!("these are checked by themselves"),
     }
 }

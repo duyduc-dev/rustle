@@ -8,6 +8,7 @@ use crate::ast::DomOp;
 use crate::ast::MathFn;
 use crate::ast::NumberFn;
 use crate::ast::Pos;
+use crate::ast::Type;
 use crate::ast::TypeTag;
 use crate::ast::UnaryOp;
 
@@ -86,6 +87,13 @@ pub enum ExprKind {
         id: BindingId,
         name: String,
         body: Box<Expr>,
+    },
+    /// `new Map()` or `new Set(items)`. `ty` is set where it says what it
+    /// holds, as in `new Set<string>()`.
+    NewCollection {
+        set: bool,
+        ty: Option<Type>,
+        args: Vec<Expr>,
     },
     /// `this` inside a class.
     This,

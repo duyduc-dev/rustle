@@ -8,6 +8,7 @@ mod conditional;
 mod dispatch;
 mod lists;
 mod literals;
+mod maps;
 mod math;
 mod nullable;
 mod numbers;

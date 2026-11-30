@@ -33,9 +33,10 @@ impl Checker {
             }
             // `clearTimeout` returns nothing.
             ExprKind::Document { op, args } => self.document_call(expr.pos, *op, args),
-            ExprKind::New { .. } | ExprKind::Math { .. } | ExprKind::NumberOp { .. } => {
-                self.value(expr, None)
-            }
+            ExprKind::New { .. }
+            | ExprKind::NewCollection { .. }
+            | ExprKind::Math { .. }
+            | ExprKind::NumberOp { .. } => self.value(expr, None),
             ExprKind::Apply { callee, args } => self.apply(expr.pos, callee, args),
             _ => self.call(expr),
         }

@@ -66,6 +66,9 @@ impl Checker {
         }
         match (object.ty.clone(), method) {
             (Type::Element | Type::Input, _) => self.element_method(pos, object, method, args),
+            (Type::Map(..) | Type::Set(_), name) => {
+                self.collection_method(pos, object, name, args, before_fallback)
+            }
             (Type::KeyboardEvent | Type::SubmitEvent, "preventDefault") => {
                 self.prevent_default(pos, object, args)
             }

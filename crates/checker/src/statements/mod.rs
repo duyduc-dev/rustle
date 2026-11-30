@@ -6,6 +6,7 @@ mod declare;
 mod dispatch;
 mod for_of;
 mod globals;
+mod iterable;
 mod loops;
 mod returns;
 

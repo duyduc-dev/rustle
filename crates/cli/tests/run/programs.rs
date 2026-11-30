@@ -75,6 +75,7 @@ fn quick_builds_match_js() {
         "semantics",
         "math",
         "operators",
+        "maps",
     ] {
         compare(
             &format!("tests/run/{name}.ts"),
@@ -145,6 +146,12 @@ fn bit_operators_and_loops_match_js() {
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn optional_chains_match_js() {
     compare_with_js("tests/run/optional.ts", "tests/run/optional.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn maps_and_sets_match_js() {
+    compare_with_js("tests/run/maps.ts", "tests/run/maps.cases.json");
 }
 
 #[test]

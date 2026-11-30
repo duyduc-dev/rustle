@@ -29,9 +29,10 @@ Last updated 2026-12-01.
 | M17 bit operators, `do ... while`, `??=` and the like | done |
 | M18 `at`, `charAt`, `substring`, `lastIndexOf`, `flat` | done |
 | M19 `?.` | done |
+| M20 `Map` and `Set` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M19 all fast and end-to-end tests (including the ones in headless
+At the end of M20 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -44,7 +45,8 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 The list agreed so far is done. Proposed next, in this order:
 
-1. M20: `Map` and `Set`.
+1. M21: measure the newer features, above all `Map` and `Set`, against plain JS.
+2. M22: destructuring, so that `for (const [key, value] of map)` works.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
 the leak from listeners that hold their own elements, and another memory

@@ -4,12 +4,14 @@
 //! its type, and every type conversion is written out as its own node. Because
 //! `codegen` only accepts these types, unchecked code cannot reach it.
 
+mod collections;
 mod expressions;
 mod lists;
 mod program;
 mod statements;
 mod strings;
 
+pub use collections::*;
 pub use expressions::*;
 pub use lists::*;
 pub use program::*;

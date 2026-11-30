@@ -1,0 +1,48 @@
+//! Maps and sets, which the runtime's `Map` and `Set` provide.
+
+use crate::generator::Generator;
+use tsrs_checker::typed::{CollectionMethod, Expr, Type};
+
+impl Generator {
+    pub(crate) fn new_collection_text(&mut self, ty: &Type, args: &[Expr]) -> String {
+        // `Map::<K, V>::new()` says what it holds, wherever it is written.
+        let text = self.type_text(ty);
+        let (name, holds) = text.split_once('<').expect("a type with arguments");
+        let path = format!("{name}::<{holds}");
+        match args {
+            [items] => format!("{path}::from_array({})", self.lent(items)),
+            _ => format!("{path}::new()"),
+        }
+    }
+
+    pub(crate) fn collection_text(
+        &mut self,
+        object: &Expr,
+        method: CollectionMethod,
+        args: &[Expr],
+    ) -> String {
+        use CollectionMethod as Method;
+        // The values of a map may be `null` themselves: then `None` stands for
+        // both that and a key that is not there.
+        let flatten = matches!(&object.ty, Type::Map(_, value)
+            if matches!(**value, Type::Nullable(_)));
+        let object = self.borrowed(object);
+        let call = match (method, args) {
+            (Method::Size, _) => "size()".to_string(),
+            (Method::Get, [key]) if flatten => format!("get({}).flatten()", self.lent(key)),
+            (Method::Get, [key]) => format!("get({})", self.lent(key)),
+            (Method::Has, [key]) => format!("has({})", self.lent(key)),
+            (Method::Delete, [key]) => format!("delete({})", self.lent(key)),
+            (Method::Set, [key, value]) => {
+                let key = self.array_item(key);
+                format!("set({key}, {})", self.array_item(value))
+            }
+            (Method::Add, [item]) => format!("add({})", self.array_item(item)),
+            (Method::Clear, _) => "clear()".to_string(),
+            (Method::Keys, _) => "keys()".to_string(),
+            (Method::Values, _) => "values()".to_string(),
+            _ => unreachable!("the checker counts the arguments"),
+        };
+        format!("{object}.{call}")
+    }
+}

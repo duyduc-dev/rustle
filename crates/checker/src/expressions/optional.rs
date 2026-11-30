@@ -28,7 +28,7 @@ impl Checker {
                 object,
                 method,
                 args,
-            } if method == "find" || method == "at" => {
+            } if matches!(method.as_str(), "find" | "at" | "get") => {
                 self.method_before_fallback(chain.object.pos, object, method, args)?
             }
             _ => self.raw(chain.object, None)?,
@@ -42,7 +42,7 @@ impl Checker {
         let body = if statement {
             self.call_statement(chain.body)?
         } else {
-            self.value(chain.body, None)?
+            self.chain_end(chain.body)?
         };
         let ty = match &body.ty {
             Type::Void | Type::Nullable(_) => body.ty.clone(),
@@ -56,6 +56,26 @@ impl Checker {
                 body: Box::new(body),
             },
         })
+    }
+
+    /// What follows the `?.`. A chain may itself end in "nothing", so a method
+    /// that can give that is allowed here, as in `a?.get(k) ?? 0`.
+    fn chain_end(&mut self, body: &ast::Expr) -> Option<typed::Expr> {
+        match &body.kind {
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } if matches!(method.as_str(), "find" | "at" | "get") => {
+                let call = self.method_before_fallback(body.pos, object, method, args)?;
+                if call.ty == Type::Void {
+                    let message = format!("`{method}` does not return a value");
+                    return self.fail(body.pos, message);
+                }
+                Some(call)
+            }
+            _ => self.value(body, None),
+        }
     }
 
     /// JS gives `undefined` for a chain cut short, which is not `===` to `null`.

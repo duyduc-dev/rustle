@@ -14,6 +14,10 @@ impl Generator {
         index: Option<&Type>,
         initial: Option<&Expr>,
     ) -> String {
+        // A map or a set passes two values, and no index.
+        if method == ArrayMethod::EachEntry {
+            return self.each_entry_text(object, callback);
+        }
         let name = match method {
             ArrayMethod::Map => "map",
             ArrayMethod::Filter => "filter",
@@ -24,6 +28,7 @@ impl Generator {
             ArrayMethod::FindIndex => "find_index",
             ArrayMethod::Find => "find",
             ArrayMethod::Sort => "sort",
+            ArrayMethod::EachEntry => unreachable!("written above"),
         };
         let Type::Function { params, .. } = &callback.ty else {
             unreachable!("the checker only accepts functions here");

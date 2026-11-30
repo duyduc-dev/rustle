@@ -3,6 +3,7 @@
 use crate::typed::ArrayMethod;
 use crate::typed::Arrow;
 use crate::typed::BinaryOp;
+use crate::typed::CollectionMethod;
 use crate::typed::ConsoleMethod;
 use crate::typed::DomOp;
 use crate::typed::ListMethod;
@@ -163,6 +164,14 @@ pub enum ExprKind {
         object: Box<Expr>,
         name: String,
         body: Box<Expr>,
+    },
+    /// `new Map()`, or `new Set(items)` with the array in `args`.
+    NewCollection(Vec<Expr>),
+    /// A method or `size` of a map or a set.
+    CollectionCall {
+        object: Box<Expr>,
+        method: CollectionMethod,
+        args: Vec<Expr>,
     },
     /// `console.log(...)` and its other methods.
     Console {

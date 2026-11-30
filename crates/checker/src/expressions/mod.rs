@@ -5,6 +5,7 @@ mod arrays;
 mod at;
 mod binary;
 mod calls;
+mod collections;
 mod comparisons;
 mod conditional;
 mod conditions;

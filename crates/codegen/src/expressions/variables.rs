@@ -12,6 +12,8 @@ impl Generator {
         match ty {
             Type::String
             | Type::Array(_)
+            | Type::Map(..)
+            | Type::Set(_)
             | Type::Element
             | Type::Input
             | Type::KeyboardEvent

@@ -114,6 +114,9 @@ impl Checker {
                 };
                 self.optional(expr.pos, chain, false)
             }
+            ExprKind::NewCollection { set, ty, args } => {
+                self.new_collection(expr.pos, *set, ty.as_ref(), args, expected)
+            }
             ExprKind::This => self.this(expr.pos),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),

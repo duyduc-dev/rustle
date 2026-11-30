@@ -3,6 +3,14 @@
 /// A path inside the generated crate's `src`, and the text of the file.
 // `include_str!` copies a file's text into the compiled program.
 pub const CORE: &[(&str, &str)] = &[
+    ("__rt/walk.rs", include_str!("../../../rt-core/src/walk.rs")),
+    (
+        "__rt/table.rs",
+        include_str!("../../../rt-core/src/table.rs"),
+    ),
+    ("__rt/set.rs", include_str!("../../../rt-core/src/set.rs")),
+    ("__rt/map.rs", include_str!("../../../rt-core/src/map.rs")),
+    ("__rt/key.rs", include_str!("../../../rt-core/src/key.rs")),
     (
         "__rt/string_at.rs",
         include_str!("../../../rt-core/src/string_at.rs"),
@@ -183,6 +191,10 @@ pub const WEB: &[(&str, &str)] = &[
 ];
 
 pub const CONSOLE: &[(&str, &str)] = &[
+    (
+        "__console/collections.rs",
+        include_str!("../../../rt-console/src/console/collections.rs"),
+    ),
     (
         "__console/method.rs",
         include_str!("../../../rt-console/src/console/method.rs"),

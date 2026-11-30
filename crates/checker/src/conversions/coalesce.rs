@@ -31,7 +31,9 @@ impl Checker {
                 object,
                 method,
                 args,
-            } if method == "at" || (method == "find" && matches!(right.kind, ExprKind::Null)) => {
+            } if matches!(method.as_str(), "at" | "get")
+                || (method == "find" && matches!(right.kind, ExprKind::Null)) =>
+            {
                 Some((object, method, args))
             }
             _ => None,
@@ -84,7 +86,7 @@ impl Checker {
             let ty = nullable(&inner);
             (ty.clone(), checked_left, null(ty))
         } else {
-            let checked = self.value(right, Some(&inner))?;
+            let checked = self.fallback_side(right, &inner)?;
             let gives_number = *without_null(&checked.ty) == Type::Number;
             if inner == Type::I32 && gives_number {
                 // An `i32` fallback to a `number` makes the whole thing a `number`.
@@ -116,6 +118,21 @@ impl Checker {
                 right: Box::new(checked_right),
             },
         })
+    }
+
+    /// The right side of `??`. It may itself come to nothing, as in
+    /// `a.get(k) ?? b.get(k) ?? 0`, where TS too needs the second `??`.
+    fn fallback_side(&mut self, right: &ast::Expr, hint: &Type) -> Option<typed::Expr> {
+        match &right.kind {
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } if matches!(method.as_str(), "at" | "get") => {
+                self.method_before_fallback(right.pos, object, method, args)
+            }
+            _ => self.value(right, Some(hint)),
+        }
     }
 
     /// The right side of `??`, which must fit `target`.
@@ -158,7 +175,7 @@ impl Checker {
         let (ty, right) = if matches!(right.kind, ExprKind::Null) {
             (nullable.clone(), null(nullable.clone()))
         } else {
-            let checked = self.value(right, Some(&base))?;
+            let checked = self.fallback_side(right, &base)?;
             if fits(&checked.ty, &base) {
                 (base.clone(), converted(checked, &base))
             } else if fits(&checked.ty, &nullable) {
@@ -180,7 +197,7 @@ impl Checker {
 /// Is this a `find` or an `at` of an array or a string, whose "nothing" is
 /// already `null`?
 fn is_search(call: &typed::Expr) -> bool {
-    use typed::{ArrayMethod, ExprKind as Typed, ListMethod, StringMethod};
+    use typed::{ArrayMethod, CollectionMethod, ExprKind as Typed, ListMethod, StringMethod};
     matches!(
         call.kind,
         Typed::ArrayCall {
@@ -188,6 +205,9 @@ fn is_search(call: &typed::Expr) -> bool {
             ..
         } | Typed::ListCall {
             method: ListMethod::At,
+            ..
+        } | Typed::CollectionCall {
+            method: CollectionMethod::Get,
             ..
         } | Typed::StringCall {
             method: StringMethod::At,

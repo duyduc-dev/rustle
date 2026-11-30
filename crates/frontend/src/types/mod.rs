@@ -3,6 +3,7 @@
 mod aliases;
 mod annotations;
 mod classes;
+mod collections;
 mod objects;
 mod register;
 mod reserved;

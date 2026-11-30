@@ -235,4 +235,7 @@ Added after the original brief.
 | 2026-12-01 | M17: `do ... while` and `??=`, `&=` and the others are rewritten in the front end into forms that exist, so the checker needs no new rules. `?.` is left for later: TypeScript gives it `undefined`. |
 | 2026-12-01 | M18: `at` is allowed only on the left of `??`, with any fallback, since JavaScript gives `undefined` there. `find` stays `?? null` only, as chosen earlier. |
 | 2026-12-01 | M19: `?.` is allowed only before `??`, beside `===` against what is never `null`, and as a statement: there the `undefined` of JavaScript cannot be told from `null`. |
+| 2026-12-01 | M20: `Map` and `Set` are the runtime's own: entries in a list with gaps where removed, and a table from key to place. Gaps are closed only while no loop runs, which keeps loops as in JavaScript. |
+| 2026-12-01 | M20: a table frees its keys and values through `release`, so that chains of any length are freed without deep recursion; `forEach` counts as a call in the recursion analysis. |
+| 2026-12-01 | M20: `get` is allowed only beside `??`, like `at`. Keys are strings, numbers, booleans and objects. |
 

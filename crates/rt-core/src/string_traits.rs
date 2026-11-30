@@ -12,6 +12,13 @@ impl PartialEq for Str {
 
 impl Eq for Str {}
 
+// So that a string can be a key of a `Map`.
+impl std::hash::Hash for Str {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.units().hash(state);
+    }
+}
+
 /// `s == "text"` when `s` is borrowed.
 impl PartialEq<str> for Str {
     fn eq(&self, other: &str) -> bool {

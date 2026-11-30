@@ -65,6 +65,7 @@ pub(crate) fn has_effects(expr: &Expr) -> bool {
             | ExprKind::Unshift { .. }
             | ExprKind::Apply { .. }
             | ExprKind::ArrayCall { .. }
+            | ExprKind::CollectionCall { .. }
             | ExprKind::ListCall {
                 method: ListMethod::Reverse | ListMethod::Splice,
                 ..

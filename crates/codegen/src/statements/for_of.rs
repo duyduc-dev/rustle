@@ -37,7 +37,7 @@ impl Generator {
         if shared {
             // A new cell each time around.
             let ty = match &iterable_type {
-                Type::Array(element) => (**element).clone(),
+                Type::Array(element) | Type::Set(element) => (**element).clone(),
                 // Going through a string gives strings.
                 other => other.clone(),
             };

@@ -9,6 +9,7 @@
 #![allow(unused_imports, dead_code)]
 
 mod call;
+mod collections;
 mod copier;
 mod method;
 mod objects;

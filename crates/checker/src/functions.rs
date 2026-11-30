@@ -14,6 +14,8 @@ impl Checker {
             matches!(
                 ty,
                 Type::Array(_)
+                    | Type::Map(..)
+                    | Type::Set(_)
                     | Type::Object(_)
                     | Type::Nullable(_)
                     | Type::Union(_)

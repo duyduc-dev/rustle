@@ -19,6 +19,15 @@ impl Generator {
                 self.uses_array = true;
                 return format!("Array<{}>", self.type_text(element));
             }
+            Type::Map(key, value) => {
+                self.uses_map = true;
+                let (key, value) = (self.type_text(key), self.type_text(value));
+                return format!("Map<{key}, {value}>");
+            }
+            Type::Set(item) => {
+                self.uses_set = true;
+                return format!("Set<{}>", self.type_text(item));
+            }
             Type::Nullable(inner) => return format!("Option<{}>", self.type_text(inner)),
             // An object is shared through an `Rc`, like a JS reference.
             Type::Object(name) => {

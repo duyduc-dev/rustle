@@ -17,6 +17,8 @@ pub enum ArrayMethod {
     Find,
     /// Its callback compares two items.
     Sort,
+    /// `forEach` of a map or a set, whose callback takes a value and a key.
+    EachEntry,
 }
 
 /// The cases of a `switch` that share one body.

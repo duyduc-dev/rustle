@@ -232,3 +232,31 @@ fn optional_chains_have_places() {
         expect_body_error(&format!("let a: number | null = 1; {body}"), message);
     }
 }
+
+#[test]
+fn maps_and_sets_say_what_they_hold() {
+    for (body, message) in [
+        (
+            "let m: Map = new Map();",
+            "`Map` needs to say what it holds, as in `Map<string, i32>`",
+        ),
+        (
+            "let s: Set<string, i32> = new Set();",
+            "`Set` needs to say what it holds, as in `Set<string>`",
+        ),
+        (
+            "let m: Map<number[], i32> = new Map();",
+            "a key of a `Map` must be a string, a number, a boolean or an object",
+        ),
+        (
+            "let s: Set<string | null> = new Set();",
+            "a member of a `Set` must be a string, a number, a boolean or an object",
+        ),
+        (
+            "const m: Map<string> = new Map<string>();",
+            "`Map` needs to say what it holds, as in `Map<string, i32>`",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}

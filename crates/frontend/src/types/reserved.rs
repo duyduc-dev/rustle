@@ -20,6 +20,8 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "I32OrStringOrBoolean",
     "Index",
     "KeyboardEvent",
+    "Map",
+    "Set",
     "SubmitEvent",
     "NumberOrBoolean",
     "NumberOrString",

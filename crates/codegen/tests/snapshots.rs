@@ -80,6 +80,11 @@ fn optional() {
 }
 
 #[test]
+fn maps() {
+    check("tests/run/maps.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

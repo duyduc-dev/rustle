@@ -96,6 +96,10 @@ node tools/fuzz/check_strings.mjs build/strings/pkg
 cargo tsrs build tests/run/string_methods.ts
 node tools/fuzz/check_string_methods.mjs build/string_methods/pkg 1
 
+# Random operations on a map, also while it is looped over
+cargo tsrs build tests/run/maps.ts
+node tools/fuzz/check_maps.mjs build/maps/pkg 1
+
 # Random numbers through the bit operators
 cargo tsrs build tests/run/operators.ts
 node tools/fuzz/check_operators.mjs build/operators/pkg 1

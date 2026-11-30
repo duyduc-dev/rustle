@@ -29,6 +29,8 @@ impl Generator {
             (self.uses_field, "Field"),
             (self.uses_globals, "Global"),
             (self.uses_globals, "GlobalVariable"),
+            (self.uses_map, "Map"),
+            (self.uses_set, "Set"),
             (self.uses_str, "Str"),
         ]
         .iter()

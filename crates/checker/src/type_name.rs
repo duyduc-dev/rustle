@@ -31,6 +31,8 @@ pub fn type_name(ty: &Type) -> String {
             return format!("({}) => {}", params.join(", "), type_name(returns));
         }
         Type::Object(name) => return name.clone(),
+        Type::Map(key, value) => return format!("Map<{}, {}>", type_name(key), type_name(value)),
+        Type::Set(item) => return format!("Set<{}>", type_name(item)),
         Type::Number => "number",
         Type::I32 => "i32",
         Type::Boolean => "boolean",

@@ -20,10 +20,13 @@ mod chained;
 mod field;
 mod global;
 mod index;
+mod key;
+mod map;
 mod number_format;
 mod number_parse;
 mod release;
 mod same;
+mod set;
 mod string;
 mod string_at;
 mod string_case;
@@ -34,6 +37,8 @@ mod string_order;
 mod string_search;
 mod string_split;
 mod string_traits;
+mod table;
+mod walk;
 
 pub use array::*;
 pub use array_iter::*;
@@ -43,10 +48,14 @@ pub use chained::*;
 pub use field::*;
 pub use global::*;
 pub use index::*;
+pub use key::*;
+pub use map::*;
 pub use release::*;
 pub use same::*;
+pub use set::*;
 pub use string::*;
 pub(crate) use string_split::before_space;
+pub use walk::*;
 
 #[cfg(test)]
 mod tests;

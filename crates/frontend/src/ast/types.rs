@@ -43,6 +43,10 @@ pub enum Type {
     KeyboardEvent,
     /// `SubmitEvent`, what a `submit` listener receives.
     SubmitEvent,
+    /// `Map<K, V>`
+    Map(Box<Type>, Box<Type>),
+    /// `Set<T>`
+    Set(Box<Type>),
     /// Only valid as a return type.
     Void,
 }

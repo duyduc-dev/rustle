@@ -10,13 +10,24 @@ use oxc_span::GetSpan;
 
 impl Lowerer {
     pub(crate) fn new_expression(&mut self, node: &js::NewExpression) -> Lowered<ExprKind> {
-        if node.type_arguments.is_some() {
-            return Err(self.error(node.span, "generic classes are not supported yet"));
-        }
         let Expression::Identifier(callee) = &node.callee else {
             return Err(self.error(node.span, "`new` needs the name of a class"));
         };
         let name = callee.name.as_str();
+        if let Some(set) = self.collection_named(name) {
+            let ty = match node.type_arguments.as_deref() {
+                Some(arguments) => Some(self.collection_type(set, node.span, Some(arguments))?),
+                None => None,
+            };
+            return Ok(ExprKind::NewCollection {
+                set,
+                ty,
+                args: self.arguments(&node.arguments)?,
+            });
+        }
+        if node.type_arguments.is_some() {
+            return Err(self.error(node.span, "generic classes are not supported yet"));
+        }
         match self.types.get(name) {
             Some(TypeKind::Class) if self.find(name).is_none() => Ok(ExprKind::New {
                 class: name.to_string(),

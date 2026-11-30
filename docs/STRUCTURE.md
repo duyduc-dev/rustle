@@ -20,35 +20,35 @@ splitting a TS class across files.
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
 | `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `dispatch`, `do_while`, `loops`, `switch` |
-| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `objects`, `register`, `reserved`, `unions` |
+| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
 
 ## `crates/checker/src`: check types
 
 | Where | What |
 |---|---|
-| `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `sort` |
+| `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `each_entry`, `sort` |
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
-| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
-| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `loops`, `returns` |
+| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
 | `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
 | `type_name.rs` | How a type is written in source. |
-| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `lists`, `program`, `statements`, `strings` |
+| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expressions`, `lists`, `program`, `statements`, `strings` |
 
 ## `crates/codegen/src`: write Rust
 
 | Where | What |
 |---|---|
-| `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
+| `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `each_entry`, `stored` |
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
-| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
@@ -93,10 +93,13 @@ splitting a TS class across files.
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |
 | `global.rs` | `Global`, a variable declared at the top of the file. |
 | `index.rs` | Array and string indexes. |
+| `key.rs` | What can be a key of a `Map` or a member of a `Set`. |
+| `map.rs` | `Map`, a JavaScript map. |
 | `number_format.rs` | `toFixed`. |
 | `number_parse.rs` | Reading numbers from text: `Number`, `parseFloat` and `parseInt`. |
 | `release.rs` | Freeing long chains without deep recursion. |
 | `same.rs` | `===` between the items of arrays. |
+| `set.rs` | `Set`, a JavaScript set. |
 | `string.rs` | `Str`, a string that behaves like a JavaScript string. |
 | `string_at.rs` | `charAt`, `at` and `substring`. |
 | `string_case.rs` | `toUpperCase` and `toLowerCase`. |
@@ -107,6 +110,8 @@ splitting a TS class across files.
 | `string_search.rs` | Finding text: `indexOf`, `includes`, `startsWith` and `endsWith`. |
 | `string_split.rs` | Taking a string apart: `split` and `trim`. |
 | `string_traits.rs` | Comparing strings, and turning values into them. |
+| `table.rs` | What a `Map` is made of: entries in the order added, and where each key is. |
+| `walk.rs` | Going through the entries of a `Map` in order. |
 | `tests/` | Native tests of the runtime library. Files: `arrays`, `release`, `strings` |
 
 ## `crates/rt-web/src`: browser runtime copied into generated crates
@@ -119,7 +124,7 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `console/` | Copies values into JavaScript values and prints them. Files: `call`, `copier`, `method`, `objects`, `shim`, `values` |
+| `console/` | Copies values into JavaScript values and prints them. Files: `call`, `collections`, `copier`, `method`, `objects`, `shim`, `values` |
 
 ## Tests
 

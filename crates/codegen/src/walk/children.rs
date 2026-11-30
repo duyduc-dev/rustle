@@ -54,7 +54,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
         ExprKind::MethodCall { object, args, .. }
         | ExprKind::StringCall { object, args, .. }
-        | ExprKind::ListCall { object, args, .. } => {
+        | ExprKind::ListCall { object, args, .. }
+        | ExprKind::CollectionCall { object, args, .. } => {
             std::iter::once(&**object).chain(args).collect()
         }
         ExprKind::Binary { left, right, .. } => vec![left, right],
@@ -69,6 +70,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Concat(parts)
         | ExprKind::ArrayLiteral(parts)
         | ExprKind::Console { args: parts, .. }
+        | ExprKind::NewCollection(parts)
         | ExprKind::Dom { args: parts, .. }
         | ExprKind::Math { args: parts, .. }
         | ExprKind::NumberOp { args: parts, .. } => parts.iter().collect(),

@@ -2,6 +2,7 @@
 
 mod basics;
 mod closures;
+mod collections;
 mod functions;
 mod nullable;
 mod object_unions;

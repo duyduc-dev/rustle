@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M19, `?.`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M20, `Map` and `Set`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -163,6 +163,7 @@ fn sumTo(n: f64) -> f64 {
 - `console.log` and the other [`console` methods](#console).
 - Reading and writing numbers: [`Number`, `parseInt`, `toFixed` and
   others](#numbers-and-text).
+- [`Map` and `Set`](#map-and-set).
 - Strings: literals, template literals, `+`, `+=`, comparisons, `.length`,
   [methods](#string-methods),
   `s[i]` and `s.slice(start, end)`.
@@ -345,6 +346,41 @@ So `?.` works only where that cannot be told from `null`:
 `items.find(...)?.name ?? "-"` and `items.at(0)?.id ?? 0` work. A comparison such
 as `a?.ready === true` does not narrow `a`: write `a !== null && a.ready`. Calling
 a function that may be missing, `f?.()`, is not supported.
+
+## `Map` and `Set`
+
+```ts
+const counts: Map<string, i32> = new Map<string, i32>();
+for (const word of text.split(" ")) {
+  counts.set(word, (counts.get(word) ?? 0) + 1);
+}
+```
+
+```rust
+let counts: Map<Str, i32> = Map::<Str, i32>::new();
+for word in text.split(&Str::new(" ")).iter() {
+    counts.set(word.clone(), counts.get(&word).unwrap_or_else(|| 0) + 1);
+}
+```
+
+| TS | Rust | Notes |
+|---|---|---|
+| `new Map<K, V>()`, `new Set<T>(items)` | `Map::<K, V>::new()`, `Set::<T>::from_array(&items)` | the types may also come from the annotation or the items |
+| `get(k) ?? other` | `get(&k)` | gives `Option<V>`; only on the left of `??` |
+| `set`, `add`, `has`, `delete`, `clear`, `size` | the same names, `size()` | |
+| `forEach(f)` | `for_each` | `f(value)` or `f(value, key)` |
+| `for (x of set)`, `of map.keys()`, `of map.values()` | `for x in set.iter()` | `keys` and `values` can only be looped over |
+
+- Keys and members are strings, numbers, booleans or objects. They are the same
+  where JavaScript finds them the same: `NaN` is itself, `-0` is `0`, and objects
+  are compared by identity.
+- Entries keep the order they were added in, and a loop behaves as in JS while the
+  map changes: it visits what is added and skips what is removed before it gets
+  there.
+- Not yet: looping over a map's pairs, which needs destructuring, `entries`, and
+  starting a `Map` with entries.
+- Like arrays, maps cannot cross to or from JavaScript, and one that holds itself
+  is never freed. Long chains of maps are freed without running out of stack.
 
 ## Type errors
 

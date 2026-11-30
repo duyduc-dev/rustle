@@ -67,6 +67,12 @@ impl Generator {
             ExprKind::Math { func, args } => self.math_text(*func, args, &expr.ty),
             ExprKind::NumberOp { func, args } => self.number_op_text(*func, args),
             ExprKind::Console { method, args } => self.console_text(*method, args),
+            ExprKind::NewCollection(args) => self.new_collection_text(&expr.ty, args),
+            ExprKind::CollectionCall {
+                object,
+                method,
+                args,
+            } => self.collection_text(object, *method, args),
             ExprKind::Optional { object, name, body } => self.optional_text(object, name, body),
 
             // Values that may be null.

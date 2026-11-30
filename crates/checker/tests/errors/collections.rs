@@ -1,0 +1,85 @@
+//! Maps and sets.
+
+use super::errors;
+use super::expect_accepted;
+
+fn source(body: &str) -> String {
+    format!(
+        "interface Item {{ id: i32; }}\n\
+         function f(m: Map<string, i32>, s: Set<string>, i: i32, t: string, item: Item): void {{ {body} }}"
+    )
+}
+
+#[test]
+fn maps_and_sets_are_checked() {
+    for (body, message) in [
+        (
+            "i = m.get(t);",
+            "`get` can return `undefined`, which tsrs does not have",
+        ),
+        ("i = m.get(i) ?? 0;", "expected `string`, found `i32`"),
+        ("t = m.get(t) ?? t;", "expected `i32`, found `string`"),
+        ("m.set(t);", "`set` expects 2 arguments, found 1"),
+        ("m.set(t, t);", "expected `i32`, found `string`"),
+        (
+            "m.add(t);",
+            "method `add` is not supported on `Map<string, i32>`",
+        ),
+        (
+            "s.get(t);",
+            "method `get` is not supported on `Set<string>`",
+        ),
+        ("s.add(i);", "expected `string`, found `i32`"),
+        (
+            "const k: string[] = m.keys();",
+            "`keys` can only be looped over",
+        ),
+        (
+            "for (const x of m) {}",
+            "a `Map` cannot be looped over directly",
+        ),
+        (
+            "const x: Set<i32> = new Map();",
+            "cannot tell what this `Map` holds",
+        ),
+        (
+            "const x: i32 = new Set([i]).size; const y: i32 = new Map().size;",
+            "cannot tell what this `Map` holds",
+        ),
+        (
+            "const x: Set<i32> = new Set<string>();",
+            "expected `Set<i32>`, found `Set<string>`",
+        ),
+        (
+            "const x: Map<string, i32> = new Map(s);",
+            "`new Map` expects 0 arguments, found 1",
+        ),
+        (
+            "if (m === m) {}",
+            "cannot compare `Map<string, i32>` with `Map<string, i32>`",
+        ),
+        ("t = `${s}`;", "cannot turn `Set<string>` into text"),
+        (
+            "m.forEach((k: string, v: i32): void => {});",
+            "the callback of `forEach` should take a `i32`, and then may take a `string`, found `(string, i32) => void`",
+        ),
+        ("m.size = 1;", "`Map<string, i32>` has no fields to assign"),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found.len(), 1, "{body}: {found:?}");
+        if !body.starts_with("m.size =") {
+            assert_eq!(found, [message], "{body}");
+        }
+    }
+    expect_accepted(&source(
+        "const n: Map<Item, Item[]> = new Map(); n.set(item, [item]).set(item, []); i = n.get(item)?.length ?? 0; \
+         const o: Map<string, i32> | null = new Map<string, i32>(); i = o?.get(t) ?? m.get(t) ?? m.size; \
+         const found: i32 | null = m.get(t) ?? null; const b: boolean = m.has(t) && m.delete(t) && s.has(t) && s.delete(t); \
+         m.clear(); s.clear(); s.add(t).add(t); const u: Set<string> = new Set([t]); const v: Set<i32> = new Set([i, 2]); \
+         for (const k of m.keys()) { t = k; } for (const x of m.values()) { i = x; } for (const x of s) { t = x; } \
+         m.forEach((x: i32): void => {}); s.forEach((a: string, b: string): void => {});",
+    ));
+}

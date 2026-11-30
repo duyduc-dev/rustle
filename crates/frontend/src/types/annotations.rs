@@ -55,6 +55,14 @@ impl Lowerer {
                 Ok(Type::Array(Box::new(element)))
             }
             TSType::TSTypeReference(reference)
+                if (is_named(reference, "Map") && !self.types.contains_key("Map"))
+                    || (is_named(reference, "Set") && !self.types.contains_key("Set")) =>
+            {
+                let set = is_named(reference, "Set");
+                let arguments = reference.type_arguments.as_deref();
+                self.collection_type(set, reference.span, arguments)
+            }
+            TSType::TSTypeReference(reference)
                 if reference.type_arguments.is_none() && page_type(reference).is_some() =>
             {
                 self.uses_dom.set(true);
