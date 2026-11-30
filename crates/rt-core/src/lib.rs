@@ -19,6 +19,7 @@ mod captured;
 mod chained;
 mod field;
 mod global;
+mod hash;
 mod index;
 mod key;
 mod map;

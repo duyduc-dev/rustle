@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M20, `Map` and `Set`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M21, faster maps and sets.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1281,6 +1281,10 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 | `sortEntries(10)`: sort 100,000 objects | 220 ms [214-238] | 118 ms [118-130] | Wasm 1.87x faster |
 | `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-45] | 91 ms [90-93] | Wasm 2.05x slower |
 | `copyAndJoin(1000)`: `slice`, `concat`, `join` | 66 ms [65-66] | 104 ms [103-105] | Wasm 1.58x slower |
+| `countWords(100)`: count words in a `Map` | 12 ms [12-12] | 36 ms [36-36] | **Wasm 3.05x slower** |
+| `churnSet(1000000)`: fill, ask and empty a `Set` | 59 ms [59-60] | 33 ms [33-34] | Wasm 1.77x faster |
+| `walkMap(100)`: loop over a `Map` | 18 ms [16-57] | 8 ms [8-9] | Wasm 2.11x faster |
+| `parseLines(200)`: `split` and `Number` | 23 ms [23-26] | 28 ms [27-28] | Wasm 1.18x slower |
 
 - `powers` took 105 ms while `x ** 0.5` called `Math.pow` from Wasm each time.
 - `sumMixed` reads a list of `number | string`, and `totalArea` runs a `switch`
@@ -1295,6 +1299,9 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 - `splitAndJoin` took 24 ms before plain ASCII text got a shortcut in
   `toUpperCase`.
 - `walkList` in plain JS varied from 28 to 67 ms in this run.
+- The four rows about maps and parsing were measured on 2026-12-01 after a quicker
+  hash took `countWords` from 57 to 36 ms and `churnSet` from 74 to 33 ms. Words
+  are hashed each time, while V8 keeps a string's hash with the string.
 
 Printing costs much more than in JS, because each value is copied. With a
 `console.log` that does nothing, 100,000 calls took 7 ms for a number and 82 to

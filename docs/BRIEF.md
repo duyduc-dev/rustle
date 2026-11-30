@@ -238,4 +238,5 @@ Added after the original brief.
 | 2026-12-01 | M20: `Map` and `Set` are the runtime's own: entries in a list with gaps where removed, and a table from key to place. Gaps are closed only while no loop runs, which keeps loops as in JavaScript. |
 | 2026-12-01 | M20: a table frees its keys and values through `release`, so that chains of any length are freed without deep recursion; `forEach` counts as a call in the recursion analysis. |
 | 2026-12-01 | M20: `get` is allowed only beside `??`, like `at`. Keys are strings, numbers, booleans and objects. |
+| 2026-12-01 | M21: maps use a quick hash of our own (`rt-core/src/hash.rs`) in place of Rust's, which in Wasm has no randomness to protect with anyway. Counting words went from 57 to 36 ms (plain JS: 12), a set from 74 to 33 ms (plain JS: 59). Revisit for a native server. |
 

@@ -47,6 +47,10 @@ const CASES = [
   { file: "ordering", fn: "sortEntries", args: [10] },
   { file: "ordering", fn: "searchNumbers", args: [20_000] },
   { file: "ordering", fn: "copyAndJoin", args: [1_000] },
+  { file: "lookups", fn: "countWords", args: [100] },
+  { file: "lookups", fn: "churnSet", args: [1_000_000] },
+  { file: "lookups", fn: "walkMap", args: [100] },
+  { file: "lookups", fn: "parseLines", args: [200] },
   // Many small calls, to measure the cost of moving strings in and out.
   // V8 removes the JS version entirely, so only the Wasm cost is meaningful.
   { file: "strings", fn: "echo", args: ["x".repeat(1000)], repeat: 20_000, boundary: true },

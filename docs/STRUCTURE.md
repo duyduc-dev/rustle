@@ -92,6 +92,7 @@ splitting a TS class across files.
 | `chained.rs` | `Chained`, a field that leads on to more objects. |
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |
 | `global.rs` | `Global`, a variable declared at the top of the file. |
+| `hash.rs` | A quick hash for the keys of maps and sets. |
 | `index.rs` | Array and string indexes. |
 | `key.rs` | What can be a key of a `Map` or a member of a `Set`. |
 | `map.rs` | `Map`, a JavaScript map. |

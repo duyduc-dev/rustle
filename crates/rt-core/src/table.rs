@@ -1,14 +1,16 @@
 //! What a `Map` is made of: entries in the order added, and where each key is.
 
 use super::Key;
+use super::hash::QuickHash;
 use super::release;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 /// A removed entry leaves a gap, so that the others stay where a loop over them
 /// expects them. Gaps are closed when there are many and no loop is running.
 pub(crate) struct Table<K: Key, V: 'static> {
     pub(crate) entries: Vec<Option<(K, V)>>,
-    places: HashMap<K::Hashed, usize>,
+    places: HashMap<K::Hashed, usize, QuickHash>,
     /// How many loops over the entries are running.
     pub(crate) walkers: usize,
 }
@@ -17,7 +19,7 @@ impl<K: Key, V: Clone + 'static> Table<K, V> {
     pub(crate) fn new() -> Table<K, V> {
         Table {
             entries: Vec::new(),
-            places: HashMap::new(),
+            places: HashMap::default(),
             walkers: 0,
         }
     }
@@ -35,14 +37,18 @@ impl<K: Key, V: Clone + 'static> Table<K, V> {
     /// which the caller frees once the table is no longer borrowed.
     pub(crate) fn set(&mut self, key: K, value: V) -> Option<V> {
         let key = key.stored();
-        if let Some(&place) = self.places.get(&key.hashed())
-            && let Some((_, held)) = &mut self.entries[place]
-        {
-            return Some(std::mem::replace(held, value));
+        // `entry` looks the key up once, whether it is there or not.
+        match self.places.entry(key.hashed()) {
+            Entry::Occupied(found) => {
+                let (_, held) = self.entries[*found.get()].as_mut()?;
+                Some(std::mem::replace(held, value))
+            }
+            Entry::Vacant(free) => {
+                free.insert(self.entries.len());
+                self.entries.push(Some((key, value)));
+                None
+            }
         }
-        self.places.insert(key.hashed(), self.entries.len());
-        self.entries.push(Some((key, value)));
-        None
     }
 
     pub(crate) fn remove(&mut self, key: &K) -> Option<(K, V)> {
