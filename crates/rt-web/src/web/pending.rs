@@ -10,6 +10,9 @@ use std::cell::Cell;
 thread_local! {
     /// A `textContent` that has been assigned but not yet written to the page.
     pub(super) static PENDING: Cell<Option<(HTMLElement, Str)>> = const { Cell::new(None) };
+    /// True once the program listens for an event that changing the page can
+    /// cause at once.
+    pub(super) static WATCHING: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Writes the assignment that is waiting, if there is one.

@@ -20,6 +20,6 @@ pub use program::*;
 pub use statements::*;
 pub use strings::*;
 pub use tsrs_frontend::ast::{
-    AssignOp, BinaryOp, ConsoleMethod, DomOp, ElementProperty, EventKind, MathFn, NumberFn, Type,
-    UnaryOp,
+    AssignOp, BinaryOp, ConsoleMethod, DomOp, ElementProperty, EventKind, KeyFlag, MathFn,
+    NumberFn, Type, UnaryOp,
 };

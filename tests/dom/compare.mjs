@@ -4,13 +4,13 @@ import { equal } from "./checks.mjs";
 import { scripts } from "./scripts.mjs";
 
 export async function compareWithJs(open, steps) {
-  const { call, click, tap, type, press, look, seen, printed, settle } = steps;
+  const { call, click, tap, type, press, chord, mouse, look, seen, printed, settle } = steps;
 
   async function trace(name, impl) {
     await open(name, impl);
     const steps = [];
     for (const [kind, target, ...args] of scripts[name]) {
-      const outcome = await { call, click, tap, type, press, settle }[kind](target, ...args);
+      const outcome = await { call, click, tap, type, press, chord, mouse, settle }[kind](target, ...args);
       steps.push({ step: `${kind} ${target}`, outcome, page: await look(), printed: await printed() });
     }
     return { steps, ...(await seen()) };

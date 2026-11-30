@@ -40,9 +40,10 @@ Last updated 2026-12-01.
 | M28 `throw new Error(...)` | done |
 | M29 `findLast`, `parentElement`, `closest` and `matches` | done |
 | M30 cleanup: one set for what generated files need | done |
+| M31 more page events, `focus` and `blur` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M30 all fast and end-to-end tests (including the ones in headless
+At the end of M31 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -71,7 +72,7 @@ Possible later:
 - `console.trace` naming the source line;
 - speed: fewer allocations (long strings take two each), keeping the hash of a
   string, copying strings, linked lists, searching number arrays;
-- `localeCompare`, an element's `children`, and more events;
+- `localeCompare`, an element's `children`, `event.target` and more events;
 - code cleanups left out of the refactoring: one shared walk of the syntax
   trees, the long scripts in `tools/fuzz/`;
 - the native and server phase, only when the author asks for it. `pow` and
@@ -96,8 +97,8 @@ to surprise:
   and `console.trace` shows Wasm frames, not source lines.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` with
   an exponent other than 2 or 0.5 calls JavaScript.
-- The page support is partial: no `children`; only `keydown` and `submit`
-  listeners receive an event.
+- The page support is partial: no `children`; only keyboard and `submit`
+  listeners receive an event, and a click listener cannot ask what was clicked.
 - A listener that holds an element of its own part of the page keeps that part
   alive, also after removal. Holding an `id` instead avoids it, except for an
   input that reads its own value.

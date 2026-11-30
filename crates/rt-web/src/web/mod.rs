@@ -13,6 +13,7 @@ mod classes;
 mod document;
 mod element;
 mod events;
+mod focus;
 mod inputs;
 mod pending;
 mod query;

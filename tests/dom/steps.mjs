@@ -52,6 +52,23 @@ export function stepsFor(chrome) {
     return found;
   }
 
+  /** A key pressed while others are held: Alt 1, Ctrl 2, Meta 4, Shift 8. */
+  async function chord(selector, key, modifiers) {
+    const found = await focus(selector);
+    const event = { key, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0), modifiers: Number(modifiers) };
+    await chrome.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
+    await chrome.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+    return found;
+  }
+
+  // An event that a person's mouse would cause.
+  const mouse = (selector, type) =>
+    inPage((selector, type) => {
+      const element = document.querySelector(selector);
+      element?.dispatchEvent(new MouseEvent(type, { bubbles: type === "dblclick" }));
+      return !!element;
+    }, selector, type);
+
   const tap = (selector) =>
     inPage((selector) => {
       const element = document.querySelector(selector);
@@ -70,5 +87,5 @@ export function stepsFor(chrome) {
   // A click whose timers have all run by the time the page is looked at.
   const settle = async (selector, milliseconds) => (await tap(selector)) && wait(milliseconds);
 
-  return { inPage, call, click, focus, type, press, tap, look, text, seen, printed, wait, settle };
+  return { inPage, call, click, focus, type, press, chord, mouse, tap, look, text, seen, printed, wait, settle };
 }

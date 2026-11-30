@@ -66,7 +66,9 @@ python3 -I "$FUZZ/narrow_tagged.py" 1 tagged "$TSRS" && node "$FUZZ/check_narrow
 ## The page
 
 `gen_dom.py` changes a page in many orders through several handles to the same
-elements. It runs in headless Chrome as JS and as Wasm.
+elements, moves the focus about, and counts in what order listeners run. It runs
+in headless Chrome as JS and as Wasm. The check gives the headless page the focus:
+without that, no `focus` or `blur` listener runs at all.
 
 ```sh
 cd "$WORK" && mkdir -p dom

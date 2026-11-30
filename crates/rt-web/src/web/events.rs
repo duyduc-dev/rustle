@@ -1,9 +1,12 @@
 //! Listeners and the keyboard event.
 
+use super::__tsrs_flag;
 use super::__tsrs_listen;
 use super::__tsrs_prevent_default;
 use super::HTMLElement;
+use super::WATCHING;
 use super::enter;
+use super::flush;
 use super::leave;
 use super::str_from_js;
 use crate::__rt::Str;
@@ -18,7 +21,16 @@ impl HTMLElement {
 
     /// `element.addEventListener("keydown", (event) => ...)`
     pub fn on_keydown(&self, listener: Rc<dyn Fn(KeyboardEvent)>) {
-        self.listen("keydown", move |key, event| {
+        self.on_key("keydown", listener);
+    }
+
+    /// `element.addEventListener("keyup", (event) => ...)`
+    pub fn on_keyup(&self, listener: Rc<dyn Fn(KeyboardEvent)>) {
+        self.on_key("keyup", listener);
+    }
+
+    fn on_key(&self, kind: &str, listener: Rc<dyn Fn(KeyboardEvent)>) {
+        self.listen(kind, move |key, event| {
             listener(KeyboardEvent {
                 key: str_from_js(key),
                 event,
@@ -33,6 +45,12 @@ impl HTMLElement {
 
     // `impl Fn(..)` accepts any closure with this shape.
     fn listen(&self, kind: &str, run: impl Fn(js_sys::JsString, JsValue) + 'static) {
+        // From here on, writing the page may run this listener. What was written
+        // before must not.
+        if matches!(kind, "blur" | "change") {
+            flush();
+            WATCHING.set(true);
+        }
         // A `Closure` is a Rust closure that JavaScript can call. Handing it
         // over with `into_js_value` lets JS free it along with the element.
         // An element it holds, in a part of the page that holds the listener,
@@ -57,6 +75,31 @@ impl KeyboardEvent {
     /// `event.key`, such as "a" or "Enter".
     pub fn key(&self) -> Str {
         self.key.clone()
+    }
+
+    /// `event.shiftKey`
+    pub fn shift_key(&self) -> bool {
+        __tsrs_flag(&self.event, "shiftKey")
+    }
+
+    /// `event.ctrlKey`
+    pub fn ctrl_key(&self) -> bool {
+        __tsrs_flag(&self.event, "ctrlKey")
+    }
+
+    /// `event.altKey`
+    pub fn alt_key(&self) -> bool {
+        __tsrs_flag(&self.event, "altKey")
+    }
+
+    /// `event.metaKey`
+    pub fn meta_key(&self) -> bool {
+        __tsrs_flag(&self.event, "metaKey")
+    }
+
+    /// `event.repeat`: is the key being held down?
+    pub fn repeat(&self) -> bool {
+        __tsrs_flag(&self.event, "repeat")
     }
 
     /// `event.preventDefault()`

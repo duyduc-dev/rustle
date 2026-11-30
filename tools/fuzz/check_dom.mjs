@@ -19,6 +19,9 @@ const names = JSON.parse(readFileSync(join(dir, "cases.json"), "utf8"));
 const chrome = await browser(dir);
 const results = {};
 try {
+  // Without this, a headless page does not have the focus, and no `focus` or
+  // `blur` listener would run.
+  await chrome.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   for (const impl of ["js", "wasm"]) {
     await chrome.open(`/fuzz.html?impl=${impl}`, "() => !!window.test");
     results[impl] = await chrome.inPage((names) => {

@@ -447,6 +447,68 @@ function around(box: HTMLElement): void {
   console.log(path.join(">"), last);
 }
 
+// The focus, the mouse and the keys held with others. Changing an element that
+// has the focus runs its `blur` listener in the middle of the call.
+function watching(box: HTMLElement): void {
+  box.id = "watched";
+  const log: HTMLElement = make("p", "", box);
+  const first: HTMLInputElement = document.createElement("input");
+  first.id = "first";
+  box.appendChild(first);
+  const second: HTMLInputElement = document.createElement("input");
+  second.id = "second";
+  box.appendChild(second);
+  let count: i32 = 0;
+  const note: (text: string) => void = (text: string): void => {
+    count++;
+    log.textContent += `${count}:${text} `;
+  };
+  first.addEventListener("focus", (): void => note("focus1"));
+  first.addEventListener("blur", (): void => note("blur1"));
+  second.addEventListener("focus", (): void => note("focus2"));
+  second.addEventListener("blur", (): void => note("blur2"));
+  box.addEventListener("dblclick", (): void => note("double"));
+  box.addEventListener("mouseenter", (): void => note("enter"));
+  box.addEventListener("mouseleave", (): void => note("leave"));
+  first.addEventListener("keydown", (event: KeyboardEvent): void => {
+    note(`down ${event.key} ${event.shiftKey} ${event.ctrlKey} ${event.altKey} ${event.metaKey} ${event.repeat}`);
+  });
+  first.addEventListener("keyup", (event: KeyboardEvent): void => {
+    note(`up ${event.key} ${event.shiftKey}`);
+  });
+  first.addEventListener("keyup", (): void => note("released"));
+  make("button", "focus them", box).addEventListener("click", (): void => {
+    note("[");
+    first.focus();
+    second.focus();
+    second.blur();
+    second.blur();
+    note("]");
+  });
+  make("button", "change them", box).addEventListener("click", (): void => {
+    first.focus();
+    log.className = "busy";
+    first.setAttribute("title", "t");
+    first.classList.add("c");
+    first.style.color = "red";
+    first.value = "typed";
+    first.setAttribute("disabled", "");
+    note("disabled");
+    first.removeAttribute("disabled");
+    second.focus();
+    box.appendChild(second);
+    note("moved");
+    second.focus();
+    second.remove();
+    note("removed");
+    const holder: HTMLElement = make("span", "", box);
+    holder.appendChild(second);
+    second.focus();
+    holder.textContent = "emptied";
+    note("emptied");
+  });
+}
+
 // Timers, and a form that is sent without leaving the page.
 function timing(box: HTMLElement): void {
   const log: HTMLElement = make("p", "", box);
@@ -550,6 +612,7 @@ export function main(): void {
   styling(make("aside", "", app));
   listing(make("header", "", app));
   around(make("main", "", app));
+  watching(make("figure", "", app));
   timing(make("footer", "", app));
   counting(make("nav", "", app));
 }

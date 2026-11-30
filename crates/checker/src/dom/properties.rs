@@ -6,11 +6,12 @@ use crate::state::Place;
 use crate::typed;
 use crate::typed::DomOp;
 use crate::typed::ElementProperty;
+use crate::typed::KeyFlag;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `classList`, `style`, \
      `parentElement`, `appendChild`, `remove`, `querySelector`, `querySelectorAll`, `closest`, \
-     `matches`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
+     `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
      `const input: HTMLInputElement = document.createElement(\"input\");`";
@@ -96,10 +97,19 @@ impl Checker {
         event: typed::Expr,
         name: &str,
     ) -> Option<typed::Expr> {
-        if name == "key" {
-            return Some(dom(DomOp::Key, Type::String, vec![event]));
-        }
-        let message = format!("property `{name}` is not supported on `KeyboardEvent`");
-        self.fail_with_help(pos, message, "`key` is the one property supported")
+        let flag = match name {
+            "key" => return Some(dom(DomOp::Key, Type::String, vec![event])),
+            "shiftKey" => KeyFlag::Shift,
+            "ctrlKey" => KeyFlag::Ctrl,
+            "altKey" => KeyFlag::Alt,
+            "metaKey" => KeyFlag::Meta,
+            "repeat" => KeyFlag::Repeat,
+            _ => {
+                let message = format!("property `{name}` is not supported on `KeyboardEvent`");
+                let help = "it has `key`, `shiftKey`, `ctrlKey`, `altKey`, `metaKey` and `repeat`";
+                return self.fail_with_help(pos, message, help);
+            }
+        };
+        Some(dom(DomOp::KeyFlag(flag), Type::Boolean, vec![event]))
     }
 }

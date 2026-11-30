@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M29, finding things.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M31, more page events.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -173,7 +173,7 @@ fn sumTo(n: f64) -> f64 {
   [methods](#array-methods).
 - The page: elements and inputs, finding (also by selector), creating, appending
   and removing them, their text, attributes, classes, styles and values, and
-  `click`, `input`, `change`, `keydown` and `submit` listeners, and timers. See
+  listeners for clicks, typing, keys, the focus, the mouse and forms, and timers. See
   [The page](#the-page).
 
 Anything else is rejected with an error.
@@ -1222,7 +1222,9 @@ input.on_keydown({
 | `... ("keydown", (event) => ...)` | `e.on_keydown(f)` | `f` receives the event |
 | `a === b` | `a == b` | the very same element |
 | `... ("submit", (event: SubmitEvent) => ...)` | `e.on_submit(f)` | for forms |
-| `event.preventDefault()` | `event.prevent_default()` | on `keydown` and `submit` events |
+| `event.preventDefault()` | `event.prevent_default()` | on `keydown`, `keyup` and `submit` events |
+| `event.key`, `shiftKey`, `ctrlKey`, `altKey`, `metaKey`, `repeat` | `event.key()`, `shift_key()`, ... | of a `keydown` or `keyup` event |
+| `e.focus()`, `e.blur()` | `e.focus()`, `e.blur()` | run `focus` and `blur` listeners at once |
 | `setTimeout(f, ms)`, `setInterval(f, ms)` | `__web::set_timeout(f, ms)`, `set_interval` | give a `number`; `f` is any `() => void` |
 | `clearTimeout(id)`, `clearInterval(id)` | `__web::clear_timeout(id)`, `clear_interval` | |
 | `document.querySelector(s)`, `e.querySelector(s)` | `__web::query_selector(&s)`, `e.query_selector(&s)` | gives `Option<HTMLElement>` |
@@ -1240,13 +1242,15 @@ uses the page.
 
 **Rules and limits**
 
-- Listeners: `click`, `input`, `change`, `keydown` and `submit`, with the name
-  written in place. The listener must be an arrow function written there too: JavaScript adds
-  one function only once however often it is passed, which tsrs function values
-  cannot imitate.
-- Only `keydown` and `submit` listeners can take the event. A `keydown` event
-  offers `key` and `preventDefault()`, a `submit` event `preventDefault()`. Without
-  that call, sending a form leaves the page.
+- Listeners: `click`, `dblclick`, `input`, `change`, `keydown`, `keyup`,
+  `submit`, `focus`, `blur`, `mouseenter` and `mouseleave`, with the name written
+  in place. The listener must be an arrow function written there too: JavaScript
+  adds one function only once however often it is passed, which tsrs function
+  values cannot imitate.
+- Only `keydown`, `keyup` and `submit` listeners can take the event. A keyboard
+  event offers `key`, the five properties above and `preventDefault()`, a
+  `submit` event `preventDefault()`. Without that call, sending a form leaves the
+  page. Other listeners cannot ask what was clicked: give each element its own.
 - A timer set before the program stopped never runs afterwards, and a stop inside
   a timer is a stop like any other. Finished and cancelled timers are freed: in
   headless Chrome, Wasm memory stayed at 5 MB over 30,000 of each.
@@ -1271,8 +1275,8 @@ uses the page.
   other properties of events.
 - Exported functions cannot take or return elements.
 - Listeners can interrupt each other, as in JS: removing, moving or replacing an
-  input that has the focus runs its `change` listener at once, in the middle of
-  your code.
+  element that has the focus runs its `blur` and `change` listeners at once, in
+  the middle of your code.
 
 **Memory leak.** A listener that holds an element of the part of the page it sits
 in keeps that whole part alive, also after it is removed. JavaScript would free
@@ -1302,8 +1306,10 @@ the same way, and there is no workaround for that yet.
 
 **Delayed text.** `textContent` is written to the page when something else needs
 the page, or when the call ends. Assigning one element many times in a row writes
-once. The program sees the same results as in JS: browser tests run the same
-source both ways and compare the page. Two differences remain. Code watching the
+once. In a program that listens for `blur` or `change`, an element that has
+elements inside is written at once, since removing them can run a listener. The
+program sees the same results as in JS: browser tests run the same source both
+ways and compare the page. Two differences remain. Code watching the
 page from outside, such as a `MutationObserver`, sees fewer changes. And if the
 engine cuts a call off (too many nested calls), its last assignment may be
 missing.

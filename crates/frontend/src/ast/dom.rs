@@ -21,6 +21,12 @@ pub enum DomOp {
     },
     /// `element.matches(selector)`
     Matches,
+    /// `element.focus()`
+    Focus,
+    /// `element.blur()`
+    Blur,
+    /// `event.shiftKey` and the like.
+    KeyFlag(KeyFlag),
     /// `element.classList.add(...)`
     ClassAdd,
     ClassRemove,
@@ -86,5 +92,21 @@ pub enum EventKind {
     Input,
     Change,
     Keydown,
+    Keyup,
     Submit,
+    Dblclick,
+    Focus,
+    Blur,
+    Mouseenter,
+    Mouseleave,
+}
+
+/// A property of a `KeyboardEvent` that is a `boolean`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum KeyFlag {
+    Shift,
+    Ctrl,
+    Alt,
+    Meta,
+    Repeat,
 }

@@ -1,6 +1,6 @@
 //! The runtime's names for properties and events.
 
-use tsrs_checker::typed::{ElementProperty, EventKind};
+use tsrs_checker::typed::{ElementProperty, EventKind, KeyFlag};
 
 /// The runtime's methods that read and write a property.
 pub(crate) fn methods(property: ElementProperty) -> (&'static str, &'static str) {
@@ -21,6 +21,23 @@ pub(crate) fn event_name(event: EventKind) -> &'static str {
         EventKind::Input => "input",
         EventKind::Change => "change",
         EventKind::Keydown => "keydown",
+        EventKind::Keyup => "keyup",
         EventKind::Submit => "submit",
+        EventKind::Dblclick => "dblclick",
+        EventKind::Focus => "focus",
+        EventKind::Blur => "blur",
+        EventKind::Mouseenter => "mouseenter",
+        EventKind::Mouseleave => "mouseleave",
+    }
+}
+
+/// The runtime's method for a `boolean` of a keyboard event.
+pub(crate) fn flag_name(flag: KeyFlag) -> &'static str {
+    match flag {
+        KeyFlag::Shift => "shift_key",
+        KeyFlag::Ctrl => "ctrl_key",
+        KeyFlag::Alt => "alt_key",
+        KeyFlag::Meta => "meta_key",
+        KeyFlag::Repeat => "repeat",
     }
 }

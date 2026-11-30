@@ -23,6 +23,10 @@ export const scripts = {
     ["type", "footer:last-of-type input", "second"], ["press", "footer:last-of-type input", "Enter"],
     ["press", "footer:last-of-type input", "q"],
     ["tap", "nav:last-of-type .remember"], ["tap", "nav:last-of-type .remember"],
+    ["press", "figure:last-of-type #first", "k"], ["chord", "figure:last-of-type #first", "m", 8],
+    ["chord", "figure:last-of-type #first", "n", 3], ["chord", "figure:last-of-type #first", "o", 4],
+    ["mouse", "figure:last-of-type p", "dblclick"], ["mouse", "figure:last-of-type", "mouseenter"],
+    ["mouse", "figure:last-of-type", "mouseleave"], ["click", "focus them"], ["click", "change them"],
   ],
   todo: [
     ["call", "main"], ["click", "Add"], ["type", "#app > input", "milk"], ["click", "Add"],

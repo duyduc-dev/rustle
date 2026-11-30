@@ -66,12 +66,12 @@ thread_local! {
     static __g_board: Global<HTMLElement> = const { Global::new() };
 }
 
-// from page.ts:518
+// from page.ts:580
 fn __init_globals() {
     __g_kept.write(Array::new());
-    // from page.ts:519
+    // from page.ts:581
     __g_clicks.write(0);
-    // from page.ts:520
+    // from page.ts:582
     __g_board.write(__web::create_element(&Str::ascii("div")));
 }
 
@@ -945,190 +945,365 @@ fn around(r#box: HTMLElement) {
     __console::call(__console::Method::Log, &[&path.join(&Str::ascii(">")), &last]);
 }
 
-// from page.ts:451
-fn timing(r#box: HTMLElement) {
-    // from page.ts:452
-    let log: HTMLElement = make(Str::ascii("p"), Str::ascii(""), r#box.clone());
+// from page.ts:452
+fn watching(r#box: HTMLElement) {
     // from page.ts:453
-    let start: HTMLElement = make(Str::ascii("button"), Str::ascii("start"), r#box.clone());
+    r#box.set_id(Str::ascii("watched"));
     // from page.ts:454
-    start.set_class_name(Str::ascii("start"));
+    let log: HTMLElement = make(Str::ascii("p"), Str::ascii(""), r#box.clone());
     // from page.ts:455
-    let pending: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
+    let first: HTMLInputElement = __web::create_element(&Str::ascii("input"));
     // from page.ts:456
-    let ticks: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    first.set_id(Str::ascii("first"));
     // from page.ts:457
+    r#box.append_child(&first);
+    // from page.ts:458
+    let second: HTMLInputElement = __web::create_element(&Str::ascii("input"));
+    // from page.ts:459
+    second.set_id(Str::ascii("second"));
+    // from page.ts:460
+    r#box.append_child(&second);
+    // from page.ts:461
+    let count: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    // from page.ts:462
+    let note: Rc<dyn Fn(Str)> = {
+        let count = Rc::clone(&count);
+        let log = log.clone();
+        Rc::new(move |text: Str| {
+            // from page.ts:463
+            count.set(count.get() + 1);
+            // from page.ts:464
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::from(count.get()), &Str::ascii(":"), &text, &Str::ascii(" ")])]));
+        })
+    };
+    // from page.ts:466
+    first.on("focus", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("focus1"));
+        })
+    });
+    // from page.ts:467
+    first.on("blur", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("blur1"));
+        })
+    });
+    // from page.ts:468
+    second.on("focus", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("focus2"));
+        })
+    });
+    // from page.ts:469
+    second.on("blur", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("blur2"));
+        })
+    });
+    // from page.ts:470
+    r#box.on("dblclick", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("double"));
+        })
+    });
+    // from page.ts:471
+    r#box.on("mouseenter", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("enter"));
+        })
+    });
+    // from page.ts:472
+    r#box.on("mouseleave", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::ascii("leave"));
+        })
+    });
+    // from page.ts:473
+    first.on_keydown({
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move |event: KeyboardEvent| {
+            // from page.ts:474
+            note(Str::concat(&[&Str::ascii("down "), &event.key(), &Str::ascii(" "), &Str::from(event.shift_key()), &Str::ascii(" "), &Str::from(event.ctrl_key()), &Str::ascii(" "), &Str::from(event.alt_key()), &Str::ascii(" "), &Str::from(event.meta_key()), &Str::ascii(" "), &Str::from(event.repeat())]));
+        })
+    });
+    // from page.ts:476
+    first.on_keyup({
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move |event: KeyboardEvent| {
+            // from page.ts:477
+            note(Str::concat(&[&Str::ascii("up "), &event.key(), &Str::ascii(" "), &Str::from(event.shift_key())]));
+        })
+    });
+    // from page.ts:479
+    first.on("keyup", {
+        let note = Captured::new(Rc::clone(&note));
+        Rc::new(move || {
+            note(Str::literal(31, "released"));
+        })
+    });
+    // from page.ts:480
+    make(Str::ascii("button"), Str::literal(32, "focus them"), r#box.clone()).on("click", {
+        let note = Captured::new(Rc::clone(&note));
+        let first = first.clone();
+        let second = second.clone();
+        Rc::new(move || {
+            // from page.ts:481
+            note(Str::ascii("["));
+            // from page.ts:482
+            first.focus();
+            // from page.ts:483
+            second.focus();
+            // from page.ts:484
+            second.blur();
+            // from page.ts:485
+            second.blur();
+            // from page.ts:486
+            note(Str::ascii("]"));
+        })
+    });
+    // from page.ts:488
+    make(Str::ascii("button"), Str::literal(33, "change them"), r#box.clone()).on("click", {
+        let first = first.clone();
+        let log = log.clone();
+        let note = Captured::new(Rc::clone(&note));
+        let second = second.clone();
+        let r#box = r#box.clone();
+        Rc::new(move || {
+            // from page.ts:489
+            first.focus();
+            // from page.ts:490
+            log.set_class_name(Str::ascii("busy"));
+            // from page.ts:491
+            first.set_attribute(&Str::ascii("title"), Str::ascii("t"));
+            // from page.ts:492
+            first.add_classes(&[&Str::ascii("c")]);
+            // from page.ts:493
+            first.set_style(&Str::ascii("color"), &Str::ascii("red"));
+            // from page.ts:494
+            first.set_value(Str::ascii("typed"));
+            // from page.ts:495
+            first.set_attribute(&Str::literal(34, "disabled"), Str::ascii(""));
+            // from page.ts:496
+            note(Str::literal(34, "disabled"));
+            // from page.ts:497
+            first.remove_attribute(&Str::literal(34, "disabled"));
+            // from page.ts:498
+            second.focus();
+            // from page.ts:499
+            r#box.append_child(&second);
+            // from page.ts:500
+            note(Str::ascii("moved"));
+            // from page.ts:501
+            second.focus();
+            // from page.ts:502
+            second.remove();
+            // from page.ts:503
+            note(Str::ascii("removed"));
+            // from page.ts:504
+            let holder: HTMLElement = make(Str::ascii("span"), Str::ascii(""), r#box.clone());
+            // from page.ts:505
+            holder.append_child(&second);
+            // from page.ts:506
+            second.focus();
+            // from page.ts:507
+            holder.set_text_content(Str::ascii("emptied"));
+            // from page.ts:508
+            note(Str::ascii("emptied"));
+        })
+    });
+}
+
+// from page.ts:513
+fn timing(r#box: HTMLElement) {
+    // from page.ts:514
+    let log: HTMLElement = make(Str::ascii("p"), Str::ascii(""), r#box.clone());
+    // from page.ts:515
+    let start: HTMLElement = make(Str::ascii("button"), Str::ascii("start"), r#box.clone());
+    // from page.ts:516
+    start.set_class_name(Str::ascii("start"));
+    // from page.ts:517
+    let pending: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
+    // from page.ts:518
+    let ticks: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    // from page.ts:519
     let begin: Rc<dyn Fn()> = {
         let log = log.clone();
         let ticks = Rc::clone(&ticks);
         let pending = Rc::clone(&pending);
         Rc::new(move || {
-            // from page.ts:458
+            // from page.ts:520
             log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("[")]));
-            // from page.ts:459
+            // from page.ts:521
             let own: Rc<Cell<i32>> = Rc::new(Cell::new(0));
-            // from page.ts:460
+            // from page.ts:522
             let every: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
-            // from page.ts:461
+            // from page.ts:523
             every.set(__web::set_interval({
                 let own = Rc::clone(&own);
                 let ticks = Rc::clone(&ticks);
                 let log = log.clone();
                 let every = Rc::clone(&every);
                 Rc::new(move || {
-                    // from page.ts:462
+                    // from page.ts:524
                     own.set(own.get() + 1);
-                    // from page.ts:463
+                    // from page.ts:525
                     ticks.set(ticks.get() + 1);
-                    // from page.ts:464
+                    // from page.ts:526
                     log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::ascii("tick "), &Str::from(own.get()), &Str::ascii(" ")])]));
-                    // from page.ts:465
+                    // from page.ts:527
                     if own.get() == 3 {
-                        // from page.ts:466
+                        // from page.ts:528
                         __web::clear_interval(every.get());
-                        // from page.ts:467
+                        // from page.ts:529
                         log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("]")]));
                     }
                 })
             } as Rc<dyn Fn()>, 5.0));
-            // from page.ts:470
+            // from page.ts:532
             pending.set(__web::set_timeout({
                 let log = log.clone();
                 let ticks = Rc::clone(&ticks);
                 Rc::new(move || {
-                    // from page.ts:471
-                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(31, "late after "), &Str::from(ticks.get()), &Str::ascii(" ")])]));
+                    // from page.ts:533
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(35, "late after "), &Str::from(ticks.get()), &Str::ascii(" ")])]));
                 })
             } as Rc<dyn Fn()>, 150.0));
-            // from page.ts:473
+            // from page.ts:535
             __web::set_timeout({
                 let log = log.clone();
                 Rc::new(move || {
-                    // from page.ts:474
+                    // from page.ts:536
                     log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("soon ")]));
                 })
             } as Rc<dyn Fn()>, 0.0);
-            // from page.ts:476
+            // from page.ts:538
             let cancelled: f64 = __web::set_timeout({
                 let log = log.clone();
                 Rc::new(move || {
-                    // from page.ts:477
+                    // from page.ts:539
                     log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("never ")]));
                 })
             } as Rc<dyn Fn()>, 1.0);
-            // from page.ts:479
+            // from page.ts:541
             __web::clear_timeout(cancelled);
-            // from page.ts:480
+            // from page.ts:542
             log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("set ")]));
         })
     };
-    // from page.ts:482
+    // from page.ts:544
     start.on("click", {
         let begin = Captured::new(Rc::clone(&begin));
         Rc::new(move || {
             __stack_check();
-            // from page.ts:483
+            // from page.ts:545
             begin();
         })
     });
-    // from page.ts:485
+    // from page.ts:547
     let cancel: HTMLElement = make(Str::ascii("button"), Str::ascii("cancel"), r#box.clone());
-    // from page.ts:486
+    // from page.ts:548
     cancel.set_class_name(Str::ascii("cancel"));
-    // from page.ts:487
+    // from page.ts:549
     cancel.on("click", {
         let begin = Captured::new(Rc::clone(&begin));
         let pending = Rc::clone(&pending);
         let log = log.clone();
         Rc::new(move || {
             __stack_check();
-            // from page.ts:488
+            // from page.ts:550
             begin();
-            // from page.ts:489
+            // from page.ts:551
             __web::clear_timeout(pending.get());
-            // from page.ts:490
-            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(32, "cancelled ")]));
+            // from page.ts:552
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(36, "cancelled ")]));
         })
     });
-    // from page.ts:493
+    // from page.ts:555
     let form: HTMLElement = make(Str::ascii("form"), Str::ascii(""), r#box.clone());
-    // from page.ts:494
+    // from page.ts:556
     let input: HTMLInputElement = __web::create_element(&Str::ascii("input"));
-    // from page.ts:495
+    // from page.ts:557
     form.append_child(&input);
-    // from page.ts:496
+    // from page.ts:558
     let send: HTMLElement = make(Str::ascii("button"), Str::ascii("send"), form.clone());
-    // from page.ts:497
+    // from page.ts:559
     send.set_class_name(Str::ascii("send"));
-    // from page.ts:498
+    // from page.ts:560
     let sent: Rc<Cell<i32>> = Rc::new(Cell::new(0));
-    // from page.ts:499
+    // from page.ts:561
     form.on_submit({
         let sent = Rc::clone(&sent);
         let log = log.clone();
         let input = input.clone();
         Rc::new(move |event: SubmitEvent| {
-            // from page.ts:500
+            // from page.ts:562
             event.prevent_default();
-            // from page.ts:501
+            // from page.ts:563
             sent.set(sent.get() + 1);
-            // from page.ts:502
+            // from page.ts:564
             log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::ascii("sent "), &Str::from(sent.get()), &Str::ascii(": "), &input.value(), &Str::ascii(" ")])]));
-            // from page.ts:503
+            // from page.ts:565
             input.set_value(Str::ascii(""));
         })
     });
-    // from page.ts:505
+    // from page.ts:567
     form.on("submit", {
         let log = log.clone();
         Rc::new(move || {
-            // from page.ts:506
-            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(33, "(again) ")]));
+            // from page.ts:568
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(37, "(again) ")]));
         })
     });
-    // from page.ts:509
+    // from page.ts:571
     input.on_keydown({
         let log = log.clone();
         Rc::new(move |event: KeyboardEvent| {
-            // from page.ts:510
+            // from page.ts:572
             if event.key() == "q" {
-                // from page.ts:511
+                // from page.ts:573
                 event.prevent_default();
-                // from page.ts:512
+                // from page.ts:574
                 log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("no q ")]));
             }
         })
     });
 }
 
-// from page.ts:522
+// from page.ts:584
 fn counting(r#box: HTMLElement) {
-    // from page.ts:523
+    // from page.ts:585
     let board: HTMLElement = __g_board.read();
-    // from page.ts:528
+    // from page.ts:590
     let kept: Array<Str> = __g_kept.read();
-    // from page.ts:523
+    // from page.ts:585
     r#box.append_child(&board);
-    // from page.ts:524
-    let button: HTMLElement = make(Str::ascii("button"), Str::literal(34, "remember"), r#box.clone());
-    // from page.ts:525
-    button.set_class_name(Str::literal(34, "remember"));
-    // from page.ts:526
+    // from page.ts:586
+    let button: HTMLElement = make(Str::ascii("button"), Str::literal(38, "remember"), r#box.clone());
+    // from page.ts:587
+    button.set_class_name(Str::literal(38, "remember"));
+    // from page.ts:588
     button.on("click", {
         let kept = kept.clone();
         let board = board.clone();
         Rc::new(move || {
-            // from page.ts:527
+            // from page.ts:589
             __g_clicks.write(__g_clicks.read() + 1);
-            // from page.ts:528
+            // from page.ts:590
             kept.push(Str::concat(&[&Str::ascii("click "), &Str::from(__g_clicks.read())]));
-            // from page.ts:529
+            // from page.ts:591
             board.set_text_content(kept.join(&Str::ascii(", ")));
         })
     });
 }
 
-// from page.ts:533
+// from page.ts:595
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "main")]
 pub fn __export_main() {
@@ -1137,52 +1312,54 @@ pub fn __export_main() {
     __web::leave(__call);
 }
 
-// from page.ts:533
+// from page.ts:595
 fn main() {
-    // from page.ts:534
+    // from page.ts:596
     let app: Option<HTMLElement> = __web::get_element_by_id(&Str::ascii("app"));
-    // from page.ts:535
+    // from page.ts:597
     if app.is_none() {
-        // from page.ts:536
+        // from page.ts:598
         return;
     }
-    // from page.ts:538
+    // from page.ts:600
     let log: Rc<Log> = Log::new(make(Str::ascii("ul"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:539
+    // from page.ts:601
     reading(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:540
+    // from page.ts:602
     handles(Rc::clone(&log));
-    // from page.ts:541
+    // from page.ts:603
     order(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:542
+    // from page.ts:604
     moving(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:543
+    // from page.ts:605
     finding(Rc::clone(&log));
-    // from page.ts:544
+    // from page.ts:606
     text(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:545
+    // from page.ts:607
     clicking(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:546
+    // from page.ts:608
     attributes(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:547
+    // from page.ts:609
     removing(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:548
+    // from page.ts:610
     inputs(make(Str::ascii("section"), Str::ascii(""), app.clone().unwrap()), Rc::clone(&log));
-    // from page.ts:549
+    // from page.ts:611
     printing(make(Str::ascii("article"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:550
+    // from page.ts:612
     styling(make(Str::ascii("aside"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:551
+    // from page.ts:613
     listing(make(Str::ascii("header"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:552
+    // from page.ts:614
     around(make(Str::ascii("main"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:553
+    // from page.ts:615
+    watching(make(Str::ascii("figure"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:616
     timing(make(Str::ascii("footer"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:554
+    // from page.ts:617
     counting(make(Str::ascii("nav"), Str::ascii(""), app.clone().unwrap()));
 }
 
-// from page.ts:558
+// from page.ts:621
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
@@ -1192,13 +1369,13 @@ pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from page.ts:558
+// from page.ts:621
 fn read(id: Str) -> Str {
-    // from page.ts:559
+    // from page.ts:622
     return find(id.clone()).text_content();
 }
 
-// from page.ts:562
+// from page.ts:625
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
@@ -1207,17 +1384,17 @@ pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64)
     __web::leave(__call);
 }
 
-// from page.ts:562
+// from page.ts:625
 fn write(id: Str, value: Str, times: i32) {
-    // from page.ts:563
+    // from page.ts:626
     let element: HTMLElement = find(id.clone());
-    // from page.ts:564
+    // from page.ts:627
     {
         let mut i: i32 = 0;
         while i < times {
-            // from page.ts:565
+            // from page.ts:628
             element.set_text_content(Str::concat(&[&value, &Str::from(i)]));
-            // from page.ts:564
+            // from page.ts:627
             i += 1;
         }
     }

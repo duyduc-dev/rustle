@@ -1,6 +1,7 @@
 //! One method call for each operation on the page.
 
 use crate::dom::event_name;
+use crate::dom::flag_name;
 use crate::dom::methods;
 use crate::generator::Generator;
 use crate::needs::Need;
@@ -77,12 +78,17 @@ impl Generator {
                 if with_event && event == EventKind::Submit {
                     format!("{element}.on_submit({listener})")
                 } else if with_event {
-                    format!("{element}.on_keydown({listener})")
+                    format!("{element}.on_{}({listener})", event_name(event))
                 } else {
                     format!("{element}.on(\"{}\", {listener})", event_name(event))
                 }
             }
             (DomOp::Key, [event]) => format!("{}.key()", self.borrowed(event)),
+            (DomOp::KeyFlag(flag), [event]) => {
+                format!("{}.{}()", self.borrowed(event), flag_name(flag))
+            }
+            (DomOp::Focus, [element]) => format!("{}.focus()", self.borrowed(element)),
+            (DomOp::Blur, [element]) => format!("{}.blur()", self.borrowed(element)),
             _ => unreachable!("the checker gives each operation its arguments"),
         }
     }

@@ -38,8 +38,8 @@ fn page_operations_check_their_values() {
 #[test]
 fn only_part_of_an_element_is_supported() {
     expect_page_error(
-        "e.focus();",
-        "method `focus` is not supported on `HTMLElement`",
+        "e.click();",
+        "method `click` is not supported on `HTMLElement`",
     );
     expect_page_error(
         "const x: string = e.title;",
@@ -128,7 +128,7 @@ fn attributes_may_be_missing() {
 #[test]
 fn listeners_are_arrows_for_known_events() {
     for body in [
-        "e.addEventListener(\"focus\", (): void => {});",
+        "e.addEventListener(\"scroll\", (): void => {});",
         "e.addEventListener(s, (): void => {});",
     ] {
         expect_page_error(body, "this event is not supported");
@@ -148,7 +148,7 @@ fn listeners_are_arrows_for_known_events() {
     );
     expect_page_error(
         "e.addEventListener(\"click\", (k: KeyboardEvent): void => {});",
-        "only a `keydown` or `submit` listener can receive the event",
+        "only a `keydown`, `keyup` or `submit` listener can receive the event",
     );
     expect_page_error(
         "e.addEventListener(\"keydown\", (k: string): void => {});",

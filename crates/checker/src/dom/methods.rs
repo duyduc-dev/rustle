@@ -9,6 +9,26 @@ use crate::typed::DomOp;
 use crate::typed::EventKind;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
+const EVENTS: &str = "write the name here: \"click\", \"dblclick\", \"input\", \"change\", \
+     \"keydown\", \"keyup\", \"submit\", \"focus\", \"blur\", \"mouseenter\" or \"mouseleave\"";
+
+fn event_named(name: &str) -> Option<EventKind> {
+    Some(match name {
+        "click" => EventKind::Click,
+        "dblclick" => EventKind::Dblclick,
+        "input" => EventKind::Input,
+        "change" => EventKind::Change,
+        "keydown" => EventKind::Keydown,
+        "keyup" => EventKind::Keyup,
+        "submit" => EventKind::Submit,
+        "focus" => EventKind::Focus,
+        "blur" => EventKind::Blur,
+        "mouseenter" => EventKind::Mouseenter,
+        "mouseleave" => EventKind::Mouseleave,
+        _ => return None,
+    })
+}
+
 impl Checker {
     pub(crate) fn element_method(
         &mut self,
@@ -35,6 +55,8 @@ impl Checker {
             "querySelectorAll" => return self.needs_array_from(pos),
             "closest" => return self.closest(pos, element, false, args),
             "matches" => (DomOp::Matches, vec![Type::String], Type::Boolean),
+            "focus" => (DomOp::Focus, vec![], Type::Void),
+            "blur" => (DomOp::Blur, vec![], Type::Void),
             _ => {
                 let found = crate::type_name(&element.ty);
                 let message = format!("method `{method}` is not supported on `{found}`");
@@ -68,20 +90,8 @@ impl Checker {
             self.wrong_argument_count(pos, "addEventListener", 2, args.len());
             return None;
         };
-        let event = match literal(name).as_deref() {
-            Some("click") => EventKind::Click,
-            Some("input") => EventKind::Input,
-            Some("change") => EventKind::Change,
-            Some("keydown") => EventKind::Keydown,
-            Some("submit") => EventKind::Submit,
-            _ => {
-                return self.fail_with_help(
-                    name.pos,
-                    "this event is not supported",
-                    "write the name here: \"click\", \"input\", \"change\", \"keydown\" or \
-                     \"submit\"",
-                );
-            }
+        let Some(event) = literal(name).and_then(|name| event_named(&name)) else {
+            return self.fail_with_help(name.pos, "this event is not supported", EVENTS);
         };
         // JS ignores a function that is already listening. A function written
         // here is new every time, so there is nothing to ignore.
@@ -95,14 +105,14 @@ impl Checker {
         let with_event = !arrow.params.is_empty();
         // The events whose listeners may receive them.
         let received = match event {
-            EventKind::Keydown => Some(Type::KeyboardEvent),
+            EventKind::Keydown | EventKind::Keyup => Some(Type::KeyboardEvent),
             EventKind::Submit => Some(Type::SubmitEvent),
             _ => None,
         };
         if with_event && received.is_none() {
             return self.fail_with_help(
                 listener.pos,
-                "only a `keydown` or `submit` listener can receive the event",
+                "only a `keydown`, `keyup` or `submit` listener can receive the event",
                 "remove the parameter",
             );
         }

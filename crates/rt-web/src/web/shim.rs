@@ -57,8 +57,12 @@ export function __tsrs_timer(handler, delay, repeats) {
 export function __tsrs_clear_timeout(id) { clearTimeout(id); }
 export function __tsrs_clear_interval(id) { clearInterval(id); }
 export function __tsrs_prevent_default(event) { event.preventDefault(); }
+export function __tsrs_flag(event, name) { return event[name] === true; }
+export function __tsrs_focus(node) { node.focus(); }
+export function __tsrs_blur(node) { node.blur(); }
 
 export function __tsrs_text(node) { return node.textContent; }
+export function __tsrs_has_elements(node) { return node.firstElementChild !== null; }
 export function __tsrs_set_text(node, text) { node.textContent = text; }
 export function __tsrs_remove(node) { node.remove(); }
 export function __tsrs_attribute(node, name) { return node.getAttribute(name); }
@@ -77,7 +81,13 @@ extern "C" {
     pub(super) fn __tsrs_clear_timeout(id: f64);
     pub(super) fn __tsrs_clear_interval(id: f64);
     pub(super) fn __tsrs_prevent_default(event: &JsValue);
+    pub(super) fn __tsrs_flag(event: &JsValue, name: &str) -> bool;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_focus(node: &web_sys::Element) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_blur(node: &web_sys::Element) -> Result<(), JsValue>;
     pub(super) fn __tsrs_text(node: &web_sys::Element) -> js_sys::JsString;
+    pub(super) fn __tsrs_has_elements(node: &web_sys::Element) -> bool;
     // `catch` turns a JavaScript exception into an `Err`.
     #[wasm_bindgen(catch)]
     pub(super) fn __tsrs_set_text(

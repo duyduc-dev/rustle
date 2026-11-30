@@ -17,7 +17,10 @@ VARS = ["a", "b", "c", "d"]
 INPUTS = ["x", "y"]
 ATTRIBUTES = ["title", "data-a", "id", "class", "type"]
 
-HEADER = """function find(id: string): HTMLElement {
+HEADER = """// Shows in what order listeners ran among the other statements.
+let ticks: i32 = 0;
+
+function find(id: string): HTMLElement {
   return document.getElementById(id) ?? document.createElement("s");
 }
 
@@ -50,8 +53,8 @@ def value(depth=1):
 
 
 def page_statement(pad):
-    """Attributes, removal and inputs."""
-    pick = R.randrange(10)
+    """Attributes, removal, inputs and the focus."""
+    pick = R.randrange(18)
     name = R.choice(ATTRIBUTES)
     if pick == 0:
         return [f"{pad}{element()}.remove();"]
@@ -73,12 +76,34 @@ def page_statement(pad):
         v = R.choice(INPUTS)
         return [f"{pad}log += `${{{v}.value}},${{{v}.checked}}|`;"]
     if pick == 8:
-        # Only into `stage`, which no input contains: anywhere else might.
         return [f'{pad}find("stage").appendChild({R.choice(INPUTS)});']
+    if pick == 9:
+        # Inside an element whose text is written, which then removes it. The
+        # elements found by id never move, so none can be inside an input.
+        host = R.choice(["h0", "h1", "h2"])
+        return [f'{pad}find("{host}").appendChild({R.choice(INPUTS)});']
+    if pick in (10, 11):
+        v = R.choice(INPUTS)
+        return [f"{pad}{v}.{R.choice(['focus', 'focus', 'blur'])}();"]
+    if pick == 12:
+        return [f"{pad}ticks++;"]
+    if pick == 13:
+        return [f"{pad}log += `${{ticks}}|`;"]
+    if pick >= 15:
+        # The focus is removed by a write, with something to do right after it:
+        # the listeners must already have run.
+        v = R.choice(INPUTS)
+        host = R.choice(["h0", "h1", "h2"])
+        return [f'{pad}find("{host}").appendChild({v});',
+                f'{pad}{v}.addEventListener("blur", (): void => {{ ticks += 10; }});', f"{pad}{v}.focus();",
+                f'{pad}find("{host}").textContent = {value(0)};', f"{pad}ticks++;",
+                f"{pad}log += `${{ticks}}|`;"]
     v = R.choice(INPUTS)
-    return [f'{pad}{v}.setAttribute("type", "checkbox");', f'{pad}find("stage").appendChild({v});',
-            f'{pad}{v}.addEventListener("{R.choice(["change", "input", "click"])}", (): void => {{',
-            f"{pad}  {element()}.textContent += `${{{v}.checked}}`;", f"{pad}}});"]
+    event = R.choice(["change", "input", "click", "blur", "blur", "focus"])
+    checkbox = [f'{pad}{v}.setAttribute("type", "checkbox");'] if event in ("change", "input", "click") else []
+    return checkbox + [f'{pad}find("{R.choice(["stage", "h1", "h2"])}").appendChild({v});',
+                       f'{pad}{v}.addEventListener("{event}", (): void => {{', f"{pad}  ticks++;",
+                       f"{pad}  {element()}.textContent += `${{{v}.checked}}${{ticks}}`;", f"{pad}}});"]
 
 
 def statement(depth, indent):
