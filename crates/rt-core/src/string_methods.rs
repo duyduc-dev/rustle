@@ -20,8 +20,7 @@ impl Str {
         let start = relative_bound(start.into(), length);
         let end = relative_bound(end.into(), length);
         match self.units().get(start..end) {
-            Some([unit]) => Str::one(*unit),
-            Some(units) => Str::from_units(units.to_vec()),
+            Some(units) => Str::from_slice(units),
             // The end comes before the start.
             None => Str::from_units(Vec::new()),
         }

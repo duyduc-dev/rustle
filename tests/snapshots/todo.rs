@@ -57,21 +57,21 @@ impl TodoList {
         // from todo.ts:23
         self.open.set(self.open.get() + 1);
         // from todo.ts:24
-        let id: Str = Str::concat(&[&Str::literal(0, "task-"), &Str::from(self.made.get())]);
+        let id: Str = Str::concat(&[&Str::ascii("task-"), &Str::from(self.made.get())]);
         // from todo.ts:26
-        let row: HTMLElement = element(Str::literal(1, "li"), Str::literal(2, ""), self.rows.get());
+        let row: HTMLElement = element(Str::ascii("li"), Str::ascii(""), self.rows.get());
         // from todo.ts:27
         row.set_id(id.clone());
         // from todo.ts:28
-        let r#box: HTMLInputElement = __web::create_element(&Str::literal(3, "input"));
+        let r#box: HTMLInputElement = __web::create_element(&Str::ascii("input"));
         // from todo.ts:29
-        r#box.set_attribute(&Str::literal(4, "type"), Str::literal(5, "checkbox"));
+        r#box.set_attribute(&Str::ascii("type"), Str::literal(0, "checkbox"));
         // from todo.ts:30
         row.append_child(&r#box);
         // from todo.ts:31
-        element(Str::literal(6, "span"), text.clone(), row.clone());
+        element(Str::ascii("span"), text.clone(), row.clone());
         // from todo.ts:32
-        let remove: HTMLElement = element(Str::literal(7, "button"), Str::literal(8, "delete"), row.clone());
+        let remove: HTMLElement = element(Str::ascii("button"), Str::ascii("delete"), row.clone());
         // from todo.ts:34
         r#box.on("change", {
             let id = id.clone();
@@ -103,12 +103,12 @@ impl TodoList {
             // from todo.ts:46
             if row.as_ref().unwrap().class_name() == "done" {
                 // from todo.ts:47
-                row.as_ref().unwrap().set_class_name(Str::literal(2, ""));
+                row.as_ref().unwrap().set_class_name(Str::ascii(""));
                 // from todo.ts:48
                 self.open.set(self.open.get() + 1);
             } else {
                 // from todo.ts:50
-                row.as_ref().unwrap().set_class_name(Str::literal(9, "done"));
+                row.as_ref().unwrap().set_class_name(Str::ascii("done"));
                 // from todo.ts:51
                 self.open.set(self.open.get() - 1);
             }
@@ -138,7 +138,7 @@ impl TodoList {
     // from todo.ts:68
     fn show(self: &Rc<Self>) {
         // from todo.ts:69
-        self.summary.get().set_text_content(Str::concat(&[&Str::from(self.open.get()), &Str::literal(10, " left to do")]));
+        self.summary.get().set_text_content(Str::concat(&[&Str::from(self.open.get()), &Str::literal(1, " left to do")]));
     }
 }
 
@@ -159,10 +159,10 @@ fn allow(button: HTMLElement, input: HTMLInputElement) {
     // from todo.ts:82
     if input.value() == "" {
         // from todo.ts:83
-        button.set_attribute(&Str::literal(11, "disabled"), Str::literal(2, ""));
+        button.set_attribute(&Str::literal(2, "disabled"), Str::ascii(""));
     } else {
         // from todo.ts:85
-        button.remove_attribute(&Str::literal(11, "disabled"));
+        button.remove_attribute(&Str::literal(2, "disabled"));
     }
 }
 
@@ -178,26 +178,26 @@ pub fn __export_main() {
 // from todo.ts:89
 fn main() {
     // from todo.ts:90
-    let app: Option<HTMLElement> = __web::get_element_by_id(&Str::literal(12, "app"));
+    let app: Option<HTMLElement> = __web::get_element_by_id(&Str::ascii("app"));
     // from todo.ts:91
     if app.is_none() {
         // from todo.ts:92
         return;
     }
     // from todo.ts:94
-    element(Str::literal(13, "style"), Str::literal(14, ".done span { text-decoration: line-through; }"), app.clone().unwrap());
+    element(Str::ascii("style"), Str::literal(3, ".done span { text-decoration: line-through; }"), app.clone().unwrap());
     // from todo.ts:95
-    let input: HTMLInputElement = __web::create_element(&Str::literal(3, "input"));
+    let input: HTMLInputElement = __web::create_element(&Str::ascii("input"));
     // from todo.ts:96
-    input.set_attribute(&Str::literal(15, "placeholder"), Str::literal(16, "What needs doing?"));
+    input.set_attribute(&Str::literal(4, "placeholder"), Str::literal(5, "What needs doing?"));
     // from todo.ts:97
     app.as_ref().unwrap().append_child(&input);
     // from todo.ts:98
-    let button: HTMLElement = element(Str::literal(7, "button"), Str::literal(17, "Add"), app.clone().unwrap());
+    let button: HTMLElement = element(Str::ascii("button"), Str::ascii("Add"), app.clone().unwrap());
     // from todo.ts:99
-    let rows: HTMLElement = element(Str::literal(18, "ul"), Str::literal(2, ""), app.clone().unwrap());
+    let rows: HTMLElement = element(Str::ascii("ul"), Str::ascii(""), app.clone().unwrap());
     // from todo.ts:100
-    let list: Rc<TodoList> = TodoList::new(rows.clone(), element(Str::new("p"), Str::literal(2, ""), app.clone().unwrap()));
+    let list: Rc<TodoList> = TodoList::new(rows.clone(), element(Str::ascii("p"), Str::ascii(""), app.clone().unwrap()));
     // from todo.ts:101
     allow(button.clone(), input.clone());
     // from todo.ts:103
@@ -220,7 +220,7 @@ fn main() {
                 // from todo.ts:108
                 list.add(input.value());
                 // from todo.ts:109
-                input.set_value(Str::literal(2, ""));
+                input.set_value(Str::ascii(""));
                 // from todo.ts:110
                 allow(button.clone(), input.clone());
             }
@@ -235,7 +235,7 @@ fn main() {
             // from todo.ts:114
             list.add(input.value());
             // from todo.ts:115
-            input.set_value(Str::literal(2, ""));
+            input.set_value(Str::ascii(""));
             // from todo.ts:116
             allow(button.clone(), input.clone());
         })

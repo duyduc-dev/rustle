@@ -181,7 +181,7 @@ fn callsStringHelper(n: i32) -> i32 {
 // from overflow.ts:47
 fn width(n: i32) -> i32 {
     // from overflow.ts:48
-    let text: Str = Str::concat(&[&Str::from(n), &Str::new("-"), &Str::from(n)]);
+    let text: Str = Str::concat(&[&Str::from(n), &Str::ascii("-"), &Str::from(n)]);
     // from overflow.ts:49
     return text.length();
 }
@@ -274,11 +274,11 @@ pub fn __export_fine(n: f64) -> js_sys::JsString {
 // from overflow.ts:91
 fn fine(n: i32) -> Str {
     // from overflow.ts:92
-    let items: Array<Str> = Array::from_vec(vec![Str::from(n), Str::new("x")]);
+    let items: Array<Str> = Array::from_vec(vec![Str::from(n), Str::ascii("x")]);
     // from overflow.ts:93
     items.push(Str::concat(&[&items.get(0), &items.get(1)]));
     // from overflow.ts:94
-    return Str::concat(&[&items.get(2), &Str::new(" "), &Str::from(f64::from(n) / 4.0), &Str::new(" "), &Str::from(__to_i32(f64::from(n) + 0.5)), &Str::new(" "), &Str::from(plain(-1))]);
+    return Str::concat(&[&items.get(2), &Str::ascii(" "), &Str::from(f64::from(n) / 4.0), &Str::ascii(" "), &Str::from(__to_i32(f64::from(n) + 0.5)), &Str::ascii(" "), &Str::from(plain(-1))]);
 }
 
 /// `toI32(x)`: drops the fraction. Stops if the result does not fit in an `i32`.

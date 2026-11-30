@@ -83,7 +83,7 @@ impl Counter {
     // from objects.ts:159
     fn describe(self: &Rc<Self>) -> Str {
         // from objects.ts:160
-        return Str::concat(&[&self.label.get(), &Str::new("="), &Str::from(self.value()), &Str::literal(0, " after "), &Str::from(self.history.get().length())]);
+        return Str::concat(&[&self.label.get(), &Str::ascii("="), &Str::from(self.value()), &Str::ascii(" after "), &Str::from(self.history.get().length())]);
     }
 
     // from objects.ts:163
@@ -115,7 +115,7 @@ impl Order {
     // from objects.ts:191
     fn new(start: f64) -> Rc<Order> {
         // from objects.ts:186
-        let __this_log: Str = Str::literal(1, "");
+        let __this_log: Str = Str::ascii("");
         // from objects.ts:187
         let __this_first: Str = this_is_first();
         // from objects.ts:192
@@ -138,7 +138,7 @@ impl Order {
         let __this_third: f64 = __this_second * 10.0;
         let this = Rc::new(Order { log: Field::new(__this_log.clone()), first: Field::new(__this_first.clone()), second: Cell::new(__this_second), third: Cell::new(__this_third) });
         // from objects.ts:200
-        this.note(Str::literal(2, "made"));
+        this.note(Str::ascii("made"));
         // from objects.ts:201
         this.third.set(this.third.get() + this.second.get());
         // from objects.ts:202
@@ -191,7 +191,7 @@ impl Announcer {
     fn new(log: Rc<Totals>) -> Rc<Announcer> {
         let this = Rc::new(Announcer {});
         // from objects.ts:238
-        log.s.set(Str::concat(&[&log.s.get(), &Str::literal(3, "hi;")]));
+        log.s.set(Str::concat(&[&log.s.get(), &Str::ascii("hi;")]));
         // from objects.ts:237
         return this;
     }
@@ -214,7 +214,7 @@ impl Account {
         // from objects.ts:258
         if owner.length() == 0 {
             // from objects.ts:259
-            this.owner.set(Str::literal(4, "nobody"));
+            this.owner.set(Str::ascii("nobody"));
         }
         // from objects.ts:256
         return this;
@@ -424,13 +424,13 @@ fn literals(n: f64) -> Str {
     // from objects.ts:22
     let point: Rc<Point> = Rc::new(Point { y: Cell::new(n), x: Cell::new(1.0) });
     // from objects.ts:23
-    let named: Rc<Named> = Rc::new(Named { id: Cell::new(7), name: Field::new(Str::new("a")), active: Cell::new(true), tags: Field::new(Array::new()) });
+    let named: Rc<Named> = Rc::new(Named { id: Cell::new(7), name: Field::new(Str::ascii("a")), active: Cell::new(true), tags: Field::new(Array::new()) });
     // from objects.ts:24
     let line: Rc<Segment> = Rc::new(Segment { from: Field::new(Rc::clone(&point)), to: Field::new(Rc::new(Point { x: Cell::new(2.0), y: Cell::new(3.0) })) });
     // from objects.ts:25
-    named.tags.get().push(Str::new("t"));
+    named.tags.get().push(Str::ascii("t"));
     // from objects.ts:26
-    return Str::concat(&[&Str::from(point.x.get()), &Str::new(" "), &Str::from(point.y.get()), &Str::new(" "), &Str::from(named.id.get()), &Str::new(" "), &named.name.get(), &Str::new(" "), &Str::from(named.active.get()), &Str::new(" "), &Str::from(named.tags.get().length()), &Str::new(" "), &Str::from(line.from.get().y.get() + line.to.get().y.get())]);
+    return Str::concat(&[&Str::from(point.x.get()), &Str::ascii(" "), &Str::from(point.y.get()), &Str::ascii(" "), &Str::from(named.id.get()), &Str::ascii(" "), &named.name.get(), &Str::ascii(" "), &Str::from(named.active.get()), &Str::ascii(" "), &Str::from(named.tags.get().length()), &Str::ascii(" "), &Str::from(line.from.get().y.get() + line.to.get().y.get())]);
 }
 
 // from objects.ts:29
@@ -468,9 +468,9 @@ fn propertiesInOrder() -> Str {
     // from objects.ts:36
     let log: Array<Str> = Array::new();
     // from objects.ts:37
-    let point: Rc<Point> = Rc::new(Point { y: Cell::new(record(log.clone(), Str::new("y"), 2.0)), x: Cell::new(record(log.clone(), Str::new("x"), 1.0)) });
+    let point: Rc<Point> = Rc::new(Point { y: Cell::new(record(log.clone(), Str::ascii("y"), 2.0)), x: Cell::new(record(log.clone(), Str::ascii("x"), 1.0)) });
     // from objects.ts:38
-    return Str::concat(&[&log.get(0), &log.get(1), &Str::new(" "), &Str::from(point.x.get()), &Str::from(point.y.get())]);
+    return Str::concat(&[&log.get(0), &log.get(1), &Str::ascii(" "), &Str::from(point.x.get()), &Str::from(point.y.get())]);
 }
 
 // from objects.ts:41
@@ -508,7 +508,7 @@ fn sharing() -> Str {
     // from objects.ts:55
     points.get(2).y.set(points.get(2).y.get() + 100.0);
     // from objects.ts:56
-    return Str::concat(&[&Str::from(a.x.get()), &Str::new(" "), &Str::from(a.y.get()), &Str::new(" "), &Str::from(points.get(1).x.get()), &Str::new(" "), &Str::from(points.get(1).y.get())]);
+    return Str::concat(&[&Str::from(a.x.get()), &Str::ascii(" "), &Str::from(a.y.get()), &Str::ascii(" "), &Str::from(points.get(1).x.get()), &Str::ascii(" "), &Str::from(points.get(1).y.get())]);
 }
 
 // from objects.ts:59
@@ -542,7 +542,7 @@ fn identity() -> Str {
     // from objects.ts:69
     let list: Array<Rc<Point>> = Array::from_vec(vec![Rc::clone(&c), Rc::clone(&a)]);
     // from objects.ts:70
-    return Str::concat(&[&Str::from(Rc::ptr_eq(&a, &b)), &Str::new(" "), &Str::from(Rc::ptr_eq(&a, &c)), &Str::new(" "), &Str::from(!Rc::ptr_eq(&a, &c)), &Str::new(" "), &Str::from(Rc::ptr_eq(&list.get(1), &a)), &Str::new(" "), &Str::from(!Rc::ptr_eq(&list.get(0), &c))]);
+    return Str::concat(&[&Str::from(Rc::ptr_eq(&a, &b)), &Str::ascii(" "), &Str::from(Rc::ptr_eq(&a, &c)), &Str::ascii(" "), &Str::from(!Rc::ptr_eq(&a, &c)), &Str::ascii(" "), &Str::from(Rc::ptr_eq(&list.get(1), &a)), &Str::ascii(" "), &Str::from(!Rc::ptr_eq(&list.get(0), &c))]);
 }
 
 // from objects.ts:73
@@ -603,7 +603,7 @@ pub fn __export_compoundFields(k: f64) -> js_sys::JsString {
 // from objects.ts:96
 fn compoundFields(k: i32) -> Str {
     // from objects.ts:97
-    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(10.0), i: Cell::new(10), s: Field::new(Str::new("a")) });
+    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(10.0), i: Cell::new(10), s: Field::new(Str::ascii("a")) });
     // from objects.ts:98
     t.n.set(t.n.get() + f64::from(k));
     // from objects.ts:99
@@ -625,9 +625,9 @@ fn compoundFields(k: i32) -> Str {
     // from objects.ts:107
     t.s.set(Str::concat(&[&t.s.get(), &Str::from(k)]));
     // from objects.ts:108
-    t.s.set(Str::concat(&[&t.s.get(), &Str::concat(&[&Str::new("!"), &t.s.get()])]));
+    t.s.set(Str::concat(&[&t.s.get(), &Str::concat(&[&Str::ascii("!"), &t.s.get()])]));
     // from objects.ts:109
-    return Str::concat(&[&Str::from(t.n.get()), &Str::new(" "), &Str::from(t.i.get()), &Str::new(" "), &t.s.get()]);
+    return Str::concat(&[&Str::from(t.n.get()), &Str::ascii(" "), &Str::from(t.i.get()), &Str::ascii(" "), &t.s.get()]);
 }
 
 // from objects.ts:112
@@ -643,7 +643,7 @@ pub fn __export_zeroByZero(k: f64) -> f64 {
 // from objects.ts:112
 fn zeroByZero(k: i32) -> f64 {
     // from objects.ts:113
-    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::literal(1, "")) });
+    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::ascii("")) });
     // from objects.ts:114
     t.n.set(__div(t.n.get(), f64::from(k)));
     // from objects.ts:115
@@ -665,7 +665,7 @@ fn fieldOrder() -> Str {
     // from objects.ts:119
     let log: Array<i32> = Array::new();
     // from objects.ts:120
-    let items: Array<Rc<Totals>> = Array::from_vec(vec![Rc::new(Totals { n: Cell::new(1.0), i: Cell::new(1), s: Field::new(Str::new("x")) })]);
+    let items: Array<Rc<Totals>> = Array::from_vec(vec![Rc::new(Totals { n: Cell::new(1.0), i: Cell::new(1), s: Field::new(Str::ascii("x")) })]);
     // from objects.ts:122
     {
         let __object = items.get(choose(log.clone()));
@@ -679,7 +679,7 @@ fn fieldOrder() -> Str {
         __object.n.set(__old + 1.0);
     }
     // from objects.ts:124
-    return Str::concat(&[&Str::from(items.get(0).i.get()), &Str::new(" "), &Str::from(items.get(0).n.get()), &Str::new(" "), &Str::from(log.length())]);
+    return Str::concat(&[&Str::from(items.get(0).i.get()), &Str::ascii(" "), &Str::from(items.get(0).n.get()), &Str::ascii(" "), &Str::from(log.length())]);
 }
 
 // from objects.ts:127
@@ -711,9 +711,9 @@ pub fn __export_counters(times: f64) -> js_sys::JsString {
 // from objects.ts:175
 fn counters(times: i32) -> Str {
     // from objects.ts:176
-    let a: Rc<Counter> = Counter::new(Str::new("a"), 2.0);
+    let a: Rc<Counter> = Counter::new(Str::ascii("a"), 2.0);
     // from objects.ts:177
-    let b: Rc<Counter> = Counter::new(Str::new("b"), 3.0);
+    let b: Rc<Counter> = Counter::new(Str::ascii("b"), 3.0);
     // from objects.ts:178
     {
         let mut i: i32 = 0;
@@ -727,19 +727,19 @@ fn counters(times: i32) -> Str {
     // from objects.ts:181
     b.twice().twice();
     // from objects.ts:182
-    return Str::concat(&[&a.describe(), &Str::literal(5, ", "), &b.describe(), &Str::literal(5, ", "), &Str::from(a.sameAs(Rc::clone(&b))), &Str::literal(5, ", "), &Str::from(a.sameAs(Rc::clone(&a))), &Str::literal(5, ", "), &a.label.get()]);
+    return Str::concat(&[&a.describe(), &Str::ascii(", "), &b.describe(), &Str::ascii(", "), &Str::from(a.sameAs(Rc::clone(&b))), &Str::ascii(", "), &Str::from(a.sameAs(Rc::clone(&a))), &Str::ascii(", "), &a.label.get()]);
 }
 
 // from objects.ts:210
 fn this_is_first() -> Str {
     // from objects.ts:211
-    return Str::literal(6, "first");
+    return Str::ascii("first");
 }
 
 // from objects.ts:214
 fn remember(order: Rc<Order>) {
     // from objects.ts:215
-    order.note(Str::literal(7, " and kept"));
+    order.note(Str::literal(0, " and kept"));
 }
 
 // from objects.ts:218
@@ -757,7 +757,7 @@ fn construction(start: f64) -> Str {
     // from objects.ts:219
     let order: Rc<Order> = Order::new(start);
     // from objects.ts:220
-    return Str::concat(&[&order.first.get(), &Str::new(" "), &Str::from(order.second.get()), &Str::new(" "), &Str::from(order.third.get()), &Str::new(" "), &order.log.get()]);
+    return Str::concat(&[&order.first.get(), &Str::ascii(" "), &Str::from(order.second.get()), &Str::ascii(" "), &Str::from(order.third.get()), &Str::ascii(" "), &order.log.get()]);
 }
 
 // from objects.ts:229
@@ -773,7 +773,7 @@ pub fn __export_constructedAndDropped() -> js_sys::JsString {
 // from objects.ts:229
 fn constructedAndDropped() -> Str {
     // from objects.ts:230
-    let log: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::literal(1, "")) });
+    let log: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(0), s: Field::new(Str::ascii("")) });
     // from objects.ts:231
     Announcer::new(Rc::clone(&log));
     // from objects.ts:232
@@ -832,7 +832,7 @@ fn accounts(name: Str, amount: i32) -> Str {
     // from objects.ts:280
     let left: i32 = account.withdraw(1);
     // from objects.ts:281
-    return Str::concat(&[&account.owner.get(), &Str::new(":"), &Str::from(left), &Str::new(":"), &Str::from(Account::new(Str::new("x")).balance.get())]);
+    return Str::concat(&[&account.owner.get(), &Str::ascii(":"), &Str::from(left), &Str::ascii(":"), &Str::from(Account::new(Str::ascii("x")).balance.get())]);
 }
 
 // from objects.ts:327
@@ -852,13 +852,13 @@ fn oddNames() -> Str {
     // from objects.ts:329
     let w: Rc<Vector> = v.__self();
     // from objects.ts:330
-    let odd: Rc<Odd> = Rc::new(Odd { r#type: Cell::new(1.0), __self: Cell::new(2.0), clone: Cell::new(3.0), get: Cell::new(4.0), r#match: Field::new(Str::new("m")), __Some: Cell::new(true) });
+    let odd: Rc<Odd> = Rc::new(Odd { r#type: Cell::new(1.0), __self: Cell::new(2.0), clone: Cell::new(3.0), get: Cell::new(4.0), r#match: Field::new(Str::ascii("m")), __Some: Cell::new(true) });
     // from objects.ts:331
     odd.r#type.set(odd.r#type.get() + odd.__self.get());
     // from objects.ts:332
     odd.clone.set(odd.clone.get() + 1.0);
     // from objects.ts:333
-    return Str::concat(&[&Str::from(w.__method_into(1)), &Str::from(w.__method_try_into(1)), &Str::from(w.__method_new()), &Str::from(w.clone()), &Str::from(w.get()), &Str::from(w.set(4.0)), &Str::from(w.r#match(5.0)), &Str::from(Rc::ptr_eq(&v, &w)), &Str::new(" "), &Str::from(v.length(1.0, 2.0)), &Str::new(" "), &Str::from(odd.r#type.get()), &Str::from(odd.__self.get()), &Str::from(odd.clone.get()), &Str::from(odd.get.get()), &odd.r#match.get(), &Str::from(odd.__Some.get())]);
+    return Str::concat(&[&Str::from(w.__method_into(1)), &Str::from(w.__method_try_into(1)), &Str::from(w.__method_new()), &Str::from(w.clone()), &Str::from(w.get()), &Str::from(w.set(4.0)), &Str::from(w.r#match(5.0)), &Str::from(Rc::ptr_eq(&v, &w)), &Str::ascii(" "), &Str::from(v.length(1.0, 2.0)), &Str::ascii(" "), &Str::from(odd.r#type.get()), &Str::from(odd.__self.get()), &Str::from(odd.clone.get()), &Str::from(odd.get.get()), &odd.r#match.get(), &Str::from(odd.__Some.get())]);
 }
 
 // from objects.ts:360
@@ -976,7 +976,7 @@ pub fn __export_addToField(amount: f64) -> i32 {
 // from objects.ts:417
 fn addToField(amount: i32) -> i32 {
     // from objects.ts:418
-    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(2147483000), s: Field::new(Str::literal(1, "")) });
+    let t: Rc<Totals> = Rc::new(Totals { n: Cell::new(0.0), i: Cell::new(2147483000), s: Field::new(Str::ascii("")) });
     // from objects.ts:419
     t.i.set(t.i.get() + amount);
     // from objects.ts:420

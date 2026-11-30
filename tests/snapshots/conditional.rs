@@ -58,7 +58,7 @@ pub fn __export_pick(n: f64) -> js_sys::JsString {
 // from conditional.ts:7
 fn pick(n: f64) -> Str {
     // from conditional.ts:8
-    return if n > 0.0 { Str::literal(0, "positive") } else { if n < 0.0 { Str::literal(1, "negative") } else { Str::literal(2, "zero") } };
+    return if n > 0.0 { Str::literal(0, "positive") } else { if n < 0.0 { Str::literal(1, "negative") } else { Str::ascii("zero") } };
 }
 
 // from conditional.ts:11
@@ -130,13 +130,13 @@ pub fn __export_unions(n: f64) -> js_sys::JsString {
 // from conditional.ts:29
 fn unions(n: i32) -> Str {
     // from conditional.ts:30
-    let mixed: NumberOrString = if n > 2 { NumberOrString::Number(f64::from(n)) } else { NumberOrString::String(Str::concat(&[&Str::literal(3, "small "), &Str::from(n)])) };
+    let mixed: NumberOrString = if n > 2 { NumberOrString::Number(f64::from(n)) } else { NumberOrString::String(Str::concat(&[&Str::ascii("small "), &Str::from(n)])) };
     // from conditional.ts:31
-    let maybe: Option<Str> = if n % 2 == 0 { None } else { Some(Str::literal(4, "odd")) };
+    let maybe: Option<Str> = if n % 2 == 0 { None } else { Some(Str::ascii("odd")) };
     // from conditional.ts:32
-    let shown: Str = if matches!(mixed, NumberOrString::String(_)) { mixed.as_string() } else { Str::concat(&[&Str::literal(5, "big "), &Str::from(mixed.as_number())]) };
+    let shown: Str = if matches!(mixed, NumberOrString::String(_)) { mixed.as_string() } else { Str::concat(&[&Str::ascii("big "), &Str::from(mixed.as_number())]) };
     // from conditional.ts:33
-    return Str::concat(&[&shown, &Str::literal(6, ", "), &maybe.clone().unwrap_or_else(|| Str::literal(7, "even"))]);
+    return Str::concat(&[&shown, &Str::ascii(", "), &maybe.clone().unwrap_or_else(|| Str::ascii("even"))]);
 }
 
 // from conditional.ts:37
@@ -164,13 +164,13 @@ fn once(n: i32) -> Str {
         })
     };
     // from conditional.ts:43
-    let mut total: i32 = if n > 0 { note(Str::literal(8, "yes")) } else { note(Str::literal(9, "no")) };
+    let mut total: i32 = if n > 0 { note(Str::ascii("yes")) } else { note(Str::ascii("no")) };
     // from conditional.ts:44
-    total += if n > 5 { note(Str::literal(10, "big")) } else { 0 };
+    total += if n > 5 { note(Str::ascii("big")) } else { 0 };
     // from conditional.ts:45
-    return Str::concat(&[&Str::from(total), &Str::new(":"), &log.reduce(|all: Str, one: Str, _: i32| -> Str {
-        return Str::concat(&[&all, &one, &Str::new(";")]);
-    }, Str::literal(11, ""))]);
+    return Str::concat(&[&Str::from(total), &Str::ascii(":"), &log.reduce(|all: Str, one: Str, _: i32| -> Str {
+        return Str::concat(&[&all, &one, &Str::ascii(";")]);
+    }, Str::ascii(""))]);
 }
 
 // from conditional.ts:48
@@ -220,7 +220,7 @@ fn strings(a: Str, b: Str, first: bool) -> Str {
     // from conditional.ts:58
     let same: bool = (if first { a.clone() } else { b.clone() }) == a;
     // from conditional.ts:59
-    return Str::concat(&[&(if first { a.clone() } else { b.clone() }), &Str::new("|"), &kept, &Str::new("|"), &Str::from(same), &Str::new("|"), &Str::from((if first { a.clone() } else { b.clone() }).length())]);
+    return Str::concat(&[&(if first { a.clone() } else { b.clone() }), &Str::ascii("|"), &kept, &Str::ascii("|"), &Str::from(same), &Str::ascii("|"), &Str::from((if first { a.clone() } else { b.clone() }).length())]);
 }
 
 // from conditional.ts:62

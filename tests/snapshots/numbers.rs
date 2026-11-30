@@ -87,7 +87,7 @@ pub fn __export_alsoByName(s: js_sys::JsString) -> js_sys::JsString {
 // from numbers.ts:19
 fn alsoByName(s: Str) -> Str {
     // from numbers.ts:20
-    return Str::concat(&[&Str::from(s.parse_int(0.0)), &Str::new(" "), &Str::from(s.parse_int(16.0)), &Str::new(" "), &Str::from(s.parse_float())]);
+    return Str::concat(&[&Str::from(s.parse_int(0.0)), &Str::ascii(" "), &Str::from(s.parse_int(16.0)), &Str::ascii(" "), &Str::from(s.parse_float())]);
 }
 
 // from numbers.ts:23
@@ -135,7 +135,7 @@ pub fn __export_written(x: f64, i: f64, b: bool) -> js_sys::JsString {
 // from numbers.ts:31
 fn written(x: f64, i: i32, b: bool) -> Str {
     // from numbers.ts:32
-    return Str::concat(&[&Str::from(x), &Str::new(" "), &Str::from(i), &Str::new(" "), &Str::from(b), &Str::new(" "), &Str::to_fixed(f64::from(i), 2.0)]);
+    return Str::concat(&[&Str::from(x), &Str::ascii(" "), &Str::from(i), &Str::ascii(" "), &Str::from(b), &Str::ascii(" "), &Str::to_fixed(f64::from(i), 2.0)]);
 }
 
 // from numbers.ts:35
@@ -151,7 +151,7 @@ pub fn __export_kinds(x: f64) -> js_sys::JsString {
 // from numbers.ts:35
 fn kinds(x: f64) -> Str {
     // from numbers.ts:36
-    return Str::concat(&[&Str::from(f64::is_nan(x)), &Str::new(" "), &Str::from(f64::is_finite(x)), &Str::new(" "), &Str::from(f64::is_nan(x)), &Str::new(" "), &Str::from(f64::is_finite(x)), &Str::new(" "), &Str::from(__is_integer(x)), &Str::new(" "), &Str::from(__is_safe_integer(x))]);
+    return Str::concat(&[&Str::from(f64::is_nan(x)), &Str::ascii(" "), &Str::from(f64::is_finite(x)), &Str::ascii(" "), &Str::from(f64::is_nan(x)), &Str::ascii(" "), &Str::from(f64::is_finite(x)), &Str::ascii(" "), &Str::from(__is_integer(x)), &Str::ascii(" "), &Str::from(__is_safe_integer(x))]);
 }
 
 // from numbers.ts:39
@@ -183,7 +183,7 @@ pub fn __export_limits() -> js_sys::JsString {
 // from numbers.ts:43
 fn limits() -> Str {
     // from numbers.ts:44
-    return Str::concat(&[&Str::from(9007199254740991.0), &Str::new(" "), &Str::from(-9007199254740991.0), &Str::new(" "), &Str::from(f64::EPSILON)]);
+    return Str::concat(&[&Str::from(9007199254740991.0), &Str::ascii(" "), &Str::from(-9007199254740991.0), &Str::ascii(" "), &Str::from(f64::EPSILON)]);
 }
 
 // from numbers.ts:48
@@ -203,7 +203,7 @@ fn total(list: Str) -> Str {
     // from numbers.ts:50
     let mut bad: i32 = 0;
     // from numbers.ts:51
-    for part in list.split(&Str::new(",")).iter() {
+    for part in list.split(&Str::ascii(",")).iter() {
         // from numbers.ts:52
         let value: f64 = part.to_number();
         // from numbers.ts:53
@@ -216,7 +216,7 @@ fn total(list: Str) -> Str {
         }
     }
     // from numbers.ts:59
-    return Str::concat(&[&Str::to_fixed(sum, 2.0), &Str::literal(0, " ("), &Str::from(bad), &Str::literal(1, " not numbers)")]);
+    return Str::concat(&[&Str::to_fixed(sum, 2.0), &Str::ascii(" ("), &Str::from(bad), &Str::literal(0, " not numbers)")]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

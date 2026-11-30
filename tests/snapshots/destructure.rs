@@ -21,7 +21,7 @@ use wasm_bindgen::prelude::*;
 
 impl Circle {
     fn kind(&self) -> Str {
-        Str::literal(2, "circle")
+        Str::ascii("circle")
     }
 }
 
@@ -91,7 +91,7 @@ pub fn __export_declared(a: f64, b: f64) -> js_sys::JsString {
 // from destructure.ts:20
 fn declared(a: i32, b: i32) -> Str {
     // from destructure.ts:21
-    let point: Rc<Point> = Rc::new(Point { x: Cell::new(a), y: Cell::new(b), label: Field::new(Str::new("p")) });
+    let point: Rc<Point> = Rc::new(Point { x: Cell::new(a), y: Cell::new(b), label: Field::new(Str::ascii("p")) });
     // from destructure.ts:22
     let __source7: Rc<Point> = Rc::clone(&point);
     let x: i32 = __source7.x.get();
@@ -101,13 +101,13 @@ fn declared(a: i32, b: i32) -> Str {
     let mut label: Str = __source8.label.get();
     let mut moved: i32 = __source8.x.get();
     // from destructure.ts:24
-    label.append(Str::new("!"));
+    label.append(Str::ascii("!"));
     // from destructure.ts:25
     moved += height;
     // from destructure.ts:26
     point.x.set(100);
     // from destructure.ts:28
-    return Str::concat(&[&Str::from(x), &Str::new(" "), &Str::from(height), &Str::new(" "), &label, &Str::new(" "), &Str::from(moved), &Str::new(" "), &Str::from(point.x.get())]);
+    return Str::concat(&[&Str::from(x), &Str::ascii(" "), &Str::from(height), &Str::ascii(" "), &label, &Str::ascii(" "), &Str::from(moved), &Str::ascii(" "), &Str::from(point.x.get())]);
 }
 
 // from destructure.ts:31
@@ -123,7 +123,7 @@ pub fn __export_nested(a: f64) -> js_sys::JsString {
 // from destructure.ts:31
 fn nested(a: i32) -> Str {
     // from destructure.ts:32
-    let circle: Rc<Circle> = Rc::new(Circle { center: Field::new(Rc::new(Point { x: Cell::new(a), y: Cell::new(0), label: Field::new(Str::new("c")) })), radius: Cell::new(1.5) });
+    let circle: Rc<Circle> = Rc::new(Circle { center: Field::new(Rc::new(Point { x: Cell::new(a), y: Cell::new(0), label: Field::new(Str::ascii("c")) })), radius: Cell::new(1.5) });
     // from destructure.ts:33
     let __source11: Rc<Circle> = Rc::clone(&circle);
     let center: Rc<Point> = __source11.center.get();
@@ -144,7 +144,7 @@ fn nested(a: i32) -> Str {
     // from destructure.ts:38
     let found: Rc<Box1> = next.clone().unwrap_or_else(|| Rc::clone(&first));
     // from destructure.ts:39
-    return Str::concat(&[&kind, &Str::new(" "), &Str::from(radius), &Str::new(" "), &Str::from(x), &Str::new(" "), &label, &Str::new(" "), &Str::from(width), &Str::new(" "), &Str::from(found.width.get())]);
+    return Str::concat(&[&kind, &Str::ascii(" "), &Str::from(radius), &Str::ascii(" "), &Str::from(x), &Str::ascii(" "), &label, &Str::ascii(" "), &Str::from(width), &Str::ascii(" "), &Str::from(found.width.get())]);
 }
 
 // from destructure.ts:44
@@ -175,7 +175,7 @@ fn once() -> Str {
     let y: i32 = __source3.y.get();
     let label: Str = __source3.label.get();
     // from destructure.ts:53
-    return Str::concat(&[&Str::from(x), &Str::new(" "), &Str::from(y), &Str::new(" "), &label, &Str::new(" "), &Str::from(__g_made.read())]);
+    return Str::concat(&[&Str::from(x), &Str::ascii(" "), &Str::from(y), &Str::ascii(" "), &label, &Str::ascii(" "), &Str::from(__g_made.read())]);
 }
 
 // from destructure.ts:56
@@ -197,19 +197,19 @@ fn looped(n: i32) -> Str {
         let mut i: i32 = 0;
         while i < n {
             // from destructure.ts:59
-            points.push(Rc::new(Point { x: Cell::new(i), y: Cell::new(i * i), label: Field::new(Str::concat(&[&Str::new("l"), &Str::from(i)])) }));
+            points.push(Rc::new(Point { x: Cell::new(i), y: Cell::new(i * i), label: Field::new(Str::concat(&[&Str::ascii("l"), &Str::from(i)])) }));
             // from destructure.ts:58
             i += 1;
         }
     }
     // from destructure.ts:61
-    let mut out: Str = Str::literal(0, "");
+    let mut out: Str = Str::ascii("");
     // from destructure.ts:62
     for __source7 in points.iter() {
         let x: i32 = __source7.x.get();
         let label: Str = __source7.label.get();
         // from destructure.ts:63
-        out.append(Str::concat(&[&label, &Str::new("="), &Str::from(x), &Str::new(" ")]));
+        out.append(Str::concat(&[&label, &Str::ascii("="), &Str::from(x), &Str::ascii(" ")]));
     }
     // from destructure.ts:65
     let later: Array<Rc<dyn Fn() -> i32>> = Array::new();
@@ -230,7 +230,7 @@ fn looped(n: i32) -> Str {
     // from destructure.ts:70
     for get in later.iter() {
         // from destructure.ts:71
-        out.append(Str::concat(&[&Str::from(get()), &Str::new(",")]));
+        out.append(Str::concat(&[&Str::from(get()), &Str::ascii(",")]));
     }
     // from destructure.ts:73
     return out.clone();
@@ -251,25 +251,25 @@ fn pairs(text: Str) -> Str {
     // from destructure.ts:77
     let counts: Map<Str, i32> = Map::<Str, i32>::new();
     // from destructure.ts:78
-    for word in text.split(&Str::new(" ")).iter() {
+    for word in text.split(&Str::ascii(" ")).iter() {
         // from destructure.ts:79
         counts.set(word.clone(), counts.get(&word).unwrap_or_else(|| 0) + 1);
     }
     // from destructure.ts:81
-    let mut out: Str = Str::literal(0, "");
+    let mut out: Str = Str::ascii("");
     // from destructure.ts:82
     for (word, count) in counts.entries() {
         // from destructure.ts:83
-        out.append(Str::concat(&[&word, &Str::new(":"), &Str::from(count), &Str::new(" ")]));
+        out.append(Str::concat(&[&word, &Str::ascii(":"), &Str::from(count), &Str::ascii(" ")]));
     }
     // from destructure.ts:85
     for (mut word, mut count) in counts.entries() {
         // from destructure.ts:86
-        word.append(Str::new("?"));
+        word.append(Str::ascii("?"));
         // from destructure.ts:87
         count *= 10;
         // from destructure.ts:88
-        out.append(Str::concat(&[&word, &Str::from(count), &Str::new(";")]));
+        out.append(Str::concat(&[&word, &Str::from(count), &Str::ascii(";")]));
     }
     // from destructure.ts:90
     let later: Array<Rc<dyn Fn() -> Str>> = Array::new();
@@ -288,7 +288,7 @@ fn pairs(text: Str) -> Str {
             break;
         }
         // from destructure.ts:96
-        counts.delete(&Str::literal(1, "gone"));
+        counts.delete(&Str::ascii("gone"));
     }
     // from destructure.ts:98
     for get in later.iter() {

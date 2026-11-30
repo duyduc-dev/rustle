@@ -83,7 +83,7 @@ impl Script {
         // from maps.ts:228
         let __this_loops: i32 = 0;
         // from maps.ts:229
-        let __this_out: Str = Str::literal(0, "");
+        let __this_out: Str = Str::ascii("");
         // from maps.ts:232
         let __this_text: Str = text.clone();
         let this = Rc::new(Script { map: Field::new(__this_map.clone()), at: Cell::new(__this_at), loops: Cell::new(__this_loops), out: Field::new(__this_out.clone()), text: Field::new(__this_text.clone()) });
@@ -111,7 +111,7 @@ impl Script {
             {
                 let __object = Rc::clone(self);
                 let __old = __object.out.get();
-                __object.out.set(Str::concat(&[&__old, &(if self.map.get().delete(&key) { Str::new("d") } else { Str::new("-") })]));
+                __object.out.set(Str::concat(&[&__old, &(if self.map.get().delete(&key) { Str::ascii("d") } else { Str::ascii("-") })]));
             }
         } else if op == 3 && key == 0 {
             // from maps.ts:244
@@ -132,7 +132,7 @@ impl Script {
             {
                 let __object = Rc::clone(self);
                 let __old = __object.out.get();
-                __object.out.set(Str::concat(&[&__old, &Str::concat(&[&Str::new("g"), &Str::from(self.map.get().get(&key).unwrap_or_else(|| -1)), &Str::new(" ")])]));
+                __object.out.set(Str::concat(&[&__old, &Str::concat(&[&Str::ascii("g"), &Str::from(self.map.get().get(&key).unwrap_or_else(|| -1)), &Str::ascii(" ")])]));
             }
         } else if op == 5 && self.loops.get() < 4 {
             // from maps.ts:252
@@ -140,7 +140,7 @@ impl Script {
             // from maps.ts:253
             for found in self.map.get().keys().iter() {
                 // from maps.ts:254
-                self.out.set(Str::concat(&[&self.out.get(), &Str::concat(&[&Str::new("["), &Str::from(found), &Str::new("]")])]));
+                self.out.set(Str::concat(&[&self.out.get(), &Str::concat(&[&Str::ascii("["), &Str::from(found), &Str::ascii("]")])]));
                 // from maps.ts:255
                 if self.at.get() >= self.text.get().length() {
                     // from maps.ts:256
@@ -167,7 +167,7 @@ impl Script {
             {
                 let __object = Rc::clone(self);
                 let __old = __object.out.get();
-                __object.out.set(Str::concat(&[&__old, &Str::concat(&[&Str::new("s"), &Str::from(self.map.get().size()), &Str::new(" ")])]));
+                __object.out.set(Str::concat(&[&__old, &Str::concat(&[&Str::ascii("s"), &Str::from(self.map.get().size()), &Str::ascii(" ")])]));
             }
         }
     }
@@ -179,23 +179,23 @@ thread_local! {
 
 // from maps.ts:146
 fn __init_globals() {
-    __g_log.write(Str::literal(0, ""));
+    __g_log.write(Str::ascii(""));
 }
 
 // from maps.ts:15
 fn shown(value: Option<NumberOrString>) -> Str {
     // from maps.ts:16
-    return if value.is_none() { Str::literal(1, "none") } else { value.as_ref().unwrap().to_text() };
+    return if value.is_none() { Str::ascii("none") } else { value.as_ref().unwrap().to_text() };
 }
 
 // from maps.ts:19
 fn listed(map: Map<Str, i32>) -> Str {
     // from maps.ts:20
-    let mut out: Str = Str::concat(&[&Str::from(map.size()), &Str::new(":")]);
+    let mut out: Str = Str::concat(&[&Str::from(map.size()), &Str::ascii(":")]);
     // from maps.ts:21
     for key in map.keys().iter() {
         // from maps.ts:22
-        out.append(Str::concat(&[&Str::new(" "), &key, &Str::new("="), &Str::from(map.get(&key).unwrap_or_else(|| -1))]));
+        out.append(Str::concat(&[&Str::ascii(" "), &key, &Str::ascii("="), &Str::from(map.get(&key).unwrap_or_else(|| -1))]));
     }
     // from maps.ts:24
     return out.clone();
@@ -216,18 +216,18 @@ fn basics(words: Str) -> Str {
     // from maps.ts:28
     let counts: Map<Str, i32> = Map::<Str, i32>::new();
     // from maps.ts:29
-    for word in words.split(&Str::new(" ")).iter() {
+    for word in words.split(&Str::ascii(" ")).iter() {
         // from maps.ts:30
         counts.set(word.clone(), counts.get(&word).unwrap_or_else(|| 0) + 1);
     }
     // from maps.ts:32
     let first: Str = listed(counts.clone());
     // from maps.ts:33
-    let removed: bool = counts.delete(&Str::new("a"));
+    let removed: bool = counts.delete(&Str::ascii("a"));
     // from maps.ts:34
-    let again: bool = counts.delete(&Str::new("a"));
+    let again: bool = counts.delete(&Str::ascii("a"));
     // from maps.ts:35
-    counts.set(Str::new("a"), 100).set(Str::literal(2, "zz"), 1);
+    counts.set(Str::ascii("a"), 100).set(Str::ascii("zz"), 1);
     // from maps.ts:36
     let mut values: i32 = 0;
     // from maps.ts:37
@@ -236,15 +236,15 @@ fn basics(words: Str) -> Str {
         values = values * 3 + value;
     }
     // from maps.ts:40
-    let had: bool = counts.has(&Str::literal(2, "zz"));
+    let had: bool = counts.has(&Str::ascii("zz"));
     // from maps.ts:41
-    let missing: Option<i32> = counts.get(&Str::literal(3, "nowhere"));
+    let missing: Option<i32> = counts.get(&Str::ascii("nowhere"));
     // from maps.ts:42
     let second: Str = listed(counts.clone());
     // from maps.ts:43
     counts.clear();
     // from maps.ts:44
-    return Str::concat(&[&first, &Str::literal(4, " | "), &Str::from(removed), &Str::new(" "), &Str::from(again), &Str::new(" "), &Str::from(had), &Str::new(" "), &shown(missing.map(|value| NumberOrString::Number(f64::from(value)))), &Str::new(" "), &Str::from(values), &Str::literal(4, " | "), &second, &Str::literal(4, " | "), &Str::from(counts.size()), &Str::new(" "), &Str::from(counts.has(&Str::literal(2, "zz")))]);
+    return Str::concat(&[&first, &Str::ascii(" | "), &Str::from(removed), &Str::ascii(" "), &Str::from(again), &Str::ascii(" "), &Str::from(had), &Str::ascii(" "), &shown(missing.map(|value| NumberOrString::Number(f64::from(value)))), &Str::ascii(" "), &Str::from(values), &Str::ascii(" | "), &second, &Str::ascii(" | "), &Str::from(counts.size()), &Str::ascii(" "), &Str::from(counts.has(&Str::ascii("zz")))]);
 }
 
 // from maps.ts:48
@@ -262,31 +262,31 @@ fn numbers(a: f64, b: f64) -> Str {
     // from maps.ts:49
     let map: Map<f64, Str> = Map::<f64, Str>::new();
     // from maps.ts:50
-    map.set(a, Str::literal(5, "first"));
+    map.set(a, Str::ascii("first"));
     // from maps.ts:51
-    map.set(b, Str::literal(6, "second"));
+    map.set(b, Str::ascii("second"));
     // from maps.ts:52
-    map.set(__div(0.0, 0.0), Str::literal(7, "nan"));
+    map.set(__div(0.0, 0.0), Str::ascii("nan"));
     // from maps.ts:53
-    map.set(-0.0, Str::literal(8, "zero"));
+    map.set(-0.0, Str::ascii("zero"));
     // from maps.ts:54
-    let mut keys: Str = Str::literal(0, "");
+    let mut keys: Str = Str::ascii("");
     // from maps.ts:55
     for key in map.keys().iter() {
         // from maps.ts:56
-        keys.append(Str::concat(&[&Str::from(key), &Str::new(";")]));
+        keys.append(Str::concat(&[&Str::from(key), &Str::ascii(";")]));
     }
     // from maps.ts:58
     let set: Set<f64> = Set::<f64>::from_array(&Array::from_vec(vec![a, b, a, __div(0.0, 0.0), __div(0.0, 0.0), 0.0, -0.0]));
     // from maps.ts:59
-    let mut seen: Str = Str::literal(0, "");
+    let mut seen: Str = Str::ascii("");
     // from maps.ts:60
     for value in set.iter() {
         // from maps.ts:61
-        seen.append(Str::concat(&[&Str::from(1.0 / value), &Str::new(";")]));
+        seen.append(Str::concat(&[&Str::from(1.0 / value), &Str::ascii(";")]));
     }
     // from maps.ts:63
-    return Str::concat(&[&Str::from(map.size()), &Str::new(" "), &map.get(&a).unwrap_or_else(|| Str::new("-")), &Str::new(" "), &map.get(&b).unwrap_or_else(|| Str::new("-")), &Str::new(" "), &Str::from(map.has(&0.0)), &Str::new(" "), &keys, &Str::new(" "), &Str::from(set.size()), &Str::new(" "), &Str::from(set.has(&-0.0)), &Str::new(" "), &Str::from(set.has(&__div(0.0, 0.0))), &Str::new(" "), &seen]);
+    return Str::concat(&[&Str::from(map.size()), &Str::ascii(" "), &map.get(&a).unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &map.get(&b).unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &Str::from(map.has(&0.0)), &Str::ascii(" "), &keys, &Str::ascii(" "), &Str::from(set.size()), &Str::ascii(" "), &Str::from(set.has(&-0.0)), &Str::ascii(" "), &Str::from(set.has(&__div(0.0, 0.0))), &Str::ascii(" "), &seen]);
 }
 
 // from maps.ts:66
@@ -312,7 +312,7 @@ fn identity(n: i32) -> Str {
     // from maps.ts:71
     let names: Map<Rc<Item>, Str> = Map::<Rc<Item>, Str>::new();
     // from maps.ts:72
-    names.set(Rc::clone(&one), Str::literal(9, "one"));
+    names.set(Rc::clone(&one), Str::ascii("one"));
     // from maps.ts:73
     let flags: Set<bool> = Set::<bool>::from_array(&Array::from_vec(vec![true, true]));
     // from maps.ts:74
@@ -328,7 +328,7 @@ fn identity(n: i32) -> Str {
         }
     }
     // from maps.ts:78
-    return Str::concat(&[&Str::from(set.size()), &Str::new(" "), &Str::from(set.has(&one)), &Str::new(" "), &Str::from(set.has(&Rc::new(Item { id: Cell::new(1) }))), &Str::new(" "), &names.get(&one).unwrap_or_else(|| Str::new("-")), &Str::new(" "), &names.get(&other).unwrap_or_else(|| Str::new("-")), &Str::new(" "), &Str::from(set.delete(&other)), &Str::new(" "), &Str::from(set.size()), &Str::new(" "), &Str::from(flags.size()), &Str::new(" "), &Str::from(whole.size())]);
+    return Str::concat(&[&Str::from(set.size()), &Str::ascii(" "), &Str::from(set.has(&one)), &Str::ascii(" "), &Str::from(set.has(&Rc::new(Item { id: Cell::new(1) }))), &Str::ascii(" "), &names.get(&one).unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &names.get(&other).unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &Str::from(set.delete(&other)), &Str::ascii(" "), &Str::from(set.size()), &Str::ascii(" "), &Str::from(flags.size()), &Str::ascii(" "), &Str::from(whole.size())]);
 }
 
 // from maps.ts:83
@@ -356,13 +356,13 @@ fn changing(mode: i32) -> Str {
         }
     }
     // from maps.ts:88
-    let mut seen: Str = Str::literal(0, "");
+    let mut seen: Str = Str::ascii("");
     // from maps.ts:89
     let mut steps: i32 = 0;
     // from maps.ts:90
     for value in set.iter() {
         // from maps.ts:91
-        seen.append(Str::concat(&[&Str::from(value), &Str::new(" ")]));
+        seen.append(Str::concat(&[&Str::from(value), &Str::ascii(" ")]));
         // from maps.ts:92
         steps += 1;
         // from maps.ts:93
@@ -413,14 +413,14 @@ fn changing(mode: i32) -> Str {
         }
     }
     // from maps.ts:118
-    let left: Rc<Field<Str>> = Rc::new(Field::new(Str::literal(0, "")));
+    let left: Rc<Field<Str>> = Rc::new(Field::new(Str::ascii("")));
     // from maps.ts:119
     set.for_each(|value: i32, _: i32| {
         // from maps.ts:120
-        left.append(Str::concat(&[&Str::from(value), &Str::new(" ")]));
+        left.append(Str::concat(&[&Str::from(value), &Str::ascii(" ")]));
     });
     // from maps.ts:122
-    return Str::concat(&[&seen, &Str::literal(10, "| "), &Str::from(set.size()), &Str::literal(4, " | "), &left.get()]);
+    return Str::concat(&[&seen, &Str::ascii("| "), &Str::from(set.size()), &Str::ascii(" | "), &left.get()]);
 }
 
 // from maps.ts:126
@@ -468,19 +468,19 @@ fn churn(rounds: i32) -> Str {
         sum.set((sum.get() + value * 3 + key) % 100003);
     });
     // from maps.ts:143
-    return Str::concat(&[&Str::from(map.size()), &Str::new(" "), &Str::from(sum.get()), &Str::new(" "), &Str::from(map.get(&(rounds - 1)).unwrap_or_else(|| -1)), &Str::new(" "), &Str::from(map.get(&(rounds - 20)).unwrap_or_else(|| -1))]);
+    return Str::concat(&[&Str::from(map.size()), &Str::ascii(" "), &Str::from(sum.get()), &Str::ascii(" "), &Str::from(map.get(&(rounds - 1)).unwrap_or_else(|| -1)), &Str::ascii(" "), &Str::from(map.get(&(rounds - 20)).unwrap_or_else(|| -1))]);
 }
 
 // from maps.ts:148
 fn note(value: Str) {
     // from maps.ts:149
-    __g_log.write(Str::concat(&[&__g_log.read(), &Str::concat(&[&Str::new("<"), &value, &Str::new(">")])]));
+    __g_log.write(Str::concat(&[&__g_log.read(), &Str::concat(&[&Str::ascii("<"), &value, &Str::ascii(">")])]));
 }
 
 // from maps.ts:152
 fn pair(value: Str, key: i32) {
     // from maps.ts:153
-    __g_log.write(Str::concat(&[&__g_log.read(), &Str::concat(&[&Str::new("("), &value, &Str::new(" "), &Str::from(key), &Str::new(")")])]));
+    __g_log.write(Str::concat(&[&__g_log.read(), &Str::concat(&[&Str::ascii("("), &value, &Str::ascii(" "), &Str::from(key), &Str::ascii(")")])]));
 }
 
 // from maps.ts:156
@@ -496,7 +496,7 @@ pub fn __export_callbacks(n: f64) -> js_sys::JsString {
 // from maps.ts:156
 fn callbacks(n: i32) -> Str {
     // from maps.ts:157
-    __g_log.write(Str::literal(0, ""));
+    __g_log.write(Str::ascii(""));
     // from maps.ts:158
     let names: Map<i32, Str> = Map::<i32, Str>::new();
     // from maps.ts:159
@@ -504,7 +504,7 @@ fn callbacks(n: i32) -> Str {
         let mut i: i32 = 0;
         while i < n {
             // from maps.ts:160
-            names.set(i, Str::concat(&[&Str::new("n"), &Str::from(i)]));
+            names.set(i, Str::concat(&[&Str::ascii("n"), &Str::from(i)]));
             // from maps.ts:159
             i += 1;
         }
@@ -525,7 +525,7 @@ fn callbacks(n: i32) -> Str {
         __g_log.write(Str::concat(&[&__g_log.read(), &value]));
     });
     // from maps.ts:169
-    let set: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::new("x"), Str::new("y")]));
+    let set: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::ascii("x"), Str::ascii("y")]));
     // from maps.ts:170
     set.for_each(|__value: Str, __key: Str| note(__value));
     // from maps.ts:171
@@ -536,19 +536,19 @@ fn callbacks(n: i32) -> Str {
     // from maps.ts:174
     let maybe: Map<Str, Option<Str>> = Map::<Str, Option<Str>>::new();
     // from maps.ts:175
-    maybe.set(Str::literal(11, "null"), None);
+    maybe.set(Str::ascii("null"), None);
     // from maps.ts:176
-    let found: Option<Str> = maybe.get(&Str::literal(11, "null")).flatten();
+    let found: Option<Str> = maybe.get(&Str::ascii("null")).flatten();
     // from maps.ts:177
-    let other: Str = maybe.get(&Str::literal(11, "null")).flatten().unwrap_or_else(|| Str::literal(12, "fallback"));
+    let other: Str = maybe.get(&Str::ascii("null")).flatten().unwrap_or_else(|| Str::literal(0, "fallback"));
     // from maps.ts:178
     let present: Option<Map<Str, i32>> = if n > 0 { Some(Map::<Str, i32>::new()) } else { None };
     // from maps.ts:179
-    present.clone().map(|__it15: Map<Str, i32>| __it15.set(Str::new("k"), n));
+    present.clone().map(|__it15: Map<Str, i32>| __it15.set(Str::ascii("k"), n));
     // from maps.ts:180
-    let through: i32 = present.clone().and_then(|__it16: Map<Str, i32>| __it16.get(&Str::new("k"))).unwrap_or_else(|| -1);
+    let through: i32 = present.clone().and_then(|__it16: Map<Str, i32>| __it16.get(&Str::ascii("k"))).unwrap_or_else(|| -1);
     // from maps.ts:181
-    return Str::concat(&[&__g_log.read(), &Str::new(" "), &shown(found.clone().map(|value| NumberOrString::String(value))), &Str::new(" "), &other, &Str::new(" "), &Str::from(through), &Str::new(" "), &Str::from(present.clone().map(|__it17: Map<Str, i32>| __it17.size()).unwrap_or_else(|| -2))]);
+    return Str::concat(&[&__g_log.read(), &Str::ascii(" "), &shown(found.clone().map(|value| NumberOrString::String(value))), &Str::ascii(" "), &other, &Str::ascii(" "), &Str::from(through), &Str::ascii(" "), &Str::from(present.clone().map(|__it17: Map<Str, i32>| __it17.size()).unwrap_or_else(|| -2))]);
 }
 
 // from maps.ts:184
@@ -564,7 +564,7 @@ pub fn __export_trees(n: f64) -> js_sys::JsString {
 // from maps.ts:184
 fn trees(n: i32) -> Str {
     // from maps.ts:185
-    let root: Rc<Tree> = Tree::new(Str::literal(13, "root"));
+    let root: Rc<Tree> = Tree::new(Str::ascii("root"));
     // from maps.ts:186
     let mut at: Rc<Tree> = Rc::clone(&root);
     // from maps.ts:187
@@ -572,7 +572,7 @@ fn trees(n: i32) -> Str {
         let mut i: i32 = 0;
         while i < n {
             // from maps.ts:188
-            let child: Rc<Tree> = Tree::new(Str::concat(&[&Str::new("c"), &Str::from(i)]));
+            let child: Rc<Tree> = Tree::new(Str::concat(&[&Str::ascii("c"), &Str::from(i)]));
             // from maps.ts:189
             at.children.get().set(i, Rc::clone(&child));
             // from maps.ts:190
@@ -595,7 +595,7 @@ fn trees(n: i32) -> Str {
         depth += 1;
     }
     // from maps.ts:199
-    return Str::concat(&[&Str::from(depth), &Str::new(" "), &root.name.get(), &Str::new(" "), &at.name.get()]);
+    return Str::concat(&[&Str::from(depth), &Str::ascii(" "), &root.name.get(), &Str::ascii(" "), &at.name.get()]);
 }
 
 // from maps.ts:202
@@ -610,13 +610,13 @@ pub fn __export_printing() {
 // from maps.ts:202
 fn printing() {
     // from maps.ts:203
-    let inner: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::new("a"), Str::new("b")]));
+    let inner: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::ascii("a"), Str::ascii("b")]));
     // from maps.ts:204
     let map: Map<Str, Set<Str>> = Map::<Str, Set<Str>>::new();
     // from maps.ts:205
-    map.set(Str::literal(5, "first"), inner.clone());
+    map.set(Str::ascii("first"), inner.clone());
     // from maps.ts:206
-    map.set(Str::literal(14, "again"), inner.clone());
+    map.set(Str::ascii("again"), inner.clone());
     // from maps.ts:207
     let items: Map<Rc<Item>, Array<f64>> = Map::<Rc<Item>, Array<f64>>::new();
     // from maps.ts:208
@@ -641,7 +641,7 @@ pub fn __export_deep(n: f64) -> i32 {
 fn deep(n: i32) -> i32 {
     __stack_check();
     // from maps.ts:215
-    let set: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::literal(15, "only")]));
+    let set: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::ascii("only")]));
     // from maps.ts:216
     let result: Rc<Cell<i32>> = Rc::new(Cell::new(0));
     // from maps.ts:217
@@ -676,7 +676,7 @@ fn script(text: Str) -> Str {
     // from maps.ts:276
     run.map.get().for_each(|value: i32, key: i32| {
         // from maps.ts:277
-        run.out.set(Str::concat(&[&run.out.get(), &Str::concat(&[&Str::from(key), &Str::new(":"), &Str::from(value), &Str::new(" ")])]));
+        run.out.set(Str::concat(&[&run.out.get(), &Str::concat(&[&Str::from(key), &Str::ascii(":"), &Str::from(value), &Str::ascii(" ")])]));
     });
     // from maps.ts:279
     return run.out.get();

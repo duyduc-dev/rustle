@@ -47,11 +47,11 @@ fn flatten(n: i32) -> Str {
         return if at % 2 == 1 { Array::from_vec(vec![v]) } else { Array::new() };
     });
     // from more_arrays.ts:12
-    let words: Array<Str> = Array::from_vec(vec![Str::literal(0, "a b"), Str::literal(1, ""), Str::literal(2, "c d e")]).flat_map(|line: Str, _: i32| -> Array<Str> {
-        return line.split(&Str::new(" "));
+    let words: Array<Str> = Array::from_vec(vec![Str::ascii("a b"), Str::ascii(""), Str::ascii("c d e")]).flat_map(|line: Str, _: i32| -> Array<Str> {
+        return line.split(&Str::ascii(" "));
     });
     // from more_arrays.ts:13
-    let none: Array<Array<Str>> = Array::from_vec(vec![Array::from_vec(vec![Str::new("x")])]).flat_map(|v: Array<Str>, _: i32| -> Array<Array<Str>> {
+    let none: Array<Array<Str>> = Array::from_vec(vec![Array::from_vec(vec![Str::ascii("x")])]).flat_map(|v: Array<Str>, _: i32| -> Array<Array<Str>> {
         return Array::new();
     });
     // from more_arrays.ts:15
@@ -78,7 +78,7 @@ fn flatten(n: i32) -> Str {
         return Array::from_vec(vec![v]);
     });
     // from more_arrays.ts:29
-    return Str::concat(&[&doubled.join(&Str::new(",")), &Str::new(" "), &odd.join(&Str::new(",")), &Str::new(" "), &words.join(&Str::new("|")), &Str::new(" "), &Str::from(none.length()), &Str::new(" "), &grown.join(&Str::new(",")), &Str::new(" "), &seen.join(&Str::new(",")), &Str::new(" "), &changing.join(&Str::new(","))]);
+    return Str::concat(&[&doubled.join(&Str::ascii(",")), &Str::ascii(" "), &odd.join(&Str::ascii(",")), &Str::ascii(" "), &words.join(&Str::ascii("|")), &Str::ascii(" "), &Str::from(none.length()), &Str::ascii(" "), &grown.join(&Str::ascii(",")), &Str::ascii(" "), &seen.join(&Str::ascii(",")), &Str::ascii(" "), &changing.join(&Str::ascii(","))]);
 }
 
 // from more_arrays.ts:32
@@ -94,15 +94,15 @@ pub fn __export_backwards(n: f64) -> js_sys::JsString {
 // from more_arrays.ts:32
 fn backwards(n: i32) -> Str {
     // from more_arrays.ts:33
-    let items: Array<Str> = Str::literal(3, "abcdefg").slice(0.0, n).split(&Str::literal(1, ""));
+    let items: Array<Str> = Str::ascii("abcdefg").slice(0.0, n).split(&Str::ascii(""));
     // from more_arrays.ts:34
     let joined: Str = items.reduce_right(|all: Str, item: Str, _: i32| -> Str {
         return Str::concat(&[&all, &item]);
-    }, Str::new(">"));
+    }, Str::ascii(">"));
     // from more_arrays.ts:35
     let placed: Str = items.reduce_right(|all: Str, item: Str, at: i32| -> Str {
         return Str::concat(&[&all, &Str::from(at), &item]);
-    }, Str::literal(1, ""));
+    }, Str::ascii(""));
     // from more_arrays.ts:36
     let sum: f64 = Array::from_vec(vec![1.5, 2.0, f64::from(n)]).reduce_right(|total: f64, v: f64, __index: i32| -> f64 {
         let at: f64 = f64::from(__index);
@@ -121,9 +121,9 @@ fn backwards(n: i32) -> Str {
         }
         // from more_arrays.ts:43
         return Str::concat(&[&all, &Str::from(v)]);
-    }, Str::literal(1, ""));
+    }, Str::ascii(""));
     // from more_arrays.ts:45
-    return Str::concat(&[&joined, &Str::new(" "), &placed, &Str::new(" "), &Str::from(sum), &Str::new(" "), &seen, &Str::new(" "), &changing.join(&Str::new(","))]);
+    return Str::concat(&[&joined, &Str::ascii(" "), &placed, &Str::ascii(" "), &Str::from(sum), &Str::ascii(" "), &seen, &Str::ascii(" "), &changing.join(&Str::ascii(","))]);
 }
 
 // from more_arrays.ts:48
@@ -139,7 +139,7 @@ pub fn __export_copies(text: js_sys::JsString) -> js_sys::JsString {
 // from more_arrays.ts:48
 fn copies(text: Str) -> Str {
     // from more_arrays.ts:49
-    let words: Set<Str> = Set::<Str>::from_array(&text.split(&Str::new(" ")));
+    let words: Set<Str> = Set::<Str>::from_array(&text.split(&Str::ascii(" ")));
     // from more_arrays.ts:50
     let counts: Map<Str, i32> = Map::<Str, i32>::new();
     // from more_arrays.ts:51
@@ -172,9 +172,9 @@ fn copies(text: Str) -> Str {
         Array::from_vec(__items)
     };
     // from more_arrays.ts:58
-    copy.push(Str::literal(4, "end"));
+    copy.push(Str::ascii("end"));
     // from more_arrays.ts:59
-    let modes: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::literal(5, "on"), Str::literal(6, "off"), Str::literal(5, "on")]));
+    let modes: Set<Str> = Set::<Str>::from_array(&Array::from_vec(vec![Str::ascii("on"), Str::ascii("off"), Str::ascii("on")]));
     // from more_arrays.ts:60
     let plain: Array<Str> = {
         let mut __items = Vec::new();
@@ -185,11 +185,11 @@ fn copies(text: Str) -> Str {
     let wider: Array<Str> = {
         let mut __items = Vec::new();
         __items.extend(modes.iter());
-        __items.push(Str::literal(7, "other"));
+        __items.push(Str::ascii("other"));
         Array::from_vec(__items)
     };
     // from more_arrays.ts:62
-    return Str::concat(&[&list.join(&Str::new("|")), &Str::new(" "), &Str::from(keys.length()), &Str::new(" "), &values.join(&Str::new(",")), &Str::new(" "), &Str::from(copy.length()), &Str::new(" "), &Str::from(list.length()), &Str::new(" "), &plain.join(&Str::new(",")), &Str::new(" "), &wider.join(&Str::new(","))]);
+    return Str::concat(&[&list.join(&Str::ascii("|")), &Str::ascii(" "), &Str::from(keys.length()), &Str::ascii(" "), &values.join(&Str::ascii(",")), &Str::ascii(" "), &Str::from(copy.length()), &Str::ascii(" "), &Str::from(list.length()), &Str::ascii(" "), &plain.join(&Str::ascii(",")), &Str::ascii(" "), &wider.join(&Str::ascii(","))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

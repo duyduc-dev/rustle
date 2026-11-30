@@ -3,6 +3,10 @@
 use crate::generator::Generator;
 use tsrs_checker::typed::{Expr, ExprKind};
 
+/// How many code units the runtime's `Str` holds without allocating memory
+/// (`SHORT` in `rt-core`).
+const SHORT_TEXT: usize = 7;
+
 /// The text of a string literal that can be written as a Rust literal.
 pub(crate) fn literal_text(expr: &Expr) -> Option<String> {
     match &expr.kind {
@@ -12,12 +16,16 @@ pub(crate) fn literal_text(expr: &Expr) -> Option<String> {
 }
 
 impl Generator {
-    /// A string literal. One of a single code unit needs no memory. Any other is
-    /// kept after its first use, under a number that equal literals share.
+    /// A string literal. A short one needs no memory, and is made where it
+    /// stands. A longer one is kept after its first use, under a number that
+    /// equal literals share.
     pub(crate) fn string_literal(&mut self, units: &[u16]) -> String {
         match String::from_utf16(units) {
             // The debug format is a valid Rust string literal, escapes included.
-            Ok(text) if units.len() == 1 => format!("Str::new({text:?})"),
+            Ok(text) if units.len() <= SHORT_TEXT && text.is_ascii() => {
+                format!("Str::ascii({text:?})")
+            }
+            Ok(text) if units.len() <= SHORT_TEXT => format!("Str::new({text:?})"),
             Ok(text) => {
                 let number = self.literal_number(units);
                 format!("Str::literal({number}, {text:?})")

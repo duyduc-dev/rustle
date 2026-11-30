@@ -83,7 +83,7 @@ impl Counter {
     // from optional.ts:18
     fn log(self: &Rc<Self>, into: Array<Str>) {
         // from optional.ts:19
-        into.push(Str::concat(&[&Str::literal(0, "count "), &Str::from(self.count.get())]));
+        into.push(Str::concat(&[&Str::ascii("count "), &Str::from(self.count.get())]));
     }
 
     // from optional.ts:21
@@ -112,7 +112,7 @@ fn chain(length: i32) -> Option<Rc<Item>> {
         let mut i: i32 = 0;
         while i < length {
             // from optional.ts:29
-            head = Some(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::new("n"), &Str::from(i)])), next: Field::new(head.clone()), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::new("t"), &Str::from(i)])])) }));
+            head = Some(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("n"), &Str::from(i)])), next: Field::new(head.clone()), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])) }));
             // from optional.ts:28
             i += 1;
         }
@@ -124,7 +124,7 @@ fn chain(length: i32) -> Option<Rc<Item>> {
 // from optional.ts:34
 fn shown(value: Option<Str>) -> Str {
     // from optional.ts:35
-    return value.clone().unwrap_or_else(|| Str::literal(1, "none"));
+    return value.clone().unwrap_or_else(|| Str::ascii("none"));
 }
 
 // from optional.ts:38
@@ -144,19 +144,19 @@ fn read(length: i32) -> Str {
     // from optional.ts:40
     let id: i32 = head.clone().map(|__it9: Rc<Item>| __it9.id.get()).unwrap_or_else(|| -1);
     // from optional.ts:41
-    let second: Str = head.clone().and_then(|__it10: Rc<Item>| __it10.next.get()).map(|__it11: Rc<Item>| __it11.name.get()).unwrap_or_else(|| Str::literal(2, "no second"));
+    let second: Str = head.clone().and_then(|__it10: Rc<Item>| __it10.next.get()).map(|__it11: Rc<Item>| __it11.name.get()).unwrap_or_else(|| Str::literal(0, "no second"));
     // from optional.ts:42
     let third: Option<Str> = head.clone().and_then(|__it12: Rc<Item>| __it12.next.get()).and_then(|__it13: Rc<Item>| __it13.next.get()).map(|__it14: Rc<Item>| __it14.name.get()).or_else(|| None);
     // from optional.ts:43
     let rest: i32 = head.clone().and_then(|__it15: Rc<Item>| __it15.next.get()).map(|__it16: Rc<Item>| __it16.tags.get().length()).unwrap_or_else(|| 0);
     // from optional.ts:44
-    let upper: Str = head.clone().map(|__it17: Rc<Item>| __it17.name.get().to_upper_case()).unwrap_or_else(|| Str::literal(3, ""));
+    let upper: Str = head.clone().map(|__it17: Rc<Item>| __it17.name.get().to_upper_case()).unwrap_or_else(|| Str::ascii(""));
     // from optional.ts:45
-    let first: Str = head.clone().map(|__it18: Rc<Item>| __it18.tags.get().get(0)).unwrap_or_else(|| Str::new("-"));
+    let first: Str = head.clone().map(|__it18: Rc<Item>| __it18.tags.get().get(0)).unwrap_or_else(|| Str::ascii("-"));
     // from optional.ts:46
-    let joined: Str = head.clone().map(|__it19: Rc<Item>| __it19.tags.get().join(&Str::new("+"))).unwrap_or_else(|| Str::new("-"));
+    let joined: Str = head.clone().map(|__it19: Rc<Item>| __it19.tags.get().join(&Str::ascii("+"))).unwrap_or_else(|| Str::ascii("-"));
     // from optional.ts:47
-    return Str::concat(&[&Str::from(id), &Str::new(" "), &second, &Str::new(" "), &shown(third.clone()), &Str::new(" "), &Str::from(rest), &Str::new(" "), &upper, &Str::new(" "), &first, &Str::new(" "), &joined]);
+    return Str::concat(&[&Str::from(id), &Str::ascii(" "), &second, &Str::ascii(" "), &shown(third.clone()), &Str::ascii(" "), &Str::from(rest), &Str::ascii(" "), &upper, &Str::ascii(" "), &first, &Str::ascii(" "), &joined]);
 }
 
 // from optional.ts:50
@@ -187,13 +187,13 @@ fn compare(length: i32) -> Str {
             found += 1;
         }
         // from optional.ts:59
-        if item.clone().and_then(|__it7: Rc<Item>| __it7.next.get()).map(|__it8: Rc<Item>| __it8.name.get()) != Some(Str::literal(4, "n0")) {
+        if item.clone().and_then(|__it7: Rc<Item>| __it7.next.get()).map(|__it8: Rc<Item>| __it8.name.get()) != Some(Str::ascii("n0")) {
             // from optional.ts:60
             found += 10;
         }
     }
     // from optional.ts:63
-    return Str::concat(&[&Str::from(head.clone().map(|__it9: Rc<Item>| __it9.id.get()) == Some(2)), &Str::new(" "), &Str::from(head.clone().map(|__it10: Rc<Item>| __it10.name.get()) == Some(Str::literal(4, "n0"))), &Str::new(" "), &Str::from(head.clone().and_then(|__it11: Rc<Item>| __it11.next.get()).map(|__it12: Rc<Item>| __it12.id.get()) != Some(1)), &Str::new(" "), &Str::from(Some(Str::literal(5, "n1")) == head.clone().map(|__it13: Rc<Item>| __it13.name.get())), &Str::new(" "), &Str::from(found)]);
+    return Str::concat(&[&Str::from(head.clone().map(|__it9: Rc<Item>| __it9.id.get()) == Some(2)), &Str::ascii(" "), &Str::from(head.clone().map(|__it10: Rc<Item>| __it10.name.get()) == Some(Str::ascii("n0"))), &Str::ascii(" "), &Str::from(head.clone().and_then(|__it11: Rc<Item>| __it11.next.get()).map(|__it12: Rc<Item>| __it12.id.get()) != Some(1)), &Str::ascii(" "), &Str::from(Some(Str::ascii("n1")) == head.clone().map(|__it13: Rc<Item>| __it13.name.get())), &Str::ascii(" "), &Str::from(found)]);
 }
 
 // from optional.ts:66
@@ -235,7 +235,7 @@ fn calls(n: i32) -> Str {
     // from optional.ts:76
     let deeper: i32 = maybe.clone().and_then(|__it17: Rc<Counter>| __it17.child.get()).map(|__it18: Rc<Counter>| __it18.bump(2)).unwrap_or_else(|| -6);
     // from optional.ts:77
-    let note: Str = maybe.clone().and_then(|__it19: Rc<Counter>| __it19.note.get()).unwrap_or_else(|| Str::literal(6, "quiet"));
+    let note: Str = maybe.clone().and_then(|__it19: Rc<Counter>| __it19.note.get()).unwrap_or_else(|| Str::ascii("quiet"));
     // from optional.ts:78
     let found: i32 = full.find(n % 3).map(|__it20: Rc<Counter>| __it20.count.get()).unwrap_or_else(|| -7);
     // from optional.ts:80
@@ -255,7 +255,7 @@ fn calls(n: i32) -> Str {
     // from optional.ts:86
     full.child.get().and_then(|__it22: Rc<Counter>| __it22.child.get()).map(|__it23: Rc<Counter>| __it23.bump(ask()));
     // from optional.ts:87
-    return Str::concat(&[&log.join(&Str::new(",")), &Str::new(" "), &Str::from(bumped), &Str::new(" "), &Str::from(deeper), &Str::new(" "), &note, &Str::new(" "), &Str::from(found), &Str::new(" "), &Str::from(asked.get()), &Str::new(" "), &Str::from(full.count.get())]);
+    return Str::concat(&[&log.join(&Str::ascii(",")), &Str::ascii(" "), &Str::from(bumped), &Str::ascii(" "), &Str::from(deeper), &Str::ascii(" "), &note, &Str::ascii(" "), &Str::from(found), &Str::ascii(" "), &Str::from(asked.get()), &Str::ascii(" "), &Str::from(full.count.get())]);
 }
 
 // from optional.ts:92

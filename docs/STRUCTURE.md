@@ -112,6 +112,7 @@ splitting a TS class across files.
 | `string_search.rs` | Finding text: `indexOf`, `includes`, `startsWith` and `endsWith`. |
 | `string_split.rs` | Taking a string apart: `split` and `trim`. |
 | `string_traits.rs` | Comparing strings, and turning values into them. |
+| `string_which.rs` | Which of a few texts a string is, for `switch`. |
 | `table.rs` | What a `Map` is made of: entries in the order added, and where each key is. |
 | `walk.rs` | Going through the entries of a `Map` in order. |
 | `tests/` | Native tests of the runtime library. Files: `arrays`, `release`, `strings` |

@@ -84,7 +84,7 @@ fn __init_globals() {
 // from spread.ts:23
 fn show(list: Array<f64>) -> Str {
     // from spread.ts:24
-    return Str::concat(&[&Str::from(list.length()), &Str::new(":"), &list.join(&Str::new(","))]);
+    return Str::concat(&[&Str::from(list.length()), &Str::ascii(":"), &list.join(&Str::ascii(","))]);
 }
 
 // from spread.ts:27
@@ -147,7 +147,7 @@ fn lists(n: i32) -> Str {
         Array::from_vec(__items)
     };
     // from spread.ts:38
-    return Str::concat(&[&show(all.clone()), &Str::new(" "), &show(a.clone()), &Str::new(" "), &show(copy.clone()), &Str::new(" "), &show(first.clone()), &Str::new(" "), &show(empty.clone()), &Str::new(" "), &result.join(&Str::new(","))]);
+    return Str::concat(&[&show(all.clone()), &Str::ascii(" "), &show(a.clone()), &Str::ascii(" "), &show(copy.clone()), &Str::ascii(" "), &show(first.clone()), &Str::ascii(" "), &show(empty.clone()), &Str::ascii(" "), &result.join(&Str::ascii(","))]);
 }
 
 // from spread.ts:41
@@ -163,11 +163,11 @@ pub fn __export_others(text: js_sys::JsString) -> js_sys::JsString {
 // from spread.ts:41
 fn others(text: Str) -> Str {
     // from spread.ts:42
-    let words: Set<Str> = Set::<Str>::from_array(&text.split(&Str::new(" ")));
+    let words: Set<Str> = Set::<Str>::from_array(&text.split(&Str::ascii(" ")));
     // from spread.ts:43
     let counts: Map<Str, i32> = Map::<Str, i32>::new();
     // from spread.ts:44
-    for word in text.split(&Str::new(" ")).iter() {
+    for word in text.split(&Str::ascii(" ")).iter() {
         // from spread.ts:45
         counts.set(word.clone(), counts.get(&word).unwrap_or_else(|| 0) + 1);
     }
@@ -181,7 +181,7 @@ fn others(text: Str) -> Str {
     let keys: Array<Str> = {
         let mut __items = Vec::new();
         __items.extend(counts.keys().iter());
-        __items.push(Str::literal(0, "end"));
+        __items.push(Str::ascii("end"));
         Array::from_vec(__items)
     };
     // from spread.ts:49
@@ -194,18 +194,18 @@ fn others(text: Str) -> Str {
     // from spread.ts:50
     let parts: Array<Str> = {
         let mut __items = Vec::new();
-        __items.extend(text.split(&Str::literal(1, "")).iter());
+        __items.extend(text.split(&Str::ascii("")).iter());
         __items.extend(unique.iter());
         Array::from_vec(__items)
     };
     // from spread.ts:51
-    return Str::concat(&[&unique.join(&Str::new("|")), &Str::new(" "), &keys.join(&Str::new("|")), &Str::new(" "), &values.join(&Str::new(",")), &Str::new(" "), &Str::from(parts.length())]);
+    return Str::concat(&[&unique.join(&Str::ascii("|")), &Str::ascii(" "), &keys.join(&Str::ascii("|")), &Str::ascii(" "), &values.join(&Str::ascii(",")), &Str::ascii(" "), &Str::from(parts.length())]);
 }
 
 // from spread.ts:54
 fn describe(point: Rc<Point>) -> Str {
     // from spread.ts:55
-    return Str::concat(&[&Str::from(point.x.get()), &Str::new(","), &Str::from(point.y.get()), &Str::new(","), &point.name.get(), &Str::new(","), &point.tags.get().join(&Str::literal(1, ""))]);
+    return Str::concat(&[&Str::from(point.x.get()), &Str::ascii(","), &Str::from(point.y.get()), &Str::ascii(","), &point.name.get(), &Str::ascii(","), &point.tags.get().join(&Str::ascii(""))]);
 }
 
 // from spread.ts:60
@@ -225,7 +225,7 @@ fn make(n: i32) -> Rc<Point> {
     // from spread.ts:68
     __g_calls.write(__g_calls.read() + 10);
     // from spread.ts:69
-    return Rc::new(Point { x: Cell::new(n), y: Cell::new(n + 1), name: Field::new(Str::literal(2, "made")), tags: Field::new(Array::from_vec(vec![Str::new("m")])) });
+    return Rc::new(Point { x: Cell::new(n), y: Cell::new(n + 1), name: Field::new(Str::ascii("made")), tags: Field::new(Array::from_vec(vec![Str::ascii("m")])) });
 }
 
 // from spread.ts:72
@@ -243,7 +243,7 @@ fn objects(n: i32) -> Str {
     // from spread.ts:73
     __g_calls.write(0);
     // from spread.ts:74
-    let base: Rc<Point> = Rc::new(Point { x: Cell::new(n), y: Cell::new(2), name: Field::new(Str::literal(3, "base")), tags: Field::new(Array::from_vec(vec![Str::new("a")])) });
+    let base: Rc<Point> = Rc::new(Point { x: Cell::new(n), y: Cell::new(2), name: Field::new(Str::ascii("base")), tags: Field::new(Array::from_vec(vec![Str::ascii("a")])) });
     // from spread.ts:75
     let same: Rc<Point> = {
         let __spread0 = Rc::clone(&base);
@@ -267,11 +267,11 @@ fn objects(n: i32) -> Str {
         let __spread0 = Rc::clone(&base);
         let __0_x = __spread0.x.get();
         let __0_y = __spread0.y.get();
-        let __1_name = Str::literal(4, "new");
+        let __1_name = Str::ascii("new");
         let __2_tags = {
         let mut __items = Vec::new();
         __items.extend(base.tags.get().iter());
-        __items.push(Str::new("b"));
+        __items.push(Str::ascii("b"));
         Array::from_vec(__items)
     };
         Rc::new(Point { x: Cell::new(__0_x), y: Cell::new(__0_y), name: Field::new(__1_name.clone()), tags: Field::new(__2_tags.clone()) })
@@ -279,7 +279,7 @@ fn objects(n: i32) -> Str {
     // from spread.ts:79
     same.x.set(same.x.get() + 1);
     // from spread.ts:80
-    same.tags.get().push(Str::new("s"));
+    same.tags.get().push(Str::ascii("s"));
     // from spread.ts:82
     let early: Rc<Point> = {
         let __spread0 = Rc::clone(&base);
@@ -312,7 +312,7 @@ fn objects(n: i32) -> Str {
     // from spread.ts:85
     return Str::concat(&[&Array::from_vec(vec![Rc::clone(&base), Rc::clone(&same), Rc::clone(&moved), Rc::clone(&renamed), Rc::clone(&early), Rc::clone(&later), Rc::clone(&two)]).map(|p: Rc<Point>, _: i32| -> Str {
         return describe(Rc::clone(&p));
-    }).join(&Str::new(" ")), &Str::new(" "), &Str::from(__g_calls.read())]);
+    }).join(&Str::ascii(" ")), &Str::ascii(" "), &Str::from(__g_calls.read())]);
 }
 
 // from spread.ts:88
@@ -328,7 +328,7 @@ pub fn __export_unions(radius: f64) -> js_sys::JsString {
 // from spread.ts:88
 fn unions(radius: f64) -> Str {
     // from spread.ts:89
-    let at: Rc<Point> = Rc::new(Point { x: Cell::new(1), y: Cell::new(2), name: Field::new(Str::new("p")), tags: Field::new(Array::new()) });
+    let at: Rc<Point> = Rc::new(Point { x: Cell::new(1), y: Cell::new(2), name: Field::new(Str::ascii("p")), tags: Field::new(Array::new()) });
     // from spread.ts:90
     let circle: Rc<Circle> = Rc::new(Circle { radius: Cell::new(radius), at: Field::new(Rc::clone(&at)) });
     // from spread.ts:91
@@ -361,18 +361,18 @@ fn unions(radius: f64) -> Str {
         Array::from_vec(__items)
     }]);
     // from spread.ts:95
-    let mut out: Str = Str::literal(1, "");
+    let mut out: Str = Str::ascii("");
     // from spread.ts:96
     for shape in more.iter() {
         // from spread.ts:97
         match shape {
             Shape::Circle(_) => {
                 // from spread.ts:99
-                out.append(Str::concat(&[&Str::new("c"), &Str::from(shape.as_Circle().radius.get()), &Str::new("@"), &Str::from(shape.as_Circle().at.get().x.get()), &Str::new(" ")]));
+                out.append(Str::concat(&[&Str::ascii("c"), &Str::from(shape.as_Circle().radius.get()), &Str::ascii("@"), &Str::from(shape.as_Circle().at.get().x.get()), &Str::ascii(" ")]));
             }
             Shape::Square(_) => {
                 // from spread.ts:102
-                out.append(Str::concat(&[&Str::new("s"), &Str::from(shape.as_Square().side.get()), &Str::new(" ")]));
+                out.append(Str::concat(&[&Str::ascii("s"), &Str::from(shape.as_Square().side.get()), &Str::ascii(" ")]));
             }
         }
     }
@@ -393,7 +393,7 @@ pub fn __export_functions(n: f64) -> js_sys::JsString {
 // from spread.ts:115
 fn functions(n: i32) -> Str {
     // from spread.ts:116
-    let base: Rc<Action> = Rc::new(Action { name: Field::new(Str::literal(3, "base")), run: Field::new(Rc::new(move |v: i32| -> i32 {
+    let base: Rc<Action> = Rc::new(Action { name: Field::new(Str::ascii("base")), run: Field::new(Rc::new(move |v: i32| -> i32 {
         return v;
     })) });
     // from spread.ts:117
@@ -422,7 +422,7 @@ fn functions(n: i32) -> Str {
     // from spread.ts:120
     return Str::concat(&[&more.map(|f: Rc<dyn Fn(i32) -> i32>, _: i32| -> i32 {
         return f(n);
-    }).join(&Str::new(",")), &doubled.name.get()]);
+    }).join(&Str::ascii(",")), &doubled.name.get()]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
@@ -483,7 +483,7 @@ impl __console::LogObject for Circle {
 
     fn fields(&self) -> Vec<__console::Field> {
         vec![
-            __console::field("kind", Str::literal(5, "circle")),
+            __console::field("kind", Str::ascii("circle")),
             __console::field("radius", self.radius.get()),
             __console::field("at", self.at.get()),
         ]
@@ -495,7 +495,7 @@ impl __console::LogObject for Square {
 
     fn fields(&self) -> Vec<__console::Field> {
         vec![
-            __console::field("kind", Str::literal(6, "square")),
+            __console::field("kind", Str::ascii("square")),
             __console::field("side", self.side.get()),
         ]
     }

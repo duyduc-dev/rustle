@@ -50,7 +50,7 @@ pub fn __export_search(s: js_sys::JsString, find: js_sys::JsString) -> js_sys::J
 // from string_methods.ts:3
 fn search(s: Str, find: Str) -> Str {
     // from string_methods.ts:4
-    return Str::concat(&[&Str::from(s.index_of(&find)), &Str::new(" "), &Str::from(s.includes(&find)), &Str::new(" "), &Str::from(s.starts_with(&find)), &Str::new(" "), &Str::from(s.ends_with(&find))]);
+    return Str::concat(&[&Str::from(s.index_of(&find)), &Str::ascii(" "), &Str::from(s.includes(&find)), &Str::ascii(" "), &Str::from(s.starts_with(&find)), &Str::ascii(" "), &Str::from(s.ends_with(&find))]);
 }
 
 // from string_methods.ts:7
@@ -66,7 +66,7 @@ pub fn __export_searchAt(s: js_sys::JsString, find: js_sys::JsString, at: f64) -
 // from string_methods.ts:7
 fn searchAt(s: Str, find: Str, at: f64) -> Str {
     // from string_methods.ts:8
-    return Str::concat(&[&Str::from(s.index_of_from(&find, at)), &Str::new(" "), &Str::from(s.includes_from(&find, at)), &Str::new(" "), &Str::from(s.starts_with_at(&find, at)), &Str::new(" "), &Str::from(s.ends_with_at(&find, at))]);
+    return Str::concat(&[&Str::from(s.index_of_from(&find, at)), &Str::ascii(" "), &Str::from(s.includes_from(&find, at)), &Str::ascii(" "), &Str::from(s.starts_with_at(&find, at)), &Str::ascii(" "), &Str::from(s.ends_with_at(&find, at))]);
 }
 
 // from string_methods.ts:11
@@ -88,7 +88,7 @@ fn split(s: Str, separator: Str) -> Str {
     // from string_methods.ts:14
     for part in parts.iter() {
         // from string_methods.ts:15
-        all.append(Str::concat(&[&Str::new("["), &part, &Str::new("]")]));
+        all.append(Str::concat(&[&Str::ascii("["), &part, &Str::ascii("]")]));
     }
     // from string_methods.ts:17
     return all.clone();
@@ -107,7 +107,7 @@ pub fn __export_trimming(s: js_sys::JsString) -> js_sys::JsString {
 // from string_methods.ts:20
 fn trimming(s: Str) -> Str {
     // from string_methods.ts:21
-    return Str::concat(&[&Str::new("["), &s.trim(), &Str::literal(0, "]["), &s.trim_start(), &Str::literal(0, "]["), &s.trim_end(), &Str::new("]")]);
+    return Str::concat(&[&Str::ascii("["), &s.trim(), &Str::ascii("]["), &s.trim_start(), &Str::ascii("]["), &s.trim_end(), &Str::ascii("]")]);
 }
 
 // from string_methods.ts:24
@@ -203,7 +203,7 @@ pub fn __export_pad(s: js_sys::JsString, length: f64) -> js_sys::JsString {
 // from string_methods.ts:44
 fn pad(s: Str, length: f64) -> Str {
     // from string_methods.ts:45
-    return Str::concat(&[&Str::new("["), &s.pad_start(length), &Str::literal(0, "]["), &s.pad_end(length), &Str::new("]")]);
+    return Str::concat(&[&Str::ascii("["), &s.pad_start(length), &Str::ascii("]["), &s.pad_end(length), &Str::ascii("]")]);
 }
 
 // from string_methods.ts:48
@@ -219,7 +219,7 @@ pub fn __export_padWith(s: js_sys::JsString, length: f64, fill: js_sys::JsString
 // from string_methods.ts:48
 fn padWith(s: Str, length: f64, fill: Str) -> Str {
     // from string_methods.ts:49
-    return Str::concat(&[&Str::new("["), &s.pad_start_with(length, &fill), &Str::literal(0, "]["), &s.pad_end_with(length, &fill), &Str::new("]")]);
+    return Str::concat(&[&Str::ascii("["), &s.pad_start_with(length, &fill), &Str::ascii("]["), &s.pad_end_with(length, &fill), &Str::ascii("]")]);
 }
 
 // from string_methods.ts:52
@@ -251,7 +251,7 @@ pub fn __export_order(a: js_sys::JsString, b: js_sys::JsString) -> js_sys::JsStr
 // from string_methods.ts:56
 fn order(a: Str, b: Str) -> Str {
     // from string_methods.ts:57
-    return Str::concat(&[&Str::from(a < b), &Str::new(" "), &Str::from(a <= b), &Str::new(" "), &Str::from(a > b), &Str::new(" "), &Str::from(a >= b), &Str::new(" "), &Str::from(a < Str::new("m")), &Str::new(" "), &Str::from(Str::new("m") <= b)]);
+    return Str::concat(&[&Str::from(a < b), &Str::ascii(" "), &Str::from(a <= b), &Str::ascii(" "), &Str::from(a > b), &Str::ascii(" "), &Str::from(a >= b), &Str::ascii(" "), &Str::from(a < Str::ascii("m")), &Str::ascii(" "), &Str::from(Str::ascii("m") <= b)]);
 }
 
 // from string_methods.ts:61
@@ -267,7 +267,7 @@ pub fn __export_chained(s: js_sys::JsString, n: f64) -> js_sys::JsString {
 // from string_methods.ts:61
 fn chained(s: Str, n: i32) -> Str {
     // from string_methods.ts:62
-    let words: Array<Str> = s.trim().to_lower_case().split(&Str::new(" "));
+    let words: Array<Str> = s.trim().to_lower_case().split(&Str::ascii(" "));
     // from string_methods.ts:63
     let kept: Array<Str> = words.filter(|word: Str, _: i32| -> bool {
         return word.length() > n;
@@ -278,8 +278,8 @@ fn chained(s: Str, n: i32) -> Str {
         return Str::concat(&[&word.get(0).to_upper_case(), &word.slice_from(1.0)]);
     }).reduce(|all: Str, word: Str, _: i32| -> Str {
         // from string_methods.ts:66
-        return if all == "" { word.clone() } else { Str::concat(&[&all, &Str::literal(1, ", "), &word]) };
-    }, Str::literal(2, ""));
+        return if all == "" { word.clone() } else { Str::concat(&[&all, &Str::ascii(", "), &word]) };
+    }, Str::ascii(""));
 }
 
 // from string_methods.ts:69
@@ -295,7 +295,7 @@ pub fn __export_narrowed(n: f64) -> js_sys::JsString {
 // from string_methods.ts:69
 fn narrowed(n: i32) -> Str {
     // from string_methods.ts:70
-    let value: NumberOrString = if n > 0 { NumberOrString::String(Str::literal(3, "yes").repeat(n)) } else { NumberOrString::Number(f64::from(n)) };
+    let value: NumberOrString = if n > 0 { NumberOrString::String(Str::ascii("yes").repeat(n)) } else { NumberOrString::Number(f64::from(n)) };
     // from string_methods.ts:71
     return if matches!(value, NumberOrString::String(_)) { value.as_string().to_upper_case() } else { Str::from(value.as_number()) };
 }
@@ -313,7 +313,7 @@ pub fn __export_parts(s: js_sys::JsString, a: f64, b: f64) -> js_sys::JsString {
 // from string_methods.ts:74
 fn parts(s: Str, a: f64, b: f64) -> Str {
     // from string_methods.ts:75
-    return Str::concat(&[&Str::new("["), &s.char_at(a), &Str::literal(0, "]["), &s.at(a).unwrap_or_else(|| Str::literal(4, "none")), &Str::literal(0, "]["), &s.at(b).unwrap_or_else(|| Str::literal(4, "none")), &Str::literal(0, "]["), &s.substring(a, b), &Str::literal(0, "]["), &s.substring_from(a), &Str::new("]")]);
+    return Str::concat(&[&Str::ascii("["), &s.char_at(a), &Str::ascii("]["), &s.at(a).unwrap_or_else(|| Str::ascii("none")), &Str::ascii("]["), &s.at(b).unwrap_or_else(|| Str::ascii("none")), &Str::ascii("]["), &s.substring(a, b), &Str::ascii("]["), &s.substring_from(a), &Str::ascii("]")]);
 }
 
 // from string_methods.ts:78
@@ -329,7 +329,7 @@ pub fn __export_lastFound(s: js_sys::JsString, find: js_sys::JsString, from: f64
 // from string_methods.ts:78
 fn lastFound(s: Str, find: Str, from: f64) -> Str {
     // from string_methods.ts:79
-    return Str::concat(&[&Str::from(s.last_index_of(&find)), &Str::new(" "), &Str::from(s.last_index_of_from(&find, from))]);
+    return Str::concat(&[&Str::from(s.last_index_of(&find)), &Str::ascii(" "), &Str::from(s.last_index_of_from(&find, from))]);
 }
 
 // from string_methods.ts:82
@@ -347,7 +347,7 @@ fn atOrNull(s: Str, at: i32) -> Str {
     // from string_methods.ts:83
     let unit: Option<Str> = s.at(at);
     // from string_methods.ts:84
-    return if unit.is_none() { Str::literal(5, "null") } else { Str::concat(&[&unit.as_ref().unwrap(), &unit.as_ref().unwrap()]) };
+    return if unit.is_none() { Str::ascii("null") } else { Str::concat(&[&unit.as_ref().unwrap(), &unit.as_ref().unwrap()]) };
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

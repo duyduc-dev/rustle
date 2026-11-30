@@ -64,7 +64,7 @@ fn __init_globals() {
     // from defaults.ts:11
     __g_calls.write(0);
     // from defaults.ts:12
-    __g_log.write(Str::literal(0, ""));
+    __g_log.write(Str::ascii(""));
     // from defaults.ts:65
     __g_first.write(greet(__default4(), __default5(), __default6()));
 }
@@ -92,7 +92,7 @@ pub fn __export_greet(name: Option<js_sys::JsString>, mark: Option<js_sys::JsStr
 // from defaults.ts:20
 fn greet(name: Str, mark: Str, times: i32) -> Str {
     // from defaults.ts:21
-    return Str::concat(&[&Str::literal(1, "hello "), &name, &mark]).repeat(times);
+    return Str::concat(&[&Str::ascii("hello "), &name, &mark]).repeat(times);
 }
 
 // from defaults.ts:24
@@ -108,7 +108,7 @@ pub fn __export_mixed(a: f64, b: Option<f64>, c: Option<bool>, mode: Option<js_s
 // from defaults.ts:24
 fn mixed(a: i32, b: f64, c: bool, mode: Str, d: i32) -> Str {
     // from defaults.ts:25
-    return Str::concat(&[&Str::from(a), &Str::new(" "), &Str::from(b), &Str::new(" "), &Str::from(c), &Str::new(" "), &mode, &Str::new(" "), &Str::from(d)]);
+    return Str::concat(&[&Str::from(a), &Str::ascii(" "), &Str::from(b), &Str::ascii(" "), &Str::from(c), &Str::ascii(" "), &mode, &Str::ascii(" "), &Str::from(d)]);
 }
 
 // from defaults.ts:28
@@ -116,7 +116,7 @@ fn collect(item: i32, into: Array<i32>) -> Str {
     // from defaults.ts:29
     into.push(item);
     // from defaults.ts:30
-    return into.join(&Str::new(","));
+    return into.join(&Str::ascii(","));
 }
 
 // from defaults.ts:33
@@ -130,7 +130,7 @@ fn origin(at: Rc<Point>, extra: Option<Rc<Point>>) -> Str {
     // from defaults.ts:38
     at.x.set(at.x.get() + 1);
     // from defaults.ts:39
-    return Str::concat(&[&Str::from(at.x.get()), &Str::new(","), &Str::from(at.y.get()), &Str::new(","), &Str::from(extra.is_none())]);
+    return Str::concat(&[&Str::from(at.x.get()), &Str::ascii(","), &Str::from(at.y.get()), &Str::ascii(","), &Str::from(extra.is_none())]);
 }
 
 // from defaults.ts:42
@@ -143,7 +143,7 @@ fn apply(value: i32, with_: Rc<dyn Fn(i32) -> i32>) -> i32 {
 fn depth(n: i32, so: Str) -> Str {
     __stack_check();
     // from defaults.ts:47
-    return if n == 0 { so.clone() } else { Str::concat(&[&depth(n - 1, Str::concat(&[&so, &Str::new(".")])), &depth(0, __default17())]) };
+    return if n == 0 { so.clone() } else { Str::concat(&[&depth(n - 1, Str::concat(&[&so, &Str::ascii(".")])), &depth(0, __default17())]) };
 }
 
 // from defaults.ts:67
@@ -163,19 +163,19 @@ fn calls_(item: i32) -> Str {
     // from defaults.ts:68
     __g_calls.write(0);
     // from defaults.ts:69
-    __g_log.write(Str::literal(0, ""));
+    __g_log.write(Str::ascii(""));
     // from defaults.ts:70
     let own: Array<i32> = Array::from_vec(vec![9]);
     // from defaults.ts:71
-    let lists: Str = Str::concat(&[&collect(item, __default11()), &Str::new(" "), &collect(item, __default11()), &Str::new(" "), &collect(item, own.clone()), &Str::new(" "), &Str::from(own.length())]);
+    let lists: Str = Str::concat(&[&collect(item, __default11()), &Str::ascii(" "), &collect(item, __default11()), &Str::ascii(" "), &collect(item, own.clone()), &Str::ascii(" "), &Str::from(own.length())]);
     // from defaults.ts:73
-    let ids: Str = Str::concat(&[&numbered(__default12(), __default13()), &Str::new(" "), &numbered(note(Str::new("a")), __default13()), &Str::new(" "), &numbered(7, Str::new("z"))]);
+    let ids: Str = Str::concat(&[&numbered(__default12(), __default13()), &Str::ascii(" "), &numbered(note(Str::ascii("a")), __default13()), &Str::ascii(" "), &numbered(7, Str::ascii("z"))]);
     // from defaults.ts:74
     let shared: Rc<Point> = Rc::new(Point { x: Cell::new(5), y: Cell::new(5) });
     // from defaults.ts:75
-    let points: Str = Str::concat(&[&origin(__default14(), __default15()), &Str::new(" "), &origin(__default14(), __default15()), &Str::new(" "), &origin(Rc::clone(&shared), __default15()), &Str::new(" "), &origin(Rc::clone(&shared), Some(Rc::clone(&shared)))]);
+    let points: Str = Str::concat(&[&origin(__default14(), __default15()), &Str::ascii(" "), &origin(__default14(), __default15()), &Str::ascii(" "), &origin(Rc::clone(&shared), __default15()), &Str::ascii(" "), &origin(Rc::clone(&shared), Some(Rc::clone(&shared)))]);
     // from defaults.ts:76
-    let applied: Str = Str::concat(&[&Str::from(apply(item, __default16())), &Str::new(" "), &Str::from(apply(item, Rc::new(move |v: i32| -> i32 {
+    let applied: Str = Str::concat(&[&Str::from(apply(item, __default16())), &Str::ascii(" "), &Str::from(apply(item, Rc::new(move |v: i32| -> i32 {
         return -v;
     })))]);
     // from defaults.ts:77
@@ -185,9 +185,9 @@ fn calls_(item: i32) -> Str {
     // from defaults.ts:79
     let c: Rc<Counter> = Counter::new(item, 1);
     // from defaults.ts:80
-    let sums: Str = Str::concat(&[&Str::from(a.add(__default2(), __default3())), &Str::new(" "), &Str::from(b.add(2, __default3())), &Str::new(" "), &Str::from(c.add(3, 4)), &Str::new(" "), &Str::from(a.add(note(Str::new("g")), __default3()))]);
+    let sums: Str = Str::concat(&[&Str::from(a.add(__default2(), __default3())), &Str::ascii(" "), &Str::from(b.add(2, __default3())), &Str::ascii(" "), &Str::from(c.add(3, 4)), &Str::ascii(" "), &Str::from(a.add(note(Str::ascii("g")), __default3()))]);
     // from defaults.ts:81
-    return Str::concat(&[&lists, &Str::literal(2, " | "), &ids, &Str::literal(2, " | "), &points, &Str::literal(2, " | "), &applied, &Str::literal(2, " | "), &sums, &Str::literal(2, " | "), &depth(3, __default17()), &Str::literal(2, " | "), &__g_log.read(), &Str::new(" "), &Str::from(__g_calls.read()), &Str::literal(2, " | "), &first, &Str::new(" "), &greet(Str::literal(3, "you"), Str::new("?"), 2)]);
+    return Str::concat(&[&lists, &Str::ascii(" | "), &ids, &Str::ascii(" | "), &points, &Str::ascii(" | "), &applied, &Str::ascii(" | "), &sums, &Str::ascii(" | "), &depth(3, __default17()), &Str::ascii(" | "), &__g_log.read(), &Str::ascii(" "), &Str::from(__g_calls.read()), &Str::ascii(" | "), &first, &Str::ascii(" "), &greet(Str::ascii("you"), Str::ascii("?"), 2)]);
 }
 
 // from defaults.ts:54
@@ -208,17 +208,17 @@ fn __default2() -> i32 {
 
 // from defaults.ts:59
 fn __default3() -> i32 {
-    return note(Str::new("e"));
+    return note(Str::ascii("e"));
 }
 
 // from defaults.ts:20
 fn __default4() -> Str {
-    return Str::literal(4, "world");
+    return Str::ascii("world");
 }
 
 // from defaults.ts:20
 fn __default5() -> Str {
-    return Str::new("!");
+    return Str::ascii("!");
 }
 
 // from defaults.ts:20
@@ -238,7 +238,7 @@ fn __default8() -> bool {
 
 // from defaults.ts:24
 fn __default9() -> Str {
-    return Str::literal(5, "quiet");
+    return Str::ascii("quiet");
 }
 
 // from defaults.ts:24
@@ -254,12 +254,12 @@ fn __default11() -> Array<i32> {
 
 // from defaults.ts:33
 fn __default12() -> i32 {
-    return note(Str::new("d"));
+    return note(Str::ascii("d"));
 }
 
 // from defaults.ts:33
 fn __default13() -> Str {
-    return Str::concat(&[&Str::new("#"), &Str::from(note(Str::new("t")))]);
+    return Str::concat(&[&Str::ascii("#"), &Str::from(note(Str::ascii("t")))]);
 }
 
 // from defaults.ts:37
@@ -283,7 +283,7 @@ fn __default16() -> Rc<dyn Fn(i32) -> i32> {
 
 // from defaults.ts:46
 fn __default17() -> Str {
-    return Str::new(".");
+    return Str::ascii(".");
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

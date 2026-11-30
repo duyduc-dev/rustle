@@ -1,6 +1,7 @@
 //! `toUpperCase` and `toLowerCase`.
 
 use super::Str;
+use super::string::SHORT;
 
 impl Str {
     /// `s.toUpperCase()`
@@ -21,10 +22,15 @@ impl Str {
             return self.change_unicode_case(full);
         }
         let change = |unit: u16| u16::from(ascii(&(unit as u8)));
-        match self.units() {
-            &[unit] => Str::one(change(unit)),
-            units => Str::from_units(units.iter().map(|&unit| change(unit)).collect()),
+        let units = self.units();
+        if units.len() <= SHORT {
+            let mut short = [0; SHORT];
+            for (changed, &unit) in short.iter_mut().zip(units) {
+                *changed = change(unit);
+            }
+            return Str::from_slice(&short[..units.len()]);
         }
+        Str::from_units(units.iter().map(|&unit| change(unit)).collect())
     }
 
     /// Applies Rust's case change to the text between unpaired surrogates, which

@@ -24,7 +24,7 @@ pub fn __export_whole(x: f64) -> js_sys::JsString {
 // from math.ts:3
 fn whole(x: f64) -> Str {
     // from math.ts:4
-    return Str::concat(&[&Str::from(f64::floor(x)), &Str::new(" "), &Str::from(f64::ceil(x)), &Str::new(" "), &Str::from(__round(x)), &Str::new(" "), &Str::from(f64::trunc(x)), &Str::new(" "), &Str::from(__sign(x)), &Str::new(" "), &Str::from(f64::abs(x))]);
+    return Str::concat(&[&Str::from(f64::floor(x)), &Str::ascii(" "), &Str::from(f64::ceil(x)), &Str::ascii(" "), &Str::from(__round(x)), &Str::ascii(" "), &Str::from(f64::trunc(x)), &Str::ascii(" "), &Str::from(__sign(x)), &Str::ascii(" "), &Str::from(f64::abs(x))]);
 }
 
 // from math.ts:8

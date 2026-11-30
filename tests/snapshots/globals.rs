@@ -100,7 +100,7 @@ fn __init_globals() {
     // from globals.ts:18
     __g_total.write(0);
     // from globals.ts:19
-    __g_text.write(Str::literal(0, ""));
+    __g_text.write(Str::ascii(""));
     // from globals.ts:20
     __g_ratio.write(f64::from(__g_LIMIT.read()) / 4.0);
     // from globals.ts:21
@@ -121,7 +121,7 @@ fn __init_globals() {
         __g_total.write(__g_total.read() + __g_STEP.read());
     }));
     // from globals.ts:30
-    __g_started.write(describe(Str::literal(1, "start")));
+    __g_started.write(describe(Str::ascii("start")));
     // from globals.ts:31
     __g_seen.write(Array::from_vec(vec![__g_started.read(), Str::from(__g_LIMIT.read())]));
 }
@@ -130,7 +130,7 @@ fn __init_globals() {
 fn describe(label: Str) -> Str {
     // from globals.ts:34
     let STEP: i32 = __g_STEP.read();
-    return Str::concat(&[&label, &Str::new(" "), &Str::from(__g_total.read()), &Str::new(" "), &Str::from(STEP)]);
+    return Str::concat(&[&label, &Str::ascii(" "), &Str::from(__g_total.read()), &Str::ascii(" "), &Str::from(STEP)]);
 }
 
 // from globals.ts:37
@@ -215,13 +215,13 @@ fn list(id: i32, name: Str) -> Str {
     // from globals.ts:59
     items.get(0).id.set(items.get(0).id.get() + 1);
     // from globals.ts:60
-    items.set(0, Rc::new(Item { id: Cell::new(items.get(0).id.get()), name: Field::new(Str::concat(&[&items.get(0).name.get(), &Str::new("!")])) }));
+    items.set(0, Rc::new(Item { id: Cell::new(items.get(0).id.get()), name: Field::new(Str::concat(&[&items.get(0).name.get(), &Str::ascii("!")])) }));
     // from globals.ts:61
-    let mut all: Str = Str::literal(0, "");
+    let mut all: Str = Str::ascii("");
     // from globals.ts:62
     for item in items.iter() {
         // from globals.ts:63
-        all.append(Str::concat(&[&Str::from(item.id.get()), &Str::new(":"), &item.name.get(), &Str::new(" ")]));
+        all.append(Str::concat(&[&Str::from(item.id.get()), &Str::ascii(":"), &item.name.get(), &Str::ascii(" ")]));
     }
     // from globals.ts:65
     return all.clone();
@@ -269,7 +269,7 @@ fn choose(id: i32) -> Str {
     // from globals.ts:76
     if found.is_none() {
         // from globals.ts:77
-        return Str::literal(2, "none");
+        return Str::ascii("none");
     }
     // from globals.ts:79
     return found.as_ref().unwrap().name.get();
@@ -290,7 +290,7 @@ fn either(n: i32) -> Str {
     // from globals.ts:83
     if n > 0 {
         // from globals.ts:84
-        __g_mixed.write(NumberOrString::String(Str::literal(3, "yes").repeat(n % 4)));
+        __g_mixed.write(NumberOrString::String(Str::ascii("yes").repeat(n % 4)));
     } else {
         // from globals.ts:86
         __g_mixed.write(NumberOrString::Number(f64::from(n)));
@@ -397,7 +397,7 @@ fn looping(n: i32) -> i32 {
             // from globals.ts:121
             let STEP: i32 = 1;
             // from globals.ts:122
-            items.push(Rc::new(Item { id: Cell::new(STEP), name: Field::new(Str::literal(4, "loop")) }));
+            items.push(Rc::new(Item { id: Cell::new(STEP), name: Field::new(Str::ascii("loop")) }));
             // from globals.ts:120
             __g_total.write(__g_total.read() + 1);
         }
@@ -449,7 +449,7 @@ fn startedWith() -> Str {
     // from globals.ts:136
     __console::call(__console::Method::Log, &[&seen, &counter, &(__g_ratio.read() > 0.0)]);
     // from globals.ts:137
-    return Str::concat(&[&started, &seen.join(&Str::new(","))]);
+    return Str::concat(&[&started, &seen.join(&Str::ascii(","))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

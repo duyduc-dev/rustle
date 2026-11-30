@@ -72,13 +72,13 @@ fn appending_to_a_single_unit() {
 
 #[test]
 fn a_literal_is_made_once_and_never_changes() {
-    let first = Str::literal(0, "abc");
+    let first = Str::literal(0, "a long literal");
     // The second call does not look at its text: the literal exists.
-    let mut second = Str::literal(0, "abc");
+    let mut second = Str::literal(0, "a long literal");
     assert!(std::ptr::eq(first.units(), second.units()));
-    second.append(s("d"));
-    assert_eq!(second, s("abcd"));
-    assert_eq!(Str::literal(0, "abc"), s("abc"));
+    second.append(s("!"));
+    assert_eq!(second, s("a long literal!"));
+    assert_eq!(Str::literal(0, "a long literal"), s("a long literal"));
     // Numbers may be used in any order.
     assert_eq!(Str::literal(5, ""), s(""));
     assert_eq!(Str::literal(2, "xy"), s("xy"));
@@ -121,5 +121,35 @@ fn numbers_are_written_as_in_js() {
     ];
     for (value, text) in cases {
         assert_eq!(Str::from(value), s(text));
+    }
+}
+
+/// Short texts are kept in the value, longer ones elsewhere: both must behave
+/// the same, also where one turns into the other.
+#[test]
+fn strings_of_every_length_behave_alike() {
+    for length in 0..20 {
+        let text: String = ('a'..='z').take(length).collect();
+        let built = s(&text);
+        assert_eq!(built.units().len(), length);
+        assert_eq!(built, Str::from_units(text.encode_utf16().collect()));
+        assert_eq!(built.slice(0, 100), built);
+        assert_eq!(Str::concat(&[&built, &built]), s(&text.repeat(2)));
+        let mut grown = s("");
+        let mut expected = String::new();
+        for _ in 0..4 {
+            let copy = grown.clone();
+            grown.append(built.clone());
+            // The copy made before is untouched.
+            assert_eq!(copy, s(&expected));
+            expected.push_str(&text);
+            assert_eq!(grown, s(&expected));
+        }
+        assert_eq!(grown.to_upper_case(), s(&expected.to_uppercase()));
+    }
+    // Seven units where UTF-8 takes more bytes.
+    for text in ["éééééé é", "😀😀😀a", "😀😀😀😀"] {
+        assert_eq!(s(text).units().len(), text.encode_utf16().count());
+        assert!(s(text) == text);
     }
 }

@@ -109,13 +109,13 @@ impl List {
     // from nullable.ts:290
     fn show(self: &Rc<Self>) -> Str {
         // from nullable.ts:291
-        let mut text: Str = Str::literal(0, "");
+        let mut text: Str = Str::ascii("");
         // from nullable.ts:292
         let mut node: Option<Rc<Node>> = self.head.get();
         // from nullable.ts:293
         while node.is_some() {
             // from nullable.ts:294
-            text.append(Str::concat(&[&Str::from(node.as_ref().unwrap().value.get()), &Str::new(";")]));
+            text.append(Str::concat(&[&Str::from(node.as_ref().unwrap().value.get()), &Str::ascii(";")]));
             // from nullable.ts:295
             node = node.as_ref().unwrap().next.get();
         }
@@ -170,7 +170,7 @@ impl Walker {
     fn odd(self: &Rc<Self>, n: i32) -> bool {
         __stack_check();
         // from nullable.ts:381
-        let label: Str = Str::literal(1, "odd");
+        let label: Str = Str::ascii("odd");
         // from nullable.ts:382
         if n == 0 {
             // from nullable.ts:383
@@ -239,7 +239,7 @@ pub fn __export_walkWithFor(n: f64) -> js_sys::JsString {
 // from nullable.ts:35
 fn walkWithFor(n: i32) -> Str {
     // from nullable.ts:36
-    let mut text: Str = Str::literal(0, "");
+    let mut text: Str = Str::ascii("");
     // from nullable.ts:37
     {
         let mut node: Option<Rc<Node>> = list(n);
@@ -278,10 +278,10 @@ fn branches(pick: i32) -> Str {
     // from nullable.ts:48
     if value.is_none() {
         // from nullable.ts:49
-        return Str::literal(2, "none");
+        return Str::ascii("none");
     } else {
         // from nullable.ts:51
-        return Str::concat(&[&Str::from(value.as_ref().unwrap().length()), &Str::new(":"), &value.as_ref().unwrap()]);
+        return Str::concat(&[&Str::from(value.as_ref().unwrap().length()), &Str::ascii(":"), &value.as_ref().unwrap()]);
     }
 }
 
@@ -295,10 +295,10 @@ fn choose(pick: i32) -> Option<Str> {
     // from nullable.ts:59
     if pick == 1 {
         // from nullable.ts:60
-        return Some(Str::literal(0, ""));
+        return Some(Str::ascii(""));
     }
     // from nullable.ts:62
-    return Some(Str::literal(3, "text"));
+    return Some(Str::ascii("text"));
 }
 
 // from nullable.ts:65
@@ -385,10 +385,10 @@ fn shortCircuit(n: i32) -> Str {
     // from nullable.ts:96
     if a.is_some() && b.is_some() {
         // from nullable.ts:97
-        return Str::concat(&[&Str::from(first), &Str::new(" "), &Str::from(second), &Str::new(" "), &Str::from(third), &Str::new(" "), &Str::from(a.as_ref().unwrap().value.get() + b.as_ref().unwrap().value.get())]);
+        return Str::concat(&[&Str::from(first), &Str::ascii(" "), &Str::from(second), &Str::ascii(" "), &Str::from(third), &Str::ascii(" "), &Str::from(a.as_ref().unwrap().value.get() + b.as_ref().unwrap().value.get())]);
     }
     // from nullable.ts:99
-    return Str::concat(&[&Str::from(first), &Str::new(" "), &Str::from(second), &Str::new(" "), &Str::from(third)]);
+    return Str::concat(&[&Str::from(first), &Str::ascii(" "), &Str::from(second), &Str::ascii(" "), &Str::from(third)]);
 }
 
 // from nullable.ts:102
@@ -416,9 +416,9 @@ fn narrowingByAssignment(start: i32) -> Str {
     // from nullable.ts:109
     let sum: f64 = x.unwrap() + 1.0;
     // from nullable.ts:110
-    let mut s: Option<Str> = Some(Str::new("a"));
+    let mut s: Option<Str> = Some(Str::ascii("a"));
     // from nullable.ts:111
-    s = Some(Str::concat(&[&s.as_ref().unwrap(), &Str::new("b")]));
+    s = Some(Str::concat(&[&s.as_ref().unwrap(), &Str::ascii("b")]));
     // from nullable.ts:112
     s = Some(Str::concat(&[&s.as_ref().unwrap(), &Str::from(x.unwrap())]));
     // from nullable.ts:113
@@ -434,7 +434,7 @@ fn narrowingByAssignment(start: i32) -> Str {
     // from nullable.ts:118
     x = Some(x.unwrap() / 2.0);
     // from nullable.ts:119
-    return Str::concat(&[&Str::from(sum), &Str::new(" "), &s.as_ref().unwrap(), &Str::new(" "), &Str::from(k.unwrap() + 0), &Str::new(" "), &Str::from(x.unwrap() + 0.0)]);
+    return Str::concat(&[&Str::from(sum), &Str::ascii(" "), &s.as_ref().unwrap(), &Str::ascii(" "), &Str::from(k.unwrap() + 0), &Str::ascii(" "), &Str::from(x.unwrap() + 0.0)]);
 }
 
 // from nullable.ts:122
@@ -557,15 +557,15 @@ fn fallbacks(pick: i32) -> Str {
     // from nullable.ts:167
     let a: Option<Str> = choose(pick);
     // from nullable.ts:168
-    let b: Str = a.clone().unwrap_or_else(|| note(log.clone(), Str::new("b")));
+    let b: Str = a.clone().unwrap_or_else(|| note(log.clone(), Str::ascii("b")));
     // from nullable.ts:169
     let c: Option<Str> = a.clone().or_else(|| choose(pick + 1));
     // from nullable.ts:170
-    let d: Str = a.clone().or_else(|| choose(pick + 1)).unwrap_or_else(|| note(log.clone(), Str::new("d")));
+    let d: Str = a.clone().or_else(|| choose(pick + 1)).unwrap_or_else(|| note(log.clone(), Str::ascii("d")));
     // from nullable.ts:171
     let e: Option<Str> = a.clone().or_else(|| None);
     // from nullable.ts:172
-    return Str::concat(&[&b, &Str::new("|"), &c.clone().unwrap_or_else(|| Str::new("-")), &Str::new("|"), &d, &Str::new("|"), &e.clone().unwrap_or_else(|| Str::new("-")), &Str::new("|"), &Str::from(log.length())]);
+    return Str::concat(&[&b, &Str::ascii("|"), &c.clone().unwrap_or_else(|| Str::ascii("-")), &Str::ascii("|"), &d, &Str::ascii("|"), &e.clone().unwrap_or_else(|| Str::ascii("-")), &Str::ascii("|"), &Str::from(log.length())]);
 }
 
 // from nullable.ts:175
@@ -636,7 +636,7 @@ fn comparisons(a: i32, b: i32) -> Str {
     // from nullable.ts:203
     let s: Option<Str> = choose(a);
     // from nullable.ts:204
-    return Str::concat(&[&Str::from(x == y), &Str::new(" "), &Str::from(x != y), &Str::new(" "), &Str::from(x.map(f64::from) == n), &Str::new(" "), &Str::from(x == Some(b)), &Str::new(" "), &Str::from(Some(b) != y), &Str::new(" "), &Str::from(s.clone() == Some(Str::literal(3, "text"))), &Str::new(" "), &Str::from(s.clone() != Some(Str::literal(0, ""))), &Str::new(" "), &Str::from(s.clone() == choose(b))]);
+    return Str::concat(&[&Str::from(x == y), &Str::ascii(" "), &Str::from(x != y), &Str::ascii(" "), &Str::from(x.map(f64::from) == n), &Str::ascii(" "), &Str::from(x == Some(b)), &Str::ascii(" "), &Str::from(Some(b) != y), &Str::ascii(" "), &Str::from(s.clone() == Some(Str::ascii("text"))), &Str::ascii(" "), &Str::from(s.clone() != Some(Str::ascii(""))), &Str::ascii(" "), &Str::from(s.clone() == choose(b))]);
 }
 
 // from nullable.ts:207
@@ -658,7 +658,7 @@ fn notANumber() -> Str {
     // from nullable.ts:210
     let c: Option<f64> = None;
     // from nullable.ts:211
-    return Str::concat(&[&Str::from(a.unwrap() == a.unwrap()), &Str::new(" "), &Str::from(Some(a.unwrap()) == b), &Str::new(" "), &Str::from(b == c), &Str::new(" "), &Str::from(a.is_some())]);
+    return Str::concat(&[&Str::from(a.unwrap() == a.unwrap()), &Str::ascii(" "), &Str::from(Some(a.unwrap()) == b), &Str::ascii(" "), &Str::from(b == c), &Str::ascii(" "), &Str::from(a.is_some())]);
 }
 
 // from nullable.ts:214
@@ -684,14 +684,14 @@ fn identity() -> Str {
     // from nullable.ts:219
     let next: Option<Rc<Node>> = holder.next.get();
     // from nullable.ts:220
-    let mut narrowed: Str = Str::literal(0, "");
+    let mut narrowed: Str = Str::ascii("");
     // from nullable.ts:221
     if next.is_some() {
         // from nullable.ts:222
-        narrowed = Str::concat(&[&Str::from(Rc::ptr_eq(&next.as_ref().unwrap(), &a)), &Str::new(" "), &Str::from(!Rc::ptr_eq(&next.as_ref().unwrap(), &twin))]);
+        narrowed = Str::concat(&[&Str::from(Rc::ptr_eq(&next.as_ref().unwrap(), &a)), &Str::ascii(" "), &Str::from(!Rc::ptr_eq(&next.as_ref().unwrap(), &twin))]);
     }
     // from nullable.ts:224
-    return Str::concat(&[&Str::from(__same(&holder.next.get(), &Some(Rc::clone(&a)))), &Str::new(" "), &Str::from(__same(&holder.next.get(), &Some(Rc::clone(&twin)))), &Str::new(" "), &Str::from(__same(&a.next.get(), &nothing)), &Str::new(" "), &Str::from(holder.next.get().is_some()), &Str::new(" "), &narrowed]);
+    return Str::concat(&[&Str::from(__same(&holder.next.get(), &Some(Rc::clone(&a)))), &Str::ascii(" "), &Str::from(__same(&holder.next.get(), &Some(Rc::clone(&twin)))), &Str::ascii(" "), &Str::from(__same(&a.next.get(), &nothing)), &Str::ascii(" "), &Str::from(holder.next.get().is_some()), &Str::ascii(" "), &narrowed]);
 }
 
 // from nullable.ts:229
@@ -707,7 +707,7 @@ pub fn __export_containers() -> js_sys::JsString {
 // from nullable.ts:229
 fn containers() -> Str {
     // from nullable.ts:230
-    let m: Rc<Maybe> = Rc::new(Maybe { n: Cell::new(None), s: Field::new(Some(Str::new("x"))), list: Field::new(None) });
+    let m: Rc<Maybe> = Rc::new(Maybe { n: Cell::new(None), s: Field::new(Some(Str::ascii("x"))), list: Field::new(None) });
     // from nullable.ts:231
     let items: Array<Option<i32>> = Array::from_vec(vec![Some(1), None, Some(3)]);
     // from nullable.ts:232
@@ -717,7 +717,7 @@ fn containers() -> Str {
     // from nullable.ts:234
     items.set(0, None);
     // from nullable.ts:235
-    let mut text: Str = Str::literal(0, "");
+    let mut text: Str = Str::ascii("");
     // from nullable.ts:236
     for item in items.iter() {
         // from nullable.ts:237
@@ -741,7 +741,7 @@ fn containers() -> Str {
             text.append(Str::from(value));
         }
         // from nullable.ts:248
-        text.append(Str::concat(&[&Str::new("/"), &Str::from(held.as_ref().unwrap().length()), &Str::new("/"), &Str::from(held.as_ref().unwrap().get(held.as_ref().unwrap().length() - 1))]));
+        text.append(Str::concat(&[&Str::ascii("/"), &Str::from(held.as_ref().unwrap().length()), &Str::ascii("/"), &Str::from(held.as_ref().unwrap().get(held.as_ref().unwrap().length() - 1))]));
     }
     // from nullable.ts:250
     let n: Option<f64> = m.n.get();
@@ -750,7 +750,7 @@ fn containers() -> Str {
     // from nullable.ts:252
     if n.is_some() && s.is_some() {
         // from nullable.ts:253
-        text.append(Str::concat(&[&Str::new("/"), &Str::from(n.unwrap() * 2.0), &s.as_ref().unwrap().slice_from(0.0), &s.as_ref().unwrap().get(0)]));
+        text.append(Str::concat(&[&Str::ascii("/"), &Str::from(n.unwrap() * 2.0), &s.as_ref().unwrap().slice_from(0.0), &s.as_ref().unwrap().get(0)]));
     }
     // from nullable.ts:255
     return text.clone();
@@ -787,7 +787,7 @@ fn linkedList(n: i32) -> Str {
     // from nullable.ts:308
     let second: Option<i32> = items.pop();
     // from nullable.ts:309
-    return Str::concat(&[&Str::from(first.unwrap_or_else(|| -1)), &Str::new(" "), &Str::from(second.unwrap_or_else(|| -1)), &Str::new(" "), &Str::from(items.size.get()), &Str::new(" "), &items.show()]);
+    return Str::concat(&[&Str::from(first.unwrap_or_else(|| -1)), &Str::ascii(" "), &Str::from(second.unwrap_or_else(|| -1)), &Str::ascii(" "), &Str::from(items.size.get()), &Str::ascii(" "), &items.show()]);
 }
 
 // from nullable.ts:313

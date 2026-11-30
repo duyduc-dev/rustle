@@ -27,7 +27,7 @@ impl Generator {
             (ListMethod::Join, [separator]) => format!("join({})", self.lent(separator)),
             (ListMethod::Join, _) => {
                 self.uses_str = true;
-                "join(&Str::new(\",\"))".to_string()
+                "join(&Str::ascii(\",\"))".to_string()
             }
             (ListMethod::Slice, []) => "copy()".to_string(),
             (ListMethod::Slice, [start]) => format!("slice_from({})", self.whole(start)),

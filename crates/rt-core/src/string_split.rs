@@ -46,10 +46,7 @@ impl Str {
 
     /// The units from `start` up to `end`, both within the string.
     pub(crate) fn part(&self, start: usize, end: usize) -> Str {
-        match &self.units()[start..end] {
-            [unit] => Str::one(*unit),
-            units => Str::from_units(units.to_vec()),
-        }
+        Str::from_slice(&self.units()[start..end])
     }
 }
 

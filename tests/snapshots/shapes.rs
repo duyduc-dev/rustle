@@ -85,9 +85,9 @@ impl Shape {
 
     fn kind(&self) -> Str {
         match self {
-            Shape::Circle(_) => Str::literal(8, "circle"),
-            Shape::Rectangle(_) => Str::literal(9, "rectangle"),
-            Shape::Square(_) => Str::literal(10, "square"),
+            Shape::Circle(_) => Str::ascii("circle"),
+            Shape::Rectangle(_) => Str::literal(1, "rectangle"),
+            Shape::Square(_) => Str::ascii("square"),
         }
     }
 
@@ -164,7 +164,7 @@ fn describe(shape: Shape) -> Str {
         return Str::concat(&[&shape.as_Circle().name.get(), &Str::literal(0, ": a circle of radius "), &Str::from(shape.as_Circle().radius.get())]);
     }
     // from shapes.ts:34
-    return Str::concat(&[&shape.get_name(), &Str::literal(1, ": a "), &shape.kind()]);
+    return Str::concat(&[&shape.get_name(), &Str::ascii(": a "), &shape.kind()]);
 }
 
 // from shapes.ts:37
@@ -178,13 +178,13 @@ fn build(count: i32) -> Array<Shape> {
             // from shapes.ts:40
             if i % 3 == 0 {
                 // from shapes.ts:41
-                shapes.push(Shape::Circle(Rc::new(Circle { name: Field::new(Str::concat(&[&Str::new("c"), &Str::from(i)])), radius: Cell::new(f64::from(i)) })));
+                shapes.push(Shape::Circle(Rc::new(Circle { name: Field::new(Str::concat(&[&Str::ascii("c"), &Str::from(i)])), radius: Cell::new(f64::from(i)) })));
             } else if i % 3 == 1 {
                 // from shapes.ts:43
-                shapes.push(Shape::Square(Rc::new(Square { name: Field::new(Str::concat(&[&Str::new("s"), &Str::from(i)])), side: Cell::new(f64::from(i)) })));
+                shapes.push(Shape::Square(Rc::new(Square { name: Field::new(Str::concat(&[&Str::ascii("s"), &Str::from(i)])), side: Cell::new(f64::from(i)) })));
             } else {
                 // from shapes.ts:45
-                shapes.push(Shape::Rectangle(Rc::new(Rectangle { name: Field::new(Str::concat(&[&Str::new("r"), &Str::from(i)])), width: Cell::new(f64::from(i)), height: Cell::new(2.0) })));
+                shapes.push(Shape::Rectangle(Rc::new(Rectangle { name: Field::new(Str::concat(&[&Str::ascii("r"), &Str::from(i)])), width: Cell::new(f64::from(i)), height: Cell::new(2.0) })));
             }
             // from shapes.ts:39
             i += 1;
@@ -209,11 +209,11 @@ fn report(count: i32) -> Str {
     // from shapes.ts:52
     let shapes: Array<Shape> = build(count);
     // from shapes.ts:53
-    let mut out: Str = Str::literal(2, "");
+    let mut out: Str = Str::ascii("");
     // from shapes.ts:54
     for shape in shapes.iter() {
         // from shapes.ts:55
-        out.append(Str::concat(&[&describe(shape.clone()), &Str::literal(3, " ("), &Str::from(area(shape.clone())), &Str::literal(4, "); ")]));
+        out.append(Str::concat(&[&describe(shape.clone()), &Str::ascii(" ("), &Str::from(area(shape.clone())), &Str::ascii("); ")]));
     }
     // from shapes.ts:57
     return out.clone();
@@ -283,11 +283,11 @@ fn show(expr: Expr) -> Str {
         }
         Expr::Add(_) => {
             // from shapes.ts:108
-            return Str::concat(&[&Str::new("("), &show(expr.as_Add().left.get()), &Str::literal(5, " + "), &show(expr.as_Add().right.get()), &Str::new(")")]);
+            return Str::concat(&[&Str::ascii("("), &show(expr.as_Add().left.get()), &Str::ascii(" + "), &show(expr.as_Add().right.get()), &Str::ascii(")")]);
         }
         _ => {
             // from shapes.ts:110
-            return Str::concat(&[&show(expr.as_Multiply().left.get()), &Str::literal(6, " * "), &show(expr.as_Multiply().right.get())]);
+            return Str::concat(&[&show(expr.as_Multiply().left.get()), &Str::ascii(" * "), &show(expr.as_Multiply().right.get())]);
         }
     }
 }
@@ -309,7 +309,7 @@ fn calculate(x: f64) -> Str {
     // from shapes.ts:116
     let product: Expr = Expr::Multiply(Rc::new(Multiply { left: Chained::new(sum.clone()), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(3.0) }))) }));
     // from shapes.ts:117
-    return Str::concat(&[&show(product.clone()), &Str::literal(7, " = "), &Str::from(evaluate(product.clone()))]);
+    return Str::concat(&[&show(product.clone()), &Str::ascii(" = "), &Str::from(evaluate(product.clone()))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

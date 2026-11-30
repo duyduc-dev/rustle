@@ -36,9 +36,10 @@ Last updated 2026-12-01.
 | M24 text unions and `switch` on a string | done |
 | M25 default parameter values | done |
 | M26 `flatMap`, `reduceRight`, `Array.from` and `querySelectorAll` | done |
+| M27 faster short strings | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M26 all fast and end-to-end tests (including the ones in headless
+At the end of M27 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -55,8 +56,6 @@ likely to want them:
 - optional properties and `?` parameters, which need a way to tell `undefined`
   from `null`;
 - keeping the hash of a string, which word counting spends its time on;
-- short strings without an allocation or a literal lookup, which switching on
-  text unions spends its time on;
 - `async` and `fetch`, which need a design of their own.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
@@ -66,7 +65,7 @@ allocator.
 Possible later:
 
 - `console.trace` naming the source line;
-- speed: fewer allocations (strings take two each), keeping the hash of a
+- speed: fewer allocations (long strings take two each), keeping the hash of a
   string, copying strings, linked lists, searching number arrays;
 - `findLast`, `localeCompare` and an element's children and parent;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code

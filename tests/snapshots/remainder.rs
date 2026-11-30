@@ -114,7 +114,7 @@ pub fn __export_literalDivisor(a: f64) -> js_sys::JsString {
 // from remainder.ts:33
 fn literalDivisor(a: f64) -> Str {
     // from remainder.ts:34
-    return Str::concat(&[&Str::from(__rem(a, 7.0)), &Str::new(" "), &Str::from(__rem(a, -7.0)), &Str::new(" "), &Str::from(__rem(a, 0.0)), &Str::new(" "), &Str::from(__rem(a, -1.0)), &Str::new(" "), &Str::from(__rem(a, 2.5)), &Str::new(" "), &Str::from(__rem(a, 9.223372036854776e18))]);
+    return Str::concat(&[&Str::from(__rem(a, 7.0)), &Str::ascii(" "), &Str::from(__rem(a, -7.0)), &Str::ascii(" "), &Str::from(__rem(a, 0.0)), &Str::ascii(" "), &Str::from(__rem(a, -1.0)), &Str::ascii(" "), &Str::from(__rem(a, 2.5)), &Str::ascii(" "), &Str::from(__rem(a, 9.223372036854776e18))]);
 }
 
 // from remainder.ts:37
@@ -130,7 +130,7 @@ pub fn __export_literalDividend(b: f64) -> js_sys::JsString {
 // from remainder.ts:37
 fn literalDividend(b: f64) -> Str {
     // from remainder.ts:38
-    return Str::concat(&[&Str::from(__rem(7.0, b)), &Str::new(" "), &Str::from(__rem(-4.0, b)), &Str::new(" "), &Str::from(__rem(-0.0, b)), &Str::new(" "), &Str::from(__rem(9.223372036854776e18, b)), &Str::new(" "), &Str::from(__rem(-9.223372036854776e18, b))]);
+    return Str::concat(&[&Str::from(__rem(7.0, b)), &Str::ascii(" "), &Str::from(__rem(-4.0, b)), &Str::ascii(" "), &Str::from(__rem(-0.0, b)), &Str::ascii(" "), &Str::from(__rem(9.223372036854776e18, b)), &Str::ascii(" "), &Str::from(__rem(-9.223372036854776e18, b))]);
 }
 
 // from remainder.ts:42
@@ -146,7 +146,7 @@ pub fn __export_constants() -> js_sys::JsString {
 // from remainder.ts:42
 fn constants() -> Str {
     // from remainder.ts:43
-    return Str::concat(&[&Str::from(__rem(-4.0, 2.0)), &Str::new(" "), &Str::from(__rem(4.0, -2.0)), &Str::new(" "), &Str::from(__rem(-0.0, 5.0)), &Str::new(" "), &Str::from(__rem(7.0, 0.0)), &Str::new(" "), &Str::from(__rem(-9.223372036854776e18, -1.0)), &Str::new(" "), &Str::from(__rem(9.223372036854776e18, 3.0)), &Str::new(" "), &Str::from(__rem(5.5, 2.0))]);
+    return Str::concat(&[&Str::from(__rem(-4.0, 2.0)), &Str::ascii(" "), &Str::from(__rem(4.0, -2.0)), &Str::ascii(" "), &Str::from(__rem(-0.0, 5.0)), &Str::ascii(" "), &Str::from(__rem(7.0, 0.0)), &Str::ascii(" "), &Str::from(__rem(-9.223372036854776e18, -1.0)), &Str::ascii(" "), &Str::from(__rem(9.223372036854776e18, 3.0)), &Str::ascii(" "), &Str::from(__rem(5.5, 2.0))]);
 }
 
 // from remainder.ts:46

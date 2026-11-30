@@ -67,10 +67,7 @@ impl From<i32> for Str {
             at -= 1;
             units[at] = u16::from(b'-');
         }
-        match &units[at..] {
-            &[unit] => Str::one(unit),
-            written => Str::from_units(written.to_vec()),
-        }
+        Str::from_slice(&units[at..])
     }
 }
 

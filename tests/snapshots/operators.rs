@@ -46,7 +46,7 @@ impl Box1 {
         self.bits.set(self.bits.get() | __shl(1, flag));
         // from operators.ts:41
         if self.name.get().is_none() {
-            self.name.set(Some(Str::concat(&[&Str::literal(0, "first "), &Str::from(flag)])));
+            self.name.set(Some(Str::concat(&[&Str::ascii("first "), &Str::from(flag)])));
         }
         // from operators.ts:42
         self.ready.set(self.ready.get() || flag > 2);
@@ -111,7 +111,7 @@ pub fn __export_whole(a: f64, b: f64) -> js_sys::JsString {
 // from operators.ts:3
 fn whole(a: i32, b: i32) -> Str {
     // from operators.ts:4
-    return Str::concat(&[&Str::from(a & b), &Str::new(" "), &Str::from(a | b), &Str::new(" "), &Str::from(a ^ b), &Str::new(" "), &Str::from(!a), &Str::new(" "), &Str::from(__shl(a, b)), &Str::new(" "), &Str::from(__shr(a, b)), &Str::new(" "), &Str::from(__ushr(a, b))]);
+    return Str::concat(&[&Str::from(a & b), &Str::ascii(" "), &Str::from(a | b), &Str::ascii(" "), &Str::from(a ^ b), &Str::ascii(" "), &Str::from(!a), &Str::ascii(" "), &Str::from(__shl(a, b)), &Str::ascii(" "), &Str::from(__shr(a, b)), &Str::ascii(" "), &Str::from(__ushr(a, b))]);
 }
 
 // from operators.ts:7
@@ -127,7 +127,7 @@ pub fn __export_fractions(a: f64, b: f64) -> js_sys::JsString {
 // from operators.ts:7
 fn fractions(a: f64, b: f64) -> Str {
     // from operators.ts:8
-    return Str::concat(&[&Str::from(__int32(a) & __int32(b)), &Str::new(" "), &Str::from(__int32(a) | __int32(b)), &Str::new(" "), &Str::from(__int32(a) ^ __int32(b)), &Str::new(" "), &Str::from(!__int32(a)), &Str::new(" "), &Str::from(__shl(__int32(a), __int32(b))), &Str::new(" "), &Str::from(__shr(__int32(a), __int32(b))), &Str::new(" "), &Str::from(__ushr(__int32(a), __int32(b)))]);
+    return Str::concat(&[&Str::from(__int32(a) & __int32(b)), &Str::ascii(" "), &Str::from(__int32(a) | __int32(b)), &Str::ascii(" "), &Str::from(__int32(a) ^ __int32(b)), &Str::ascii(" "), &Str::from(!__int32(a)), &Str::ascii(" "), &Str::from(__shl(__int32(a), __int32(b))), &Str::ascii(" "), &Str::from(__shr(__int32(a), __int32(b))), &Str::ascii(" "), &Str::from(__ushr(__int32(a), __int32(b)))]);
 }
 
 // from operators.ts:11
@@ -143,7 +143,7 @@ pub fn __export_mixed(a: f64, b: f64) -> js_sys::JsString {
 // from operators.ts:11
 fn mixed(a: f64, b: i32) -> Str {
     // from operators.ts:12
-    return Str::concat(&[&Str::from(__int32(a) & b), &Str::new(" "), &Str::from(b | __int32(a)), &Str::new(" "), &Str::from(__shl(__int32(a), b)), &Str::new(" "), &Str::from(__ushr(b, __int32(a))), &Str::new(" "), &Str::from(!__int32(a + f64::from(b))), &Str::new(" "), &Str::from(__int32(a) | __int32(0.0))]);
+    return Str::concat(&[&Str::from(__int32(a) & b), &Str::ascii(" "), &Str::from(b | __int32(a)), &Str::ascii(" "), &Str::from(__shl(__int32(a), b)), &Str::ascii(" "), &Str::from(__ushr(b, __int32(a))), &Str::ascii(" "), &Str::from(!__int32(a + f64::from(b))), &Str::ascii(" "), &Str::from(__int32(a) | __int32(0.0))]);
 }
 
 // from operators.ts:16
@@ -161,7 +161,7 @@ fn grouped(a: i32, b: i32, c: i32) -> Str {
     // from operators.ts:17
     let first: bool = a & b == c;
     // from operators.ts:18
-    return Str::concat(&[&Str::from(a | b & c), &Str::new(" "), &Str::from((a | b) & c), &Str::new(" "), &Str::from(a ^ b | c), &Str::new(" "), &Str::from(a & b ^ c), &Str::new(" "), &Str::from(__shl(a + b, c)), &Str::new(" "), &Str::from(a + __shl(b, c)), &Str::new(" "), &Str::from(__shl(__shl(a, b), c)), &Str::new(" "), &Str::from(__shl(a, __shl(b, c))), &Str::new(" "), &Str::from(a - (b | c)), &Str::new(" "), &Str::from(-(a & b)), &Str::new(" "), &Str::from(!(a | b)), &Str::new(" "), &Str::from(__shr(a, b) * 2), &Str::new(" "), &Str::from(first), &Str::new(" "), &Str::from(a | b > c && a & c != 0), &Str::new(" "), &Str::from(!a & !b), &Str::new(" "), &Str::from(a & (b & c)), &Str::new(" "), &Str::from(__shl(-1, c))]);
+    return Str::concat(&[&Str::from(a | b & c), &Str::ascii(" "), &Str::from((a | b) & c), &Str::ascii(" "), &Str::from(a ^ b | c), &Str::ascii(" "), &Str::from(a & b ^ c), &Str::ascii(" "), &Str::from(__shl(a + b, c)), &Str::ascii(" "), &Str::from(a + __shl(b, c)), &Str::ascii(" "), &Str::from(__shl(__shl(a, b), c)), &Str::ascii(" "), &Str::from(__shl(a, __shl(b, c))), &Str::ascii(" "), &Str::from(a - (b | c)), &Str::ascii(" "), &Str::from(-(a & b)), &Str::ascii(" "), &Str::from(!(a | b)), &Str::ascii(" "), &Str::from(__shr(a, b) * 2), &Str::ascii(" "), &Str::from(first), &Str::ascii(" "), &Str::from(a | b > c && a & c != 0), &Str::ascii(" "), &Str::from(!a & !b), &Str::ascii(" "), &Str::from(a & (b & c)), &Str::ascii(" "), &Str::from(__shl(-1, c))]);
 }
 
 // from operators.ts:21
@@ -197,13 +197,13 @@ fn compounds(a: i32, n: f64) -> Str {
     // from operators.ts:31
     y = f64::from(__shl(__int32(y), __int32(1.0)));
     // from operators.ts:32
-    return Str::concat(&[&Str::from(x), &Str::new(" "), &Str::from(y)]);
+    return Str::concat(&[&Str::from(x), &Str::ascii(" "), &Str::from(y)]);
 }
 
 // from operators.ts:47
 fn logged(log: Array<Str>, value: bool) -> bool {
     // from operators.ts:48
-    log.push(Str::concat(&[&Str::literal(1, "asked "), &Str::from(value)]));
+    log.push(Str::concat(&[&Str::ascii("asked "), &Str::from(value)]));
     // from operators.ts:49
     return value;
 }
@@ -237,19 +237,19 @@ fn assigning(n: i32) -> Str {
     // from operators.ts:63
     some = some && logged(log.clone(), false);
     // from operators.ts:64
-    let mut text: Option<Str> = if n > 2 { Some(Str::literal(2, "given")) } else { None };
+    let mut text: Option<Str> = if n > 2 { Some(Str::ascii("given")) } else { None };
     // from operators.ts:65
     if text.is_none() {
-        text = Some(log.join(&Str::new(";")));
+        text = Some(log.join(&Str::ascii(";")));
     }
     // from operators.ts:66
     __g_seen.write(__g_seen.read() | n);
     // from operators.ts:67
     if __g_label.read().is_none() {
-        __g_label.write(Some(Str::concat(&[&Str::literal(3, "set by "), &Str::from(n)])));
+        __g_label.write(Some(Str::concat(&[&Str::ascii("set by "), &Str::from(n)])));
     }
     // from operators.ts:68
-    return Str::concat(&[&Str::from(r#box.bits.get()), &Str::new(" "), &r#box.name.get().unwrap_or_else(|| Str::new("-")), &Str::new(" "), &Str::from(r#box.ready.get()), &Str::new(" "), &Str::from(some), &Str::new(" "), &text.clone().unwrap_or_else(|| Str::new("-")), &Str::new(" "), &Str::from(log.length()), &Str::new(" "), &Str::from(__g_seen.read()), &Str::new(" "), &__g_label.read().unwrap_or_else(|| Str::new("-"))]);
+    return Str::concat(&[&Str::from(r#box.bits.get()), &Str::ascii(" "), &r#box.name.get().unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &Str::from(r#box.ready.get()), &Str::ascii(" "), &Str::from(some), &Str::ascii(" "), &text.clone().unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &Str::from(log.length()), &Str::ascii(" "), &Str::from(__g_seen.read()), &Str::ascii(" "), &__g_label.read().unwrap_or_else(|| Str::ascii("-"))]);
 }
 
 // from operators.ts:71
@@ -267,7 +267,7 @@ fn digits(n: i32) -> Str {
     // from operators.ts:72
     let mut left: i32 = n;
     // from operators.ts:73
-    let mut out: Str = Str::literal(4, "");
+    let mut out: Str = Str::ascii("");
     // from operators.ts:74
     loop {
         {

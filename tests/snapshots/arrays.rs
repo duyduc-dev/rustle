@@ -30,7 +30,7 @@ fn literals() -> f64 {
     // from arrays.ts:9
     let flags: Array<bool> = Array::from_vec(vec![true, false]);
     // from arrays.ts:10
-    let words: Array<Str> = Array::from_vec(vec![Str::new("a"), Str::literal(0, "bc")]);
+    let words: Array<Str> = Array::from_vec(vec![Str::ascii("a"), Str::ascii("bc")]);
     // from arrays.ts:11
     let nothing: Array<f64> = Array::new();
     // from arrays.ts:12
@@ -130,11 +130,11 @@ pub fn __export_pushReturnsLength() -> i32 {
 // from arrays.ts:39
 fn pushReturnsLength() -> i32 {
     // from arrays.ts:40
-    let a: Array<Str> = Array::from_vec(vec![Str::new("x")]);
+    let a: Array<Str> = Array::from_vec(vec![Str::ascii("x")]);
     // from arrays.ts:41
-    let first: i32 = a.push(Str::new("y"));
+    let first: i32 = a.push(Str::ascii("y"));
     // from arrays.ts:42
-    return first * 10 + a.push(Str::new("z"));
+    return first * 10 + a.push(Str::ascii("z"));
 }
 
 // from arrays.ts:47
@@ -158,7 +158,7 @@ fn assignmentShares() -> Str {
     // from arrays.ts:51
     a.set(0, 9);
     // from arrays.ts:52
-    return Str::concat(&[&Str::from(a.length()), &Str::new(" "), &Str::from(b.get(0)), &Str::new(" "), &Str::from(b.get(2))]);
+    return Str::concat(&[&Str::from(a.length()), &Str::ascii(" "), &Str::from(b.get(0)), &Str::ascii(" "), &Str::from(b.get(2))]);
 }
 
 // from arrays.ts:55
@@ -180,7 +180,7 @@ fn functionsShare() -> Str {
     // from arrays.ts:58
     replace(a.clone());
     // from arrays.ts:59
-    return Str::concat(&[&Str::from(a.length()), &Str::new(" "), &Str::from(a.get(0)), &Str::new(" "), &Str::from(a.get(1))]);
+    return Str::concat(&[&Str::from(a.length()), &Str::ascii(" "), &Str::from(a.get(0)), &Str::ascii(" "), &Str::from(a.get(1))]);
 }
 
 // from arrays.ts:62
@@ -288,16 +288,16 @@ fn nested(size: i32) -> Str {
     // from arrays.ts:100
     first.push(7);
     // from arrays.ts:101
-    let mut text: Str = Str::literal(1, "");
+    let mut text: Str = Str::ascii("");
     // from arrays.ts:102
     for row in grid.iter() {
         // from arrays.ts:103
         for cell in row.iter() {
             // from arrays.ts:104
-            text.append(Str::concat(&[&Str::from(cell), &Str::new(",")]));
+            text.append(Str::concat(&[&Str::from(cell), &Str::ascii(",")]));
         }
         // from arrays.ts:106
-        text.append(Str::new(";"));
+        text.append(Str::ascii(";"));
     }
     // from arrays.ts:108
     return text.clone();
@@ -362,13 +362,13 @@ fn compoundElements(x: i32) -> Str {
     // from arrays.ts:132
     i.set(1, i.get(1) % x);
     // from arrays.ts:133
-    let s: Array<Str> = Array::from_vec(vec![Str::new("a")]);
+    let s: Array<Str> = Array::from_vec(vec![Str::ascii("a")]);
     // from arrays.ts:134
     s.set(0, Str::concat(&[&s.get(0), &Str::from(x)]));
     // from arrays.ts:135
-    s.set(0, Str::concat(&[&s.get(0), &Str::concat(&[&Str::new("!"), &s.get(0)])]));
+    s.set(0, Str::concat(&[&s.get(0), &Str::concat(&[&Str::ascii("!"), &s.get(0)])]));
     // from arrays.ts:136
-    return Str::concat(&[&Str::from(n.get(0)), &Str::new(" "), &Str::from(n.get(1)), &Str::new(" "), &Str::from(n.get(2)), &Str::new(" "), &Str::from(n.get(3)), &Str::new(" "), &Str::from(n.get(4)), &Str::new(" "), &Str::from(n.get(5)), &Str::new(" "), &Str::from(n.get(6)), &Str::new(" "), &Str::from(i.get(0)), &Str::new(" "), &Str::from(i.get(1)), &Str::new(" "), &s.get(0)]);
+    return Str::concat(&[&Str::from(n.get(0)), &Str::ascii(" "), &Str::from(n.get(1)), &Str::ascii(" "), &Str::from(n.get(2)), &Str::ascii(" "), &Str::from(n.get(3)), &Str::ascii(" "), &Str::from(n.get(4)), &Str::ascii(" "), &Str::from(n.get(5)), &Str::ascii(" "), &Str::from(n.get(6)), &Str::ascii(" "), &Str::from(i.get(0)), &Str::ascii(" "), &Str::from(i.get(1)), &Str::ascii(" "), &s.get(0)]);
 }
 
 // from arrays.ts:139
@@ -424,7 +424,7 @@ fn indexIsEvaluatedOnce() -> Str {
     // from arrays.ts:152
     a.set(next(calls.clone()), 7);
     // from arrays.ts:153
-    return Str::concat(&[&Str::from(a.get(0)), &Str::new(" "), &Str::from(a.get(1)), &Str::new(" "), &Str::from(a.get(2)), &Str::new(" "), &Str::from(calls.length())]);
+    return Str::concat(&[&Str::from(a.get(0)), &Str::ascii(" "), &Str::from(a.get(1)), &Str::ascii(" "), &Str::from(a.get(2)), &Str::ascii(" "), &Str::from(calls.length())]);
 }
 
 // from arrays.ts:156
@@ -500,7 +500,7 @@ fn usesItself() -> Str {
         __array.set(__index, __old + a.pop());
     }
     // from arrays.ts:181
-    let mut text: Str = Str::literal(1, "");
+    let mut text: Str = Str::ascii("");
     // from arrays.ts:182
     for item in a.iter() {
         // from arrays.ts:183
@@ -569,7 +569,7 @@ fn forOfSeesAddedItems() -> Str {
     // from arrays.ts:207
     let a: Array<i32> = Array::from_vec(vec![1]);
     // from arrays.ts:208
-    let mut seen: Str = Str::literal(1, "");
+    let mut seen: Str = Str::ascii("");
     // from arrays.ts:209
     for item in a.iter() {
         // from arrays.ts:210
@@ -737,7 +737,7 @@ fn forOverLiteralAndCall() -> f64 {
     // from arrays.ts:273
     let mut total: f64 = 0.0;
     // from arrays.ts:274
-    for word in Array::from_vec(vec![Str::new("a"), Str::literal(2, "bb")]).iter() {
+    for word in Array::from_vec(vec![Str::ascii("a"), Str::ascii("bb")]).iter() {
         // from arrays.ts:275
         total += f64::from(word.length());
     }

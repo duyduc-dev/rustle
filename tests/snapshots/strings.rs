@@ -23,7 +23,7 @@ pub fn __export_plain() -> js_sys::JsString {
 // from strings.ts:5
 fn plain() -> Str {
     // from strings.ts:6
-    return Str::literal(0, "hello");
+    return Str::ascii("hello");
 }
 
 // from strings.ts:9
@@ -39,7 +39,7 @@ pub fn __export_escapes() -> js_sys::JsString {
 // from strings.ts:9
 fn escapes() -> Str {
     // from strings.ts:10
-    return Str::literal(1, "tab\t newline\n quote\" ' back\\ nul\0 end {} \u{7} A");
+    return Str::literal(0, "tab\t newline\n quote\" ' back\\ nul\0 end {} \u{7} A");
 }
 
 // from strings.ts:13
@@ -55,7 +55,7 @@ pub fn __export_unicode() -> js_sys::JsString {
 // from strings.ts:13
 fn unicode() -> Str {
     // from strings.ts:15
-    return Str::literal(2, "héllo 😀 e\u{301} \u{202e} \u{2028}");
+    return Str::literal(1, "héllo 😀 e\u{301} \u{202e} \u{2028}");
 }
 
 // from strings.ts:18
@@ -71,7 +71,7 @@ pub fn __export_loneSurrogate() -> js_sys::JsString {
 // from strings.ts:18
 fn loneSurrogate() -> Str {
     // from strings.ts:19
-    return Str::literal_units(3, &[0x0061, 0xd800, 0x0062, 0xdc00]);
+    return Str::literal_units(2, &[0x0061, 0xd800, 0x0062, 0xdc00]);
 }
 
 // from strings.ts:22
@@ -103,7 +103,7 @@ pub fn __export_empty() -> js_sys::JsString {
 // from strings.ts:26
 fn empty() -> Str {
     // from strings.ts:27
-    return Str::literal(4, "");
+    return Str::ascii("");
 }
 
 // from strings.ts:32
@@ -167,13 +167,13 @@ pub fn __export_longSurrogates(times: f64) -> js_sys::JsString {
 // from strings.ts:44
 fn longSurrogates(times: i32) -> Str {
     // from strings.ts:45
-    let mut s: Str = Str::literal(4, "");
+    let mut s: Str = Str::ascii("");
     // from strings.ts:46
     {
         let mut i: i32 = 0;
         while i < times {
             // from strings.ts:47
-            s.append(Str::literal_units(5, &[0xd800]));
+            s.append(Str::literal_units(3, &[0xd800]));
             // from strings.ts:46
             i += 1;
         }
@@ -211,7 +211,7 @@ pub fn __export_showAll(x: f64, n: f64, flag: bool) -> js_sys::JsString {
 // from strings.ts:58
 fn showAll(x: f64, n: i32, flag: bool) -> Str {
     // from strings.ts:59
-    return Str::concat(&[&Str::literal(6, "x="), &Str::from(x), &Str::literal(7, " n="), &Str::from(n), &Str::literal(8, " flag="), &Str::from(flag)]);
+    return Str::concat(&[&Str::ascii("x="), &Str::from(x), &Str::ascii(" n="), &Str::from(n), &Str::ascii(" flag="), &Str::from(flag)]);
 }
 
 // from strings.ts:62
@@ -227,7 +227,7 @@ pub fn __export_addBeforeText(a: f64, b: f64) -> js_sys::JsString {
 // from strings.ts:62
 fn addBeforeText(a: f64, b: f64) -> Str {
     // from strings.ts:64
-    return Str::concat(&[&Str::from(a + b), &Str::new("|"), &Str::from(a), &Str::from(b)]);
+    return Str::concat(&[&Str::from(a + b), &Str::ascii("|"), &Str::from(a), &Str::from(b)]);
 }
 
 // from strings.ts:67
@@ -243,7 +243,7 @@ pub fn __export_templates(name: js_sys::JsString, n: f64) -> js_sys::JsString {
 // from strings.ts:67
 fn templates(name: Str, n: i32) -> Str {
     // from strings.ts:68
-    return Str::concat(&[&name, &Str::literal(9, " is "), &Str::from(n), &Str::literal(10, " and "), &Str::from(n + 1), &Str::literal(11, ", half "), &Str::from(f64::from(n) / 2.0)]);
+    return Str::concat(&[&name, &Str::ascii(" is "), &Str::from(n), &Str::ascii(" and "), &Str::from(n + 1), &Str::ascii(", half "), &Str::from(f64::from(n) / 2.0)]);
 }
 
 // from strings.ts:71
@@ -275,7 +275,7 @@ pub fn __export_multiline(x: f64) -> js_sys::JsString {
 // from strings.ts:75
 fn multiline(x: f64) -> Str {
     // from strings.ts:76
-    return Str::concat(&[&Str::literal(12, "first "), &Str::from(x), &Str::literal(13, "\nsecond ${x} ` end")]);
+    return Str::concat(&[&Str::ascii("first "), &Str::from(x), &Str::literal(4, "\nsecond ${x} ` end")]);
 }
 
 // from strings.ts:80
@@ -291,7 +291,7 @@ pub fn __export_constants() -> js_sys::JsString {
 // from strings.ts:80
 fn constants() -> Str {
     // from strings.ts:81
-    return Str::concat(&[&Str::from(1e21), &Str::new(" "), &Str::from(0.1 + 0.2), &Str::new(" "), &Str::from(-0.0), &Str::new(" "), &Str::from(100.0), &Str::new(" "), &Str::from(true), &Str::new(" "), &Str::from(1.5e-7)]);
+    return Str::concat(&[&Str::from(1e21), &Str::ascii(" "), &Str::from(0.1 + 0.2), &Str::ascii(" "), &Str::from(-0.0), &Str::ascii(" "), &Str::from(100.0), &Str::ascii(" "), &Str::from(true), &Str::ascii(" "), &Str::from(1.5e-7)]);
 }
 
 // from strings.ts:86
@@ -307,7 +307,7 @@ pub fn __export_build(n: f64) -> js_sys::JsString {
 // from strings.ts:86
 fn build(n: i32) -> Str {
     // from strings.ts:87
-    let mut s: Str = Str::literal(4, "");
+    let mut s: Str = Str::ascii("");
     // from strings.ts:88
     {
         let mut i: i32 = 0;
@@ -315,7 +315,7 @@ fn build(n: i32) -> Str {
             // from strings.ts:89
             s.append(Str::from(i % 10));
             // from strings.ts:90
-            s.append(Str::new(","));
+            s.append(Str::ascii(","));
             // from strings.ts:88
             i += 1;
         }
@@ -337,7 +337,7 @@ pub fn __export_appendByAssignment(s: js_sys::JsString, n: f64) -> js_sys::JsStr
 // from strings.ts:95
 fn appendByAssignment(s: Str, n: i32) -> Str {
     // from strings.ts:96
-    let mut out: Str = Str::new("<");
+    let mut out: Str = Str::ascii("<");
     // from strings.ts:97
     {
         let mut i: i32 = 0;
@@ -349,7 +349,7 @@ fn appendByAssignment(s: Str, n: i32) -> Str {
         }
     }
     // from strings.ts:100
-    return Str::concat(&[&out, &Str::new(">")]);
+    return Str::concat(&[&out, &Str::ascii(">")]);
 }
 
 // from strings.ts:103
@@ -365,7 +365,7 @@ pub fn __export_prepend(s: js_sys::JsString, n: f64) -> js_sys::JsString {
 // from strings.ts:103
 fn prepend(s: Str, n: i32) -> Str {
     // from strings.ts:104
-    let mut out: Str = Str::literal(4, "");
+    let mut out: Str = Str::ascii("");
     // from strings.ts:105
     {
         let mut i: i32 = 0;
@@ -397,7 +397,7 @@ fn appendItself(mut s: Str) -> Str {
     // from strings.ts:113
     s.append(s.clone());
     // from strings.ts:114
-    s.append(Str::concat(&[&Str::new("-"), &s]));
+    s.append(Str::concat(&[&Str::ascii("-"), &s]));
     // from strings.ts:115
     s.append(Str::concat(&[&s.slice(0.0, 2.0), &s]));
     // from strings.ts:116
@@ -423,13 +423,13 @@ fn copiesStayApart(s: Str) -> Str {
     // from strings.ts:122
     let b: Str = a.clone();
     // from strings.ts:123
-    a.append(Str::new("!"));
+    a.append(Str::ascii("!"));
     // from strings.ts:124
     let c: Str = a.clone();
     // from strings.ts:125
-    a.append(Str::new("?"));
+    a.append(Str::ascii("?"));
     // from strings.ts:126
-    return Str::concat(&[&s, &Str::new("|"), &a, &Str::new("|"), &b, &Str::new("|"), &c]);
+    return Str::concat(&[&s, &Str::ascii("|"), &a, &Str::ascii("|"), &b, &Str::ascii("|"), &c]);
 }
 
 // from strings.ts:129
@@ -447,13 +447,13 @@ fn callerKeepsItsString(s: Str) -> Str {
     // from strings.ts:130
     let longer: Str = shout(s.clone());
     // from strings.ts:131
-    return Str::concat(&[&s, &Str::new(" "), &longer]);
+    return Str::concat(&[&s, &Str::ascii(" "), &longer]);
 }
 
 // from strings.ts:134
 fn shout(mut s: Str) -> Str {
     // from strings.ts:135
-    s.append(Str::new("!"));
+    s.append(Str::ascii("!"));
     // from strings.ts:136
     return s.clone();
 }
@@ -535,7 +535,7 @@ pub fn __export_reverse(s: js_sys::JsString) -> js_sys::JsString {
 // from strings.ts:157
 fn reverse(s: Str) -> Str {
     // from strings.ts:158
-    let mut out: Str = Str::literal(4, "");
+    let mut out: Str = Str::ascii("");
     // from strings.ts:159
     {
         let mut i: i32 = s.length() - 1;
@@ -642,7 +642,7 @@ pub fn __export_chained(s: js_sys::JsString) -> js_sys::JsString {
 // from strings.ts:187
 fn chained(s: Str) -> Str {
     // from strings.ts:188
-    return Str::concat(&[&s.slice_from(1.0).slice(0.0, -1.0).get(0), &Str::literal(14, "abc").get(1), &s.slice_from(-2.0), &Str::from(Str::concat(&[&s, &s]).length())]);
+    return Str::concat(&[&s.slice_from(1.0).slice(0.0, -1.0).get(0), &Str::ascii("abc").get(1), &s.slice_from(-2.0), &Str::from(Str::concat(&[&s, &s]).length())]);
 }
 
 // from strings.ts:191
@@ -674,7 +674,7 @@ pub fn __export_Str(Str: js_sys::JsString) -> js_sys::JsString {
 // from strings.ts:196
 fn Str(Str: Str) -> Str {
     // from strings.ts:197
-    return Str::concat(&[&Str, &Str::literal(15, "Str")]);
+    return Str::concat(&[&Str, &Str::ascii("Str")]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

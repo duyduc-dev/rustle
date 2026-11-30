@@ -48,7 +48,7 @@ impl Switchboard {
         // from text_unions.ts:14
         let __this_history: Array<Str> = Array::new();
         // from text_unions.ts:15
-        let __this_current: Str = Str::literal(0, "off");
+        let __this_current: Str = Str::ascii("off");
         // from text_unions.ts:13
         let this = Rc::new(Switchboard { history: Field::new(__this_history.clone()), current: Field::new(__this_current.clone()) });
         return this;
@@ -61,7 +61,7 @@ impl Switchboard {
         // from text_unions.ts:19
         self.current.set(mode.clone());
         // from text_unions.ts:20
-        return Str::concat(&[&self.history.get().join(&Str::new(",")), &Str::new(">"), &self.current.get()]);
+        return Str::concat(&[&self.history.get().join(&Str::ascii(",")), &Str::ascii(">"), &self.current.get()]);
     }
 }
 
@@ -72,9 +72,9 @@ thread_local! {
 
 // from text_unions.ts:24
 fn __init_globals() {
-    __g_start.write(Str::literal(1, "auto"));
+    __g_start.write(Str::ascii("auto"));
     // from text_unions.ts:25
-    __g_latest.write(Str::literal(0, "off"));
+    __g_latest.write(Str::ascii("off"));
 }
 
 // from text_unions.ts:27
@@ -83,15 +83,15 @@ fn next(mode: Str) -> Str {
     match mode.which(&["off", "on", "auto"]) {
         0 => {
             // from text_unions.ts:30
-            return Str::literal(2, "on");
+            return Str::ascii("on");
         }
         1 => {
             // from text_unions.ts:32
-            return Str::literal(1, "auto");
+            return Str::ascii("auto");
         }
         2 => {
             // from text_unions.ts:34
-            return Str::literal(0, "off");
+            return Str::ascii("off");
         }
         _ => unreachable!(),
     }
@@ -122,7 +122,7 @@ fn cycle(mode: Str, times: i32) -> Str {
             // from text_unions.ts:42
             current = next(current.clone());
             // from text_unions.ts:43
-            out.append(Str::concat(&[&Str::new(" "), &current]));
+            out.append(Str::concat(&[&Str::ascii(" "), &current]));
             // from text_unions.ts:41
             i += 1;
         }
@@ -130,7 +130,7 @@ fn cycle(mode: Str, times: i32) -> Str {
     // from text_unions.ts:45
     __g_latest.write(current.clone());
     // from text_unions.ts:46
-    return Str::concat(&[&out, &Str::new(" "), &__g_latest.read(), &Str::new(" "), &start]);
+    return Str::concat(&[&out, &Str::ascii(" "), &__g_latest.read(), &Str::ascii(" "), &start]);
 }
 
 // from text_unions.ts:49
@@ -162,20 +162,20 @@ pub fn __export_describe(mode: js_sys::JsString) -> js_sys::JsString {
 // from text_unions.ts:53
 fn describe(mode: Str) -> Str {
     // from text_unions.ts:54
-    let mut text: Str = Str::literal(3, "");
+    let mut text: Str = Str::ascii("");
     // from text_unions.ts:55
     match mode.which(&["on", "auto"]) {
         0 | 1 => {
             // from text_unions.ts:58
-            text = Str::literal(4, "working");
+            text = Str::ascii("working");
         }
         _ => {
             // from text_unions.ts:61
-            text = Str::literal(5, "idle");
+            text = Str::ascii("idle");
         }
     }
     // from text_unions.ts:63
-    return Str::concat(&[&text, &Str::new(" "), &mode.to_upper_case(), &Str::new(" "), &Str::from(mode.length()), &Str::new(" "), &mode.get(0), &Str::new(" "), &Str::from(mode == "on"), &Str::new(" "), &Str::from(mode != "off")]);
+    return Str::concat(&[&text, &Str::ascii(" "), &mode.to_upper_case(), &Str::ascii(" "), &Str::from(mode.length()), &Str::ascii(" "), &mode.get(0), &Str::ascii(" "), &Str::from(mode == "on"), &Str::ascii(" "), &Str::from(mode != "off")]);
 }
 
 // from text_unions.ts:66
@@ -191,16 +191,16 @@ pub fn __export_words(line: js_sys::JsString) -> js_sys::JsString {
 // from text_unions.ts:66
 fn words(line: Str) -> Str {
     // from text_unions.ts:67
-    let mut out: Str = Str::literal(3, "");
+    let mut out: Str = Str::ascii("");
     // from text_unions.ts:68
     let mut count: i32 = 0;
     // from text_unions.ts:69
-    'loop1: for word in line.split(&Str::new(" ")).iter() {
+    'loop1: for word in line.split(&Str::ascii(" ")).iter() {
         // from text_unions.ts:70
         match word.which(&["stop", "skip", "pass", "héllo", "😀", ""]) {
             0 => {
                 // from text_unions.ts:72
-                out.append(Str::new("!"));
+                out.append(Str::ascii("!"));
             }
             1 | 2 => {
                 // from text_unions.ts:76
@@ -208,11 +208,11 @@ fn words(line: Str) -> Str {
             }
             3 | 4 => {
                 // from text_unions.ts:79
-                out.append(Str::new("?"));
+                out.append(Str::ascii("?"));
             }
             5 => {
                 // from text_unions.ts:82
-                out.append(Str::new("_"));
+                out.append(Str::ascii("_"));
             }
             _ => {}
         }
@@ -222,14 +222,14 @@ fn words(line: Str) -> Str {
                 // from text_unions.ts:85
                 {
                     // from text_unions.ts:86
-                    out.append(Str::new(">"));
+                    out.append(Str::ascii(">"));
                 }
             }
             _ => {
                 // from text_unions.ts:89
                 {
                     // from text_unions.ts:90
-                    out.append(Str::new("."));
+                    out.append(Str::ascii("."));
                 }
             }
         }
@@ -237,7 +237,7 @@ fn words(line: Str) -> Str {
         count += 1;
     }
     // from text_unions.ts:95
-    return Str::concat(&[&out, &Str::new(" "), &Str::from(count)]);
+    return Str::concat(&[&out, &Str::ascii(" "), &Str::from(count)]);
 }
 
 // from text_unions.ts:98
@@ -245,10 +245,10 @@ fn quiet(mode: Str) -> Option<Str> {
     // from text_unions.ts:99
     if mode == "off" {
         // from text_unions.ts:100
-        return Some(Str::literal(0, "off"));
+        return Some(Str::ascii("off"));
     }
     // from text_unions.ts:102
-    return if mode == "auto" { Some(Str::literal(1, "auto")) } else { None };
+    return if mode == "auto" { Some(Str::ascii("auto")) } else { None };
 }
 
 // from text_unions.ts:105
@@ -266,15 +266,15 @@ fn narrowed(mode: Str) -> Str {
     // from text_unions.ts:106
     let chosen: Option<Str> = quiet(mode.clone());
     // from text_unions.ts:107
-    let wider: Str = chosen.clone().unwrap_or_else(|| Str::literal(2, "on"));
+    let wider: Str = chosen.clone().unwrap_or_else(|| Str::ascii("on"));
     // from text_unions.ts:108
-    let text: Str = chosen.clone().unwrap_or_else(|| Str::literal(6, "none"));
+    let text: Str = chosen.clone().unwrap_or_else(|| Str::ascii("none"));
     // from text_unions.ts:109
     let maybe: Option<Str> = chosen.clone();
     // from text_unions.ts:110
     let either: NumberOrString = NumberOrString::String(wider.clone());
     // from text_unions.ts:111
-    let mut out: Str = Str::concat(&[&wider, &Str::new(" "), &text, &Str::new(" "), &Str::from(maybe.is_none()), &Str::new(" "), &Str::from(matches!(either, NumberOrString::String(_)))]);
+    let mut out: Str = Str::concat(&[&wider, &Str::ascii(" "), &text, &Str::ascii(" "), &Str::from(maybe.is_none()), &Str::ascii(" "), &Str::from(matches!(either, NumberOrString::String(_)))]);
     // from text_unions.ts:112
     if chosen.is_some() {
         // from text_unions.ts:113
@@ -283,16 +283,16 @@ fn narrowed(mode: Str) -> Str {
         match chosen.as_ref().unwrap().which(&["off", "auto"]) {
             0 => {
                 // from text_unions.ts:116
-                out.append(Str::literal(7, " (off)"));
+                out.append(Str::ascii(" (off)"));
             }
             1 => {
                 // from text_unions.ts:119
-                out.append(Str::literal(8, " (auto)"));
+                out.append(Str::ascii(" (auto)"));
             }
             _ => unreachable!(),
         }
         // from text_unions.ts:122
-        out.append(Str::concat(&[&Str::new(" "), &kept]));
+        out.append(Str::concat(&[&Str::ascii(" "), &kept]));
     }
     // from text_unions.ts:124
     return out.clone();
@@ -311,7 +311,7 @@ pub fn __export_collections(steps: f64) -> js_sys::JsString {
 // from text_unions.ts:127
 fn collections(steps: i32) -> Str {
     // from text_unions.ts:128
-    let modes: Array<Str> = Array::from_vec(vec![Str::literal(2, "on"), Str::literal(0, "off"), Str::literal(1, "auto")]);
+    let modes: Array<Str> = Array::from_vec(vec![Str::ascii("on"), Str::ascii("off"), Str::ascii("auto")]);
     // from text_unions.ts:129
     let picked: Array<Str> = Array::new();
     // from text_unions.ts:130
@@ -338,7 +338,7 @@ fn collections(steps: i32) -> Str {
         return mode.char_at(0.0);
     });
     // from text_unions.ts:139
-    let first: Str = picked.at(0.0).unwrap_or_else(|| Str::literal(1, "auto"));
+    let first: Str = picked.at(0.0).unwrap_or_else(|| Str::ascii("auto"));
     // from text_unions.ts:140
     let found: Option<Str> = picked.find(|mode: Str, _: i32| -> bool {
         return mode == "auto";
@@ -347,7 +347,7 @@ fn collections(steps: i32) -> Str {
     let all: Array<Str> = {
         let mut __items = Vec::new();
         __items.extend(picked.iter());
-        __items.push(Str::literal(2, "on"));
+        __items.push(Str::ascii("on"));
         Array::from_vec(__items)
     };
     // from text_unions.ts:142
@@ -357,11 +357,11 @@ fn collections(steps: i32) -> Str {
     // from text_unions.ts:143
     __console::call(__console::Method::Log, &[&modes, &first, &counts, &seen]);
     // from text_unions.ts:144
-    return Str::concat(&[&names.join(&Str::literal(3, "")), &Str::new(" "), &first, &Str::new(" "), &found.clone().unwrap_or_else(|| Str::new("-")), &Str::new(" "), &Str::from(all.includes(&Str::literal(1, "auto"))), &Str::new(" "), &Str::from(all.index_of(&Str::literal(0, "off"))), &Str::new(" "), &sorted.join(&Str::new(",")), &Str::new(" "), &Str::from(seen.has(&Str::literal(2, "on"))), &Str::new(" "), &{
+    return Str::concat(&[&names.join(&Str::ascii("")), &Str::ascii(" "), &first, &Str::ascii(" "), &found.clone().unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &Str::from(all.includes(&Str::ascii("auto"))), &Str::ascii(" "), &Str::from(all.index_of(&Str::ascii("off"))), &Str::ascii(" "), &sorted.join(&Str::ascii(",")), &Str::ascii(" "), &Str::from(seen.has(&Str::ascii("on"))), &Str::ascii(" "), &{
         let mut __items = Vec::new();
         __items.extend(counts.keys().iter());
         Array::from_vec(__items)
-    }.join(&Str::new("|"))]);
+    }.join(&Str::ascii("|"))]);
 }
 
 // from text_unions.ts:147
@@ -377,17 +377,17 @@ pub fn __export_objects(name: js_sys::JsString) -> js_sys::JsString {
 // from text_unions.ts:147
 fn objects(name: Str) -> Str {
     // from text_unions.ts:148
-    let device: Rc<Device> = Rc::new(Device { name: Field::new(name.clone()), mode: Field::new(Str::literal(2, "on")), last: Field::new(None) });
+    let device: Rc<Device> = Rc::new(Device { name: Field::new(name.clone()), mode: Field::new(Str::ascii("on")), last: Field::new(None) });
     // from text_unions.ts:149
     device.last.set(Some(device.mode.get()));
     // from text_unions.ts:150
-    device.mode.set(Str::literal(0, "off"));
+    device.mode.set(Str::ascii("off"));
     // from text_unions.ts:151
     let copy: Rc<Device> = {
         let __spread0 = Rc::clone(&device);
         let __0_name = __spread0.name.get();
         let __0_last = __spread0.last.get();
-        let __1_mode = Str::literal(1, "auto");
+        let __1_mode = Str::ascii("auto");
         Rc::new(Device { name: Field::new(__0_name.clone()), mode: Field::new(__1_mode.clone()), last: Field::new(__0_last.clone()) })
     };
     // from text_unions.ts:152
@@ -395,7 +395,7 @@ fn objects(name: Str) -> Str {
     // from text_unions.ts:153
     board.turn(copy.mode.get());
     // from text_unions.ts:154
-    let path: Str = board.turn(device.last.get().unwrap_or_else(|| Str::literal(0, "off")));
+    let path: Str = board.turn(device.last.get().unwrap_or_else(|| Str::ascii("off")));
     // from text_unions.ts:155
     let __source10: Rc<Device> = Rc::clone(&copy);
     let mode: Str = __source10.mode.get();
@@ -403,15 +403,15 @@ fn objects(name: Str) -> Str {
     // from text_unions.ts:156
     let again: Str = mode.clone();
     // from text_unions.ts:157
-    let way: Str = if name.length() > 1 { Str::literal(9, "up") } else { Str::literal(10, "down") };
+    let way: Str = if name.length() > 1 { Str::ascii("up") } else { Str::ascii("down") };
     // from text_unions.ts:158
     let run: Rc<dyn Fn(Str) -> Str> = Rc::new(move |to: Str| -> Str {
-        return Str::concat(&[&to, &Str::new("!")]);
+        return Str::concat(&[&to, &Str::ascii("!")]);
     });
     // from text_unions.ts:159
     __console::call(__console::Method::Log, &[&device, &copy]);
     // from text_unions.ts:160
-    return Str::concat(&[&device.mode.get(), &Str::new(" "), &copy.last.get().unwrap_or_else(|| Str::new("-")), &Str::new(" "), &path, &Str::new(" "), &again, &Str::new(" "), &Str::from(last.clone() == device.last.get()), &Str::new(" "), &run(way.clone()), &Str::new(" "), &Str::from(copy.mode.get() < device.mode.get())]);
+    return Str::concat(&[&device.mode.get(), &Str::ascii(" "), &copy.last.get().unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &path, &Str::ascii(" "), &again, &Str::ascii(" "), &Str::from(last.clone() == device.last.get()), &Str::ascii(" "), &run(way.clone()), &Str::ascii(" "), &Str::from(copy.mode.get() < device.mode.get())]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
