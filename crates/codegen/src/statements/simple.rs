@@ -9,6 +9,7 @@ impl Generator {
         let call = match &call.kind {
             // Popping an empty array is fine if the result is not used.
             ExprKind::Pop(array) => format!("{}.remove_last()", self.borrowed(array)),
+            ExprKind::Shift(array) => format!("{}.remove_first()", self.borrowed(array)),
             _ => self.expression(call),
         };
         if call.starts_with('{') {

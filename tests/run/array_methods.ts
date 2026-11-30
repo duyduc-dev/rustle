@@ -220,3 +220,43 @@ export function findShortened(n: i32): i32 {
   }) ?? null;
   return list.length;
 }
+
+export function splicing(length: i32, start: number, count: number): string {
+  const list: number[] = mixed(2, length);
+  const taken: number[] = list.splice(start, count);
+  const rest: number[] = list.slice();
+  const swapped: number[] = rest.splice(start, count, 70, 80);
+  const tail: number[] = rest.splice(start);
+  return `${numbers(taken)} | ${numbers(list)} | ${numbers(swapped)} | ${numbers(tail)} | ${numbers(rest)}`;
+}
+
+export function ends(length: i32, rounds: i32): string {
+  const queue: i32[] = [];
+  let out: string = "";
+  for (let i: i32 = 0; i < length; i++) {
+    queue.push(i);
+    const size: i32 = queue.unshift(-i);
+    out += `${size} `;
+  }
+  for (let i: i32 = 0; i < rounds; i++) {
+    queue.shift();
+    if (queue.length > 0) {
+      out += `${queue.shift()} `;
+    }
+  }
+  // The receiver is read first, then what the arguments do to it counts.
+  queue.unshift(queue.length);
+  queue.splice(queue.pop() - queue.length, 0, queue.shift());
+  return `${out}| ${queue.join()}`;
+}
+
+export function shifted(n: i32): i32 {
+  const list: i32[] = [n];
+  list.shift();
+  list.shift();
+  if (n > 0) {
+    list.push(n);
+  }
+  return list.shift();
+}
+

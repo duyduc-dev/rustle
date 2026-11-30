@@ -30,6 +30,7 @@ const functions = {
   finding: () => [random(1000), length(), number()],
   findingOthers: () => [random(5)],
   sorting: () => [random(1000), length()],
+  splicing: () => [length(), position(), position()],
   stable: () => [random(1000), length()],
   sortingText: () => [text()],
   sortInside: () => [random(1000)],

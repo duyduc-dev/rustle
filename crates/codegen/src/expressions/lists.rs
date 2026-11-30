@@ -36,7 +36,15 @@ impl Generator {
                 format!("concat(&[{}])", others.join(", "))
             }
             (ListMethod::Reverse, _) => "reverse()".to_string(),
-            (ListMethod::IndexOf | ListMethod::Includes, _) => {
+            (ListMethod::Splice, [start]) => format!("splice_from({})", self.whole(start)),
+            (ListMethod::Splice, [start, count, items @ ..]) => {
+                self.uses_array = true;
+                let start = self.whole(start);
+                let count = self.whole(count);
+                let items: Vec<String> = items.iter().map(|item| self.array_item(item)).collect();
+                format!("splice({start}, {count}, vec![{}])", items.join(", "))
+            }
+            (ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice, _) => {
                 unreachable!("the checker counts the arguments")
             }
         };

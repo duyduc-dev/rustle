@@ -86,6 +86,7 @@ splitting a TS class across files.
 | `array_methods.rs` | Array methods that take a callback. |
 | `array_search.rs` | Looking for a value in an array: `indexOf` and `includes`. |
 | `array_sort.rs` | `sort`. |
+| `array_splice.rs` | `splice`. |
 | `captured.rs` | `Captured`, a value held by a closure. |
 | `chained.rs` | `Chained`, a field that leads on to more objects. |
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |

@@ -61,10 +61,12 @@ pub(crate) fn has_effects(expr: &Expr) -> bool {
             | ExprKind::New { .. }
             | ExprKind::Push { .. }
             | ExprKind::Pop(_)
+            | ExprKind::Shift(_)
+            | ExprKind::Unshift { .. }
             | ExprKind::Apply { .. }
             | ExprKind::ArrayCall { .. }
             | ExprKind::ListCall {
-                method: ListMethod::Reverse,
+                method: ListMethod::Reverse | ListMethod::Splice,
                 ..
             }
     ) || children(expr).into_iter().any(has_effects)

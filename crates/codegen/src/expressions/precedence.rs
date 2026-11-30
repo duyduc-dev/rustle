@@ -90,6 +90,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::ElementAt { .. }
         | ExprKind::Push { .. }
         | ExprKind::Pop(_)
+        | ExprKind::Shift(_)
+        | ExprKind::Unshift { .. }
         | ExprKind::This
         | ExprKind::ObjectLiteral { .. }
         | ExprKind::Field { .. }

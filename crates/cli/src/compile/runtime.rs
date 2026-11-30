@@ -4,6 +4,10 @@
 // `include_str!` copies a file's text into the compiled program.
 pub const CORE: &[(&str, &str)] = &[
     (
+        "__rt/array_splice.rs",
+        include_str!("../../../rt-core/src/array_splice.rs"),
+    ),
+    (
         "__rt/global.rs",
         include_str!("../../../rt-core/src/global.rs"),
     ),

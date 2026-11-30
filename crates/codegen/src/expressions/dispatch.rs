@@ -106,6 +106,8 @@ impl Generator {
             | ExprKind::ArrayLiteral(_)
             | ExprKind::Push { .. }
             | ExprKind::Pop(_)
+            | ExprKind::Shift(_)
+            | ExprKind::Unshift { .. }
             | ExprKind::ListCall { .. }
             | ExprKind::ArrayCall { .. } => self.collection(expr),
 
@@ -140,6 +142,11 @@ impl Generator {
                 format!("{object}.push({})", self.expression(value))
             }
             ExprKind::Pop(object) => format!("{}.pop()", self.borrowed(object)),
+            ExprKind::Shift(object) => format!("{}.shift()", self.borrowed(object)),
+            ExprKind::Unshift { object, value } => {
+                let object = self.borrowed(object);
+                format!("{object}.unshift({})", self.expression(value))
+            }
             ExprKind::ListCall {
                 object,
                 method,

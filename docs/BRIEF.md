@@ -230,4 +230,5 @@ Added after the original brief.
 | 2026-12-01 | M15: top-level variables are `thread_local` statics, filled in order by a generated function that runs when the module loads. Reading one too early stops, as JavaScript throws. |
 | 2026-12-01 | M15: a function copies each top-level `const` it uses into a local, so that narrowing works; a top-level `let` is never narrowed. |
 | 2026-12-01 | M15: after a stop the variables start again, since the instance is replaced. |
+| 2026-12-01 | M16: `unshift` takes one item, like `push`. `shift` on an empty array stops when its value is used, like `pop`. |
 

@@ -83,6 +83,32 @@ impl<T: Clone> Array<T> {
         self.items.borrow_mut().pop();
     }
 
+    /// `a.shift()` where the result is used. Stops if there is nothing to return.
+    #[track_caller]
+    pub fn shift(&self) -> T {
+        match self.take_first() {
+            Some(item) => item,
+            None => panic!("shift() on an empty array has no value"),
+        }
+    }
+
+    /// `a.shift();` on its own, which is allowed on an empty array.
+    pub fn remove_first(&self) {
+        self.take_first();
+    }
+
+    fn take_first(&self) -> Option<T> {
+        let mut items = self.items.borrow_mut();
+        // `then` runs the closure only if the condition holds.
+        (!items.is_empty()).then(|| items.remove(0))
+    }
+
+    /// `a.unshift(value)`, which returns the new length.
+    pub fn unshift(&self, value: T) -> i32 {
+        self.items.borrow_mut().insert(0, value);
+        self.length()
+    }
+
     /// The item at a position, if the array still reaches that far.
     pub(crate) fn item(&self, index: i32) -> Option<T> {
         self.items.borrow().get(index as usize).cloned()

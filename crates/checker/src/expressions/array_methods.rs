@@ -5,9 +5,9 @@ use crate::type_name::type_name;
 use crate::typed::{self, ArrayMethod, ListMethod};
 use tsrs_frontend::ast::{self, Pos, Type};
 
-const METHODS: &str = "arrays support `push`, `pop`, `map`, `filter`, `forEach`, \
-     `reduce`, `some`, `every`, `find`, `findIndex`, `sort`, `indexOf`, `includes`, \
-     `join`, `slice`, `concat` and `reverse` so far";
+const METHODS: &str = "arrays support `push`, `pop`, `shift`, `unshift`, `map`, `filter`, \
+     `forEach`, `reduce`, `some`, `every`, `find`, `findIndex`, `sort`, `indexOf`, \
+     `includes`, `join`, `slice`, `concat`, `reverse` and `splice` so far";
 
 /// The methods that take a callback, apart from `find` and `sort`.
 fn callback_method(name: &str) -> Option<ArrayMethod> {
@@ -42,7 +42,8 @@ impl Checker {
         }
         match name {
             "push" => self.push(pos, object, &element, args),
-            "pop" => self.pop(pos, object, element, args),
+            "pop" | "shift" => self.take_end(pos, object, element, name, args),
+            "unshift" => self.unshift(pos, object, &element, args),
             "sort" => self.sort(pos, object, element, args),
             "find" if or_null => {
                 self.array_call(pos, object, element, name, ArrayMethod::Find, args)
@@ -81,20 +82,45 @@ impl Checker {
         })
     }
 
-    fn pop(
+    /// `pop` takes the last item away, `shift` the first.
+    fn take_end(
         &mut self,
         pos: Pos,
         object: typed::Expr,
         element: Type,
+        name: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
         if !args.is_empty() {
-            self.wrong_argument_count(pos, "pop", 0, args.len());
+            self.wrong_argument_count(pos, name, 0, args.len());
             return None;
         }
+        let object = Box::new(object);
+        let kind = if name == "pop" {
+            typed::ExprKind::Pop(object)
+        } else {
+            typed::ExprKind::Shift(object)
+        };
+        Some(typed::Expr { ty: element, kind })
+    }
+
+    fn unshift(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        element: &Type,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let [arg] = args else {
+            self.wrong_argument_count(pos, "unshift", 1, args.len());
+            return None;
+        };
         Some(typed::Expr {
-            ty: element,
-            kind: typed::ExprKind::Pop(Box::new(object)),
+            ty: Type::I32,
+            kind: typed::ExprKind::Unshift {
+                value: Box::new(self.expect(arg, element)?),
+                object: Box::new(object),
+            },
         })
     }
 }
@@ -107,6 +133,7 @@ pub(crate) fn list_method(name: &str) -> Option<ListMethod> {
         "slice" => ListMethod::Slice,
         "concat" => ListMethod::Concat,
         "reverse" => ListMethod::Reverse,
+        "splice" => ListMethod::Splice,
         _ => return None,
     })
 }

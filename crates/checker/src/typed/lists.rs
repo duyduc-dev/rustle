@@ -8,4 +8,6 @@ pub enum ListMethod {
     Slice,
     Concat,
     Reverse,
+    /// `splice(start, count, ...items)`
+    Splice,
 }

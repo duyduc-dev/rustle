@@ -66,6 +66,13 @@ pub enum ExprKind {
     },
     /// `array.pop()`
     Pop(Box<Expr>),
+    /// `a.shift()`
+    Shift(Box<Expr>),
+    /// `a.unshift(value)`
+    Unshift {
+        object: Box<Expr>,
+        value: Box<Expr>,
+    },
     /// `this`
     This,
     /// A variable kept in a shared cell: reading it takes the current value.

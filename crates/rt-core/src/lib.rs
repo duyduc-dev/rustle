@@ -13,6 +13,7 @@ mod array_join;
 mod array_methods;
 mod array_search;
 mod array_sort;
+mod array_splice;
 mod captured;
 mod chained;
 mod field;

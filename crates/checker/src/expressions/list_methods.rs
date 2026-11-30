@@ -21,6 +21,7 @@ impl Checker {
             ListMethod::Slice => (0, 2),
             ListMethod::Concat => (0, usize::MAX),
             ListMethod::Reverse => (0, 0),
+            ListMethod::Splice => (1, usize::MAX),
         };
         self.argument_range(pos, name, args.len(), required, most)?;
         self.items_allow(pos, name, method, &element)?;
@@ -35,6 +36,8 @@ impl Checker {
                 }
                 ListMethod::Join => self.expect(arg, &Type::String),
                 ListMethod::Concat => self.expect(arg, &object.ty),
+                // Where to start and how many to take out, then what to put in.
+                ListMethod::Splice if position > 1 => self.expect(arg, &element),
                 _ => self.any_number(arg),
             })
             .collect();
@@ -43,7 +46,9 @@ impl Checker {
             ListMethod::IndexOf => Type::I32,
             ListMethod::Includes => Type::Boolean,
             ListMethod::Join => Type::String,
-            ListMethod::Slice | ListMethod::Concat | ListMethod::Reverse => object.ty.clone(),
+            ListMethod::Slice | ListMethod::Concat | ListMethod::Reverse | ListMethod::Splice => {
+                object.ty.clone()
+            }
         };
         Some(typed::Expr {
             ty,

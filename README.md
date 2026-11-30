@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M15, top-level variables.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M16, `splice`, `shift` and `unshift`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -534,8 +534,8 @@ When no part calls a function, `a[i] += v` is simply
 - Element types must match exactly: an `i32[]` is not a `number[]`.
 - `.length` is an `i32`.
 - A bad index, read or written, **stops** the program. JS would return
-  `undefined` or grow the array. So does using the value of `pop()` on an empty
-  array.
+  `undefined` or grow the array. So does using the value of `pop()` or `shift()`
+  on an empty array.
 - `for ... of` visits items added during the loop, as in JS.
 - Exported functions cannot take or return arrays.
 - Not yet: comparing arrays.
@@ -544,7 +544,8 @@ When no part calls a function, `a[i] += v` is simply
 
 | TS | Rust (`Array`) | Notes |
 |---|---|---|
-| `push`, `pop` | `push`, `pop` | |
+| `push`, `pop`, `shift`, `unshift` | the same names | `push` and `unshift` take one item; using the value of `pop` or `shift` on an empty array stops |
+| `splice(start, count, ...items)` | `splice(start, count, vec![...])`, `splice_from(start)` | changes the array and returns what was taken out |
 | `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
 | `find(...) ?? null` | `find` | only in this form |
 | `sort(compare)` | `sort` | the comparison is required |
@@ -1148,8 +1149,8 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: bitwise operators, other integer types,
-  regular expressions, and the remaining array methods (`splice`, `shift`,
-  `unshift`, `flat` and so on).
+  regular expressions, and the remaining array methods (`flat`, `lastIndexOf`
+  and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

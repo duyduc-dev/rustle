@@ -612,6 +612,112 @@ fn findShortened(n: i32) -> i32 {
     return list.length();
 }
 
+// from array_methods.ts:224
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "splicing")]
+pub fn __export_splicing(length: f64, start: f64, count: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&splicing(__exact_i32(length), start, count));
+    __stops::leave();
+    __result
+}
+
+// from array_methods.ts:224
+fn splicing(length: i32, start: f64, count: f64) -> Str {
+    // from array_methods.ts:225
+    let list: Array<f64> = mixed(2, length);
+    // from array_methods.ts:226
+    let taken: Array<f64> = list.splice(start, count, vec![]);
+    // from array_methods.ts:227
+    let rest: Array<f64> = list.copy();
+    // from array_methods.ts:228
+    let swapped: Array<f64> = rest.splice(start, count, vec![70.0, 80.0]);
+    // from array_methods.ts:229
+    let tail: Array<f64> = rest.splice_from(start);
+    // from array_methods.ts:230
+    return Str::concat(&[&numbers(taken.clone()), &Str::literal(4, " | "), &numbers(list.clone()), &Str::literal(4, " | "), &numbers(swapped.clone()), &Str::literal(4, " | "), &numbers(tail.clone()), &Str::literal(4, " | "), &numbers(rest.clone())]);
+}
+
+// from array_methods.ts:233
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "ends")]
+pub fn __export_ends(length: f64, rounds: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&ends(__exact_i32(length), __exact_i32(rounds)));
+    __stops::leave();
+    __result
+}
+
+// from array_methods.ts:233
+fn ends(length: i32, rounds: i32) -> Str {
+    // from array_methods.ts:234
+    let queue: Array<i32> = Array::new();
+    // from array_methods.ts:235
+    let mut out: Str = Str::literal(1, "");
+    // from array_methods.ts:236
+    {
+        let mut i: i32 = 0;
+        while i < length {
+            // from array_methods.ts:237
+            queue.push(i);
+            // from array_methods.ts:238
+            let size: i32 = queue.unshift(-i);
+            // from array_methods.ts:239
+            out.append(Str::concat(&[&Str::from(size), &Str::new(" ")]));
+            // from array_methods.ts:236
+            i += 1;
+        }
+    }
+    // from array_methods.ts:241
+    {
+        let mut i: i32 = 0;
+        while i < rounds {
+            // from array_methods.ts:242
+            queue.remove_first();
+            // from array_methods.ts:243
+            if queue.length() > 0 {
+                // from array_methods.ts:244
+                out.append(Str::concat(&[&Str::from(queue.shift()), &Str::new(" ")]));
+            }
+            // from array_methods.ts:241
+            i += 1;
+        }
+    }
+    // from array_methods.ts:248
+    queue.unshift(queue.length());
+    // from array_methods.ts:249
+    queue.splice(queue.pop() - queue.length(), 0.0, vec![queue.shift()]);
+    // from array_methods.ts:250
+    return Str::concat(&[&out, &Str::literal(6, "| "), &queue.join(&Str::new(","))]);
+}
+
+// from array_methods.ts:253
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "shifted")]
+pub fn __export_shifted(n: f64) -> i32 {
+    __stops::enter();
+    let __result = shifted(__exact_i32(n));
+    __stops::leave();
+    __result
+}
+
+// from array_methods.ts:253
+fn shifted(n: i32) -> i32 {
+    // from array_methods.ts:254
+    let list: Array<i32> = Array::from_vec(vec![n]);
+    // from array_methods.ts:255
+    list.remove_first();
+    // from array_methods.ts:256
+    list.remove_first();
+    // from array_methods.ts:257
+    if n > 0 {
+        // from array_methods.ts:258
+        list.push(n);
+    }
+    // from array_methods.ts:260
+    return list.shift();
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {

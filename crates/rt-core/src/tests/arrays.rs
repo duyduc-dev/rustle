@@ -113,3 +113,35 @@ fn map_stops_if_the_array_shrinks() {
         x
     });
 }
+
+#[test]
+fn the_first_item_can_be_taken_and_given() {
+    let a = Array::from_vec(vec![1, 2, 3]);
+    assert_eq!(a.shift(), 1);
+    assert_eq!(a.unshift(9), 3);
+    assert_eq!((a.get(0), a.get(1), a.get(2)), (9, 2, 3));
+    let empty = Array::<i32>::new();
+    empty.remove_first();
+    assert_eq!(empty.length(), 0);
+}
+
+#[test]
+#[should_panic(expected = "shift() on an empty array has no value")]
+fn shifting_an_empty_array_stops() {
+    Array::<i32>::new().shift();
+}
+
+#[test]
+fn splice_follows_javascript() {
+    let numbers = || Array::from_vec(vec![0, 1, 2, 3, 4]);
+    let list = |a: &Array<i32>| a.iter().collect::<Vec<_>>();
+    let a = numbers();
+    assert_eq!(list(&a.splice(1, 2, vec![7, 8, 9])), [1, 2]);
+    assert_eq!(list(&a), [0, 7, 8, 9, 3, 4]);
+    let a = numbers();
+    assert_eq!(list(&a.splice(-2, f64::NAN, vec![])), []);
+    assert_eq!(list(&a.splice(-2, 1.9, vec![])), [3]);
+    assert_eq!(list(&a.splice_from(1)), [1, 2, 4]);
+    assert_eq!(list(&a.splice(100, 100, vec![5])), []);
+    assert_eq!(list(&a), [0, 5]);
+}

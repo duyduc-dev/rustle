@@ -34,6 +34,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::ToStr(inner)
         | ExprKind::Length(inner)
         | ExprKind::Pop(inner)
+        | ExprKind::Shift(inner)
         | ExprKind::Field { object: inner, .. }
         | ExprKind::Wrap(inner)
         | ExprKind::Unwrap(inner)
@@ -59,7 +60,9 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
             vec![object, index]
         }
-        ExprKind::Push { object, value } => vec![object, value],
+        ExprKind::Push { object, value } | ExprKind::Unshift { object, value } => {
+            vec![object, value]
+        }
         ExprKind::Call { args: parts, .. }
         | ExprKind::New { args: parts, .. }
         | ExprKind::Concat(parts)

@@ -10,8 +10,9 @@ type i32 = number;
  */
 declare function toI32(value: number): i32;
 
-// TypeScript says `pop()` may return `undefined`. tsrs stops the program on an
-// empty array instead, so a value used from `pop()` is always there.
+// TypeScript says `pop()` and `shift()` may return `undefined`. tsrs stops the
+// program on an empty array instead, so a value used from them is always there.
 interface Array<T> {
   pop(): T;
+  shift(): T;
 }
