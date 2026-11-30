@@ -52,6 +52,24 @@ export function operator(a: number, b: number): number {
   return a ** b;
 }
 
+// Two powers are computed without JavaScript. They are returned one at a time,
+// so that `-0` shows.
+export function squared(x: number): number {
+  return x ** 2;
+}
+
+export function squaredByName(x: number): number {
+  return Math.pow(x, 2);
+}
+
+export function halfPower(x: number): number {
+  return x ** 0.5;
+}
+
+export function halfPowerOfWhole(i: i32): number {
+  return Math.pow(i, 0.5) + i ** 2;
+}
+
 export function powers(i: i32): number {
   return i ** 2 + 2 ** i + (-i) ** 3 + 2 ** 3 ** 2;
 }

@@ -30,14 +30,40 @@ impl PartialEq<&str> for Str {
 impl From<f64> for Str {
     /// The text JS produces for a number, such as `1e+21` or `NaN`.
     fn from(value: f64) -> Str {
-        Str::new(ryu_js::Buffer::new().format(value))
+        // Whole numbers are common and much quicker to write. `-0` is written
+        // as `0`, as JS does, and `NaN` is not equal to anything.
+        let whole = value as i32;
+        if f64::from(whole) == value {
+            return Str::from(whole);
+        }
+        Str::from_ascii(ryu_js::Buffer::new().format(value))
     }
 }
 
 impl From<i32> for Str {
     fn from(value: i32) -> Str {
-        // Formats into a buffer on the stack, avoiding a temporary `String`.
-        Str::new(ryu_js::Buffer::new().format(f64::from(value)))
+        // The digits come out last first, so they fill a buffer from its end.
+        // The longest is `-2147483648`.
+        let mut units = [0; 11];
+        let mut at = units.len();
+        let mut rest = value.unsigned_abs();
+        loop {
+            at -= 1;
+            // `b'0'` is the code of the character `0`.
+            units[at] = u16::from(b'0') + (rest % 10) as u16;
+            rest /= 10;
+            if rest == 0 {
+                break;
+            }
+        }
+        if value < 0 {
+            at -= 1;
+            units[at] = u16::from(b'-');
+        }
+        match &units[at..] {
+            &[unit] => Str::one(unit),
+            written => Str::from_units(written.to_vec()),
+        }
     }
 }
 

@@ -26,11 +26,10 @@
     "missing": [[0]]
   },
   "stops": {
-    "missing": [[1], [3]],
-    "describe": [[1000000]]
+    "missing": [[1], [3]]
   },
+  "overflows": [["describe", [100000]], ["describe", [1000000]]],
   "messages": [
-    {"fn": "describe", "args": [100000], "marker": "strings", "reason": "recursion is too deep"},
     {"fn": "missing", "args": [2], "marker": "index", "reason": "index 2 is out of range for length 1"}
   ]
 }

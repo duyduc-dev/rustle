@@ -356,7 +356,9 @@ export function countDown(n: i32): i32 { // stop: numbers
   return countDown(n - 1) + 1;
 }
 
-export function describe(n: i32): i32 { // stop: strings
+// Each call takes little memory, so either our stack check or the engine's own
+// limit may come first.
+export function describe(n: i32): i32 {
   const label: string = `${n}`;
   if (n === 0) {
     return 0;

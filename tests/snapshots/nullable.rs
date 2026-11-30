@@ -137,46 +137,46 @@ impl Drop for Chain {
     }
 }
 
-// from nullable.ts:367
+// from nullable.ts:369
 struct Walker {
     steps: Cell<i32>,
 }
 
 impl Walker {
-    // from nullable.ts:367
+    // from nullable.ts:369
     fn new() -> Rc<Walker> {
-        // from nullable.ts:368
+        // from nullable.ts:370
         let __this_steps: i32 = 0;
-        // from nullable.ts:367
+        // from nullable.ts:369
         let this = Rc::new(Walker { steps: Cell::new(__this_steps) });
         return this;
     }
 
-    // from nullable.ts:370
+    // from nullable.ts:372
     fn even(self: &Rc<Self>, n: i32) -> bool {
         __stack_check();
-        // from nullable.ts:371
+        // from nullable.ts:373
         self.steps.set(self.steps.get() + 1);
-        // from nullable.ts:372
+        // from nullable.ts:374
         if n == 0 {
-            // from nullable.ts:373
+            // from nullable.ts:375
             return true;
         }
-        // from nullable.ts:375
+        // from nullable.ts:377
         return self.odd(n - 1);
     }
 
-    // from nullable.ts:378
+    // from nullable.ts:380
     fn odd(self: &Rc<Self>, n: i32) -> bool {
         __stack_check();
-        // from nullable.ts:379
+        // from nullable.ts:381
         let label: Str = Str::literal(1, "odd");
-        // from nullable.ts:380
+        // from nullable.ts:382
         if n == 0 {
-            // from nullable.ts:381
+            // from nullable.ts:383
             return label != "odd";
         }
-        // from nullable.ts:383
+        // from nullable.ts:385
         return self.even(n - 1);
     }
 }
@@ -908,7 +908,7 @@ fn countDown(n: i32) -> i32 {
     return countDown(n - 1) + 1;
 }
 
-// from nullable.ts:359
+// from nullable.ts:361
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "describe")]
 pub fn __export_describe(n: f64) -> i32 {
@@ -918,21 +918,21 @@ pub fn __export_describe(n: f64) -> i32 {
     __result
 }
 
-// from nullable.ts:359
+// from nullable.ts:361
 fn describe(n: i32) -> i32 {
     __stack_check();
-    // from nullable.ts:360
+    // from nullable.ts:362
     let label: Str = Str::from(n);
-    // from nullable.ts:361
+    // from nullable.ts:363
     if n == 0 {
-        // from nullable.ts:362
+        // from nullable.ts:364
         return 0;
     }
-    // from nullable.ts:364
+    // from nullable.ts:366
     return describe(n - 1) + label.length();
 }
 
-// from nullable.ts:387
+// from nullable.ts:389
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "mutual")]
 pub fn __export_mutual(n: f64) -> bool {
@@ -942,13 +942,13 @@ pub fn __export_mutual(n: f64) -> bool {
     __result
 }
 
-// from nullable.ts:387
+// from nullable.ts:389
 fn mutual(n: i32) -> bool {
-    // from nullable.ts:388
+    // from nullable.ts:390
     return Walker::new().even(n);
 }
 
-// from nullable.ts:391
+// from nullable.ts:393
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "missing")]
 pub fn __export_missing(n: f64) -> i32 {
@@ -958,18 +958,18 @@ pub fn __export_missing(n: f64) -> i32 {
     __result
 }
 
-// from nullable.ts:391
+// from nullable.ts:393
 fn missing(n: i32) -> i32 {
-    // from nullable.ts:392
-    let items: Array<Option<Rc<Node>>> = Array::from_vec(vec![list(n)]);
-    // from nullable.ts:393
-    let first: Option<Rc<Node>> = items.get(n);
     // from nullable.ts:394
+    let items: Array<Option<Rc<Node>>> = Array::from_vec(vec![list(n)]);
+    // from nullable.ts:395
+    let first: Option<Rc<Node>> = items.get(n);
+    // from nullable.ts:396
     if first.is_none() {
-        // from nullable.ts:395
+        // from nullable.ts:397
         return 0;
     }
-    // from nullable.ts:397
+    // from nullable.ts:399
     return first.as_ref().unwrap().value.get();
 }
 

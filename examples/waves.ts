@@ -23,7 +23,7 @@ export function distances(count: i32): number {
   return total;
 }
 
-// `**` with a power that is not 2 calls JavaScript.
+// A power with a shortcut: `**` with other powers calls JavaScript.
 export function powers(count: i32): number {
   let total: number = 0;
   for (let i: i32 = 0; i < count; i++) {

@@ -19,9 +19,10 @@ Last updated 2026-12-01.
 | M9c array methods | done |
 | M9d the other `console` methods | done |
 | M10 each string literal made once | done |
+| M11 faster powers, `split`, case changes, number text | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M10 all fast and end-to-end tests (including the ones in headless
+At the end of M11 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -32,17 +33,15 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps, in order
 
-1. M11: the speed gaps with a known or findable cause: `x ** 0.5` and `x ** 2`,
-   `split` and case changes, formatting numbers.
-2. M12: more of the page: finding elements by selector, timers, `style`, form
+1. M12: more of the page: finding elements by selector, timers, `style`, form
    `submit`.
-3. M13: the memory leaks from listeners that hold elements.
+2. M13: the memory leaks from listeners that hold elements.
 
 Possible later:
 
 - `console.trace` naming the source line;
-- speed: copying strings, linked lists, creating closures, searching number
-  arrays;
+- speed: a faster memory allocator (strings, objects and closures all allocate),
+  copying strings, linked lists, searching number arrays;
 - more array methods (`splice`, `shift`, `unshift`, `flat`);
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
   generator, one shared walk of the syntax trees, the long scripts in
@@ -66,8 +65,8 @@ to surprise:
   variables.
 - `console` shows properties in declaration order and functions without names,
   and `console.trace` shows Wasm frames, not source lines.
-- `sin`, `log` and the like may differ from JS in the last digit, and `**` is
-  slow when plain JS has a shortcut.
+- `sin`, `log` and the like may differ from JS in the last digit, and `**` with
+  an exponent other than 2 or 0.5 calls JavaScript.
 - The page support is partial: no `querySelector`, parents or children, `submit`,
   timers or `style`; inputs only from `createElement("input")`; only `keydown`
   receives an event, with `key`.

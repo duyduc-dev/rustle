@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M10, faster string literals.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M11, faster powers, `split`, case changes and number text.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -197,7 +197,8 @@ two different types, declare a union: `const v: number | string = ...`.
 | `Math.floor(x)`, `sqrt`, `ceil`, `trunc`, `abs` | `f64::floor(x)` and so on | Wasm, exactly |
 | `Math.round`, `sign`, `min`, `max` | `__round(x)` and so on, or `i32::min` | helpers that behave as JS does |
 | `Math.sin(x)`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2` | `f64::sin(x)` and so on | Rust's math library |
-| `Math.pow(a, b)`, `a ** b`, `Math.random()` | `js_sys::Math::pow(a, b)` | JavaScript |
+| `x ** 2`, `x ** 0.5`, also as `Math.pow` | `__square(x)`, `__half_power(x)` | Wasm, exactly |
+| other `Math.pow(a, b)` and `a ** b`, `Math.random()` | `js_sys::Math::pow(a, b)` | JavaScript |
 
 - `abs`, `min` and `max` of `i32` values give an `i32`, as `+` does.
   `Math.abs(-2147483648)` stops the program. The others give a `number`.
@@ -206,6 +207,10 @@ two different types, declare a union: `const v: number | string = ...`.
   each, between 0.05% (`exp`) and 3.9% (`log10`) of results differed, by one step
   (two for `log10`). Do not compare them with `===` against numbers computed in
   JS. Everything else matches JS exactly.
+- The shortcuts apply when the exponent is written as `2` or `0.5`. On 20 million
+  inputs each, they gave the very results of `Math.pow`; the same idea for `3` or
+  `-1` did not, so those call JavaScript. `__half_power` also calls it for zero
+  and negative numbers.
 - `**=` and the other members of `Math` are not supported.
 
 Speed, 10 million calls in Node (a small test of each way to compute them):
@@ -1059,42 +1064,40 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 609 ms [606-617] | 266 ms [264-267] | Wasm 2.29x faster (see below) |
-| `leibnizPi(500000000)` | 419 ms [419-436] | 387 ms [386-392] | Wasm 1.08x faster |
-| `sumRemainders(200000000)` | 147 ms [147-147] | 209 ms [207-212] | Wasm 1.42x slower |
-| `fibI32(40)` | 612 ms [607-614] | 282 ms [277-289] | Wasm 2.17x faster (see below) |
-| `sumRemaindersI32(200000000)` | 146 ms [146-147] | 136 ms [135-138] | Wasm 1.08x faster |
-| `sumArray(5000)` | 65 ms [65-71] | 36 ms [35-37] | Wasm 1.78x faster |
-| `sieve(5000000)` | 59 ms [55-88] | 24 ms [24-24] | Wasm 2.50x faster |
-| `sortNumbers(1000000)` | 76 ms [75-76] | 64 ms [63-65] | Wasm 1.19x faster |
-| `multiplyMatrices(300)` | 36 ms [35-55] | 92 ms [92-93] | Wasm 2.56x slower |
-| `moveParticles(1000)` | 14 ms [13-68] | 19 ms [17-21] | Wasm 1.38x slower |
-| `addVectors(10000000)` | 45 ms [45-46] | 69 ms [67-70] | Wasm 1.52x slower |
-| `buildTrees(10)` | 43 ms [42-44] | 63 ms [62-63] | Wasm 1.47x slower |
-| `walkList(100)` | 28 ms [27-29] | 117 ms [116-118] | **Wasm 4.17x slower** |
-| `buildText(10000000)` | 239 ms [226-340] | 75 ms [75-76] | Wasm 3.18x faster |
-| `countLetters(2000)` | 20 ms [19-21] | 5 ms [5-5] | Wasm 4.47x faster |
-| `formatNumbers(1000000)` | 28 ms [27-30] | 179 ms [178-182] | **Wasm 6.41x slower** |
-| `pipeline(100000, 100)` | 142 ms [139-143] | 30 ms [30-30] | Wasm 4.77x faster |
+| `fib(40)` | 610 ms [607-620] | 279 ms [273-283] | Wasm 2.19x faster (see below) |
+| `leibnizPi(500000000)` | 418 ms [417-437] | 381 ms [376-384] | Wasm 1.10x faster |
+| `sumRemainders(200000000)` | 147 ms [146-147] | 209 ms [207-220] | Wasm 1.42x slower |
+| `fibI32(40)` | 609 ms [607-616] | 282 ms [278-284] | Wasm 2.16x faster (see below) |
+| `sumRemaindersI32(200000000)` | 147 ms [146-147] | 133 ms [132-138] | Wasm 1.10x faster |
+| `sumArray(5000)` | 65 ms [64-72] | 34 ms [33-34] | Wasm 1.93x faster |
+| `sieve(5000000)` | 59 ms [52-84] | 24 ms [23-24] | Wasm 2.52x faster |
+| `sortNumbers(1000000)` | 76 ms [75-77] | 63 ms [63-64] | Wasm 1.20x faster |
+| `multiplyMatrices(300)` | 36 ms [35-58] | 93 ms [92-94] | **Wasm 2.59x slower** |
+| `moveParticles(1000)` | 13 ms [13-66] | 20 ms [18-23] | Wasm 1.47x slower |
+| `addVectors(10000000)` | 45 ms [45-48] | 67 ms [66-67] | Wasm 1.48x slower |
+| `buildTrees(10)` | 42 ms [41-43] | 62 ms [61-63] | Wasm 1.48x slower |
+| `walkList(100)` | 42 ms [28-67] | 114 ms [114-115] | **Wasm 2.74x slower** |
+| `buildText(10000000)` | 242 ms [222-376] | 75 ms [74-76] | Wasm 3.23x faster |
+| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.46x faster |
+| `formatNumbers(1000000)` | 28 ms [27-29] | 118 ms [117-120] | **Wasm 4.24x slower** |
+| `pipeline(100000, 100)` | 141 ms [140-146] | 30 ms [30-30] | Wasm 4.70x faster |
 | `sumWithForEach(100000, 200)` | 88 ms [87-149] | 14 ms [14-14] | Wasm 6.23x faster |
-| `integrateParabola(50000000)` | 63 ms [62-150] | 34 ms [34-34] | Wasm 1.84x faster |
-| `manyClosures(5000000)` | 15 ms [15-16] | 55 ms [54-56] | **Wasm 3.54x slower** |
-| `sumMixed(100000, 200)` | 41 ms [22-135] | 18 ms [18-20] | Wasm 2.27x faster |
-| `totalArea(1000, 20000)` | 55 ms [55-55] | 33 ms [32-49] | Wasm 1.69x faster |
-| `sumWaves(10000000)`: `sin` and `cos` | 145 ms [145-148] | 140 ms [137-142] | Wasm 1.04x faster |
-| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 31 ms [31-31] | 19 ms [19-22] | Wasm 1.61x faster |
-| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 105 ms [104-105] | **Wasm 13.44x slower** |
-| `searchText(2000)`: `indexOf` in a loop | 31 ms [31-31] | 21 ms [21-21] | Wasm 1.47x faster |
-| `splitAndJoin(200)`: `split`, `toUpperCase` | 12 ms [12-12] | 24 ms [23-25] | Wasm 1.97x slower |
-| `replaceText(1000)`: `replaceAll` | 34 ms [34-36] | 16 ms [16-18] | Wasm 2.16x faster |
-| `sortScattered(10)`: sort 100,000 numbers | 201 ms [199-202] | 75 ms [74-76] | Wasm 2.68x faster |
-| `sortEntries(10)`: sort 100,000 objects | 214 ms [211-218] | 119 ms [117-123] | Wasm 1.80x faster |
-| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [43-45] | 95 ms [91-125] | Wasm 2.14x slower |
-| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 66 ms [64-73] | 105 ms [105-109] | Wasm 1.58x slower |
+| `integrateParabola(50000000)` | 65 ms [62-150] | 34 ms [34-34] | Wasm 1.90x faster |
+| `manyClosures(5000000)` | 15 ms [15-15] | 54 ms [54-56] | **Wasm 3.65x slower** |
+| `sumMixed(100000, 200)` | 41 ms [22-131] | 18 ms [18-20] | Wasm 2.31x faster |
+| `totalArea(1000, 20000)` | 56 ms [55-57] | 32 ms [32-54] | Wasm 1.73x faster |
+| `sumWaves(10000000)`: `sin` and `cos` | 147 ms [145-148] | 140 ms [139-144] | equal |
+| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 31 ms [31-32] | 19 ms [19-20] | Wasm 1.60x faster |
+| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 8 ms [8-8] | equal |
+| `searchText(2000)`: `indexOf` in a loop | 32 ms [31-34] | 21 ms [21-21] | Wasm 1.50x faster |
+| `splitAndJoin(200)`: `split`, `toUpperCase` | 12 ms [12-12] | 13 ms [13-13] | equal |
+| `replaceText(1000)`: `replaceAll` | 35 ms [34-35] | 19 ms [16-19] | Wasm 1.82x faster |
+| `sortScattered(10)`: sort 100,000 numbers | 200 ms [199-200] | 74 ms [73-76] | Wasm 2.68x faster |
+| `sortEntries(10)`: sort 100,000 objects | 220 ms [214-238] | 118 ms [118-130] | Wasm 1.87x faster |
+| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-45] | 91 ms [90-93] | Wasm 2.05x slower |
+| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 66 ms [65-66] | 104 ms [103-105] | Wasm 1.58x slower |
 
-- `powers` shows the cost of `**`: JavaScript's engine replaces `x ** 0.5` with a
-  cheaper operation, while tsrs calls `Math.pow` from Wasm each time. Write
-  `Math.sqrt(x)` for square roots, and `x * x` for squares.
+- `powers` took 105 ms while `x ** 0.5` called `Math.pow` from Wasm each time.
 - `sumMixed` reads a list of `number | string`, and `totalArea` runs a `switch`
   over a list of shapes 20 million times. Plain JS ranges widely on `sumMixed`,
   so treat that ratio as rough.
@@ -1102,6 +1105,11 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 - Why sorting is faster and searching number arrays slower has not been measured.
 - A string literal is made once and shared from then on. Before that, `searchText`
   took 51 ms, `sumMixed` 28 ms and `formatNumbers` 216 ms.
+- `formatNumbers` still allocates a string for each number and one for the line.
+  Writing whole numbers directly took it from 180 to 118 ms.
+- `splitAndJoin` took 24 ms before plain ASCII text got a shortcut in
+  `toUpperCase`.
+- `walkList` in plain JS varied from 28 to 67 ms in this run.
 
 Printing costs much more than in JS, because each value is copied. With a
 `console.log` that does nothing, 100,000 calls took 7 ms for a number and 82 to
@@ -1156,8 +1164,8 @@ optimizing compiler is very good, and results depend heavily on the code.
   recursion check and non-recursive freeing. Freeing a plain linked list with a
   generated loop was about 1.6x faster than the general method (110 ms against
   175 ms in a side test).
-- Formatting numbers as text is much slower. Removing temporary strings did not
-  change it, and the cause has not been measured.
+- Formatting numbers as text is much slower. A string takes two allocations in
+  Wasm, while V8 keeps the text of recent numbers and joins strings lazily.
 
 **Cost of overflow checks.** Measured by rebuilding the same generated code with
 checks turned off:

@@ -40,6 +40,15 @@ impl Str {
         }
     }
 
+    /// From text known to be ASCII, such as a number, where every byte is one
+    /// code unit.
+    pub(crate) fn from_ascii(text: &str) -> Str {
+        match text.as_bytes() {
+            &[byte] => Str::one(u16::from(byte)),
+            bytes => Str::from_units(bytes.iter().map(|&byte| u16::from(byte)).collect()),
+        }
+    }
+
     pub(crate) fn one(unit: u16) -> Str {
         Str {
             text: Text::One([unit]),

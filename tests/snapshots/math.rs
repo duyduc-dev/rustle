@@ -209,7 +209,71 @@ fn operator(a: f64, b: f64) -> f64 {
     return js_sys::Math::pow(a, b);
 }
 
-// from math.ts:55
+// from math.ts:57
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "squared")]
+pub fn __export_squared(x: f64) -> f64 {
+    __stops::enter();
+    let __result = squared(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:57
+fn squared(x: f64) -> f64 {
+    // from math.ts:58
+    return __square(x);
+}
+
+// from math.ts:61
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "squaredByName")]
+pub fn __export_squaredByName(x: f64) -> f64 {
+    __stops::enter();
+    let __result = squaredByName(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:61
+fn squaredByName(x: f64) -> f64 {
+    // from math.ts:62
+    return __square(x);
+}
+
+// from math.ts:65
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "halfPower")]
+pub fn __export_halfPower(x: f64) -> f64 {
+    __stops::enter();
+    let __result = halfPower(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:65
+fn halfPower(x: f64) -> f64 {
+    // from math.ts:66
+    return __half_power(x);
+}
+
+// from math.ts:69
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "halfPowerOfWhole")]
+pub fn __export_halfPowerOfWhole(i: f64) -> f64 {
+    __stops::enter();
+    let __result = halfPowerOfWhole(__exact_i32(i));
+    __stops::leave();
+    __result
+}
+
+// from math.ts:69
+fn halfPowerOfWhole(i: i32) -> f64 {
+    // from math.ts:70
+    return __half_power(f64::from(i)) + __square(f64::from(i));
+}
+
+// from math.ts:73
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "powers")]
 pub fn __export_powers(i: f64) -> f64 {
@@ -219,13 +283,13 @@ pub fn __export_powers(i: f64) -> f64 {
     __result
 }
 
-// from math.ts:55
+// from math.ts:73
 fn powers(i: i32) -> f64 {
-    // from math.ts:56
-    return js_sys::Math::pow(f64::from(i), 2.0) + js_sys::Math::pow(2.0, f64::from(i)) + js_sys::Math::pow(f64::from(-i), 3.0) + js_sys::Math::pow(2.0, js_sys::Math::pow(3.0, 2.0));
+    // from math.ts:74
+    return __square(f64::from(i)) + js_sys::Math::pow(2.0, f64::from(i)) + js_sys::Math::pow(f64::from(-i), 3.0) + js_sys::Math::pow(2.0, __square(3.0));
 }
 
-// from math.ts:59
+// from math.ts:77
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "constants")]
 pub fn __export_constants(r: f64) -> f64 {
@@ -235,13 +299,13 @@ pub fn __export_constants(r: f64) -> f64 {
     __result
 }
 
-// from math.ts:59
+// from math.ts:77
 fn constants(r: f64) -> f64 {
-    // from math.ts:60
-    return std::f64::consts::PI * js_sys::Math::pow(r, 2.0) + std::f64::consts::E;
+    // from math.ts:78
+    return std::f64::consts::PI * __square(r) + std::f64::consts::E;
 }
 
-// from math.ts:63
+// from math.ts:81
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "inRange")]
 pub fn __export_inRange(times: f64) -> bool {
@@ -251,27 +315,27 @@ pub fn __export_inRange(times: f64) -> bool {
     __result
 }
 
-// from math.ts:63
+// from math.ts:81
 fn inRange(times: i32) -> bool {
-    // from math.ts:64
+    // from math.ts:82
     let mut all: bool = true;
-    // from math.ts:65
+    // from math.ts:83
     {
         let mut i: i32 = 0;
         while i < times {
-            // from math.ts:66
+            // from math.ts:84
             let r: f64 = js_sys::Math::random();
-            // from math.ts:67
+            // from math.ts:85
             all = all && r >= 0.0 && r < 1.0;
-            // from math.ts:65
+            // from math.ts:83
             i += 1;
         }
     }
-    // from math.ts:69
+    // from math.ts:87
     return all;
 }
 
-// from math.ts:72
+// from math.ts:90
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "index")]
 pub fn __export_index(values: f64) -> i32 {
@@ -281,15 +345,15 @@ pub fn __export_index(values: f64) -> i32 {
     __result
 }
 
-// from math.ts:72
+// from math.ts:90
 fn index(values: i32) -> i32 {
-    // from math.ts:73
+    // from math.ts:91
     let list: Array<i32> = Array::from_vec(vec![10, 20, 30, 40]);
-    // from math.ts:74
+    // from math.ts:92
     return list.get(f64::floor(f64::from(values) / 3.0)) + list.get(i32::min(values, 3));
 }
 
-// from math.ts:80
+// from math.ts:98
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "sine")]
 pub fn __export_sine(x: f64) -> f64 {
@@ -299,13 +363,13 @@ pub fn __export_sine(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:80
+// from math.ts:98
 fn sine(x: f64) -> f64 {
-    // from math.ts:81
+    // from math.ts:99
     return f64::sin(x);
 }
 
-// from math.ts:84
+// from math.ts:102
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "cosine")]
 pub fn __export_cosine(x: f64) -> f64 {
@@ -315,13 +379,13 @@ pub fn __export_cosine(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:84
+// from math.ts:102
 fn cosine(x: f64) -> f64 {
-    // from math.ts:85
+    // from math.ts:103
     return f64::cos(x);
 }
 
-// from math.ts:88
+// from math.ts:106
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "tangent")]
 pub fn __export_tangent(x: f64) -> f64 {
@@ -331,13 +395,13 @@ pub fn __export_tangent(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:88
+// from math.ts:106
 fn tangent(x: f64) -> f64 {
-    // from math.ts:89
+    // from math.ts:107
     return f64::tan(x);
 }
 
-// from math.ts:92
+// from math.ts:110
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "exponential")]
 pub fn __export_exponential(x: f64) -> f64 {
@@ -347,13 +411,13 @@ pub fn __export_exponential(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:92
+// from math.ts:110
 fn exponential(x: f64) -> f64 {
-    // from math.ts:93
+    // from math.ts:111
     return f64::exp(x);
 }
 
-// from math.ts:96
+// from math.ts:114
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "natural")]
 pub fn __export_natural(x: f64) -> f64 {
@@ -363,13 +427,13 @@ pub fn __export_natural(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:96
+// from math.ts:114
 fn natural(x: f64) -> f64 {
-    // from math.ts:97
+    // from math.ts:115
     return f64::ln(x);
 }
 
-// from math.ts:100
+// from math.ts:118
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "decimal")]
 pub fn __export_decimal(x: f64) -> f64 {
@@ -379,13 +443,13 @@ pub fn __export_decimal(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:100
+// from math.ts:118
 fn decimal(x: f64) -> f64 {
-    // from math.ts:101
+    // from math.ts:119
     return f64::log10(x);
 }
 
-// from math.ts:104
+// from math.ts:122
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "angle")]
 pub fn __export_angle(y: f64, x: f64) -> f64 {
@@ -395,13 +459,13 @@ pub fn __export_angle(y: f64, x: f64) -> f64 {
     __result
 }
 
-// from math.ts:104
+// from math.ts:122
 fn angle(y: f64, x: f64) -> f64 {
-    // from math.ts:105
+    // from math.ts:123
     return f64::atan2(y, x);
 }
 
-// from math.ts:109
+// from math.ts:127
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "endless")]
 pub fn __export_endless(x: f64) -> f64 {
@@ -411,10 +475,10 @@ pub fn __export_endless(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:109
+// from math.ts:127
 fn endless(x: f64) -> f64 {
     __stack_check();
-    // from math.ts:110
+    // from math.ts:128
     return endless(f64::sin(x) + 1.0) + f64::cos(x);
 }
 
@@ -489,4 +553,19 @@ fn __sign(x: f64) -> f64 {
     } else {
         x
     }
+}
+
+/// `x ** 0.5`: a square root, which Wasm computes itself. For zero and below the
+/// two differ, so JavaScript is asked.
+fn __half_power(x: f64) -> f64 {
+    if x > 0.0 {
+        x.sqrt()
+    } else {
+        js_sys::Math::pow(x, 0.5)
+    }
+}
+
+/// `x ** 2`: one multiplication gives exactly what JavaScript's power does.
+fn __square(x: f64) -> f64 {
+    x * x
 }

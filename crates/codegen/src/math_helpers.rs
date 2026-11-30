@@ -47,3 +47,24 @@ fn __sign(x: f64) -> f64 {
     }
 }
 ";
+
+/// `x ** 2`
+pub(crate) const SQUARE: &str = "
+/// `x ** 2`: one multiplication gives exactly what JavaScript's power does.
+fn __square(x: f64) -> f64 {
+    x * x
+}
+";
+
+/// `x ** 0.5`
+pub(crate) const HALF_POWER: &str = "
+/// `x ** 0.5`: a square root, which Wasm computes itself. For zero and below the
+/// two differ, so JavaScript is asked.
+fn __half_power(x: f64) -> f64 {
+    if x > 0.0 {
+        x.sqrt()
+    } else {
+        js_sys::Math::pow(x, 0.5)
+    }
+}
+";

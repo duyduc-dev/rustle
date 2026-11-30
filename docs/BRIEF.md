@@ -214,4 +214,7 @@ Added after the original brief.
 | 2026-12-01 | M9d finding: the generated page treated every `console.error` as a stop report, and failed on an object with a `toString` property. Fixed. |
 | 2026-12-01 | The author asked for recommended items to be implemented one after another without asking, until they say stop. The native phase is not included. |
 | 2026-12-01 | M10: each string literal longer than one character is made on first use and kept, in a list indexed by a number the compiler gives it. Chosen over compile-time UTF-16 data, which needs more advanced Rust in the generated code. `searchText` went from 51 to 21 ms. |
+| 2026-12-01 | M11: `x ** 2` and `x ** 0.5` are computed in Wasm, after checking 20 million inputs each against `Math.pow`; other exponents still call JavaScript. |
+| 2026-12-01 | M11: whole numbers and ASCII case changes have their own short paths. Strings still take two allocations each, which is most of what is left. |
+| 2026-12-01 | M11 finding: smaller stack frames mean a deep recursion may now end in the engine's `RangeError` before our own stop. Both were already allowed. |
 

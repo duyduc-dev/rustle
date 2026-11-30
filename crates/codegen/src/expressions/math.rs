@@ -1,11 +1,12 @@
 //! `Math` and `**`.
 //!
 //! What Wasm computes exactly, and what Rust's math library computes well, stays
-//! inside the Wasm. `pow` and `random` are JavaScript's.
+//! inside the Wasm. `random` is JavaScript's, and `pow` except for two powers
+//! that have an exact shortcut.
 
 use crate::generator::Generator;
-use crate::math_helpers::{MAX, MIN, ROUND, SIGN};
-use tsrs_checker::typed::{Expr, MathFn, Type};
+use crate::math_helpers::{HALF_POWER, MAX, MIN, ROUND, SIGN, SQUARE};
+use tsrs_checker::typed::{Expr, ExprKind, MathFn, Type};
 
 impl Generator {
     /// `ty` is the type of the result: `abs`, `min` and `max` also work on
@@ -17,6 +18,11 @@ impl Generator {
         let integer = *ty == Type::I32;
         // Written as `f64::sin(x)`, which needs no parentheses around `x`.
         let call = |function: &str| format!("{function}({list})");
+        if matches!(func, Pow | Power)
+            && let Some(shortcut) = self.power_shortcut(&args[1])
+        {
+            return format!("{shortcut}({})", values[0]);
+        }
         match func {
             Pi => "std::f64::consts::PI".to_string(),
             E => "std::f64::consts::E".to_string(),
@@ -63,6 +69,35 @@ impl Generator {
                 pairs("__max", "f64::from", values)
             }
         }
+    }
+}
+
+impl Generator {
+    /// The helper that computes a power exactly as JavaScript does without
+    /// asking it, if this exponent has one.
+    fn power_shortcut(&mut self, exponent: &Expr) -> Option<&'static str> {
+        let (helper, name) = match constant(exponent)? {
+            2.0 => (SQUARE, "__square"),
+            0.5 => {
+                self.uses_js = true;
+                (HALF_POWER, "__half_power")
+            }
+            _ => return None,
+        };
+        self.math_helpers.insert(helper);
+        Some(name)
+    }
+}
+
+/// The value of an expression that is a number written in the source.
+fn constant(expr: &Expr) -> Option<f64> {
+    match &expr.kind {
+        ExprKind::Number(value) => Some(*value),
+        ExprKind::Widen(inner) => match inner.kind {
+            ExprKind::Integer(value) => Some(f64::from(value)),
+            _ => None,
+        },
+        _ => None,
     }
 }
 

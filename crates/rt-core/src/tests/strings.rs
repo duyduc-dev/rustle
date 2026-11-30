@@ -87,9 +87,15 @@ fn a_literal_is_made_once_and_never_changes() {
 
 #[test]
 fn integers_are_written_plainly() {
-    for value in [0, -7, 100, i32::MAX, i32::MIN] {
+    for value in [0, 7, -7, 10, 100, -1000, i32::MAX, i32::MIN] {
         assert_eq!(Str::from(value), s(&value.to_string()));
+        assert_eq!(Str::from(f64::from(value)), s(&value.to_string()));
     }
+    assert_eq!(Str::from(-0.0), s("0"));
+    assert_eq!(Str::from(2147483648.0), s("2147483648"));
+    assert_eq!(Str::from(-2147483649.0), s("-2147483649"));
+    assert_eq!(Str::from(0.5), s("0.5"));
+    assert_eq!(Str::from(f64::NAN), s("NaN"));
 }
 
 #[test]
