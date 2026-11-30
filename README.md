@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M27, faster short strings.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M28, `throw`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -156,7 +156,7 @@ fn sumTo(n: f64) -> f64 {
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`,
   and the [others](#bit-operators-do-while-and-short-assignments)),
   `++`/`--`, `if`/`else`, `switch` on a `kind` or a string, `while`, `do ... while`, `for`,
-  `for ... of`, `break`, `continue`, `return`, blocks, calls.
+  `for ... of`, `break`, `continue`, `return`, [`throw`](#throw), blocks, calls.
 - Expressions: `+ - * / % **`, `& | ^ ~ << >> >>>`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
   declared in the same file and to function values, `toI32(x)` and
@@ -508,6 +508,39 @@ greet(__default0());  // a call inside the file that leaves the argument out
   default values.
 - Not supported: `?` parameters (write `name: T | null = null`), defaults of
   arrow functions, and rest parameters.
+
+## `throw`
+
+```ts
+function positive(n: i32): i32 {
+  if (n > 0) {
+    return n;
+  }
+  throw new Error(`not positive: ${n}`);
+}
+```
+
+```rust
+fn positive(n: i32) -> i32 {
+    if n > 0 {
+        return n;
+    }
+    __throw("Error", &Str::concat(&[&Str::literal(0, "not positive: "), &Str::from(n)]));
+}
+
+fn __throw(error: &str, message: &Str) -> ! { /* panics: see below */ }
+```
+
+- `!` is the type of a function that never returns, like `never` in TypeScript.
+  So the compiler knows that no `return` is missing, and narrowing after
+  `if (x === null) { throw ... }` works as in TypeScript.
+- Only `throw new Error(message)` is supported, also with `RangeError` and
+  `TypeError`. There is no `try`.
+- A thrown error [stops the program](#when-a-program-stops), with its message
+  and line. **This differs from JavaScript** in two ways: the caller of the
+  export gets a `WebAssembly.RuntimeError` rather than your `Error` (the message
+  is reported on the console), and the program starts again from the beginning,
+  so top-level variables lose their values.
 
 ## Type errors
 

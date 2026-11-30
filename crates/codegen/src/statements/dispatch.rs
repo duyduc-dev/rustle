@@ -93,6 +93,7 @@ impl Generator {
             StmtKind::Break => self.break_statement(),
             StmtKind::Continue => self.continue_statement(),
             StmtKind::Return(value) => self.return_statement(value.as_ref()),
+            StmtKind::Throw { error, message } => self.throw_statement(error, message),
         }
     }
 }

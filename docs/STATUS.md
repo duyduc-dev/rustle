@@ -37,9 +37,10 @@ Last updated 2026-12-01.
 | M25 default parameter values | done |
 | M26 `flatMap`, `reduceRight`, `Array.from` and `querySelectorAll` | done |
 | M27 faster short strings | done |
+| M28 `throw new Error(...)` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M27 all fast and end-to-end tests (including the ones in headless
+At the end of M28 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -56,11 +57,12 @@ likely to want them:
 - optional properties and `?` parameters, which need a way to tell `undefined`
   from `null`;
 - keeping the hash of a string, which word counting spends its time on;
+- `try`/`catch`, which needs errors to travel back through every function;
 - `async` and `fetch`, which need a design of their own.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
-the leak from listeners that hold their own elements, and another memory
-allocator.
+the leak from listeners that hold their own elements, another memory allocator,
+and Wasm SIMD, which changed no benchmark beyond its spread.
 
 Possible later:
 

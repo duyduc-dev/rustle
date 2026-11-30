@@ -245,4 +245,6 @@ Added after the original brief.
 | 2026-12-01 | M25: a parameter's default value becomes a generated function that a call leaving the argument out calls, so it is evaluated as in JS and no call site copies the expression. It cannot use parameters or `this`. `?` parameters are rejected: `=== null` on one would differ from JS. |
 | 2026-12-01 | M26: `querySelectorAll` may only be gone through (`Array.from`, `...`, `for ... of`), since JavaScript gives a `NodeList` there, not an array. `Array.from(x)` is read as `[...x]`. |
 | 2026-12-01 | M27: a `Str` holds up to 7 UTF-16 units itself (16 bytes instead of 8), and a longer text behind an `Rc` as before. Short ASCII literals come from the `const fn` `Str::ascii`, which let the compiler fold comparisons: a `switch` on text unions went from 102 to 26 ms. A `const { ... }` block around it was slower (62 ms). Limits of 3 and 5 units were measured: 7 did best. |
+| 2026-12-01 | Looked at Wasm SIMD (`-C target-feature=+simd128`) for the array benchmarks: no change beyond the usual spread, since the standard library is prebuilt without it and the loops do not vectorize. Not used. |
+| 2026-12-01 | M28: `throw new Error(m)` (also `RangeError`, `TypeError`) stops the program with the message. There is no `try`: with `panic = "abort"` nothing can catch it, and catching would need every function to return a `Result`. |
 

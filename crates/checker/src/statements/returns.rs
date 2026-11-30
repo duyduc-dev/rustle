@@ -7,14 +7,16 @@ use crate::typed;
 use std::collections::HashSet;
 use tsrs_frontend::ast::{self, ExprKind, Pos, StmtKind, Type};
 
-/// Does every path through these statements end in `return` (or never end)?
+/// Does every path through these statements end in `return` or `throw` (or never
+/// end)?
 ///
 /// This must not be more generous than `rustc`, or accepted code would fail to
 /// compile.
 pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) -> bool {
     let returns = |body: &[ast::Stmt]| always_returns_in(exhaustive, body);
     statements.iter().any(|statement| match &statement.kind {
-        StmtKind::Return(_) => true,
+        // After `throw` nothing runs either.
+        StmtKind::Return(_) | StmtKind::Throw { .. } => true,
         StmtKind::Block(body) => returns(body),
         StmtKind::If {
             then_body,

@@ -358,3 +358,29 @@ fn built_in_calls_with_types() {
         expect_body_error(body, expected);
     }
 }
+
+#[test]
+fn only_new_errors_can_be_thrown() {
+    let only = "only a new `Error` can be thrown";
+    for (body, expected) in [
+        ("throw \"text\";", only),
+        ("throw n;", only),
+        ("throw new Map<i32, i32>();", only),
+        ("throw Error(\"x\");", only),
+        (
+            "throw new Error(\"x\", { cause: n });",
+            "`new Error(...)` takes only a message",
+        ),
+        (
+            "try { n = 1; } catch {}",
+            "`try` is not supported: a thrown error stops the program",
+        ),
+    ] {
+        expect_body_error(body, expected);
+    }
+    // A class of the file may be called `Error`.
+    assert_eq!(
+        message("class Error {} function f(): void { throw new Error(); }"),
+        only
+    );
+}

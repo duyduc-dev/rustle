@@ -8,5 +8,6 @@ mod dispatch;
 mod do_while;
 mod loops;
 mod switch;
+mod throw;
 
 pub(crate) use destructure::bound_names;

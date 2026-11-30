@@ -1,0 +1,89 @@
+{
+  "calls": {
+    "totals": [
+      [
+        3
+      ],
+      [
+        100
+      ]
+    ],
+    "opening": [
+      [
+        0
+      ],
+      [
+        5
+      ]
+    ],
+    "looking": [
+      [
+        "only"
+      ]
+    ],
+    "empty": [
+      [
+        false
+      ]
+    ],
+    "deep": []
+  },
+  "messages": [
+    {
+      "fn": "totals",
+      "args": [
+        101
+      ],
+      "marker": "money",
+      "reason": "Error: not enough money"
+    },
+    {
+      "fn": "totals",
+      "args": [
+        0
+      ],
+      "marker": "positive",
+      "reason": "Error: not positive: 0"
+    },
+    {
+      "fn": "totals",
+      "args": [
+        2
+      ],
+      "marker": "over",
+      "reason": "Error: 3 is over 2 😀"
+    },
+    {
+      "fn": "opening",
+      "args": [
+        -1
+      ],
+      "marker": "start",
+      "reason": "RangeError: cannot start with -1"
+    },
+    {
+      "fn": "looking",
+      "args": [
+        "x"
+      ],
+      "marker": "item",
+      "reason": "Error: no item called \"x\""
+    },
+    {
+      "fn": "empty",
+      "args": [
+        true
+      ],
+      "marker": "empty",
+      "reason": "TypeError: "
+    },
+    {
+      "fn": "deep",
+      "args": [
+        500
+      ],
+      "marker": "bottom",
+      "reason": "Error: bottom"
+    }
+  ]
+}

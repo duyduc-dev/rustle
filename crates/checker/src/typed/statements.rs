@@ -124,4 +124,9 @@ pub enum StmtKind {
     Break,
     Continue,
     Return(Option<Expr>),
+    /// `throw new Error(message)`, which stops the program.
+    Throw {
+        error: &'static str,
+        message: Expr,
+    },
 }

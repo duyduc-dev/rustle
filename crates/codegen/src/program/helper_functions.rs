@@ -2,7 +2,7 @@
 
 use crate::generator::Generator;
 use crate::helpers::{
-    DIV, EXACT_I32, ONE_OF, REM, SAME, STACK_CHECK, STR_FROM_JS, STR_TO_JS, TO_I32,
+    DIV, EXACT_I32, ONE_OF, REM, SAME, STACK_CHECK, STR_FROM_JS, STR_TO_JS, THROW, TO_I32,
 };
 
 impl Generator {
@@ -18,6 +18,7 @@ impl Generator {
             (self.uses_str_from_js, STR_FROM_JS),
             (self.uses_str_to_js, STR_TO_JS),
             (self.uses_one_of, ONE_OF),
+            (self.uses_throw, THROW),
         ];
         for (used, text) in helpers {
             if used {

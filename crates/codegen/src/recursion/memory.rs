@@ -95,6 +95,7 @@ pub(crate) fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>)
                 }
             }
             StmtKind::Return(value) => found.extend(value),
+            StmtKind::Throw { message, .. } => found.push(message),
             StmtKind::Break | StmtKind::Continue => {}
         }
     }

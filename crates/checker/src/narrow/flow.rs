@@ -53,7 +53,7 @@ pub(crate) fn assigned(statements: &[ast::Stmt], found: &mut HashSet<BindingId>)
 /// match a case.
 pub(crate) fn jumps_away(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) -> bool {
     statements.iter().any(|statement| match &statement.kind {
-        StmtKind::Return(_) | StmtKind::Break | StmtKind::Continue => true,
+        StmtKind::Return(_) | StmtKind::Throw { .. } | StmtKind::Break | StmtKind::Continue => true,
         StmtKind::Block(body) => jumps_away(exhaustive, body),
         StmtKind::If {
             then_body,

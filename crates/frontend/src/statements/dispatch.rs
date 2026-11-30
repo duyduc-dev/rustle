@@ -63,11 +63,12 @@ impl Lowerer {
                 Some(argument) => Some(self.expression(argument)?),
                 None => None,
             }),
+            Statement::ThrowStatement(node) => self.throw(node)?,
             other => {
                 let message = match other {
                     Statement::ForInStatement(_) => "`for ... in` is not supported",
-                    Statement::ThrowStatement(_) | Statement::TryStatement(_) => {
-                        "exceptions are not supported"
+                    Statement::TryStatement(_) => {
+                        "`try` is not supported: a thrown error stops the program"
                     }
                     Statement::LabeledStatement(_) => "labels are not supported",
                     Statement::FunctionDeclaration(_) => "nested functions are not supported yet",

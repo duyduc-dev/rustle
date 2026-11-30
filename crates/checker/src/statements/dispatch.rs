@@ -2,7 +2,7 @@
 
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, StmtKind};
+use tsrs_frontend::ast::{self, StmtKind, Type};
 
 impl Checker {
     /// Checks every statement. Failed ones are dropped, which is fine because
@@ -85,6 +85,10 @@ impl Checker {
             StmtKind::Return(value) => {
                 typed::StmtKind::Return(self.returned_value(pos, value.as_ref())?)
             }
+            StmtKind::Throw { error, message } => typed::StmtKind::Throw {
+                error,
+                message: self.expect(message, &Type::String)?,
+            },
         };
         Some(typed::Stmt {
             line: pos.line,

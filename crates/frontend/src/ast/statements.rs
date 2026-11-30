@@ -94,6 +94,12 @@ pub enum StmtKind {
     Break,
     Continue,
     Return(Option<Expr>),
+    /// `throw new Error(message)`, where `error` is `Error` or another built-in
+    /// error class. The message may be left out.
+    Throw {
+        error: &'static str,
+        message: Box<Expr>,
+    },
 }
 
 /// The cases that share one body, such as `case "a": case "b": ...`.

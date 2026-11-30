@@ -172,3 +172,18 @@ fn default_values_are_checked() {
     let wrong = "function g(a: i32 = \"x\"): void {} function f(): void { g(); g(); }";
     assert_eq!(errors(wrong).len(), 1);
 }
+
+#[test]
+fn throwing_ends_a_path() {
+    expect_accepted(
+        "function f(n: i32 | null): i32 { if (n === null) { throw new Error(\"x\"); } return n; } \
+         function g(n: i32): i32 { if (n > 0) { return n; } throw new RangeError(`bad ${n}`); } \
+         function h(): i32 { throw new TypeError(); }",
+    );
+    let found = errors("function f(n: i32): void { throw new Error(n); }");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].message, "expected `string`, found `i32`");
+    // As in `rustc`, a path that may not throw still needs a `return`.
+    let found = errors("function f(n: i32): i32 { if (n > 0) { throw new Error(); } }");
+    assert_eq!(found.len(), 1);
+}

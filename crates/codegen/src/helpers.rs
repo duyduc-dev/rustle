@@ -120,6 +120,15 @@ fn __one_of(value: Str, texts: &[&str]) -> Str {
 }
 ";
 
+pub(crate) const THROW: &str = "
+/// `throw new Error(message)`: nothing can catch it, so the program stops. `!`
+/// says that this function never returns.
+#[track_caller]
+fn __throw(error: &str, message: &Str) -> ! {
+    panic!(\"{error}: {}\", String::from_utf16_lossy(message.units()));
+}
+";
+
 pub(crate) const STR_TO_JS: &str = "
 /// Copies a `Str` into a JavaScript string.
 fn __str_to_js(value: &Str) -> js_sys::JsString {

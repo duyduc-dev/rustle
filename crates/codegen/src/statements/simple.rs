@@ -52,4 +52,11 @@ impl Generator {
             None => self.line("return;"),
         }
     }
+
+    pub(crate) fn throw_statement(&mut self, error: &str, message: &Expr) {
+        self.uses_throw = true;
+        self.uses_str = true;
+        let message = self.lent(message);
+        self.line(&format!("__throw({error:?}, {message});"));
+    }
 }
