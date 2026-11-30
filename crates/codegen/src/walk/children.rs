@@ -65,7 +65,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::ArrayLiteral(parts)
         | ExprKind::Console { args: parts, .. }
         | ExprKind::Dom { args: parts, .. }
-        | ExprKind::Math { args: parts, .. } => parts.iter().collect(),
+        | ExprKind::Math { args: parts, .. }
+        | ExprKind::NumberOp { args: parts, .. } => parts.iter().collect(),
         ExprKind::Slice { object, start, end } => [Some(object), start.as_ref(), end.as_ref()]
             .into_iter()
             .flatten()

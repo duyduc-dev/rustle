@@ -13,9 +13,9 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `operators`, `program`, `statements`, `types` |
+| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
-| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
+| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
@@ -30,7 +30,7 @@ splitting a TS class across files.
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
-| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
@@ -48,7 +48,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
-| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `numbers`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
@@ -90,6 +90,8 @@ splitting a TS class across files.
 | `chained.rs` | `Chained`, a field that leads on to more objects. |
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |
 | `index.rs` | Array and string indexes. |
+| `number_format.rs` | `toFixed`. |
+| `number_parse.rs` | Reading numbers from text: `Number`, `parseFloat` and `parseInt`. |
 | `release.rs` | Freeing long chains without deep recursion. |
 | `same.rs` | `===` between the items of arrays. |
 | `string.rs` | `Str`, a string that behaves like a JavaScript string. |

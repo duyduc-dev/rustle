@@ -45,6 +45,7 @@ impl Checker {
                 self.conditional(expr.pos, branches, expected)
             }
             ExprKind::Math { func, args } => self.math(expr.pos, *func, args, expected),
+            ExprKind::NumberOp { func, args } => self.number_call(expr.pos, *func, args),
             ExprKind::Console { method, .. } => {
                 let name = method.name();
                 self.fail(

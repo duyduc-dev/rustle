@@ -9,6 +9,7 @@ mod dispatch;
 mod document;
 mod math;
 mod names;
+mod numbers;
 mod objects;
 mod operator_kinds;
 mod operators;

@@ -1,0 +1,51 @@
+//! `Number`, `parseInt`, `toFixed` and the like.
+
+use crate::generator::Generator;
+use crate::math_helpers::{IS_INTEGER, IS_SAFE_INTEGER};
+use tsrs_checker::typed::{Expr, NumberFn, Type};
+
+impl Generator {
+    pub(crate) fn number_op_text(&mut self, func: NumberFn, args: &[Expr]) -> String {
+        use NumberFn::*;
+        match (func, args) {
+            (Convert, [value]) if value.ty == Type::Boolean => {
+                format!("f64::from(u8::from({}))", self.whole(value))
+            }
+            (Convert, [text]) => format!("{}.to_number()", self.borrowed(text)),
+            (ParseFloat, [text]) => format!("{}.parse_float()", self.borrowed(text)),
+            (ParseInt, [text, radix @ ..]) => {
+                let text = self.borrowed(text);
+                // A radix of 0 means that the text decides.
+                let radix = match radix {
+                    [radix] => self.whole(radix),
+                    _ => "0.0".to_string(),
+                };
+                format!("{text}.parse_int({radix})")
+            }
+            (ToFixed, [value, digits @ ..]) => {
+                self.uses_str = true;
+                let value = self.whole(value);
+                let digits = match digits {
+                    [digits] => self.whole(digits),
+                    _ => "0.0".to_string(),
+                };
+                format!("Str::to_fixed({value}, {digits})")
+            }
+            (IsNaN, [value]) => format!("f64::is_nan({})", self.whole(value)),
+            (IsFinite, [value]) => format!("f64::is_finite({})", self.whole(value)),
+            (IsInteger, [value]) => {
+                self.math_helpers.insert(IS_INTEGER);
+                format!("__is_integer({})", self.whole(value))
+            }
+            (IsSafeInteger, [value]) => {
+                self.math_helpers.insert(IS_INTEGER);
+                self.math_helpers.insert(IS_SAFE_INTEGER);
+                format!("__is_safe_integer({})", self.whole(value))
+            }
+            (MaxSafeInteger, _) => "9007199254740991.0".to_string(),
+            (MinSafeInteger, _) => "-9007199254740991.0".to_string(),
+            (Epsilon, _) => "f64::EPSILON".to_string(),
+            _ => unreachable!("the checker counts the arguments"),
+        }
+    }
+}

@@ -1,0 +1,77 @@
+//! What `Number` offers, with the global functions about numbers.
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum NumberFn {
+    /// `Number(value)`
+    Convert,
+    ParseInt,
+    ParseFloat,
+    /// `isNaN` and `Number.isNaN`, which agree on numbers.
+    IsNaN,
+    IsFinite,
+    IsInteger,
+    IsSafeInteger,
+    MaxSafeInteger,
+    MinSafeInteger,
+    Epsilon,
+    /// `value.toFixed(digits)`, which only the checker produces.
+    ToFixed,
+}
+
+impl NumberFn {
+    /// A function called by itself, such as `parseInt`.
+    pub fn global(name: &str) -> Option<NumberFn> {
+        use NumberFn::*;
+        Some(match name {
+            "Number" => Convert,
+            "parseInt" => ParseInt,
+            "parseFloat" => ParseFloat,
+            "isNaN" => IsNaN,
+            "isFinite" => IsFinite,
+            _ => return None,
+        })
+    }
+
+    /// `Number.name(...)`
+    pub fn function(name: &str) -> Option<NumberFn> {
+        use NumberFn::*;
+        Some(match name {
+            "parseInt" => ParseInt,
+            "parseFloat" => ParseFloat,
+            "isNaN" => IsNaN,
+            "isFinite" => IsFinite,
+            "isInteger" => IsInteger,
+            "isSafeInteger" => IsSafeInteger,
+            _ => return None,
+        })
+    }
+
+    /// `Number.NAME`
+    pub fn constant(name: &str) -> Option<NumberFn> {
+        use NumberFn::*;
+        Some(match name {
+            "MAX_SAFE_INTEGER" => MaxSafeInteger,
+            "MIN_SAFE_INTEGER" => MinSafeInteger,
+            "EPSILON" => Epsilon,
+            _ => return None,
+        })
+    }
+
+    /// The name used in messages.
+    pub fn name(self) -> &'static str {
+        use NumberFn::*;
+        match self {
+            Convert => "Number",
+            ParseInt => "parseInt",
+            ParseFloat => "parseFloat",
+            IsNaN => "isNaN",
+            IsFinite => "isFinite",
+            IsInteger => "Number.isInteger",
+            IsSafeInteger => "Number.isSafeInteger",
+            MaxSafeInteger => "Number.MAX_SAFE_INTEGER",
+            MinSafeInteger => "Number.MIN_SAFE_INTEGER",
+            Epsilon => "Number.EPSILON",
+            ToFixed => "toFixed",
+        }
+    }
+}

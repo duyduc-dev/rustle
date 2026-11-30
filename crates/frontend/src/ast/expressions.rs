@@ -6,6 +6,7 @@ use crate::ast::BindingId;
 use crate::ast::ConsoleMethod;
 use crate::ast::DomOp;
 use crate::ast::MathFn;
+use crate::ast::NumberFn;
 use crate::ast::Pos;
 use crate::ast::TypeTag;
 use crate::ast::UnaryOp;
@@ -64,6 +65,11 @@ pub enum ExprKind {
     /// A function or constant of `Math`, or `**`.
     Math {
         func: MathFn,
+        args: Vec<Expr>,
+    },
+    /// `Number(...)`, `parseInt(...)`, `Number.EPSILON` and the like.
+    NumberOp {
+        func: NumberFn,
         args: Vec<Expr>,
     },
     /// `console.log(...)` and its other methods.

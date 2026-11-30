@@ -21,6 +21,12 @@ impl Lowerer {
         match &node.callee {
             Expression::Identifier(callee) if self.find(callee.name.as_str()).is_none() => {
                 let name = callee.name.as_str();
+                if let Some(func) = self.number_function(name) {
+                    return Ok(ExprKind::NumberOp {
+                        func,
+                        args: self.arguments(&node.arguments)?,
+                    });
+                }
                 if let Some(op) = self.timer(name) {
                     self.uses_dom.set(true);
                     return Ok(ExprKind::Document {
@@ -68,6 +74,11 @@ impl Lowerer {
                 if !member.optional && self.is_console(&member.object) =>
             {
                 self.console_call(member, &node.arguments)
+            }
+            Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_number_object(&member.object) =>
+            {
+                self.number_call(member, &node.arguments)
             }
             Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_math(&member.object) =>

@@ -68,3 +68,19 @@ fn __half_power(x: f64) -> f64 {
     }
 }
 ";
+
+/// `Number.isInteger`
+pub(crate) const IS_INTEGER: &str = "
+/// `Number.isInteger`. The fraction of an infinity or `NaN` is `NaN`.
+fn __is_integer(x: f64) -> bool {
+    x.fract() == 0.0
+}
+";
+
+/// `Number.isSafeInteger`
+pub(crate) const IS_SAFE_INTEGER: &str = "
+/// `Number.isSafeInteger`
+fn __is_safe_integer(x: f64) -> bool {
+    __is_integer(x) && x.abs() <= 9007199254740991.0
+}
+";

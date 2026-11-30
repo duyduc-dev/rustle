@@ -64,6 +64,7 @@ impl Generator {
                 )
             }
             ExprKind::Math { func, args } => self.math_text(*func, args, &expr.ty),
+            ExprKind::NumberOp { func, args } => self.number_op_text(*func, args),
             ExprKind::Console { method, args } => self.console_text(*method, args),
 
             // Values that may be null.

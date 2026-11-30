@@ -35,6 +35,27 @@ fn console_can_only_be_called() {
 }
 
 #[test]
+fn only_part_of_number_is_supported() {
+    for (body, message) in [
+        (
+            "n = Number.MAX_VALUE;",
+            "`Number.MAX_VALUE` is not supported",
+        ),
+        ("n = Number.isEven(n);", "`Number.isEven` is not supported"),
+        (
+            "n = Number.EPSILON();",
+            "`Number.EPSILON` is a number, not a function",
+        ),
+        (
+            "const f: number = Number.isNaN;",
+            "`Number.isNaN` can only be called",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}
+
+#[test]
 fn only_part_of_math_is_supported() {
     for (body, message) in [
         ("n = Math.cbrt(n);", "`Math.cbrt` is not supported"),

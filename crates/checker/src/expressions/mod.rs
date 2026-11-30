@@ -13,6 +13,7 @@ mod list_methods;
 mod literals;
 mod math;
 mod methods;
+mod numbers;
 mod operand_types;
 mod operands;
 mod operator_helpers;

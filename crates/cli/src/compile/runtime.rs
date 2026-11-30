@@ -4,6 +4,14 @@
 // `include_str!` copies a file's text into the compiled program.
 pub const CORE: &[(&str, &str)] = &[
     (
+        "__rt/number_parse.rs",
+        include_str!("../../../rt-core/src/number_parse.rs"),
+    ),
+    (
+        "__rt/number_format.rs",
+        include_str!("../../../rt-core/src/number_format.rs"),
+    ),
+    (
         "__rt/string_literal.rs",
         include_str!("../../../rt-core/src/string_literal.rs"),
     ),

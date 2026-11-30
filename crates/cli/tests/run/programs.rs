@@ -124,6 +124,12 @@ fn array_methods_match_js_or_stop() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn numbers_and_text_match_js_or_stop() {
+    compare_with_js("tests/run/numbers.ts", "tests/run/numbers.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn float_division_matches_js() {
     compare_with_js(
         "tests/run/float_division.ts",

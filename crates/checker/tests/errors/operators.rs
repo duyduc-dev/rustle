@@ -114,6 +114,53 @@ fn console_methods_check_their_arguments() {
 }
 
 #[test]
+fn numbers_and_text_are_checked() {
+    for (body, message) in [
+        ("n = Number();", "`Number` expects 1 argument, found 0"),
+        ("n = Number([n]);", "`Number` cannot convert `number[]`"),
+        ("n = parseInt(n);", "expected `string`, found `number`"),
+        (
+            "n = parseFloat(\"1\", 10);",
+            "`parseFloat` expects 1 argument, found 2",
+        ),
+        (
+            "n = parseInt(\"1\", \"2\");",
+            "expected `number`, found `string`",
+        ),
+        ("b = isNaN(\"1\");", "expected `number`, found `string`"),
+        ("n = n.toFixed(2);", "expected `number`, found `string`"),
+        (
+            "const t: string = n.toFixed(1, 2);",
+            "`toFixed` expects 0 to 1 arguments, found 2",
+        ),
+        (
+            "const t: string = n.toString(16);",
+            "`toString` expects 0 arguments, found 1",
+        ),
+        (
+            "const t: string = n.toPrecision(2);",
+            "method `toPrecision` is not supported on `number`",
+        ),
+        (
+            "const t: string = b.toFixed(2);",
+            "method `toFixed` is not supported on `boolean`",
+        ),
+    ] {
+        expect_error(body, message);
+    }
+    expect_accepted(
+        "function parseInt2(parseInt: number): number { return parseInt; }\n\
+         function f(s: string, n: number, i: i32, b: boolean, u: number | string): void {\n\
+           n = Number(s) + Number(b) + Number(i) + Number(n) + parseInt(s) + parseInt(s, i) + parseFloat(s) + Number.parseInt(s, 2);\n\
+           b = isNaN(n) || isFinite(i) || Number.isInteger(n) || Number.isSafeInteger(i);\n\
+           n = Number.MAX_SAFE_INTEGER + Number.MIN_SAFE_INTEGER + Number.EPSILON;\n\
+           s = n.toFixed(i) + i.toFixed() + n.toString() + b.toString() + (n + 1).toFixed(1);\n\
+           if (typeof u === \"number\") { s = u.toFixed(2); }\n\
+         }",
+    );
+}
+
+#[test]
 fn conditionals_and_math_are_accepted() {
     expect_accepted(
         "interface Item { value: i32; }\n\

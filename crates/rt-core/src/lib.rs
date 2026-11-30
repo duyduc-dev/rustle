@@ -17,6 +17,8 @@ mod captured;
 mod chained;
 mod field;
 mod index;
+mod number_format;
+mod number_parse;
 mod release;
 mod same;
 mod string;
@@ -39,6 +41,7 @@ pub use index::*;
 pub use release::*;
 pub use same::*;
 pub use string::*;
+pub(crate) use string_split::before_space;
 
 #[cfg(test)]
 mod tests;

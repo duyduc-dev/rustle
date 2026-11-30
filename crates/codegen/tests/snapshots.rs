@@ -60,6 +60,11 @@ fn array_methods() {
 }
 
 #[test]
+fn numbers() {
+    check("tests/run/numbers.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

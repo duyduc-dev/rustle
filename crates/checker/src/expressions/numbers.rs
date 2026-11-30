@@ -1,0 +1,106 @@
+//! `Number`, `parseInt`, `toFixed` and the like.
+
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed::{self, NumberFn};
+use tsrs_frontend::ast::{self, Pos, Type};
+
+fn number_op(ty: Type, func: NumberFn, args: Vec<typed::Expr>) -> typed::Expr {
+    typed::Expr {
+        ty,
+        kind: typed::ExprKind::NumberOp { func, args },
+    }
+}
+
+impl Checker {
+    pub(crate) fn number_call(
+        &mut self,
+        pos: Pos,
+        func: NumberFn,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        use NumberFn::*;
+        let (required, most) = match func {
+            MaxSafeInteger | MinSafeInteger | Epsilon => (0, 0),
+            ParseInt => (1, 2),
+            _ => (1, 1),
+        };
+        self.argument_range(pos, func.name(), args.len(), required, most)?;
+        if func == Convert {
+            return self.number_conversion(&args[0]);
+        }
+        // Every argument is checked before giving up on any of them.
+        let checked: Vec<Option<typed::Expr>> = args
+            .iter()
+            .enumerate()
+            .map(|(at, arg)| match func {
+                // The text, then the radix.
+                ParseInt | ParseFloat if at == 0 => self.expect(arg, &Type::String),
+                _ => self.expect(arg, &Type::Number),
+            })
+            .collect();
+        let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
+        let ty = match func {
+            IsNaN | IsFinite | IsInteger | IsSafeInteger => Type::Boolean,
+            _ => Type::Number,
+        };
+        Some(number_op(ty, func, args))
+    }
+
+    /// `Number(value)` on text, a boolean or a number.
+    fn number_conversion(&mut self, arg: &ast::Expr) -> Option<typed::Expr> {
+        let value = self.value(arg, None)?;
+        match value.ty {
+            Type::String | Type::Boolean => {
+                Some(number_op(Type::Number, NumberFn::Convert, vec![value]))
+            }
+            // A number stays what it is.
+            Type::Number | Type::I32 => self.convert(arg, value, &Type::Number),
+            ref other => {
+                let found = type_name(other);
+                let message = format!("`Number` cannot convert `{found}`");
+                self.fail_with_help(arg.pos, message, "it takes text, a boolean or a number")
+            }
+        }
+    }
+
+    /// A method of a number or a boolean: `toFixed` and `toString`.
+    pub(crate) fn plain_method(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        method: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let numeric = matches!(object.ty, Type::Number | Type::I32);
+        match method {
+            "toString" => {
+                self.argument_range(pos, method, args.len(), 0, 0)?;
+                Some(typed::Expr {
+                    ty: Type::String,
+                    kind: typed::ExprKind::ToStr(Box::new(object)),
+                })
+            }
+            "toFixed" if numeric => {
+                self.argument_range(pos, method, args.len(), 0, 1)?;
+                let digits = match args.first() {
+                    Some(digits) => Some(self.expect(digits, &Type::Number)?),
+                    None => None,
+                };
+                let value = crate::conversions::to_number(object);
+                let args = [value].into_iter().chain(digits).collect();
+                Some(number_op(Type::String, NumberFn::ToFixed, args))
+            }
+            _ => {
+                let found = type_name(&object.ty);
+                let message = format!("method `{method}` is not supported on `{found}`");
+                let help = if numeric {
+                    "numbers support `toFixed` and `toString` so far"
+                } else {
+                    "booleans support `toString` only"
+                };
+                self.fail_with_help(pos, message, help)
+            }
+        }
+    }
+}

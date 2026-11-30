@@ -7,6 +7,7 @@ use crate::typed::ConsoleMethod;
 use crate::typed::DomOp;
 use crate::typed::ListMethod;
 use crate::typed::MathFn;
+use crate::typed::NumberFn;
 use crate::typed::StringMethod;
 use crate::typed::Type;
 use crate::typed::UnaryOp;
@@ -140,6 +141,11 @@ pub enum ExprKind {
     /// whether `abs`, `min` and `max` work on `i32` or `number`.
     Math {
         func: MathFn,
+        args: Vec<Expr>,
+    },
+    /// `Number(...)`, `parseInt(...)`, `toFixed(...)` and the like.
+    NumberOp {
+        func: NumberFn,
         args: Vec<Expr>,
     },
     /// `console.log(...)` and its other methods.

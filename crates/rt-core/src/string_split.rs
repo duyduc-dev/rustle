@@ -29,14 +29,19 @@ impl Str {
     /// `s.trimStart()`
     pub fn trim_start(&self) -> Str {
         let units = self.units();
+        self.part(units.len() - self.after_space().len(), units.len())
+    }
+
+    /// The units after any white space at the start, without copying them.
+    pub(crate) fn after_space(&self) -> &[u16] {
+        let units = self.units();
         let start = units.iter().position(|&unit| !is_space(unit));
-        self.part(start.unwrap_or(units.len()), units.len())
+        &units[start.unwrap_or(units.len())..]
     }
 
     /// `s.trimEnd()`
     pub fn trim_end(&self) -> Str {
-        let last = self.units().iter().rposition(|&unit| !is_space(unit));
-        self.part(0, last.map_or(0, |at| at + 1))
+        self.part(0, before_space(self.units()).len())
     }
 
     /// The units from `start` up to `end`, both within the string.
@@ -46,6 +51,12 @@ impl Str {
             units => Str::from_units(units.to_vec()),
         }
     }
+}
+
+/// The units before any white space at the end.
+pub(crate) fn before_space(units: &[u16]) -> &[u16] {
+    let last = units.iter().rposition(|&unit| !is_space(unit));
+    &units[..last.map_or(0, |at| at + 1)]
 }
 
 /// What JS counts as white space or the end of a line. Rust's own list differs.

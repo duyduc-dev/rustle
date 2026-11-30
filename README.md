@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M12b, timers and forms.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M14, numbers and text.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -160,6 +160,8 @@ fn sumTo(n: f64) -> f64 {
   declared in the same file and to function values, `toI32(x)` and
   [`Math`](#math-and--).
 - `console.log` and the other [`console` methods](#console).
+- Reading and writing numbers: [`Number`, `parseInt`, `toFixed` and
+  others](#numbers-and-text).
 - Strings: literals, template literals, `+`, `+=`, comparisons, `.length`,
   [methods](#string-methods),
   `s[i]` and `s.slice(start, end)`.
@@ -222,6 +224,33 @@ Speed, 10 million calls in Node (a small test of each way to compute them):
 | `cos`, `tan`, `exp`, `log`, `log10`, `atan2` | 119-177 ms | 132-189 ms | 62-115 ms |
 | `pow` | 189 ms | 210 ms | 330 ms |
 | `sqrt` | 71 ms | 77 ms | 7 ms |
+
+## Numbers and text
+
+| TS | Rust | Notes |
+|---|---|---|
+| `Number(text)` | `text.to_number()` | the whole text must be a number; empty text is `0` |
+| `Number(flag)` | `f64::from(u8::from(flag))` | |
+| `parseInt(text, radix)`, `parseFloat(text)` | `text.parse_int(radix)`, `text.parse_float()` | the number the text starts with; also as `Number.parseInt` |
+| `x.toFixed(digits)` | `Str::to_fixed(x, digits)` | stops if `digits` is not between 0 and 100 |
+| `x.toString()` | `Str::from(x)` | also on booleans; no radix |
+| `isNaN`, `isFinite`, `Number.isNaN`, `Number.isFinite` | `f64::is_nan(x)` and so on | numbers only |
+| `Number.isInteger`, `Number.isSafeInteger` | `__is_integer(x)`, `__is_safe_integer(x)` | |
+| `Number.MAX_SAFE_INTEGER`, `MIN_SAFE_INTEGER`, `EPSILON` | the numbers themselves | |
+
+```ts
+const price: number = Number(input.value);
+label.textContent = Number.isNaN(price) ? "not a number" : price.toFixed(2);
+```
+
+They give what JavaScript gives: 1.5 million random texts and numbers were
+compared. One exception, which JavaScript allows: `parseInt` with a radix other
+than 2, 4, 8, 10, 16 or 32, on a value above 2^53, can differ in the last digit,
+as it does between browsers on different processors.
+
+Reading numbers is slower than in plain JS: a million rounds of `Number`,
+`parseInt` and `parseFloat` took 66 ms against 16 ms. A million `toFixed` calls
+took 88 ms against 45 ms.
 
 ## Type errors
 

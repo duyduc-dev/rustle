@@ -35,6 +35,9 @@ impl Lowerer {
         if self.is_console(&node.object) {
             return Err(self.console_value(span));
         }
+        if self.is_number_object(&node.object) {
+            return self.number_constant(node);
+        }
         if self.is_math(&node.object) {
             return self.math_constant(node);
         }

@@ -224,4 +224,7 @@ Added after the original brief.
 | 2026-12-01 | M12b: `SubmitEvent` is a type of its own with `preventDefault()` only. |
 | 2026-12-01 | Finding: the listener leak cannot be fixed in a small step, since the Rust handle keeps an element alive from outside JavaScript's garbage collector. It would take new element handles. Left documented. |
 | 2026-12-01 | Finding: `talc` 5.1.1 and `rlsf` 0.2.3 as memory allocators were no faster than Rust's default on any benchmark and up to 1.9x slower, though 5 to 8 KB smaller. The default stays. |
+| 2026-12-01 | M14: numbers are read by Rust code that follows JavaScript's rules, checked on random input, rather than by calling JavaScript. This keeps the core runtime free of the browser. |
+| 2026-12-01 | M14: `parseInt` follows V8 for large values in unusual radices only up to the processor's rounding, which JavaScript allows to differ. |
+| 2026-12-01 | M14 finding: reading numbers is 4x slower than plain JS and `toFixed` 2x slower. |
 

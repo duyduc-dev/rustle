@@ -69,6 +69,9 @@ impl Checker {
                 self.prevent_default(pos, object, args)
             }
             (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
+            (Type::Number | Type::I32 | Type::Boolean, name) => {
+                self.plain_method(pos, object, name, args)
+            }
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::String, name) => self.string_method(pos, object, name, args),
             (Type::Array(element), name) => {

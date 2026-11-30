@@ -65,8 +65,8 @@ fn strings() {
             "expected `string`, found `string[]`",
         ),
         (
-            "n.toFixed(2);",
-            "method `toFixed` is not supported on `number`",
+            "n.toPrecision(2);",
+            "method `toPrecision` is not supported on `number`",
         ),
     ];
     for (body, message) in cases {
