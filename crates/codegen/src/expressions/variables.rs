@@ -1,0 +1,31 @@
+//! Using a variable as a value.
+
+use crate::generator::Generator;
+use crate::names::rust_name;
+use crate::types::is_copy;
+use tsrs_checker::typed::Type;
+
+impl Generator {
+    /// Using one of these by value would move it away, so the new owner gets a
+    /// clone. That copies only a handle.
+    pub(crate) fn variable_value(&mut self, name: &str, ty: &Type) -> String {
+        match ty {
+            Type::String | Type::Array(_) | Type::Element | Type::Input | Type::KeyboardEvent => {
+                format!("{}.clone()", rust_name(name))
+            }
+            Type::Union(_) | Type::Tagged(_) if !is_copy(ty) => {
+                format!("{}.clone()", rust_name(name))
+            }
+            Type::Nullable(inner) if !is_copy(inner) => {
+                format!("{}.clone()", rust_name(name))
+            }
+            // Written this way so that a method named `clone` in your code
+            // cannot be confused with copying the handle.
+            Type::Object(_) | Type::Function { .. } => {
+                self.uses_rc = true;
+                format!("Rc::clone(&{})", rust_name(name))
+            }
+            _ => rust_name(name),
+        }
+    }
+}
