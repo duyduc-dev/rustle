@@ -1,0 +1,89 @@
+//! The JavaScript next to the Wasm, and the browser functions it provides.
+
+use wasm_bindgen::prelude::*;
+
+// JavaScript that is shipped next to the Wasm.
+#[wasm_bindgen(inline_js = r#"
+// Which Wasm instance is running, and whether it has stopped. This is kept in
+// JavaScript because it must survive when the instance is replaced.
+let instance = 0;
+let stopped = false;
+
+export function __tsrs_started() { instance += 1; stopped = false; }
+export function __tsrs_stopped() { stopped = true; }
+
+export function __tsrs_listen(target, type, handler) {
+  const born = instance;
+  target.addEventListener(type, (event) => {
+    // A listener made before a stop must not call into Wasm again: its data is
+    // in memory that is damaged or gone.
+    if (stopped || born !== instance) return;
+    try {
+      // Only a keyboard event has a key. Other listeners ignore what is passed.
+      handler(event.key ?? "");
+    } catch (error) {
+      // A stop has already reported itself. Anything else, such as too many
+      // nested calls, is reported here.
+      if (!stopped) {
+        stopped = true;
+        console.error(`tsrs stopped: a ${type} listener did not finish: ${error}`);
+      }
+      throw error;
+    }
+  });
+}
+
+export function __tsrs_text(node) { return node.textContent; }
+export function __tsrs_set_text(node, text) { node.textContent = text; }
+export function __tsrs_remove(node) { node.remove(); }
+export function __tsrs_attribute(node, name) { return node.getAttribute(name); }
+export function __tsrs_set_attribute(node, name, value) { node.setAttribute(name, value); }
+export function __tsrs_remove_attribute(node, name) { node.removeAttribute(name); }
+export function __tsrs_value(node) { return node.value; }
+export function __tsrs_set_value(node, value) { node.value = value; }
+export function __tsrs_checked(node) { return node.checked; }
+export function __tsrs_set_checked(node, checked) { node.checked = checked; }
+"#)]
+extern "C" {
+    pub(super) fn __tsrs_started();
+    pub(super) fn __tsrs_stopped();
+    pub(super) fn __tsrs_listen(target: &web_sys::Element, kind: &str, handler: JsValue);
+    pub(super) fn __tsrs_text(node: &web_sys::Element) -> js_sys::JsString;
+    // `catch` turns a JavaScript exception into an `Err`.
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_set_text(
+        node: &web_sys::Element,
+        text: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_remove(node: &web_sys::Element) -> Result<(), JsValue>;
+    pub(super) fn __tsrs_attribute(
+        node: &web_sys::Element,
+        name: js_sys::JsString,
+    ) -> Option<js_sys::JsString>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_set_attribute(
+        node: &web_sys::Element,
+        name: js_sys::JsString,
+        value: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_remove_attribute(
+        node: &web_sys::Element,
+        name: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    pub(super) fn __tsrs_value(node: &web_sys::Element) -> js_sys::JsString;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_set_value(
+        node: &web_sys::Element,
+        value: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    pub(super) fn __tsrs_checked(node: &web_sys::Element) -> bool;
+    pub(super) fn __tsrs_set_checked(node: &web_sys::Element, checked: bool);
+}
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = console, js_name = error)]
+    pub(super) fn console_error(message: &str);
+}

@@ -1,0 +1,84 @@
+//! `Array`, a JavaScript array.
+
+use super::Index;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+/// A JavaScript array.
+///
+/// Cloning an `Array` gives another handle to the same items, like `const b = a`
+/// in TS: `Rc` shares them, and `RefCell` lets any handle change them. Each method
+/// borrows the items only while it runs, so calls can be nested freely, as in
+/// `a.push(a.get(0))`.
+// `<T>` is a generic type parameter, as in TS. `T: Clone` below means the items
+// can be copied, which for strings and arrays copies only the handle.
+#[derive(Clone)]
+pub struct Array<T> {
+    pub(crate) items: Rc<RefCell<Vec<T>>>,
+}
+
+impl<T: Clone> Default for Array<T> {
+    fn default() -> Array<T> {
+        Array::new()
+    }
+}
+
+impl<T: Clone> Array<T> {
+    /// `[]`
+    pub fn new() -> Array<T> {
+        Array::from_vec(Vec::new())
+    }
+
+    /// `[a, b, c]`
+    pub fn from_vec(items: Vec<T>) -> Array<T> {
+        Array {
+            items: Rc::new(RefCell::new(items)),
+        }
+    }
+
+    /// `a.length`
+    pub fn length(&self) -> i32 {
+        i32::try_from(self.items.borrow().len()).expect("array is too long")
+    }
+
+    /// `a[index]`. Stops where JS would give `undefined`.
+    #[track_caller]
+    pub fn get(&self, index: impl Index) -> T {
+        let items = self.items.borrow();
+        items[index.position(items.len())].clone()
+    }
+
+    /// `a[index] = value`. Stops where JS would make the array longer.
+    #[track_caller]
+    pub fn set(&self, index: impl Index, value: T) {
+        let mut items = self.items.borrow_mut();
+        let position = index.position(items.len());
+        items[position] = value;
+    }
+
+    /// `a.push(value)`, which returns the new length.
+    pub fn push(&self, value: T) -> i32 {
+        self.items.borrow_mut().push(value);
+        self.length()
+    }
+
+    /// `a.pop()` where the result is used. Stops if there is nothing to return.
+    #[track_caller]
+    pub fn pop(&self) -> T {
+        let last = self.items.borrow_mut().pop();
+        match last {
+            Some(item) => item,
+            None => panic!("pop() on an empty array has no value"),
+        }
+    }
+
+    /// `a.pop();` on its own, which is allowed on an empty array.
+    pub fn remove_last(&self) {
+        self.items.borrow_mut().pop();
+    }
+
+    /// The item at a position, if the array still reaches that far.
+    pub(crate) fn item(&self, index: i32) -> Option<T> {
+        self.items.borrow().get(index as usize).cloned()
+    }
+}

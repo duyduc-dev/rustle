@@ -1,5 +1,5 @@
-# `tsrs build` copies src/lib.rs into each generated crate, so every dependency
-# added here must also be added to the generated Cargo.toml.
+# `tsrs build` copies the files of src/ into each generated crate, so every
+# dependency added here must also be added to the generated Cargo.toml.
 [package]
 name = "tsrs-rt-core"
 version = "0.1.0"

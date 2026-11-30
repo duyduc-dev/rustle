@@ -1,4 +1,4 @@
-//! The tsrs browser runtime. The code is in `web.rs`, which `tsrs build` copies
+//! The tsrs browser runtime. The code is in `web/`, which `tsrs build` copies
 //! into generated crates. This file only builds it as part of the workspace, so
 //! that it is formatted, linted and type-checked.
 

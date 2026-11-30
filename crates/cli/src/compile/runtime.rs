@@ -1,0 +1,134 @@
+//! The runtime libraries, as the files copied into the crates that use them.
+
+/// A path inside the generated crate's `src`, and the text of the file.
+// `include_str!` copies a file's text into the compiled program.
+pub const CORE: &[(&str, &str)] = &[
+    (
+        "__rt/array.rs",
+        include_str!("../../../rt-core/src/array.rs"),
+    ),
+    (
+        "__rt/array_iter.rs",
+        include_str!("../../../rt-core/src/array_iter.rs"),
+    ),
+    (
+        "__rt/array_methods.rs",
+        include_str!("../../../rt-core/src/array_methods.rs"),
+    ),
+    (
+        "__rt/captured.rs",
+        include_str!("../../../rt-core/src/captured.rs"),
+    ),
+    (
+        "__rt/chained.rs",
+        include_str!("../../../rt-core/src/chained.rs"),
+    ),
+    (
+        "__rt/field.rs",
+        include_str!("../../../rt-core/src/field.rs"),
+    ),
+    (
+        "__rt/index.rs",
+        include_str!("../../../rt-core/src/index.rs"),
+    ),
+    ("__rt/mod.rs", include_str!("../../../rt-core/src/lib.rs")),
+    (
+        "__rt/release.rs",
+        include_str!("../../../rt-core/src/release.rs"),
+    ),
+    (
+        "__rt/string.rs",
+        include_str!("../../../rt-core/src/string.rs"),
+    ),
+    (
+        "__rt/string_methods.rs",
+        include_str!("../../../rt-core/src/string_methods.rs"),
+    ),
+    (
+        "__rt/string_traits.rs",
+        include_str!("../../../rt-core/src/string_traits.rs"),
+    ),
+];
+
+pub const WEB: &[(&str, &str)] = &[
+    (
+        "__web/attributes.rs",
+        include_str!("../../../rt-web/src/web/attributes.rs"),
+    ),
+    (
+        "__web/calls.rs",
+        include_str!("../../../rt-web/src/web/calls.rs"),
+    ),
+    (
+        "__web/document.rs",
+        include_str!("../../../rt-web/src/web/document.rs"),
+    ),
+    (
+        "__web/element.rs",
+        include_str!("../../../rt-web/src/web/element.rs"),
+    ),
+    (
+        "__web/events.rs",
+        include_str!("../../../rt-web/src/web/events.rs"),
+    ),
+    (
+        "__web/inputs.rs",
+        include_str!("../../../rt-web/src/web/inputs.rs"),
+    ),
+    (
+        "__web/mod.rs",
+        include_str!("../../../rt-web/src/web/mod.rs"),
+    ),
+    (
+        "__web/pending.rs",
+        include_str!("../../../rt-web/src/web/pending.rs"),
+    ),
+    (
+        "__web/shim.rs",
+        include_str!("../../../rt-web/src/web/shim.rs"),
+    ),
+    (
+        "__web/strings.rs",
+        include_str!("../../../rt-web/src/web/strings.rs"),
+    ),
+    (
+        "__web/text.rs",
+        include_str!("../../../rt-web/src/web/text.rs"),
+    ),
+    (
+        "__web/tree.rs",
+        include_str!("../../../rt-web/src/web/tree.rs"),
+    ),
+];
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    /// A file missing from a list would break the generated crates.
+    #[test]
+    fn every_file_of_the_libraries_is_copied() {
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for (folder, files) in [("rt-core/src", CORE), ("rt-web/src/web", WEB)] {
+            let mut found = 0;
+            for entry in std::fs::read_dir(crates.join(folder)).unwrap() {
+                let path = entry.unwrap().path();
+                // Folders hold the libraries' own tests, which are not copied.
+                if path.is_dir() {
+                    assert!(path.ends_with("tests"), "{} is not copied", path.display());
+                    continue;
+                }
+                let text = std::fs::read_to_string(&path).unwrap();
+                assert!(
+                    files.iter().any(|(_, copied)| *copied == text),
+                    "add {} to the list",
+                    path.display()
+                );
+                found += 1;
+            }
+            assert_eq!(found, files.len(), "{folder}");
+        }
+    }
+}

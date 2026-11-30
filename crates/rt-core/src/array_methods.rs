@@ -1,0 +1,92 @@
+//! Array methods that take a callback.
+
+use super::Array;
+
+impl<T: Clone> Array<T> {
+    // The methods below take a callback. As in JS, each looks at the length once,
+    // when it is called: items added during the call are not visited. No borrow is
+    // held while the callback runs, so it may use the same array.
+
+    /// `a.forEach(f)`
+    // `impl Fn(T, i32) -> R` accepts any closure or function with that shape.
+    pub fn for_each<R>(&self, f: impl Fn(T, i32) -> R) {
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            f(item, index);
+        }
+    }
+
+    /// `a.map(f)`. Stops if the array gets shorter meanwhile: JS would leave holes.
+    #[track_caller]
+    pub fn map<U: Clone>(&self, f: impl Fn(T, i32) -> U) -> Array<U> {
+        let length = self.length();
+        let mut results = Vec::with_capacity(length as usize);
+        for index in 0..length {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during map()");
+            };
+            results.push(f(item, index));
+        }
+        Array::from_vec(results)
+    }
+
+    /// `a.filter(f)`
+    pub fn filter(&self, f: impl Fn(T, i32) -> bool) -> Array<T> {
+        let mut kept = Vec::new();
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            if f(item.clone(), index) {
+                kept.push(item);
+            }
+        }
+        Array::from_vec(kept)
+    }
+
+    /// `a.reduce(f, initial)`
+    pub fn reduce<U>(&self, f: impl Fn(U, T, i32) -> U, initial: U) -> U {
+        let mut total = initial;
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            total = f(total, item, index);
+        }
+        total
+    }
+
+    /// `a.some(f)`
+    pub fn some(&self, f: impl Fn(T, i32) -> bool) -> bool {
+        for index in 0..self.length() {
+            match self.item(index) {
+                Some(item) if f(item.clone(), index) => return true,
+                Some(_) => {}
+                None => break,
+            }
+        }
+        false
+    }
+
+    /// `a.every(f)`
+    pub fn every(&self, f: impl Fn(T, i32) -> bool) -> bool {
+        !self.some(|item, index| !f(item, index))
+    }
+
+    /// `a.findIndex(f)`. Stops if the array gets shorter meanwhile: JS would pass
+    /// `undefined` to the callback.
+    #[track_caller]
+    pub fn find_index(&self, f: impl Fn(T, i32) -> bool) -> i32 {
+        for index in 0..self.length() {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during findIndex()");
+            };
+            if f(item, index) {
+                return index;
+            }
+        }
+        -1
+    }
+}
