@@ -1,0 +1,31 @@
+// What is done to each page, one step after another.
+
+export const scripts = {
+  page: [
+    ["call", "main"], ["click", "row 0"], ["click", "row 2"], ["click", "row 2"], ["click", "row 1"],
+    ["click", "more"], ["click", "more"], ["click", "extra 1"], ["click", "extra 2"], ["click", "twice"],
+    ["click", "remove"], ["call", "read", "host"], ["call", "write", "host", "n", 50], ["call", "read", "host"],
+    ["call", "read", "app"], ["call", "read", "nowhere"], ["call", "write", "app", "all", 2], ["call", "main"],
+    ["click", "row 1"],
+    // The second run of `main` made the elements that are used from here.
+    ["type", "section:last-of-type #typed", "hello"], ["press", "section:last-of-type #typed", "a"],
+    ["press", "section:last-of-type #typed", "Enter"], ["tap", "section:last-of-type #check"],
+    ["tap", "section:last-of-type #check"],
+    ["call", "field", "r"], ["type", "#r", "one"], ["call", "drop", "r"],
+    ["call", "field", "w"], ["type", "#w", "two"], ["call", "wipe", "w"],
+    ["call", "field", "m"], ["type", "#m", "three"], ["call", "move", "m"], ["type", "#m", "again"],
+    ["call", "drop", "m"], ["call", "read", "host"],
+  ],
+  todo: [
+    ["call", "main"], ["click", "Add"], ["type", "#app > input", "milk"], ["click", "Add"],
+    ["type", "#app > input", "bread"], ["press", "#app > input", "Enter"],
+    ["press", "#app > input", "Enter"], ["press", "#app > input", "x"],
+    ["tap", "#app li:nth-of-type(1) input"], ["tap", "#app li:nth-of-type(2) input"],
+    ["tap", "#app li:nth-of-type(1) input"], ["press", "#app > input", "Enter"],
+    ["tap", "#app li:nth-of-type(2) button"], ["tap", "#app li:nth-of-type(1) button"],
+    ["tap", "#app li:nth-of-type(1) button"], ["type", "#app > input", "eggs"], ["click", "Add"],
+  ],
+  counter: [
+    ["call", "main"], ["click", "+"], ["click", "+"], ["click", "-"], ["click", "reset"], ["click", "+"],
+  ],
+};
