@@ -45,6 +45,23 @@ impl Lowerer {
         Ok(ExprKind::Document { op, args })
     }
 
+    /// `element.closest<T>(selector)`
+    pub(crate) fn closest_of(
+        &mut self,
+        node: &js::CallExpression,
+        element: &js::Expression,
+    ) -> Lowered<ExprKind> {
+        let ExprKind::Document {
+            op: DomOp::QuerySelector { input, .. },
+            args,
+        } = self.query(node, Some(element), false)?
+        else {
+            unreachable!("a query was made");
+        };
+        let op = DomOp::Closest { input };
+        Ok(ExprKind::Document { op, args })
+    }
+
     /// Is the type asked for an `<input>`?
     fn queried_input(&self, ty: &TSType) -> Lowered<bool> {
         if let TSType::TSTypeReference(reference) = ty {

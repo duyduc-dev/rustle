@@ -176,6 +176,14 @@ export function notInputs(): void {
   const found: HTMLInputElement[] = Array.from(document.querySelectorAll<HTMLInputElement>("#app")); // stop: kinds
 }
 
+export function badClosest(): void {
+  const found: HTMLElement | null = document.createElement("p").closest("p["); // stop: around
+}
+
+export function badMatch(): void {
+  document.createElement("p").matches(""); // stop: match
+}
+
 export function cycle(): void {
   const outer: HTMLElement = document.createElement("div");
   const inner: HTMLElement = make("div", "", outer);

@@ -38,9 +38,10 @@ Last updated 2026-12-01.
 | M26 `flatMap`, `reduceRight`, `Array.from` and `querySelectorAll` | done |
 | M27 faster short strings | done |
 | M28 `throw new Error(...)` | done |
+| M29 `findLast`, `parentElement`, `closest` and `matches` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M28 all fast and end-to-end tests (including the ones in headless
+At the end of M29 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -69,7 +70,7 @@ Possible later:
 - `console.trace` naming the source line;
 - speed: fewer allocations (long strings take two each), keeping the hash of a
   string, copying strings, linked lists, searching number arrays;
-- `findLast`, `localeCompare` and an element's children and parent;
+- `localeCompare`, an element's `children`, and more events;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
   generator, one shared walk of the syntax trees, the long scripts in
   `tools/fuzz/`;
@@ -95,8 +96,8 @@ to surprise:
   and `console.trace` shows Wasm frames, not source lines.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` with
   an exponent other than 2 or 0.5 calls JavaScript.
-- The page support is partial: no parents or children; only `keydown` and
-  `submit` listeners receive an event.
+- The page support is partial: no `children`; only `keydown` and `submit`
+  listeners receive an event.
 - A listener that holds an element of its own part of the page keeps that part
   alive, also after removal. Holding an `id` instead avoids it, except for an
   input that reads its own value.

@@ -31,6 +31,12 @@ impl Lowerer {
             }
         }
         if node.type_arguments.is_some() {
+            if let Expression::StaticMemberExpression(member) = &node.callee
+                && member.property.name.as_str() == "closest"
+                && !member.optional
+            {
+                return self.closest_of(node, &member.object);
+            }
             return Err(self.error(node.span, "generic calls are not supported yet"));
         }
         match &node.callee {

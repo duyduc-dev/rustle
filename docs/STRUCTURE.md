@@ -121,7 +121,7 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `inputs`, `pending`, `query`, `shim`, `strings`, `style`, `text`, `timers`, `tree` |
+| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `inputs`, `pending`, `query`, `relations`, `shim`, `strings`, `style`, `text`, `timers`, `tree` |
 
 ## `crates/rt-console/src`: `console`, copied into crates that print
 

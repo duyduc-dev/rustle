@@ -15,6 +15,15 @@ impl Generator {
                 format!("__web::create_element(&{})", self.borrowed(tag))
             }
             (DomOp::QuerySelector { input, all, .. }, args) => self.query_text(input, all, args),
+            (DomOp::Closest { input }, [element, selector]) => {
+                let name = if input { "closest_input" } else { "closest" };
+                let element = self.borrowed(element);
+                format!("{element}.{name}({})", self.lent(selector))
+            }
+            (DomOp::Matches, [element, selector]) => {
+                let element = self.borrowed(element);
+                format!("{element}.matches({})", self.lent(selector))
+            }
             (DomOp::SetTimer { repeats }, args) => self.set_timer_text(repeats, args),
             (DomOp::ClearTimer { repeats }, [id]) => {
                 let name = if repeats {

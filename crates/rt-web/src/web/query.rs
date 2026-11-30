@@ -118,7 +118,7 @@ fn inputs(elements: Array<HTMLElement>) -> Array<HTMLElement> {
 
 /// Stops the program if the element is not the input it is taken to be.
 #[track_caller]
-fn input(element: HTMLElement) -> HTMLElement {
+pub(super) fn input(element: HTMLElement) -> HTMLElement {
     if !__tsrs_is_input(&element.node) {
         panic!("the element found is not an <input>");
     }

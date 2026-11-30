@@ -111,9 +111,9 @@ fn callback_result(
         Method::ForEach => (None, Type::Void),
         Method::Filter => (boolean(), Type::Array(Box::new(element.clone()))),
         Method::Some | Method::Every => (boolean(), Type::Boolean),
-        Method::FindIndex => (boolean(), Type::I32),
+        Method::FindIndex | Method::FindLastIndex => (boolean(), Type::I32),
         // `null` stands for "not found", also where the items may be it.
-        Method::Find => match element {
+        Method::Find | Method::FindLast => match element {
             Type::Nullable(_) => (boolean(), element.clone()),
             _ => (boolean(), Type::Nullable(Box::new(element.clone()))),
         },

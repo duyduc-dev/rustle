@@ -16,6 +16,7 @@ mod events;
 mod inputs;
 mod pending;
 mod query;
+mod relations;
 mod shim;
 mod strings;
 mod style;
@@ -26,6 +27,7 @@ mod tree;
 // What the modules share among themselves, reached as `super::name`.
 use calls::*;
 use pending::*;
+use query::input;
 use shim::*;
 use strings::*;
 

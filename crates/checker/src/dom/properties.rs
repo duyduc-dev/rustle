@@ -9,8 +9,8 @@ use crate::typed::ElementProperty;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `classList`, `style`, \
-     `appendChild`, `remove`, `querySelector`, `querySelectorAll`, `getAttribute`, `setAttribute`, \
-     `removeAttribute` and `addEventListener` so far";
+     `parentElement`, `appendChild`, `remove`, `querySelector`, `querySelectorAll`, `closest`, \
+     `matches`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
      `const input: HTMLInputElement = document.createElement(\"input\");`";
@@ -23,6 +23,10 @@ pub(crate) fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)
         "id" => (ElementProperty::Id, Type::String, false),
         "value" => (ElementProperty::Value, Type::String, true),
         "checked" => (ElementProperty::Checked, Type::Boolean, true),
+        "parentElement" => {
+            let parent = Type::Nullable(Box::new(Type::Element));
+            (ElementProperty::Parent, parent, false)
+        }
         _ => return None,
     })
 }
@@ -66,6 +70,10 @@ impl Checker {
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
         let (property, ty) = self.find_property(pos, &element.ty, name, "cannot be assigned on")?;
+        if property == ElementProperty::Parent {
+            let help = "move an element with `appendChild`";
+            return self.fail_with_help(pos, "`parentElement` cannot be assigned", help);
+        }
         let place = Place::Field(name.to_string());
         // For `+=`, what comes back is the text to add.
         let value = self.assigned_value(pos, &ty, &place, op, value)?;

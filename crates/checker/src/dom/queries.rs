@@ -23,14 +23,7 @@ impl Checker {
             return self.query(pos, None, input, all, args);
         }
         let (element, args) = args.split_first().expect("the element comes first");
-        let element = self.value(element, None)?;
-        if !matches!(element.ty, Type::Element | Type::Input) {
-            let found = type_name(&element.ty);
-            return self.fail(
-                pos,
-                format!("only an element can be searched, not a `{found}`"),
-            );
-        }
+        let element = self.element_to_search(pos, element)?;
         self.query(pos, Some(element), input, all, args)
     }
 
@@ -95,6 +88,48 @@ impl Checker {
             }
             _ => None,
         }
+    }
+
+    /// `element.closest(selector)`
+    pub(crate) fn closest(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        input: bool,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let [selector] = args else {
+            self.wrong_argument_count(pos, "closest", 1, args.len());
+            return None;
+        };
+        // As in TS, the selector "input" finds inputs.
+        let input = input || literal(selector).as_deref() == Some("input");
+        let selector = self.expect(selector, &Type::String)?;
+        let found = Box::new(if input { Type::Input } else { Type::Element });
+        let op = DomOp::Closest { input };
+        Some(dom(op, Type::Nullable(found), vec![element, selector]))
+    }
+
+    /// `closest` with a type argument, where the element comes first.
+    pub(crate) fn closest_from(
+        &mut self,
+        pos: Pos,
+        input: bool,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let (element, args) = args.split_first().expect("the element comes first");
+        let element = self.element_to_search(pos, element)?;
+        self.closest(pos, element, input, args)
+    }
+
+    fn element_to_search(&mut self, pos: Pos, element: &ast::Expr) -> Option<typed::Expr> {
+        let element = self.value(element, None)?;
+        if !matches!(element.ty, Type::Element | Type::Input) {
+            let found = type_name(&element.ty);
+            let message = format!("only an element can be searched, not a `{found}`");
+            return self.fail(pos, message);
+        }
+        Some(element)
     }
 
     pub(crate) fn needs_array_from<T>(&mut self, pos: Pos) -> Option<T> {

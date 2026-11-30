@@ -28,7 +28,7 @@ impl Checker {
                 object,
                 method,
                 args,
-            } if matches!(method.as_str(), "find" | "at" | "get") => {
+            } if matches!(method.as_str(), "find" | "findLast" | "at" | "get") => {
                 self.method_before_fallback(chain.object.pos, object, method, args)?
             }
             _ => self.raw(chain.object, None)?,
@@ -66,7 +66,7 @@ impl Checker {
                 object,
                 method,
                 args,
-            } if matches!(method.as_str(), "find" | "at" | "get") => {
+            } if matches!(method.as_str(), "find" | "findLast" | "at" | "get") => {
                 let call = self.method_before_fallback(body.pos, object, method, args)?;
                 if call.ty == Type::Void {
                     let message = format!("`{method}` does not return a value");

@@ -14,6 +14,13 @@ pub enum DomOp {
         input: bool,
         all: bool,
     },
+    /// `element.closest(selector)`. `input` is set when what is found must be an
+    /// `<input>`.
+    Closest {
+        input: bool,
+    },
+    /// `element.matches(selector)`
+    Matches,
     /// `element.classList.add(...)`
     ClassAdd,
     ClassRemove,
@@ -69,6 +76,8 @@ pub enum ElementProperty {
     Value,
     /// Of an input.
     Checked,
+    /// `parentElement`, which can only be read.
+    Parent,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

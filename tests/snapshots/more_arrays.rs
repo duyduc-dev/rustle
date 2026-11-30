@@ -4,8 +4,12 @@
 #![allow(arithmetic_overflow, unconditional_panic)]
 #![allow(unused_parens)]
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 mod __rt;
 use __rt::Array;
+use __rt::Field;
 use __rt::Map;
 use __rt::Set;
 use __rt::Str;
@@ -13,6 +17,12 @@ use __rt::Str;
 mod __stops;
 
 use wasm_bindgen::prelude::*;
+
+// from more_arrays.ts:65
+struct Entry {
+    name: Field<Str>,
+    score: Cell<i32>,
+}
 
 // from more_arrays.ts:5
 // Called from JavaScript: checks and converts the values.
@@ -190,6 +200,63 @@ fn copies(text: Str) -> Str {
     };
     // from more_arrays.ts:62
     return Str::concat(&[&list.join(&Str::ascii("|")), &Str::ascii(" "), &Str::from(keys.length()), &Str::ascii(" "), &values.join(&Str::ascii(",")), &Str::ascii(" "), &Str::from(copy.length()), &Str::ascii(" "), &Str::from(list.length()), &Str::ascii(" "), &plain.join(&Str::ascii(",")), &Str::ascii(" "), &wider.join(&Str::ascii(","))]);
+}
+
+// from more_arrays.ts:70
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "lastOnes")]
+pub fn __export_lastOnes(n: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&lastOnes(__exact_i32(n)));
+    __stops::leave();
+    __result
+}
+
+// from more_arrays.ts:70
+fn lastOnes(n: i32) -> Str {
+    // from more_arrays.ts:71
+    let items: Array<i32> = Array::from_vec(vec![1.0, 2.0, 3.0, 4.0, 5.0]).map(|v: f64, _: i32| -> i32 {
+        return if v < f64::from(n) { 1 } else { 2 };
+    });
+    // from more_arrays.ts:72
+    let entries: Array<Rc<Entry>> = Array::from_vec(vec![Rc::new(Entry { name: Field::new(Str::ascii("a")), score: Cell::new(n) }), Rc::new(Entry { name: Field::new(Str::ascii("b")), score: Cell::new(2) }), Rc::new(Entry { name: Field::new(Str::ascii("c")), score: Cell::new(n) })]);
+    // from more_arrays.ts:73
+    let found: Option<Rc<Entry>> = entries.find_last(|e: Rc<Entry>, _: i32| -> bool {
+        return e.score.get() == n;
+    });
+    // from more_arrays.ts:74
+    let missing: Option<Rc<Entry>> = entries.find_last(|e: Rc<Entry>, _: i32| -> bool {
+        return e.score.get() > 100;
+    });
+    // from more_arrays.ts:75
+    let maybe: Array<Option<i32>> = Array::from_vec(vec![Some(1), None, Some(n)]);
+    // from more_arrays.ts:76
+    let empty: Option<i32> = maybe.find_last(|v: Option<i32>, at: i32| -> bool {
+        return at == 1;
+    }).flatten();
+    // from more_arrays.ts:77
+    let name: Str = entries.find_last(|e: Rc<Entry>, at: i32| -> bool {
+        return at < n;
+    }).map(|__it19: Rc<Entry>| __it19.name.get()).unwrap_or_else(|| Str::ascii("-"));
+    // from more_arrays.ts:78
+    let at: i32 = items.find_last_index(|v: i32, _: i32| -> bool {
+        return v == 1;
+    });
+    // from more_arrays.ts:79
+    let none: i32 = items.find_last_index(|v: i32, i: i32| -> bool {
+        return i > 10;
+    });
+    // from more_arrays.ts:80
+    let changing: Array<i32> = Array::from_vec(vec![1, 2, 3]);
+    // from more_arrays.ts:81
+    let stable: i32 = changing.find_last_index(|v: i32, _: i32| -> bool {
+        // from more_arrays.ts:82
+        changing.push(v);
+        // from more_arrays.ts:83
+        return v == 1;
+    });
+    // from more_arrays.ts:85
+    return Str::concat(&[&found.clone().map(|__it24: Rc<Entry>| __it24.name.get()).unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &Str::from(missing.is_none()), &Str::ascii(" "), &Str::from(empty.is_none()), &Str::ascii(" "), &name, &Str::ascii(" "), &Str::from(at), &Str::ascii(" "), &Str::from(none), &Str::ascii(" "), &Str::from(stable), &Str::ascii(" "), &changing.join(&Str::ascii(","))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

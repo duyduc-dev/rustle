@@ -33,6 +33,8 @@ impl Checker {
             "addEventListener" => return self.add_listener(pos, element, args),
             "querySelector" => return self.query(pos, Some(element), false, false, args),
             "querySelectorAll" => return self.needs_array_from(pos),
+            "closest" => return self.closest(pos, element, false, args),
+            "matches" => (DomOp::Matches, vec![Type::String], Type::Boolean),
             _ => {
                 let found = crate::type_name(&element.ty);
                 let message = format!("method `{method}` is not supported on `{found}`");

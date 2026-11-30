@@ -6,7 +6,8 @@ use crate::typed::{self, ArrayMethod, ListMethod};
 use tsrs_frontend::ast::{self, Pos, Type};
 
 const METHODS: &str = "arrays support `push`, `pop`, `shift`, `unshift`, `map`, `filter`, \
-     `forEach`, `reduce`, `reduceRight`, `flatMap`, `some`, `every`, `find`, `findIndex`, `sort`, `indexOf`, \
+     `forEach`, `reduce`, `reduceRight`, `flatMap`, `some`, `every`, `find`, `findIndex`, \
+     `findLast`, `findLastIndex`, `sort`, `indexOf`, \
      `lastIndexOf`, `includes`, `at`, `join`, `slice`, `concat`, `reverse`, `splice` and \
      `flat` so far";
 
@@ -22,6 +23,7 @@ fn callback_method(name: &str) -> Option<ArrayMethod> {
         "some" => ArrayMethod::Some,
         "every" => ArrayMethod::Every,
         "findIndex" => ArrayMethod::FindIndex,
+        "findLastIndex" => ArrayMethod::FindLastIndex,
         _ => return None,
     })
 }
@@ -50,13 +52,20 @@ impl Checker {
             "sort" => self.sort(pos, object, element, args),
             "at" if before_fallback => self.array_at(pos, object, element, args),
             "at" => self.at_needs_fallback(pos),
-            "find" if before_fallback => {
-                self.array_call(pos, object, element, name, ArrayMethod::Find, args)
+            "find" | "findLast" if before_fallback => {
+                let method = if name == "find" {
+                    ArrayMethod::Find
+                } else {
+                    ArrayMethod::FindLast
+                };
+                self.array_call(pos, object, element, name, method, args)
             }
-            "find" => {
-                let help = "write `const found: Item | null = items.find(...) ?? null;`, \
-                            or use `findIndex`";
-                let message = "`find` can return `undefined`, which tsrs does not have";
+            "find" | "findLast" => {
+                let help = format!(
+                    "write `const found: Item | null = items.{name}(...) ?? null;`, or use \
+                     `{name}Index`"
+                );
+                let message = format!("`{name}` can return `undefined`, which tsrs does not have");
                 self.fail_with_help(pos, message, help)
             }
             _ => {

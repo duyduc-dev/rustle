@@ -130,4 +130,32 @@ impl<T: Clone> Array<T> {
         }
         -1
     }
+
+    /// `a.findLast(f)`: like `find`, from the last item.
+    #[track_caller]
+    pub fn find_last(&self, f: impl Fn(T, i32) -> bool) -> Option<T> {
+        for index in (0..self.length()).rev() {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during findLast()");
+            };
+            if f(item.clone(), index) {
+                return Some(item);
+            }
+        }
+        None
+    }
+
+    /// `a.findLastIndex(f)`
+    #[track_caller]
+    pub fn find_last_index(&self, f: impl Fn(T, i32) -> bool) -> i32 {
+        for index in (0..self.length()).rev() {
+            let Some(item) = self.item(index) else {
+                panic!("the array was shortened during findLastIndex()");
+            };
+            if f(item, index) {
+                return index;
+            }
+        }
+        -1
+    }
 }

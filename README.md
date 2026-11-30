@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M28, `throw`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M29, finding things.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -793,10 +793,10 @@ When no part calls a function, `a[i] += v` is simply
 |---|---|---|
 | `push`, `pop`, `shift`, `unshift` | the same names | `push` and `unshift` take one item; using the value of `pop` or `shift` on an empty array stops |
 | `splice(start, count, ...items)` | `splice(start, count, vec![...])`, `splice_from(start)` | changes the array and returns what was taken out |
-| `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
+| `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex`, `findLastIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
 | `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |
 | `Array.from(items)` | the same as `[...items]` | an array, a set, or a map's `keys()` or `values()`; no mapping function |
-| `find(...) ?? null` | `find` | only in this form |
+| `find(...) ?? null`, `findLast(...) ?? null` | `find`, `find_last` | only in this form |
 | `at(i) ?? other` | `at` | a negative `i` counts from the end; only on the left of `??` |
 | `flat()` | `flat` | one level: an array of arrays into one array |
 | `sort(compare)` | `sort` | the comparison is required |
@@ -1227,6 +1227,8 @@ input.on_keydown({
 | `clearTimeout(id)`, `clearInterval(id)` | `__web::clear_timeout(id)`, `clear_interval` | |
 | `document.querySelector(s)`, `e.querySelector(s)` | `__web::query_selector(&s)`, `e.query_selector(&s)` | gives `Option<HTMLElement>` |
 | `Array.from(document.querySelectorAll(s))`, `for (const e of ...)` | `__web::query_selector_all(&s)` | gives `Array<HTMLElement>` |
+| `e.parentElement` | `e.parent_element()` | gives `Option<HTMLElement>`; cannot be assigned |
+| `e.closest(s)`, `e.matches(s)` | `e.closest(&s)`, `e.matches(&s)` | `closest<HTMLInputElement>(s)` stops if something else is found |
 | `e.classList.add(a, b)`, `remove` | `e.add_classes(&[&a, &b])`, `remove_classes` | |
 | `e.classList.toggle(c)`, `toggle(c, on)`, `contains(c)` | `toggle_class`, `force_class`, `has_class` | |
 | `e.style.color`, `e.style.color = v` | `e.style(&name)`, `e.set_style(&name, &v)` | common properties |
@@ -1265,7 +1267,8 @@ uses the page.
 - `classList` and `style` can only be used at once: they cannot be stored or
   passed on. After a dot, `style` knows about 60 common properties and rejects
   others; use `setProperty` for the rest.
-- Not yet: children and parents, other events and other properties of events.
+- Not yet: `children` (use `querySelectorAll(":scope > *")`), other events and
+  other properties of events.
 - Exported functions cannot take or return elements.
 - Listeners can interrupt each other, as in JS: removing, moving or replacing an
   input that has the focus runs its `change` listener at once, in the middle of
@@ -1406,7 +1409,7 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: `?.()`, other integer types, regular expressions, and the remaining
-  array and string methods (`findLast`, `entries`, `localeCompare` and so on).
+  array and string methods (`entries`, `localeCompare` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

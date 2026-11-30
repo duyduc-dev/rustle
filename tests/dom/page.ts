@@ -414,6 +414,39 @@ function listing(box: HTMLElement): void {
   console.log(fields.flatMap((field: HTMLInputElement): string[] => [field.value]).join());
 }
 
+// Going from an element outwards.
+function around(box: HTMLElement): void {
+  box.id = "around";
+  const list: HTMLElement = make("ul", "", box);
+  list.className = "outer";
+  const row: HTMLElement = make("li", "", list);
+  const label: HTMLElement = make("span", "x", row);
+  const parent: HTMLElement | null = label.parentElement;
+  console.log(parent === row, label.parentElement?.parentElement === list, label.parentElement?.className ?? "-");
+  const nearest: HTMLElement | null = label.closest("li, ul");
+  const outer: HTMLElement | null = label.closest<HTMLElement>(".outer");
+  console.log(nearest === row, outer === list, label.closest("span") === label, label.closest("table"));
+  console.log(label.matches("span"), label.matches("#around li > span"), row.matches(".outer"));
+  const input: HTMLInputElement = document.createElement("input");
+  row.appendChild(input);
+  const found: HTMLInputElement | null = input.closest("input");
+  console.log(found === input, found?.parentElement === row);
+  // A text written just before has already removed what was inside.
+  row.textContent = "gone";
+  console.log(label.parentElement, label.closest("ul"), input.matches("li input"));
+  let detached: HTMLElement | null = document.createElement("b");
+  detached = detached.parentElement;
+  console.log(detached);
+  let step: HTMLElement | null = row;
+  const path: string[] = [];
+  while (step !== null && !step.matches("#around")) {
+    path.push(step.matches("li") ? "li" : "ul");
+    step = step.parentElement;
+  }
+  const last: string | null = path.findLast((p: string): boolean => p === "li") ?? null;
+  console.log(path.join(">"), last);
+}
+
 // Timers, and a form that is sent without leaving the page.
 function timing(box: HTMLElement): void {
   const log: HTMLElement = make("p", "", box);
@@ -516,6 +549,7 @@ export function main(): void {
   printing(make("article", "", app));
   styling(make("aside", "", app));
   listing(make("header", "", app));
+  around(make("main", "", app));
   timing(make("footer", "", app));
   counting(make("nav", "", app));
 }

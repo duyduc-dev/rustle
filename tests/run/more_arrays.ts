@@ -1,4 +1,4 @@
-// `flatMap`, `reduceRight` and `Array.from`.
+// `flatMap`, `reduceRight`, `Array.from` and `findLast`.
 
 type Mode = "on" | "off";
 
@@ -60,4 +60,27 @@ export function copies(text: string): string {
   const plain: string[] = Array.from(modes);
   const wider: string[] = [...modes, "other"];
   return `${list.join("|")} ${keys.length} ${values.join()} ${copy.length} ${list.length} ${plain.join()} ${wider.join()}`;
+}
+
+interface Entry {
+  name: string;
+  score: i32;
+}
+
+export function lastOnes(n: i32): string {
+  const items: i32[] = [1, 2, 3, 4, 5].map((v: number): i32 => (v < n ? 1 : 2));
+  const entries: Entry[] = [{ name: "a", score: n }, { name: "b", score: 2 }, { name: "c", score: n }];
+  const found: Entry | null = entries.findLast((e: Entry): boolean => e.score === n) ?? null;
+  const missing: Entry | null = entries.findLast((e: Entry): boolean => e.score > 100) ?? null;
+  const maybe: (i32 | null)[] = [1, null, n];
+  const empty: i32 | null = maybe.findLast((v: i32 | null, at: i32): boolean => at === 1) ?? null;
+  const name: string = entries.findLast((e: Entry, at: i32): boolean => at < n)?.name ?? "-";
+  const at: i32 = items.findLastIndex((v: i32): boolean => v === 1);
+  const none: i32 = items.findLastIndex((v: i32, i: i32): boolean => i > 10);
+  const changing: i32[] = [1, 2, 3];
+  const stable: i32 = changing.findLastIndex((v: i32): boolean => {
+    changing.push(v);
+    return v === 1;
+  });
+  return `${found?.name ?? "-"} ${missing === null} ${empty === null} ${name} ${at} ${none} ${stable} ${changing.join()}`;
 }

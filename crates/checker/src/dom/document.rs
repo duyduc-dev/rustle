@@ -18,6 +18,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         match op {
             DomOp::QuerySelector { all: true, .. } => return self.needs_array_from(pos),
+            DomOp::Closest { input } => return self.closest_from(pos, input, args),
             DomOp::QuerySelector { within, input, .. } => {
                 return self.query_from(pos, within, input, false, args);
             }

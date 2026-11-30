@@ -29,7 +29,8 @@ impl Checker {
                 method,
                 args,
             } if matches!(method.as_str(), "at" | "get")
-                || (method == "find" && matches!(right.kind, ExprKind::Null)) =>
+                || (matches!(method.as_str(), "find" | "findLast")
+                    && matches!(right.kind, ExprKind::Null)) =>
             {
                 Some((object, method, args))
             }
@@ -126,7 +127,7 @@ fn is_search(call: &typed::Expr) -> bool {
     matches!(
         call.kind,
         Typed::ArrayCall {
-            method: ArrayMethod::Find,
+            method: ArrayMethod::Find | ArrayMethod::FindLast,
             ..
         } | Typed::ListCall {
             method: ListMethod::At,

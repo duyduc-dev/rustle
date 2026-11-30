@@ -99,6 +99,8 @@ async function domErrors({ open, call, click, text, seen }) {
     ["badClass", "class", /class name/],
     ["notInput", "kind", /not an <input>/],
     ["badSelectorAll", "every", /selector/],
+    ["badClosest", "around", /selector/],
+    ["badMatch", "match", /selector/],
     ["notInputs", "kinds", /not an <input>/],
   ]) {
     await open("stops", "wasm");

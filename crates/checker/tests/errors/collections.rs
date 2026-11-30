@@ -214,3 +214,38 @@ fn more_array_methods_are_checked() {
          function f(c: C): i32[] { return [...c.querySelectorAll(\"\")]; }",
     );
 }
+
+#[test]
+fn finding_is_checked() {
+    let source =
+        |body: &str| format!("function f(a: i32[], s: string, e: HTMLElement): void {{ {body} }}");
+    for (body, message) in [
+        (
+            "const n: i32 = a.findLast((v: i32): boolean => true);",
+            "`findLast` can return `undefined`, which tsrs does not have",
+        ),
+        (
+            "e.parentElement = null;",
+            "`parentElement` cannot be assigned",
+        ),
+        ("e.closest();", "`closest` expects 1 argument, found 0"),
+        (
+            "s.closest<HTMLElement>(\"p\");",
+            "only an element can be searched, not a `string`",
+        ),
+        ("e.matches(1);", "expected `string`, found `number`"),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "const n: i32 | null = a.findLast((v: i32): boolean => true) ?? null; \
+         const i: i32 = a.findLastIndex((v: i32, at: i32): boolean => at > 0); \
+         const p: HTMLElement | null = e.parentElement; const q: boolean = e.matches(\"p\"); \
+         const c: HTMLInputElement | null = e.closest<HTMLInputElement>(\".x\"); \
+         const d: HTMLElement | null = e.closest(\"p\")?.parentElement ?? null;",
+    ));
+}
