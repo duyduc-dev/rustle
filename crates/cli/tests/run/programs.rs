@@ -1,0 +1,99 @@
+//! Programs whose Wasm must agree with plain JS in Node.
+
+use super::compare;
+use super::compare_with_js;
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn semantics_match_js() {
+    compare_with_js("tests/run/semantics.ts", "tests/run/semantics.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nullable_matches_js_or_stops() {
+    compare_with_js("tests/run/nullable.ts", "tests/run/nullable.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn endless_recursion_never_breaks_the_module() {
+    compare_with_js("tests/run/overflow.ts", "tests/run/overflow.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn tagged_unions_match_js() {
+    compare_with_js("tests/run/tagged.ts", "tests/run/tagged.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn unions_match_js_or_stop() {
+    compare_with_js("tests/run/unions.ts", "tests/run/unions.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn closures_match_js_or_stop() {
+    compare_with_js("tests/run/closures.ts", "tests/run/closures.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn remainder_matches_js() {
+    compare_with_js("tests/run/remainder.ts", "tests/run/remainder.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn objects_match_js_or_stop() {
+    compare_with_js("tests/run/objects.ts", "tests/run/objects.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn arrays_match_js_or_stop() {
+    compare_with_js("tests/run/arrays.ts", "tests/run/arrays.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn strings_match_js_or_stop() {
+    compare_with_js("tests/run/strings.ts", "tests/run/strings.cases.json");
+}
+
+/// A quick build is compiled differently, so the cases that depend on how the
+/// code is compiled are run on it as well.
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn quick_builds_match_js() {
+    for name in ["overflow", "float_division", "integers", "semantics"] {
+        compare(
+            &format!("tests/run/{name}.ts"),
+            &format!("tests/run/{name}.cases.json"),
+            &["--quick"],
+        );
+    }
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn float_division_matches_js() {
+    compare_with_js(
+        "tests/run/float_division.ts",
+        "tests/run/float_division.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn integers_match_js_or_stop() {
+    compare_with_js("tests/run/integers.ts", "tests/run/integers.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn fib_example_matches_js() {
+    compare_with_js("examples/fib.ts", "tests/run/fib.cases.json");
+}
