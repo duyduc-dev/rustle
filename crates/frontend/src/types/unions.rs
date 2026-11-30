@@ -1,0 +1,118 @@
+//! Union types.
+
+use crate::ast::Type;
+use crate::ast::TypeKind;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use oxc_ast::ast::{self as js, TSType};
+use oxc_span::Span;
+use std::collections::HashMap;
+
+impl Lowerer {
+    /// `A | B`, `T | null`, or both together.
+    pub(crate) fn union_type(&self, union: &js::TSUnionType) -> Lowered<Type> {
+        let mut members = Vec::new();
+        let mut has_null = false;
+        for ty in &union.types {
+            let lowered = match ty {
+                TSType::TSNullKeyword(_) => {
+                    has_null = true;
+                    continue;
+                }
+                TSType::TSUndefinedKeyword(keyword) => {
+                    return Err(
+                        self.error(keyword.span, "`undefined` is not supported: use `null`")
+                    );
+                }
+                other => self.value_type(other)?,
+            };
+            // A union in parentheses, or named with `type`, joins this one.
+            let lowered = match lowered {
+                Type::Nullable(inner) => {
+                    has_null = true;
+                    *inner
+                }
+                other => other,
+            };
+            match lowered {
+                Type::Union(inner) => members.extend(inner),
+                Type::Tagged(names) => members.extend(names.into_iter().map(Type::Object)),
+                other => members.push(other),
+            }
+        }
+        // The same order however it was written, so that equal unions are equal.
+        let order = |ty: &Type| match ty {
+            Type::Number => (0, String::new()),
+            Type::I32 => (1, String::new()),
+            Type::String => (2, String::new()),
+            Type::Boolean => (3, String::new()),
+            Type::Object(name) => (4, name.clone()),
+            _ => (5, String::new()),
+        };
+        members.sort_by_key(order);
+        members.dedup();
+        let ty = match members.len() {
+            0 => return Err(self.error(union.span, "a type cannot be only `null`")),
+            1 => members.remove(0),
+            _ if members.iter().all(|m| matches!(m, Type::Object(_))) => {
+                self.tagged_union(union.span, members)?
+            }
+            _ => {
+                if members.iter().any(|member| order(member).0 >= 4) {
+                    return Err(self
+                        .error(
+                            union.span,
+                            "a union can combine either `number`, `i32`, `string` and `boolean`, \
+                             or object types with a `kind`",
+                        )
+                        .with_help("`T | null` works with any type"));
+                }
+                if members.contains(&Type::Number) && members.contains(&Type::I32) {
+                    return Err(self
+                        .error(
+                            union.span,
+                            "`number` and `i32` cannot be in one union: `typeof` calls both \
+                             \"number\"",
+                        )
+                        .with_help("use `number`"));
+                }
+                Type::Union(members)
+            }
+        };
+        Ok(if has_null {
+            Type::Nullable(Box::new(ty))
+        } else {
+            ty
+        })
+    }
+
+    /// A union of object types, which must each have a different `kind`.
+    pub(crate) fn tagged_union(&self, span: Span, members: Vec<Type>) -> Lowered<Type> {
+        let mut names = Vec::new();
+        let mut taken: HashMap<&str, &str> = HashMap::new();
+        for member in &members {
+            let Type::Object(name) = member else {
+                unreachable!("the caller passes objects");
+            };
+            if self.types.get(name) == Some(&TypeKind::Class) {
+                return Err(self.error(span, format!("class `{name}` cannot be in a union yet")));
+            }
+            let Some(tag) = self.tags.get(name) else {
+                return Err(self
+                    .error(
+                        span,
+                        format!("`{name}` cannot be in a union without a `kind`"),
+                    )
+                    .with_help("add a property such as `kind: \"circle\";` to each member"));
+            };
+            if let Some(other) = taken.insert(tag, name) {
+                return Err(self.error(
+                    span,
+                    format!("`{other}` and `{name}` have the same `kind`, \"{tag}\""),
+                ));
+            }
+            names.push(name.clone());
+        }
+        Ok(Type::Tagged(names))
+    }
+}

@@ -1,0 +1,66 @@
+//! The expressions directly inside an expression.
+
+use tsrs_checker::typed::{Expr, ExprKind};
+
+/// The expressions directly inside this one.
+pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
+    match &expr.kind {
+        ExprKind::Number(_)
+        | ExprKind::Integer(_)
+        | ExprKind::Boolean(_)
+        | ExprKind::String(_)
+        | ExprKind::Variable(_)
+        | ExprKind::SharedVariable(_)
+        // What is inside an arrow function runs later, if at all.
+        | ExprKind::Arrow(_)
+        | ExprKind::FunctionRef(_)
+        | ExprKind::This
+        | ExprKind::Null => Vec::new(),
+        ExprKind::Apply { callee, args } => std::iter::once(&**callee).chain(args).collect(),
+        ExprKind::ArrayCall {
+            object,
+            callback,
+            initial,
+            ..
+        } => [Some(object), Some(callback), initial.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(|child| &**child)
+            .collect(),
+        ExprKind::Unary { operand: inner, .. }
+        | ExprKind::Widen(inner)
+        | ExprKind::ToI32(inner)
+        | ExprKind::ToStr(inner)
+        | ExprKind::Length(inner)
+        | ExprKind::Pop(inner)
+        | ExprKind::Field { object: inner, .. }
+        | ExprKind::Wrap(inner)
+        | ExprKind::Unwrap(inner)
+        | ExprKind::WidenNullable(inner)
+        | ExprKind::Convert(inner)
+        | ExprKind::Kind(inner)
+        | ExprKind::SharedField { object: inner, .. }
+        | ExprKind::IsType { value: inner, .. }
+        | ExprKind::IsNull { value: inner, .. } => vec![inner],
+        ExprKind::Coalesce { left, right } => vec![left, right],
+        ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
+        ExprKind::MethodCall { object, args, .. } => {
+            std::iter::once(&**object).chain(args).collect()
+        }
+        ExprKind::Binary { left, right, .. } => vec![left, right],
+        ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
+            vec![object, index]
+        }
+        ExprKind::Push { object, value } => vec![object, value],
+        ExprKind::Call { args: parts, .. }
+        | ExprKind::New { args: parts, .. }
+        | ExprKind::Concat(parts)
+        | ExprKind::ArrayLiteral(parts)
+        | ExprKind::Dom { args: parts, .. } => parts.iter().collect(),
+        ExprKind::Slice { object, start, end } => [Some(object), start.as_ref(), end.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(|child| &**child)
+            .collect(),
+    }
+}

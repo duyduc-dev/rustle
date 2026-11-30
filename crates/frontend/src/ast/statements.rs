@@ -1,0 +1,89 @@
+//! Statements.
+
+use crate::ast::AssignOp;
+use crate::ast::BindingId;
+use crate::ast::Expr;
+use crate::ast::Pos;
+use crate::ast::Type;
+
+#[derive(Debug)]
+pub struct Stmt {
+    pub pos: Pos,
+    pub kind: StmtKind,
+}
+
+#[derive(Debug)]
+pub enum StmtKind {
+    /// `let` or `const`.
+    Let {
+        id: BindingId,
+        name: String,
+        ty: Type,
+        value: Expr,
+    },
+    /// `x = v`, `x += v`, and also `x++` (stored as `x += 1`).
+    Assign {
+        id: BindingId,
+        name: String,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// `object[index] = value`, and `object[index] += value` and friends.
+    AssignElement {
+        object: Expr,
+        index: Expr,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// `object.field = value`, and `object.field += value` and friends.
+    AssignField {
+        object: Expr,
+        field: String,
+        op: AssignOp,
+        value: Expr,
+    },
+    /// A function call whose result is ignored.
+    Call(Expr),
+    If {
+        condition: Expr,
+        then_body: Vec<Stmt>,
+        else_body: Option<Vec<Stmt>>,
+    },
+    /// Both `while` and `for`. A `while` has no `init` and no `update`.
+    Loop {
+        init: Vec<Stmt>,
+        condition: Option<Expr>,
+        // `Box` puts the value on the heap. A type cannot directly contain
+        // itself in Rust, because its size would be infinite.
+        update: Option<Box<Stmt>>,
+        body: Vec<Stmt>,
+    },
+    /// `for (const name of iterable)`
+    ForOf {
+        id: BindingId,
+        name: String,
+        iterable: Expr,
+        body: Vec<Stmt>,
+    },
+    Block(Vec<Stmt>),
+    /// `switch (subject.kind)`, where `subject` is a variable.
+    Switch {
+        /// Different for every `switch` in the file.
+        id: usize,
+        subject: Box<Expr>,
+        cases: Vec<Case>,
+    },
+    Break,
+    Continue,
+    Return(Option<Expr>),
+}
+
+/// The cases that share one body, such as `case "a": case "b": ...`.
+#[derive(Debug)]
+pub struct Case {
+    pub tags: Vec<(String, Pos)>,
+    /// `default:` is one of the labels. Only the last case can have it.
+    pub is_default: bool,
+    pub body: Vec<Stmt>,
+    pub pos: Pos,
+}

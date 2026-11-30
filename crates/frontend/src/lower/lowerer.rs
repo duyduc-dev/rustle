@@ -1,0 +1,93 @@
+//! The state of lowering, and reporting errors.
+
+use crate::ast::BindingId;
+use crate::ast::Pos;
+use crate::ast::Type;
+use crate::ast::TypeKind;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic::LineIndex;
+use crate::lower::BUILTINS;
+use oxc_span::Span;
+use std::collections::{HashMap, HashSet};
+
+// `Result<T, E>` is either `Ok(T)` or `Err(E)`. The `?` operator used below
+// returns early on `Err`, much like an exception propagating, but visibly.
+pub(crate) type Lowered<T> = Result<T, Diagnostic>;
+
+#[derive(Clone, Copy)]
+pub(crate) struct Binding {
+    pub(crate) id: BindingId,
+    pub(crate) is_const: bool,
+    /// False between the start of a block and the line that declares the name.
+    pub(crate) initialized: bool,
+}
+
+pub(crate) struct Lowerer {
+    pub(crate) positions: LineIndex,
+    pub(crate) function_names: HashSet<String>,
+    /// The interfaces and classes of the file.
+    pub(crate) types: HashMap<String, TypeKind>,
+    /// Whether `this` means something here.
+    pub(crate) in_class: bool,
+    /// Innermost scope last.
+    pub(crate) scopes: Vec<HashMap<String, Binding>>,
+    pub(crate) next_id: BindingId,
+    pub(crate) reassigned: HashSet<BindingId>,
+    pub(crate) loop_depth: usize,
+    /// How many `switch` statements surround the code, inside the innermost
+    /// function.
+    pub(crate) switch_depth: usize,
+    pub(crate) switch_count: usize,
+    /// The `kind` of each object type that declares one.
+    pub(crate) tags: HashMap<String, String>,
+    /// `type` names not worked out yet.
+    pub(crate) pending_aliases: HashSet<String>,
+    /// What each other `type` name stands for.
+    pub(crate) aliases: HashMap<String, Type>,
+    pub(crate) union_names: Vec<(String, Vec<String>)>,
+    /// Set when a type could not be lowered only because it uses a pending name.
+    pub(crate) waiting: std::cell::Cell<bool>,
+    /// The arrow functions being lowered, innermost last.
+    pub(crate) closures: Vec<Closure>,
+    pub(crate) captured: HashSet<BindingId>,
+    pub(crate) assigned_by_closures: HashSet<BindingId>,
+    pub(crate) arrow_count: usize,
+    /// Set once the page is mentioned. A `Cell` can be changed through `&self`,
+    /// which lowering a type has.
+    pub(crate) uses_dom: std::cell::Cell<bool>,
+}
+
+/// What is being learned about one arrow function.
+pub(crate) struct Closure {
+    /// Scopes from this position on belong to the arrow function.
+    pub(crate) first_scope: usize,
+    pub(crate) captures: Vec<(BindingId, String)>,
+    pub(crate) uses_this: bool,
+}
+
+impl Lowerer {
+    pub(crate) fn error(&self, span: Span, message: impl Into<String>) -> Diagnostic {
+        self.positions.diagnostic(span.start as usize, message)
+    }
+
+    pub(crate) fn position(&self, span: Span) -> Pos {
+        self.positions.position(span.start as usize)
+    }
+
+    pub(crate) fn check_name(&self, name: &str, span: Span) -> Lowered<()> {
+        let ascii = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !ascii {
+            return Err(self.error(
+                span,
+                format!("`{name}`: names may only use ASCII letters, digits and `_`"),
+            ));
+        }
+        if name == "_" || name.starts_with("__") {
+            return Err(self.error(span, format!("`{name}` is a reserved name")));
+        }
+        if BUILTINS.contains(&name) {
+            return Err(self.error(span, format!("`{name}` is a built-in function")));
+        }
+        Ok(())
+    }
+}

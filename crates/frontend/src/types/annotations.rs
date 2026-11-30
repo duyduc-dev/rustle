@@ -1,0 +1,132 @@
+//! Type annotations.
+
+use crate::ast::Type;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use oxc_ast::ast::{self as js, TSType};
+use oxc_span::GetSpan;
+
+/// The browser type this names, if it does.
+pub(crate) fn page_type(reference: &js::TSTypeReference) -> Option<Type> {
+    [
+        ("HTMLElement", Type::Element),
+        ("HTMLInputElement", Type::Input),
+        ("KeyboardEvent", Type::KeyboardEvent),
+    ]
+    .into_iter()
+    .find_map(|(name, ty)| is_named(reference, name).then_some(ty))
+}
+
+/// Is this the type name `i32`?
+pub(crate) fn is_i32(reference: &js::TSTypeReference) -> bool {
+    reference.type_arguments.is_none() && is_named(reference, "i32")
+}
+
+pub(crate) fn is_named(reference: &js::TSTypeReference, name: &str) -> bool {
+    matches!(
+        &reference.type_name,
+        js::TSTypeName::IdentifierReference(id) if id.name == name
+    )
+}
+
+impl Lowerer {
+    /// The type of a variable or parameter.
+    pub(crate) fn value_type(&self, ty: &TSType) -> Lowered<Type> {
+        match ty {
+            TSType::TSNumberKeyword(_) => Ok(Type::Number),
+            TSType::TSBooleanKeyword(_) => Ok(Type::Boolean),
+            TSType::TSStringKeyword(_) => Ok(Type::String),
+            TSType::TSTypeReference(reference) if is_i32(reference) => Ok(Type::I32),
+            TSType::TSArrayType(array) => {
+                let element = self.value_type(&array.element_type)?;
+                Ok(Type::Array(Box::new(element)))
+            }
+            // `Array<T>` is the same as `T[]`.
+            TSType::TSTypeReference(reference)
+                if is_named(reference, "Array")
+                    && reference
+                        .type_arguments
+                        .as_ref()
+                        .is_some_and(|arguments| arguments.params.len() == 1) =>
+            {
+                let arguments = reference.type_arguments.as_ref().expect("just checked");
+                let element = self.value_type(&arguments.params[0])?;
+                Ok(Type::Array(Box::new(element)))
+            }
+            TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_none() && page_type(reference).is_some() =>
+            {
+                self.uses_dom.set(true);
+                Ok(page_type(reference).expect("just checked"))
+            }
+            TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
+                let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
+                    return Err(self.error(reference.span, "unsupported type"));
+                };
+                let name = id.name.as_str();
+                if let Some(named) = self.aliases.get(name) {
+                    return Ok(named.clone());
+                }
+                if self.pending_aliases.contains(name) {
+                    self.waiting.set(true);
+                    return Err(self.error(id.span, format!("type `{name}` is not ready")));
+                }
+                if !self.types.contains_key(name) {
+                    return Err(self.error(id.span, format!("cannot find type `{name}`")));
+                }
+                Ok(Type::Object(name.to_string()))
+            }
+            TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
+            TSType::TSUnionType(union) => self.union_type(union),
+            TSType::TSFunctionType(function) => self.function_type(function),
+            TSType::TSLiteralType(literal) => Err(self
+                .error(
+                    literal.span,
+                    "a literal type is only supported for the `kind` of an object type",
+                )
+                .with_help("use `string`, or give each object type one `kind`")),
+            TSType::TSTypeLiteral(literal) => Err(self
+                .error(literal.span, "unsupported type")
+                .with_help("declare an interface for an object type")),
+            other => Err(self.error(other.span(), "unsupported type").with_help(
+                "the types supported so far are `number`, `i32`, `boolean`, `string`, \
+                 interfaces, classes and arrays of these",
+            )),
+        }
+    }
+
+    /// `(a: A) => R`
+    pub(crate) fn function_type(&self, function: &js::TSFunctionType) -> Lowered<Type> {
+        if function.type_parameters.is_some() || function.this_param.is_some() {
+            return Err(self.error(function.span, "generic and `this` types are not supported"));
+        }
+        if function.params.rest.is_some() {
+            return Err(self.error(function.span, "rest parameters are not supported"));
+        }
+        let mut params = Vec::new();
+        for param in &function.params.items {
+            let Some(annotation) = &param.type_annotation else {
+                return Err(self.error(
+                    param.span,
+                    "every parameter in a function type needs a type annotation",
+                ));
+            };
+            if param.optional {
+                return Err(self.error(param.span, "optional parameters are not supported yet"));
+            }
+            params.push(self.value_type(&annotation.type_annotation)?);
+        }
+        let returns = self.return_type(&function.return_type.type_annotation)?;
+        Ok(Type::Function {
+            params,
+            returns: Box::new(returns),
+        })
+    }
+
+    pub(crate) fn return_type(&self, ty: &TSType) -> Lowered<Type> {
+        match ty {
+            TSType::TSVoidKeyword(_) => Ok(Type::Void),
+            other => self.value_type(other),
+        }
+    }
+}

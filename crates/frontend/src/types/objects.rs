@@ -1,0 +1,145 @@
+//! Interfaces and object types.
+
+use crate::ast::Field;
+use crate::ast::TypeDecl;
+use crate::ast::TypeKind;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use crate::types::TypeSource;
+use oxc_ast::ast::{self as js, PropertyKey, TSSignature, TSType};
+use oxc_span::{GetSpan, Span};
+use std::collections::HashSet;
+
+/// The text of a type such as `"circle"`.
+pub(crate) fn literal_string(ty: &TSType) -> Option<String> {
+    let TSType::TSLiteralType(literal) = ty else {
+        return None;
+    };
+    let js::TSLiteral::StringLiteral(string) = &literal.literal else {
+        return None;
+    };
+    string.value.as_str().map(str::to_string)
+}
+
+/// The tag, if this member of an object type is `kind: "..."`.
+pub(crate) fn kind_tag(member: &TSSignature) -> Option<String> {
+    let TSSignature::TSPropertySignature(property) = member else {
+        return None;
+    };
+    let PropertyKey::StaticIdentifier(key) = &property.key else {
+        return None;
+    };
+    let annotation = property.type_annotation.as_ref()?;
+    if key.name.as_str() != "kind" {
+        return None;
+    }
+    literal_string(&annotation.type_annotation)
+}
+
+impl Lowerer {
+    /// `None` for a `type` that only names another type.
+    pub(crate) fn type_declaration(&mut self, source: &TypeSource) -> Lowered<Option<TypeDecl>> {
+        let declaration = match source {
+            TypeSource::Interface(node) => {
+                if node.type_parameters.is_some() {
+                    return Err(self.error(node.span, "generic types are not supported yet"));
+                }
+                if !node.extends.is_empty() {
+                    return Err(self.error(node.span, "`extends` is not supported yet"));
+                }
+                if node.declare {
+                    return Err(self.error(node.span, "`declare` is not supported"));
+                }
+                self.object_type(node.id.name.as_str(), node.id.span, &node.body.body)
+            }
+            TypeSource::Alias(node) => {
+                if node.type_parameters.is_some() {
+                    return Err(self.error(node.span, "generic types are not supported yet"));
+                }
+                let TSType::TSTypeLiteral(literal) = &node.type_annotation else {
+                    return Ok(None);
+                };
+                self.object_type(node.id.name.as_str(), node.id.span, &literal.members)
+            }
+            TypeSource::Class(node) => self.class(node),
+        };
+        declaration.map(Some)
+    }
+
+    pub(crate) fn object_type(
+        &mut self,
+        name: &str,
+        span: Span,
+        members: &[TSSignature],
+    ) -> Lowered<TypeDecl> {
+        let mut fields = Vec::new();
+        let mut names = HashSet::new();
+        for member in members {
+            let TSSignature::TSPropertySignature(property) = member else {
+                return Err(self.error(
+                    member.span(),
+                    "interfaces can only declare properties so far",
+                ));
+            };
+            if property.optional {
+                return Err(self.error(property.span, "optional properties are not supported yet"));
+            }
+            let field_name = self.member_name(&property.key, &mut names)?;
+            let Some(annotation) = &property.type_annotation else {
+                return Err(self.error(
+                    property.span,
+                    format!("property `{field_name}` needs a type annotation"),
+                ));
+            };
+            if literal_string(&annotation.type_annotation).is_some() {
+                if field_name != "kind" {
+                    return Err(self.error(
+                        annotation.type_annotation.span(),
+                        "only a property named `kind` can have a literal type",
+                    ));
+                }
+                // Recorded when the type was registered.
+                continue;
+            }
+            fields.push(Field {
+                ty: self.value_type(&annotation.type_annotation)?,
+                name: field_name,
+                pos: self.position(property.span),
+                readonly: property.readonly,
+                private: false,
+                initializer: None,
+            });
+        }
+        Ok(TypeDecl {
+            name: name.to_string(),
+            kind: TypeKind::Interface,
+            tag: self.tags.get(name).cloned(),
+            pos: self.position(span),
+            fields,
+            constructor: None,
+            methods: Vec::new(),
+        })
+    }
+
+    /// The name of a property, field or method. Each may be used only once.
+    pub(crate) fn member_name(
+        &self,
+        key: &PropertyKey,
+        taken: &mut HashSet<String>,
+    ) -> Lowered<String> {
+        let PropertyKey::StaticIdentifier(id) = key else {
+            let message = if matches!(key, PropertyKey::PrivateIdentifier(_)) {
+                "`#` names are not supported: use `private`"
+            } else {
+                "member names must be plain names"
+            };
+            return Err(self.error(key.span(), message));
+        };
+        let name = id.name.as_str();
+        self.check_name(name, id.span)?;
+        if !taken.insert(name.to_string()) {
+            return Err(self.error(id.span, format!("`{name}` is declared twice")));
+        }
+        Ok(name.to_string())
+    }
+}

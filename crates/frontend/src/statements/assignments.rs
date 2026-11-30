@@ -1,0 +1,138 @@
+//! Assignments, `++`, `--` and calls used as statements.
+
+use crate::ast::AssignOp;
+use crate::ast::Expr;
+use crate::ast::ExprKind;
+use crate::ast::Stmt;
+use crate::ast::StmtKind;
+use crate::lower::BAD_TARGET;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use oxc_ast::ast::{AssignmentTarget, Expression, SimpleAssignmentTarget};
+use oxc_span::{GetSpan, Span};
+use oxc_syntax::operator::{AssignmentOperator, UpdateOperator};
+
+impl Lowerer {
+    /// An expression in statement position: an assignment, `++`/`--`, or a call.
+    pub(crate) fn effect(&mut self, expression: &Expression) -> Lowered<Stmt> {
+        let span = expression.span();
+        let pos = self.position(span);
+        let kind = match expression {
+            Expression::ParenthesizedExpression(node) => return self.effect(&node.expression),
+            Expression::AssignmentExpression(node) => {
+                let op = match node.operator {
+                    AssignmentOperator::Assign => AssignOp::Set,
+                    AssignmentOperator::Addition => AssignOp::Add,
+                    AssignmentOperator::Subtraction => AssignOp::Subtract,
+                    AssignmentOperator::Multiplication => AssignOp::Multiply,
+                    AssignmentOperator::Division => AssignOp::Divide,
+                    AssignmentOperator::Remainder => AssignOp::Remainder,
+                    other => {
+                        return Err(self.error(
+                            span,
+                            format!("operator `{}` is not supported", other.as_str()),
+                        ));
+                    }
+                };
+                match &node.left {
+                    AssignmentTarget::AssignmentTargetIdentifier(target) => {
+                        let value = self.expression(&node.right)?;
+                        self.assignment(target.name.as_str(), target.span, op, value)?
+                    }
+                    AssignmentTarget::ComputedMemberExpression(member) if !member.optional => {
+                        // Lowered in the order JS evaluates them.
+                        StmtKind::AssignElement {
+                            object: self.expression(&member.object)?,
+                            index: self.expression(&member.expression)?,
+                            op,
+                            value: self.expression(&node.right)?,
+                        }
+                    }
+                    AssignmentTarget::StaticMemberExpression(member) if !member.optional => {
+                        StmtKind::AssignField {
+                            object: self.expression(&member.object)?,
+                            field: member.property.name.to_string(),
+                            op,
+                            value: self.expression(&node.right)?,
+                        }
+                    }
+                    _ => return Err(self.error(span, BAD_TARGET)),
+                }
+            }
+            Expression::UpdateExpression(node) => {
+                let op = match node.operator {
+                    UpdateOperator::Increment => AssignOp::Add,
+                    UpdateOperator::Decrement => AssignOp::Subtract,
+                };
+                let one = Expr {
+                    pos,
+                    kind: ExprKind::Number(1.0),
+                };
+                match &node.argument {
+                    SimpleAssignmentTarget::AssignmentTargetIdentifier(target) => {
+                        self.assignment(target.name.as_str(), target.span, op, one)?
+                    }
+                    SimpleAssignmentTarget::ComputedMemberExpression(member)
+                        if !member.optional =>
+                    {
+                        StmtKind::AssignElement {
+                            object: self.expression(&member.object)?,
+                            index: self.expression(&member.expression)?,
+                            op,
+                            value: one,
+                        }
+                    }
+                    SimpleAssignmentTarget::StaticMemberExpression(member) if !member.optional => {
+                        StmtKind::AssignField {
+                            object: self.expression(&member.object)?,
+                            field: member.property.name.to_string(),
+                            op,
+                            value: one,
+                        }
+                    }
+                    _ => return Err(self.error(span, BAD_TARGET)),
+                }
+            }
+            // `new X();` is allowed too: its constructor may do something.
+            Expression::CallExpression(_) | Expression::NewExpression(_) => {
+                StmtKind::Call(self.expression(expression)?)
+            }
+            Expression::SequenceExpression(_) => {
+                return Err(self.error(span, "the comma operator is not supported"));
+            }
+            _ => {
+                return Err(
+                    self.error(span, "only calls and assignments can be used as statements")
+                );
+            }
+        };
+        Ok(Stmt { pos, kind })
+    }
+
+    pub(crate) fn assignment(
+        &mut self,
+        name: &str,
+        span: Span,
+        op: AssignOp,
+        value: Expr,
+    ) -> Lowered<StmtKind> {
+        let binding = self.variable(name, span)?;
+        if binding.is_const {
+            return Err(self.error(
+                span,
+                format!("cannot assign to `{name}` because it is a constant"),
+            ));
+        }
+        self.reassigned.insert(binding.id);
+        let depth = self.locate(name).map_or(0, |(depth, _)| depth);
+        if self.closures.last().is_some_and(|c| depth < c.first_scope) {
+            self.assigned_by_closures.insert(binding.id);
+        }
+        Ok(StmtKind::Assign {
+            id: binding.id,
+            name: name.to_string(),
+            op,
+            value,
+        })
+    }
+}

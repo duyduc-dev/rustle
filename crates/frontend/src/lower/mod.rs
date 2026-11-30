@@ -1,0 +1,19 @@
+//! Converts oxc's syntax tree into ours ("lowering").
+//!
+//! This is also where unsupported syntax is rejected and where every name is
+//! resolved to its declaration. Types are checked later, by `tsrs-checker`.
+//!
+//! oxc's types carry a lifetime (`Statement<'a>`): the compiler's way of
+//! tracking that a node borrows from the arena and must not outlive it. We only
+//! borrow nodes while converting them, so Rust infers every lifetime here and
+//! none has to be written.
+
+mod functions;
+mod lowerer;
+mod program;
+mod reserved;
+
+pub(crate) use functions::*;
+pub(crate) use lowerer::*;
+pub(crate) use program::*;
+pub(crate) use reserved::*;

@@ -1,0 +1,66 @@
+//! Working out what `type` names stand for.
+
+use crate::ast::Type;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use crate::types::RESERVED_TYPES;
+use crate::types::TypeSource;
+
+pub(crate) fn without_null(ty: &Type) -> &Type {
+    match ty {
+        Type::Nullable(inner) => inner,
+        other => other,
+    }
+}
+
+impl Lowerer {
+    /// Works out what every `type` name stands for. One may use another that
+    /// comes later, so this goes round until nothing more can be worked out.
+    pub(crate) fn resolve_aliases(&mut self, sources: &[TypeSource]) -> Lowered<()> {
+        while !self.pending_aliases.is_empty() {
+            let mut progressed = false;
+            let mut stuck = None;
+            for source in sources {
+                let TypeSource::Alias(node) = source else {
+                    continue;
+                };
+                let name = node.id.name.as_str();
+                if !self.pending_aliases.contains(name) {
+                    continue;
+                }
+                if node.type_parameters.is_some() {
+                    return Err(self.error(node.span, "generic types are not supported yet"));
+                }
+                self.waiting.set(false);
+                match self.value_type(&node.type_annotation) {
+                    Ok(ty) => {
+                        if matches!(without_null(&ty), Type::Tagged(_))
+                            && RESERVED_TYPES.contains(&name)
+                        {
+                            let message = format!("`{name}` is a reserved type name");
+                            let help = "the generated Rust already uses this name: pick another";
+                            return Err(self.error(node.id.span, message).with_help(help));
+                        }
+                        if let Type::Tagged(members) = without_null(&ty)
+                            && !self.union_names.iter().any(|(_, known)| known == members)
+                        {
+                            self.union_names.push((name.to_string(), members.clone()));
+                        }
+                        self.pending_aliases.remove(name);
+                        self.aliases.insert(name.to_string(), ty);
+                        progressed = true;
+                    }
+                    // It uses a name that is not worked out yet.
+                    Err(_) if self.waiting.get() => stuck = Some((node.id.span, name)),
+                    Err(error) => return Err(error),
+                }
+            }
+            if !progressed && let Some((span, name)) = stuck {
+                return Err(self
+                    .error(span, format!("type `{name}` refers to itself"))
+                    .with_help("only an object type can contain itself, in a property"));
+            }
+        }
+        Ok(())
+    }
+}

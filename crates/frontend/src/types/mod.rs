@@ -1,0 +1,13 @@
+//! Types: annotations, and the interfaces, classes and `type` names of a file.
+
+mod aliases;
+mod annotations;
+mod classes;
+mod objects;
+mod register;
+mod reserved;
+mod unions;
+
+pub(crate) use objects::*;
+pub(crate) use register::*;
+pub(crate) use reserved::*;

@@ -1,0 +1,107 @@
+//! Expressions.
+
+use crate::ast::Arrow;
+use crate::ast::BinaryOp;
+use crate::ast::BindingId;
+use crate::ast::DomOp;
+use crate::ast::Pos;
+use crate::ast::TypeTag;
+use crate::ast::UnaryOp;
+
+#[derive(Debug)]
+pub struct Expr {
+    pub pos: Pos,
+    pub kind: ExprKind,
+}
+
+#[derive(Debug)]
+pub enum ExprKind {
+    /// A numeric literal. Whether it is an `i32` or a `number` depends on where
+    /// it is used, which the checker decides.
+    Number(f64),
+    Boolean(bool),
+    /// A string literal, as UTF-16 code units.
+    String(Vec<u16>),
+    /// `[a, b, c]`
+    Array(Vec<Expr>),
+    /// `` `a${x}b` ``. There is always one more text than there are values.
+    Template {
+        texts: Vec<Vec<u16>>,
+        values: Vec<Expr>,
+    },
+    Arrow(Box<Arrow>),
+    /// `typeof value === "tag"`, or `!==` when `negated`.
+    TypeofIs {
+        value: Box<Expr>,
+        tag: TypeTag,
+        negated: bool,
+    },
+    /// A function declared at the top level, used as a value.
+    FunctionValue(String),
+    /// A call of a function value, such as `callback(1)` or `list[0]()`.
+    Apply {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    /// `object.property`, including `.length`.
+    Member {
+        object: Box<Expr>,
+        property: String,
+    },
+    /// `document.getElementById(...)` or `document.createElement(...)`.
+    Document {
+        op: DomOp,
+        args: Vec<Expr>,
+    },
+    /// `this` inside a class.
+    This,
+    Null,
+    /// `left ?? right`
+    Coalesce {
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// `{ name: value, ... }`
+    Object(Vec<Property>),
+    /// `new Class(args)`
+    New {
+        class: String,
+        args: Vec<Expr>,
+    },
+    /// `object[index]`
+    Index {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// `object.method(args)`
+    MethodCall {
+        object: Box<Expr>,
+        method: String,
+        args: Vec<Expr>,
+    },
+    Variable {
+        id: BindingId,
+        name: String,
+    },
+    Unary {
+        op: UnaryOp,
+        operand: Box<Expr>,
+    },
+    Binary {
+        op: BinaryOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    Call {
+        callee: String,
+        args: Vec<Expr>,
+    },
+}
+
+/// One entry of an object literal.
+#[derive(Debug)]
+pub struct Property {
+    pub name: String,
+    pub pos: Pos,
+    pub value: Expr,
+}

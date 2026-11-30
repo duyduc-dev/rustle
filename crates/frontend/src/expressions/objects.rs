@@ -1,0 +1,67 @@
+//! Object literals and `new`.
+
+use crate::ast::ExprKind;
+use crate::ast::Property;
+use crate::ast::TypeKind;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use oxc_ast::ast::{self as js, Expression};
+use oxc_span::GetSpan;
+
+impl Lowerer {
+    pub(crate) fn new_expression(&mut self, node: &js::NewExpression) -> Lowered<ExprKind> {
+        if node.type_arguments.is_some() {
+            return Err(self.error(node.span, "generic classes are not supported yet"));
+        }
+        let Expression::Identifier(callee) = &node.callee else {
+            return Err(self.error(node.span, "`new` needs the name of a class"));
+        };
+        let name = callee.name.as_str();
+        match self.types.get(name) {
+            Some(TypeKind::Class) if self.find(name).is_none() => Ok(ExprKind::New {
+                class: name.to_string(),
+                args: self.arguments(&node.arguments)?,
+            }),
+            Some(TypeKind::Interface) => Err(self.error(
+                callee.span,
+                format!("`{name}` is an interface: write an object literal `{{ ... }}`"),
+            )),
+            _ => Err(self.error(callee.span, format!("cannot find class `{name}`"))),
+        }
+    }
+
+    pub(crate) fn object_literal(&mut self, node: &js::ObjectExpression) -> Lowered<ExprKind> {
+        let mut properties = Vec::new();
+        for property in &node.properties {
+            let js::ObjectPropertyKind::ObjectProperty(property) = property else {
+                return Err(self.error(property.span(), "spread `...` is not supported yet"));
+            };
+            if property.method || property.kind != js::PropertyKind::Init {
+                return Err(self.error(
+                    property.span,
+                    "methods in object literals are not supported: use a class",
+                ));
+            }
+            let js::PropertyKey::StaticIdentifier(key) = &property.key else {
+                return Err(self.error(property.span, "property names must be plain names"));
+            };
+            properties.push(Property {
+                name: key.name.to_string(),
+                pos: self.position(key.span),
+                // In the shorthand `{ x }` the value is the variable `x`.
+                value: self.expression(&property.value)?,
+            });
+        }
+        Ok(ExprKind::Object(properties))
+    }
+
+    pub(crate) fn check_known_object(&self, object: &Expression, property: &str) -> Lowered<()> {
+        if let Expression::Identifier(id) = object {
+            let name = id.name.as_str();
+            if self.find(name).is_none() && !self.function_names.contains(name) {
+                return Err(self.error(id.span, format!("`{name}.{property}` is not supported")));
+            }
+        }
+        Ok(())
+    }
+}

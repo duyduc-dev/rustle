@@ -1,9 +1,25 @@
-//! `switch (value.kind)` becomes a `match` on the union's enum.
+//! `switch` on the `kind` of a union, written as `match`.
 
+use crate::generator::Generator;
+use crate::generator::LoopLabels;
+use crate::names::rust_name;
+use crate::statements::Jump;
+use crate::statements::contains_jump;
+use crate::unions::members_of;
 use tsrs_checker::typed::{Case, Expr, Stmt, StmtKind, Type};
 
-use crate::unions::members_of;
-use crate::{Generator, Jump, LoopLabels, contains_jump, rust_name};
+/// The statements without a `break` that comes last.
+pub(crate) fn without_final_break(body: &[Stmt]) -> Vec<Stmt> {
+    let mut body = body.to_vec();
+    match body.last_mut().map(|statement| &mut statement.kind) {
+        Some(StmtKind::Break) => {
+            body.pop();
+        }
+        Some(StmtKind::Block(inner)) => *inner = without_final_break(inner),
+        _ => {}
+    }
+    body
+}
 
 impl Generator {
     pub(crate) fn switch(&mut self, subject: &Expr, cases: &[Case], exhaustive: bool) {
@@ -102,17 +118,4 @@ impl Generator {
             self.line("}");
         }
     }
-}
-
-/// The statements without a `break` that comes last.
-fn without_final_break(body: &[Stmt]) -> Vec<Stmt> {
-    let mut body = body.to_vec();
-    match body.last_mut().map(|statement| &mut statement.kind) {
-        Some(StmtKind::Break) => {
-            body.pop();
-        }
-        Some(StmtKind::Block(inner)) => *inner = without_final_break(inner),
-        _ => {}
-    }
-    body
 }

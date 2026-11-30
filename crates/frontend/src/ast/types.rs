@@ -1,0 +1,46 @@
+//! Types as written in source.
+
+/// A result of `typeof` that can be checked for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TypeTag {
+    Number,
+    String,
+    Boolean,
+}
+
+// Not `Copy`: an array type holds its element type, so copying one is an explicit
+// `.clone()`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Type {
+    /// A 64-bit float, like a JS number.
+    Number,
+    /// A 32-bit signed integer.
+    I32,
+    Boolean,
+    String,
+    /// `T[]`, holding `T`.
+    Array(Box<Type>),
+    /// An interface or class, by name.
+    Object(String),
+    /// `T | null`, holding `T`.
+    Nullable(Box<Type>),
+    /// `A | B`: two or more of `number`, `i32`, `string` and `boolean`, always
+    /// in that order, and never both number types.
+    Union(Vec<Type>),
+    /// Two or more object types told apart by their `kind`, by name, in
+    /// alphabetical order.
+    Tagged(Vec<String>),
+    /// `(a: A, b: B) => R`
+    Function {
+        params: Vec<Type>,
+        returns: Box<Type>,
+    },
+    /// `HTMLElement`, an element of the page.
+    Element,
+    /// `HTMLInputElement`, an `<input>` element. It is also an `HTMLElement`.
+    Input,
+    /// `KeyboardEvent`, what a `keydown` listener receives.
+    KeyboardEvent,
+    /// Only valid as a return type.
+    Void,
+}

@@ -1,28 +1,9 @@
-//! Calls into the browser runtime, `__web`.
+//! One method call for each operation on the page.
 
-use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind};
-
-use crate::Generator;
-
-/// The runtime's methods that read and write a property.
-fn methods(property: ElementProperty) -> (&'static str, &'static str) {
-    match property {
-        ElementProperty::TextContent => ("text_content", "set_text_content"),
-        ElementProperty::ClassName => ("class_name", "set_class_name"),
-        ElementProperty::Id => ("id", "set_id"),
-        ElementProperty::Value => ("value", "set_value"),
-        ElementProperty::Checked => ("checked", "set_checked"),
-    }
-}
-
-fn event_name(event: EventKind) -> &'static str {
-    match event {
-        EventKind::Click => "click",
-        EventKind::Input => "input",
-        EventKind::Change => "change",
-        EventKind::Keydown => "keydown",
-    }
-}
+use crate::dom::event_name;
+use crate::dom::methods;
+use crate::generator::Generator;
+use tsrs_checker::typed::{DomOp, ElementProperty, Expr, ExprKind};
 
 impl Generator {
     pub(crate) fn dom(&mut self, op: DomOp, args: &[Expr]) -> String {
@@ -79,7 +60,7 @@ impl Generator {
 
     /// `element.property += value`. As in JS, the element is found once, and the
     /// property is read before `value` is worked out.
-    fn append_property(
+    pub(crate) fn append_property(
         &mut self,
         property: ElementProperty,
         element: &Expr,

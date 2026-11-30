@@ -1,0 +1,83 @@
+//! Calls and their arguments.
+
+use crate::ast::DomOp;
+use crate::ast::Expr;
+use crate::ast::ExprKind;
+use crate::ast::TypeKind;
+use crate::lower::DOCUMENT_HELP;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use oxc_ast::ast::{self as js, Expression};
+use oxc_span::GetSpan;
+
+impl Lowerer {
+    pub(crate) fn call(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
+        if node.optional {
+            return Err(self.error(node.span, "optional calls `?.()` are not supported"));
+        }
+        if node.type_arguments.is_some() {
+            return Err(self.error(node.span, "generic calls are not supported yet"));
+        }
+        match &node.callee {
+            Expression::Identifier(callee) if self.find(callee.name.as_str()).is_none() => {
+                let name = callee.name.as_str();
+                if self.types.get(name) == Some(&TypeKind::Class) {
+                    return Err(self.error(
+                        callee.span,
+                        format!("`{name}` is a class: write `new {name}(...)`"),
+                    ));
+                }
+                if !self.function_names.contains(name) {
+                    return Err(self.error(callee.span, format!("cannot find function `{name}`")));
+                }
+                Ok(ExprKind::Call {
+                    callee: name.to_string(),
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
+            Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_document(&member.object) =>
+            {
+                let op = match member.property.name.as_str() {
+                    "getElementById" => DomOp::GetElementById,
+                    "createElement" => DomOp::CreateElement,
+                    other => {
+                        return Err(self
+                            .error(member.span, format!("`document.{other}` is not supported"))
+                            .with_help(DOCUMENT_HELP));
+                    }
+                };
+                self.uses_dom.set(true);
+                Ok(ExprKind::Document {
+                    op,
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
+            Expression::StaticMemberExpression(member) if !member.optional => {
+                let method = member.property.name.as_str();
+                self.check_known_object(&member.object, method)?;
+                Ok(ExprKind::MethodCall {
+                    object: Box::new(self.expression(&member.object)?),
+                    method: method.to_string(),
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
+            // Anything else must be a function value, which the checker verifies.
+            callee => Ok(ExprKind::Apply {
+                callee: Box::new(self.expression(callee)?),
+                args: self.arguments(&node.arguments)?,
+            }),
+        }
+    }
+
+    pub(crate) fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
+        let mut args = Vec::new();
+        for argument in arguments {
+            let Some(expression) = argument.as_expression() else {
+                return Err(self.error(argument.span(), "spread arguments are not supported"));
+            };
+            args.push(self.expression(expression)?);
+        }
+        Ok(args)
+    }
+}

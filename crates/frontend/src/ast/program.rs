@@ -1,0 +1,111 @@
+//! A file: its types and functions.
+
+use crate::ast::Expr;
+use crate::ast::Stmt;
+use crate::ast::Type;
+use std::collections::HashSet;
+
+/// Identifies one declared variable or parameter inside a function. Two
+/// variables with the same name in different scopes get different ids.
+pub type BindingId = usize;
+
+/// A place in the source file, both numbers starting at 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pos {
+    pub line: usize,
+    /// Counted in characters, not bytes.
+    pub column: usize,
+}
+
+#[derive(Debug)]
+pub struct Program {
+    pub file_name: String,
+    /// Interfaces and classes.
+    pub types: Vec<TypeDecl>,
+    /// The `type` names given to unions of objects, with their members.
+    pub union_names: Vec<(String, Vec<String>)>,
+    pub functions: Vec<Function>,
+    /// The file mentions the page, so it can only run in a browser.
+    pub uses_dom: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TypeKind {
+    /// `interface X { ... }` or `type X = { ... }`: made with an object literal.
+    Interface,
+    /// Made with `new`.
+    Class,
+}
+
+#[derive(Debug)]
+pub struct TypeDecl {
+    pub name: String,
+    pub kind: TypeKind,
+    /// The value of a property declared as `kind: "..."`, which is the same in
+    /// every object of this type and tells the members of a union apart. It is
+    /// not one of the `fields`.
+    pub tag: Option<String>,
+    pub pos: Pos,
+    pub fields: Vec<Field>,
+    /// Only classes have one, and it is optional.
+    pub constructor: Option<Function>,
+    pub methods: Vec<Method>,
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub name: String,
+    pub ty: Type,
+    pub pos: Pos,
+    pub readonly: bool,
+    pub private: bool,
+    /// `count: number = 0` in a class.
+    pub initializer: Option<Expr>,
+}
+
+#[derive(Debug)]
+pub struct Method {
+    pub private: bool,
+    pub function: Function,
+}
+
+#[derive(Debug)]
+pub struct Function {
+    pub name: String,
+    pub exported: bool,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    /// Where the function's name is.
+    pub pos: Pos,
+    /// Variables and parameters that are assigned to after their declaration.
+    /// Rust needs `mut` on exactly these.
+    pub reassigned: HashSet<BindingId>,
+    /// Variables and parameters that an arrow function inside uses from outside
+    /// itself.
+    pub captured: HashSet<BindingId>,
+    /// Variables that an arrow function assigns although they are declared outside
+    /// it. Their value can change during any call.
+    pub assigned_by_closures: HashSet<BindingId>,
+}
+
+/// An arrow function.
+#[derive(Debug)]
+pub struct Arrow {
+    /// Different for every arrow function in the file.
+    pub id: usize,
+    pub params: Vec<Param>,
+    pub return_type: Type,
+    pub body: Vec<Stmt>,
+    /// The outer variables it uses, in the order first used.
+    pub captures: Vec<(BindingId, String)>,
+    pub uses_this: bool,
+    pub pos: Pos,
+}
+
+#[derive(Debug)]
+pub struct Param {
+    pub id: BindingId,
+    pub name: String,
+    pub ty: Type,
+}
