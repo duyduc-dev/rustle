@@ -3,6 +3,7 @@
 use crate::expressions::binary_op;
 use crate::expressions::combine;
 use crate::expressions::element_at;
+use crate::expressions::is_nonzero_literal;
 use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
@@ -26,6 +27,41 @@ pub(crate) fn appended<'a>(name: &str, op: AssignOp, value: &'a Expr) -> Option<
 }
 
 impl Generator {
+    /// Assignment to a variable that no closure shares.
+    pub(crate) fn variable_assignment(&mut self, name: &str, op: AssignOp, value: &Expr) {
+        if value.ty == Type::String
+            && let Some(added) = appended(name, op, value)
+        {
+            let added = self.joined(added);
+            self.line(&format!("{}.append({added});", rust_name(name)));
+            return;
+        }
+        if op == AssignOp::Divide && !is_nonzero_literal(value) {
+            self.uses_div = true;
+            let name = rust_name(name);
+            let value = self.expression(value);
+            self.line(&format!("{name} = __div({name}, {value});"));
+            return;
+        }
+        if op == AssignOp::Remainder && value.ty == Type::Number {
+            self.uses_rem = true;
+            let name = rust_name(name);
+            let value = self.expression(value);
+            self.line(&format!("{name} = __rem({name}, {value});"));
+            return;
+        }
+        let operator = match op {
+            AssignOp::Set => "=",
+            AssignOp::Add => "+=",
+            AssignOp::Subtract => "-=",
+            AssignOp::Multiply => "*=",
+            AssignOp::Divide => "/=",
+            AssignOp::Remainder => "%=",
+        };
+        let value = self.expression(value);
+        self.line(&format!("{} {operator} {value};", rust_name(name)));
+    }
+
     /// `name op value` where `name` is a shared variable.
     pub(crate) fn shared_assignment(&mut self, name: &str, op: AssignOp, value: &Expr) {
         let target = rust_name(name);

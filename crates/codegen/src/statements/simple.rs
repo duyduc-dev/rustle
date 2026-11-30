@@ -1,0 +1,52 @@
+//! Calls, `break`, `continue` and `return`.
+
+use crate::generator::Generator;
+use tsrs_checker::typed::{Expr, ExprKind};
+
+impl Generator {
+    /// A call whose result is not used.
+    pub(crate) fn call_statement(&mut self, call: &Expr) {
+        let call = match &call.kind {
+            // Popping an empty array is fine if the result is not used.
+            ExprKind::Pop(array) => format!("{}.remove_last()", self.borrowed(array)),
+            _ => self.expression(call),
+        };
+        if call.starts_with('{') {
+            // A statement starting with `{` would be read as a block.
+            self.line(&format!("let _ = {call};"));
+        } else {
+            self.line(&format!("{call};"));
+        }
+    }
+
+    pub(crate) fn break_statement(&mut self) {
+        let label = self.loops.last().and_then(|l| l.on_break.clone());
+        match label {
+            Some(label) => self.line(&format!("break {label};")),
+            None => self.line("break;"),
+        }
+    }
+
+    pub(crate) fn continue_statement(&mut self) {
+        let label = self.loops.last().and_then(|l| l.on_continue.clone());
+        match label {
+            Some(statement) => self.line(&statement),
+            None => self.line("continue;"),
+        }
+    }
+
+    pub(crate) fn return_statement(&mut self, value: Option<&Expr>) {
+        match value {
+            // The last line of a constructor hands over the new object.
+            Some(Expr {
+                kind: ExprKind::This,
+                ..
+            }) if self.in_constructor && !self.in_closure => self.line("return this;"),
+            Some(value) => {
+                let value = self.expression(value);
+                self.line(&format!("return {value};"));
+            }
+            None => self.line("return;"),
+        }
+    }
+}
