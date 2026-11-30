@@ -24,7 +24,7 @@ impl Lowerer {
     pub(crate) fn member(&mut self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
         let span = node.span;
         let property = node.property.name.as_str();
-        if node.optional {
+        if node.optional && self.substitute(node.object.span()).is_none() {
             return Err(self.error(span, "optional chaining `?.` is not supported"));
         }
         if self.is_document(&node.object) {
@@ -50,7 +50,7 @@ impl Lowerer {
 
     /// `object[index]`
     pub(crate) fn index(&mut self, node: &js::ComputedMemberExpression) -> Lowered<ExprKind> {
-        if node.optional {
+        if node.optional && self.substitute(node.object.span()).is_none() {
             return Err(self.error(node.span, "optional chaining `?.` is not supported"));
         }
         Ok(ExprKind::Index {

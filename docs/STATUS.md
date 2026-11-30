@@ -28,9 +28,10 @@ Last updated 2026-12-01.
 | M16 `splice`, `shift`, `unshift` | done |
 | M17 bit operators, `do ... while`, `??=` and the like | done |
 | M18 `at`, `charAt`, `substring`, `lastIndexOf`, `flat` | done |
+| M19 `?.` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M18 all fast and end-to-end tests (including the ones in headless
+At the end of M19 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -43,8 +44,7 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 The list agreed so far is done. Proposed next, in this order:
 
-1. M19: `?.`, used with `??`.
-2. M20: `Map` and `Set`.
+1. M20: `Map` and `Set`.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
 the leak from listeners that hold their own elements, and another memory

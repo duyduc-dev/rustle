@@ -14,8 +14,11 @@ impl Lowerer {
             }
             Expression::ChainExpression(_) => {
                 return self
-                    .error(span, "optional chaining `?.` is not supported")
-                    .with_help("check for `null` with `!== null`, or use `??`");
+                    .error(
+                        span,
+                        "`?.` cannot be used here, since it may give `undefined`",
+                    )
+                    .with_help("use it before `??`, beside `===`, or as a statement");
             }
             Expression::TaggedTemplateExpression(_) => "tagged templates are not supported",
             Expression::BigIntLiteral(_) => "`bigint` is not supported",

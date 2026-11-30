@@ -70,7 +70,8 @@ impl Checker {
                 | ExprKind::MethodCall { .. }
                 | ExprKind::Apply { .. }
                 | ExprKind::Document { .. }
-                | ExprKind::Console { .. } = value.kind
+                | ExprKind::Console { .. }
+                | ExprKind::Optional { .. } = value.kind
                 {
                     let call = self.call_statement(value)?;
                     if call.ty == Type::Void {

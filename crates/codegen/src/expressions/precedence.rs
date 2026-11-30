@@ -117,6 +117,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::NumberOp { .. }
         | ExprKind::StringCall { .. }
         | ExprKind::ListCall { .. }
-        | ExprKind::Console { .. } => ATOM,
+        | ExprKind::Console { .. }
+        | ExprKind::Optional { .. } => ATOM,
     }
 }

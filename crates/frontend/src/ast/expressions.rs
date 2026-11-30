@@ -79,6 +79,14 @@ pub enum ExprKind {
     },
     /// A variable declared at the top of the file.
     Global(String),
+    /// `object?.rest`: `null` if the object is, and otherwise `body`, in which
+    /// the variable `name` holds the object.
+    Optional {
+        object: Box<Expr>,
+        id: BindingId,
+        name: String,
+        body: Box<Expr>,
+    },
     /// `this` inside a class.
     This,
     Null,

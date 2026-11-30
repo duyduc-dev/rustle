@@ -203,3 +203,56 @@ fn expect_error_in(source: &str, message: &str) {
     let found: Vec<String> = errors(source).into_iter().map(|e| e.message).collect();
     assert_eq!(found, [message], "{source}");
 }
+
+#[test]
+fn optional_chains_are_checked() {
+    let source = |body: &str| {
+        format!(
+            "interface Item {{ id: i32; name: string | null; list: i32[]; }}\n\
+             function f(item: Item | null, sure: Item, items: Item[], n: number, m: string | null): void {{ {body} }}"
+        )
+    };
+    for (body, message) in [
+        (
+            "n = sure?.id ?? 0;",
+            "`sure` is never `null`: write `.` instead of `?.`",
+        ),
+        (
+            "if (item?.name === null) {}",
+            "`?.` can give `undefined`, so it cannot be compared with what may be `null`",
+        ),
+        (
+            "if (item?.name !== m) {}",
+            "`?.` can give `undefined`, so it cannot be compared with what may be `null`",
+        ),
+        (
+            "if (item?.id === item?.id) {}",
+            "two uses of `?.` cannot be compared",
+        ),
+        ("n = item?.id ?? \"a\";", "expected `i32`, found `string`"),
+        (
+            "if (item?.id === 1) { n = item.id; }",
+            "`item` may be `null`",
+        ),
+        (
+            "n = item?.missing ?? 0;",
+            "property `missing` does not exist on `Item`",
+        ),
+        (
+            "n = items.find((i: Item): boolean => true).id ?? 0;",
+            "`find` can return `undefined`, which tsrs does not have",
+        ),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "n = item?.id ?? 0; const t: string = item?.name ?? \"-\"; const u: string | null = item?.name ?? null; \
+         item?.list.push(1); n = item?.list.length ?? 0; n = item?.list[0] ?? 0; \
+         if (item?.id === 1 || item?.name !== \"x\") {} n = items.find((i: Item): boolean => true)?.id ?? 0; \
+         n = items.at(0)?.id ?? item?.id ?? 3;",
+    ));
+}

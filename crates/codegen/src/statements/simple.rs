@@ -12,7 +12,9 @@ impl Generator {
             ExprKind::Shift(array) => format!("{}.remove_first()", self.borrowed(array)),
             _ => self.expression(call),
         };
-        if call.starts_with('{') {
+        if call.starts_with("if ") {
+            self.line(&call);
+        } else if call.starts_with('{') {
             // A statement starting with `{` would be read as a block.
             self.line(&format!("let _ = {call};"));
         } else {

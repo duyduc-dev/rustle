@@ -30,6 +30,9 @@ pub(crate) struct Lowerer {
     pub(crate) globals: HashMap<String, GlobalName>,
     /// Their types, known once their initializers are being lowered.
     pub(crate) global_types: HashMap<String, Type>,
+    /// While lowering what follows a `?.`: the part before it, and the variable
+    /// that stands for it.
+    pub(crate) substitutes: Vec<(Span, BindingId)>,
     /// Set while lowering the initializers.
     pub(crate) in_initializer: bool,
     /// The local copies of top-level constants that the function being lowered

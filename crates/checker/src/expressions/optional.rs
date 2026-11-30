@@ -1,0 +1,89 @@
+//! `?.`
+
+use crate::diagnostics::describe;
+use crate::state::Checker;
+use crate::typed;
+use tsrs_frontend::ast::{self, BinaryOp, BindingId, ExprKind, Pos, Type};
+
+/// The parts of `object?.rest`.
+pub(crate) struct Chain<'a> {
+    pub(crate) object: &'a ast::Expr,
+    pub(crate) id: BindingId,
+    pub(crate) name: &'a str,
+    pub(crate) body: &'a ast::Expr,
+}
+
+impl Checker {
+    /// `statement` is set where the result is not used, so that the call at the
+    /// end may return nothing.
+    pub(crate) fn optional(
+        &mut self,
+        pos: Pos,
+        chain: Chain,
+        statement: bool,
+    ) -> Option<typed::Expr> {
+        // `items.find(...)?.name`: here too, "nothing" becomes `null`.
+        let object = match &chain.object.kind {
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } if method == "find" || method == "at" => {
+                self.method_before_fallback(chain.object.pos, object, method, args)?
+            }
+            _ => self.raw(chain.object, None)?,
+        };
+        let Type::Nullable(inner) = &object.ty else {
+            let subject = describe(chain.object);
+            let message = format!("{subject} is never `null`: write `.` instead of `?.`");
+            return self.fail(pos, message);
+        };
+        self.variables.insert(chain.id, (**inner).clone());
+        let body = if statement {
+            self.call_statement(chain.body)?
+        } else {
+            self.value(chain.body, None)?
+        };
+        let ty = match &body.ty {
+            Type::Void | Type::Nullable(_) => body.ty.clone(),
+            other => Type::Nullable(Box::new(other.clone())),
+        };
+        Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::Optional {
+                object: Box::new(object),
+                name: chain.name.to_string(),
+                body: Box::new(body),
+            },
+        })
+    }
+
+    /// JS gives `undefined` for a chain cut short, which is not `===` to `null`.
+    /// So a chain may only be compared with what is never `null`.
+    pub(crate) fn chain_comparison(
+        &mut self,
+        pos: Pos,
+        op: BinaryOp,
+        left: &ast::Expr,
+        right: &ast::Expr,
+    ) -> Option<()> {
+        let equality = matches!(op, BinaryOp::Equal | BinaryOp::NotEqual);
+        let is_chain = |expr: &ast::Expr| matches!(expr.kind, ExprKind::Optional { .. });
+        if !equality || !(is_chain(left) || is_chain(right)) {
+            return Some(());
+        }
+        if is_chain(left) && is_chain(right) {
+            return self.fail(pos, "two uses of `?.` cannot be compared");
+        }
+        let other = if is_chain(left) { right } else { left };
+        let may_be_null = matches!(other.kind, ExprKind::Null)
+            || matches!(&other.kind, ExprKind::Variable { id, .. }
+                if matches!(self.variables[id], Type::Nullable(_)));
+        if may_be_null {
+            let message = "`?.` can give `undefined`, so it cannot be compared with what may be \
+                           `null`";
+            return self.fail_with_help(pos, message, "give it a fallback with `??` first");
+        }
+        Some(())
+    }
+}

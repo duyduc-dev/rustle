@@ -11,6 +11,7 @@ impl Lowerer {
             function_names: BUILTINS.iter().map(|name| name.to_string()).collect(),
             globals: HashMap::new(),
             global_types: HashMap::new(),
+            substitutes: Vec::new(),
             in_initializer: false,
             copies: Vec::new(),
             types: HashMap::new(),

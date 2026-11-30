@@ -234,4 +234,5 @@ Added after the original brief.
 | 2026-12-01 | M17: bit operators give an `i32` (`>>>` a `number`), and convert a `number` as JavaScript does. |
 | 2026-12-01 | M17: `do ... while` and `??=`, `&=` and the others are rewritten in the front end into forms that exist, so the checker needs no new rules. `?.` is left for later: TypeScript gives it `undefined`. |
 | 2026-12-01 | M18: `at` is allowed only on the left of `??`, with any fallback, since JavaScript gives `undefined` there. `find` stays `?? null` only, as chosen earlier. |
+| 2026-12-01 | M19: `?.` is allowed only before `??`, beside `===` against what is never `null`, and as a statement: there the `undefined` of JavaScript cannot be told from `null`. |
 

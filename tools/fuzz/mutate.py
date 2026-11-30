@@ -40,6 +40,7 @@ MUTATIONS = {
     "move a line": (r"(?m)^(const|let) [^\n]+\n", lambda m: R.choice(["", m.group(0) + m.group(0), "const early: i32 = LIMIT + total;\n" + m.group(0)])),
     "use a bit operator": (r" (\+|-|\*|&|\||\^|<<|>>|>>>|&=|\|=|\?\?=|<<=|\+=) ", lambda m: R.choice([" & ", " | ", " ^ ", " << ", " >> ", " >>> ", " &= ", " |= ", " ??= ", " &&= ", " ||= ", " >>>= ", " += "])),
     "change a loop": (r"\b(while \(|do \{|continue;|break;)", lambda m: R.choice(["while (", "do {", "continue;", "break;", "do { continue; } while ("])),
+    "move an optional dot": (r"\?\.|(?<=\w)\.(?=\w)", lambda m: R.choice(["?.", ".", "?.[0].", "?.()."])),
     "print": (r"\n(?=  [a-z])", lambda m: "\n  console.log(" + R.choice(["", "a", "s", "n", "this", "null", "[]", "[null]", "{}", "x, y", "log", "console", "head", "(): void => {}", "a < b", "1 + 2", "b ? a : null", "[a, null]", "new Button()"]) + ");\n"),
     "damage a listener": (r"listen\(|\(\): void => \{", lambda m: R.choice(["a.addEventListener(\"click\", ", "a.addEventListener(b, ", "(x: i32): void => {", "(): i32 => {", m.group(0)])),
     "change a kind": (r'(kind: |kind === |kind !== |case )"(\w+)"', lambda m: m.group(1) + '"' + R.choice(["a", "b", "c", "z", "circle", "square", "dot", "self", "nope", m.group(2)]) + '"'),

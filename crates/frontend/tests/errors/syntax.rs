@@ -100,7 +100,10 @@ fn rejects_unsupported_syntax() {
         "for (; n < 1; n ??= 1) {}",
         "`??=` cannot be written in the update of a `for`",
     );
-    expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
+    expect_body_error(
+        "n = n?.length;",
+        "`?.` cannot be used here, since it may give `undefined`",
+    );
     expect_body_error(
         "n = n++;",
         "assignments, `++` and `--` can only be used as statements",
@@ -150,7 +153,10 @@ fn rejects_unsupported_null_syntax() {
     let message = "`undefined` is not supported: use `null`";
     expect_body_error("let a: number | undefined = 1;", message);
     expect_body_error("n = undefined;", message);
-    expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
+    expect_body_error(
+        "n = n?.length;",
+        "`?.` cannot be used here, since it may give `undefined`",
+    );
 }
 
 #[test]
@@ -207,4 +213,22 @@ fn rejects_unsupported_switch_syntax() {
         "switch (n.kind) { case \"a\": const f: () => void = (): void => { break; }; }",
         "`break` is only allowed inside a loop",
     );
+}
+
+#[test]
+fn optional_chains_have_places() {
+    let nowhere = "`?.` cannot be used here, since it may give `undefined`";
+    for (body, message) in [
+        ("console.log(a?.b);", nowhere),
+        ("const t: string = `${a?.b}`;", nowhere),
+        ("if (a?.b) {}", nowhere),
+        ("n = -a?.b;", nowhere),
+        ("f(a?.b);", nowhere),
+        (
+            "n?.toString?.();",
+            "optional calls `?.()` are not supported",
+        ),
+    ] {
+        expect_body_error(&format!("let a: number | null = 1; {body}"), message);
+    }
 }

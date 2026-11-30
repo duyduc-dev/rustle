@@ -157,6 +157,13 @@ pub enum ExprKind {
     },
     /// A variable declared at the top of the file.
     Global(String),
+    /// `object?.rest`: nothing if the object is `null`, and otherwise `body`, in
+    /// which the variable `name` holds the object.
+    Optional {
+        object: Box<Expr>,
+        name: String,
+        body: Box<Expr>,
+    },
     /// `console.log(...)` and its other methods.
     Console {
         method: ConsoleMethod,

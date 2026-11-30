@@ -17,6 +17,7 @@ impl Checker {
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
+        self.chain_comparison(pos, op, left, right)?;
         if matches!(op, Equal | NotEqual)
             && let Some((object, tag)) = kind_test(left, right)
             && let Some(result) = self.kind_comparison(pos, op, object, &tag)

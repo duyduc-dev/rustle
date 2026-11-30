@@ -10,6 +10,13 @@ use oxc_syntax::operator::BinaryOperator;
 impl Lowerer {
     pub(crate) fn expression(&mut self, expression: &Expression) -> Lowered<Expr> {
         let span = expression.span();
+        // The part of a chain before `?.` has been lowered already.
+        if let Some(kind) = self.substitute(span) {
+            return Ok(Expr {
+                pos: self.position(span),
+                kind,
+            });
+        }
         let kind = match expression {
             Expression::ParenthesizedExpression(node) => {
                 return self.expression(&node.expression);

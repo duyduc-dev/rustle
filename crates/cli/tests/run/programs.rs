@@ -143,6 +143,12 @@ fn bit_operators_and_loops_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn optional_chains_match_js() {
+    compare_with_js("tests/run/optional.ts", "tests/run/optional.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn float_division_matches_js() {
     compare_with_js(
         "tests/run/float_division.ts",

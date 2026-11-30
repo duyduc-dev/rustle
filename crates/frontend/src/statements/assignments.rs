@@ -97,6 +97,8 @@ impl Lowerer {
                     _ => return Err(self.error(span, BAD_TARGET)),
                 }
             }
+            // `a?.method();` calls it only if `a` is not `null`.
+            Expression::ChainExpression(node) => StmtKind::Call(self.chain(node)?),
             // `new X();` is allowed too: its constructor may do something.
             Expression::CallExpression(_) | Expression::NewExpression(_) => {
                 StmtKind::Call(self.expression(expression)?)

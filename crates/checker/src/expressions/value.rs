@@ -1,6 +1,7 @@
 //! Checks one expression.
 
 use crate::expressions::Branches;
+use crate::expressions::Chain;
 use crate::expressions::number_literal;
 use crate::expressions::string_literal;
 use crate::state::Checker;
@@ -99,6 +100,20 @@ impl Checker {
                 ty: self.globals[name].clone(),
                 kind: typed::ExprKind::Global(name.clone()),
             }),
+            ExprKind::Optional {
+                object,
+                id,
+                name,
+                body,
+            } => {
+                let chain = Chain {
+                    object,
+                    id: *id,
+                    name,
+                    body,
+                };
+                self.optional(expr.pos, chain, false)
+            }
             ExprKind::This => self.this(expr.pos),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),

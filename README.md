@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M18, more string and array methods.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M19, `?.`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -318,7 +318,33 @@ fn add() -> i32 {
 - In a `do ... while`, a check made before the loop or by its condition does not
   narrow a variable that the body assigns. TypeScript allows more: copy the
   variable into a `const` at the start of the body.
-- `?.` is not supported yet.
+## `?.`
+
+```ts
+const name: string = item?.next?.name ?? "none";
+document.getElementById("banner")?.remove();
+```
+
+```rust
+let name: Str = item.clone().and_then(|__it2: Rc<Item>| __it2.next.get()).map(|__it3: Rc<Item>| __it3.name.get()).unwrap_or_else(|| Str::literal(0, "none"));
+if let Some(__it4) = __web::get_element_by_id(&Str::literal(1, "banner")) {
+    __it4.remove();
+}
+```
+
+`Option::map` runs a closure on the value if there is one, and `and_then` does the
+same for a closure that may give nothing: both are the chain stopping early.
+
+JavaScript gives `undefined` when a chain stops early, which tsrs does not have.
+So `?.` works only where that cannot be told from `null`:
+
+- before `??`, as in `a?.b ?? c`;
+- beside `===` or `!==`, compared with something that is never `null`;
+- as a statement, as in `a?.save();`.
+
+`items.find(...)?.name ?? "-"` and `items.at(0)?.id ?? 0` work. A comparison such
+as `a?.ready === true` does not narrow `a`: write `a !== null && a.ready`. Calling
+a function that may be missing, `f?.()`, is not supported.
 
 ## Type errors
 
@@ -1172,7 +1198,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: `?.`, other integer types, regular expressions, and the remaining
+- Not yet: `?.()`, other integer types, regular expressions, and the remaining
   array and string methods (`flatMap`, `reduceRight`, `entries` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.

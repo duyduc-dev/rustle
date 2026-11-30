@@ -75,6 +75,11 @@ fn operators() {
 }
 
 #[test]
+fn optional() {
+    check("tests/run/optional.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

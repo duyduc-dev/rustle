@@ -1,5 +1,6 @@
 //! Calls to functions.
 
+use crate::expressions::Chain;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
@@ -16,6 +17,20 @@ impl Checker {
                 args,
             } => self.method_call(expr.pos, object, method, args),
             ExprKind::Console { method, args } => self.console(expr.pos, *method, args),
+            ExprKind::Optional {
+                object,
+                id,
+                name,
+                body,
+            } => {
+                let chain = Chain {
+                    object,
+                    id: *id,
+                    name,
+                    body,
+                };
+                self.optional(expr.pos, chain, true)
+            }
             // `clearTimeout` returns nothing.
             ExprKind::Document { op, args } => self.document_call(expr.pos, *op, args),
             ExprKind::New { .. } | ExprKind::Math { .. } | ExprKind::NumberOp { .. } => {
