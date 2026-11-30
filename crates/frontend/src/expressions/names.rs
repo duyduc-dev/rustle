@@ -1,0 +1,47 @@
+//! A name used as a value, and `this`.
+
+use crate::ast::ExprKind;
+use crate::lower::{BUILTINS, DOCUMENT_HELP, Lowered, Lowerer};
+use oxc_ast::ast::{self as js, Expression};
+use oxc_span::Span;
+
+impl Lowerer {
+    /// A variable, or a function used as a value.
+    pub(crate) fn identifier(
+        &mut self,
+        expression: &Expression,
+        node: &js::IdentifierReference,
+    ) -> Lowered<ExprKind> {
+        let span = node.span;
+        if node.name == "undefined" && self.find("undefined").is_none() {
+            return Err(self.error(span, "`undefined` is not supported: use `null`"));
+        }
+        let name = node.name.as_str();
+        if self.is_document(expression) {
+            return Err(self
+                .error(span, "`document` cannot be used as a value")
+                .with_help(DOCUMENT_HELP));
+        }
+        if self.find(name).is_none() && self.function_names.contains(name) {
+            if BUILTINS.contains(&name) {
+                return Err(self.error(span, format!("`{name}` can only be called")));
+            }
+            return Ok(ExprKind::FunctionValue(name.to_string()));
+        }
+        let binding = self.variable(name, node.span)?;
+        Ok(ExprKind::Variable {
+            id: binding.id,
+            name: node.name.to_string(),
+        })
+    }
+
+    pub(crate) fn this(&mut self, span: Span) -> Lowered<ExprKind> {
+        if !self.in_class {
+            return Err(self.error(span, "`this` can only be used in a method or constructor"));
+        }
+        for closure in &mut self.closures {
+            closure.uses_this = true;
+        }
+        Ok(ExprKind::This)
+    }
+}

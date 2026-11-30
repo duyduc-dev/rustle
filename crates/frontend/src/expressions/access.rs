@@ -1,0 +1,52 @@
+//! Array literals, properties and indexes.
+
+use crate::ast::ExprKind;
+use crate::lower::{DOCUMENT_HELP, Lowered, Lowerer};
+use oxc_ast::ast as js;
+use oxc_span::GetSpan;
+
+impl Lowerer {
+    pub(crate) fn array_literal(&mut self, node: &js::ArrayExpression) -> Lowered<ExprKind> {
+        let mut elements = Vec::new();
+        for element in &node.elements {
+            let Some(expression) = element.as_expression() else {
+                return Err(self.error(
+                    element.span(),
+                    "spread `...` and empty slots are not supported in arrays",
+                ));
+            };
+            elements.push(self.expression(expression)?);
+        }
+        Ok(ExprKind::Array(elements))
+    }
+
+    /// `object.property`
+    pub(crate) fn member(&mut self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
+        let span = node.span;
+        let property = node.property.name.as_str();
+        if node.optional {
+            return Err(self.error(span, "optional chaining `?.` is not supported"));
+        }
+        if self.is_document(&node.object) {
+            return Err(self
+                .error(span, format!("`document.{property}` is not supported"))
+                .with_help(DOCUMENT_HELP));
+        }
+        self.check_known_object(&node.object, property)?;
+        Ok(ExprKind::Member {
+            object: Box::new(self.expression(&node.object)?),
+            property: property.to_string(),
+        })
+    }
+
+    /// `object[index]`
+    pub(crate) fn index(&mut self, node: &js::ComputedMemberExpression) -> Lowered<ExprKind> {
+        if node.optional {
+            return Err(self.error(node.span, "optional chaining `?.` is not supported"));
+        }
+        Ok(ExprKind::Index {
+            object: Box::new(self.expression(&node.object)?),
+            index: Box::new(self.expression(&node.expression)?),
+        })
+    }
+}

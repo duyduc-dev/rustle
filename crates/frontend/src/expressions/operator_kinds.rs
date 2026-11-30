@@ -1,0 +1,78 @@
+//! Which operator is written, and refusing those not supported.
+
+use crate::ast::{BinaryOp, ExprKind, UnaryOp};
+use crate::lower::{Lowered, Lowerer};
+use oxc_ast::ast as js;
+use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
+
+impl Lowerer {
+    pub(crate) fn unary(&mut self, node: &js::UnaryExpression) -> Lowered<ExprKind> {
+        let span = node.span;
+        let op = match node.operator {
+            UnaryOperator::Typeof => {
+                return Err(self.error(
+                    span,
+                    "`typeof` can only be used in a check such as \
+                     `typeof value === \"string\"`",
+                ));
+            }
+            UnaryOperator::UnaryNegation => UnaryOp::Negate,
+            UnaryOperator::LogicalNot => UnaryOp::Not,
+            other => {
+                return Err(self.error(
+                    span,
+                    format!("operator `{}` is not supported", other.as_str()),
+                ));
+            }
+        };
+        Ok(ExprKind::Unary {
+            op,
+            operand: Box::new(self.expression(&node.argument)?),
+        })
+    }
+
+    pub(crate) fn binary_expression(&mut self, node: &js::BinaryExpression) -> Lowered<ExprKind> {
+        let span = node.span;
+        let op = match node.operator {
+            BinaryOperator::Addition => BinaryOp::Add,
+            BinaryOperator::Subtraction => BinaryOp::Subtract,
+            BinaryOperator::Multiplication => BinaryOp::Multiply,
+            BinaryOperator::Division => BinaryOp::Divide,
+            BinaryOperator::Remainder => BinaryOp::Remainder,
+            BinaryOperator::StrictEquality => BinaryOp::Equal,
+            BinaryOperator::StrictInequality => BinaryOp::NotEqual,
+            BinaryOperator::LessThan => BinaryOp::Less,
+            BinaryOperator::LessEqualThan => BinaryOp::LessEqual,
+            BinaryOperator::GreaterThan => BinaryOp::Greater,
+            BinaryOperator::GreaterEqualThan => BinaryOp::GreaterEqual,
+            BinaryOperator::Equality => {
+                return Err(self.error(span, "use `===` instead of `==`"));
+            }
+            BinaryOperator::Inequality => {
+                return Err(self.error(span, "use `!==` instead of `!=`"));
+            }
+            other => {
+                return Err(self.error(
+                    span,
+                    format!("operator `{}` is not supported yet", other.as_str()),
+                ));
+            }
+        };
+        self.binary(op, &node.left, &node.right)
+    }
+
+    /// `&&`, `||` and `??`.
+    pub(crate) fn logical(&mut self, node: &js::LogicalExpression) -> Lowered<ExprKind> {
+        let op = match node.operator {
+            LogicalOperator::And => BinaryOp::And,
+            LogicalOperator::Or => BinaryOp::Or,
+            LogicalOperator::Coalesce => {
+                return Ok(ExprKind::Coalesce {
+                    left: Box::new(self.expression(&node.left)?),
+                    right: Box::new(self.expression(&node.right)?),
+                });
+            }
+        };
+        self.binary(op, &node.left, &node.right)
+    }
+}
