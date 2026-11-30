@@ -1,6 +1,6 @@
 //! Binary operators.
 
-use tsrs_checker::typed::{AssignOp, BinaryOp, Expr, ExprKind, Type};
+use tsrs_checker::typed::{AssignOp, BinaryOp, Expr, ExprKind};
 
 /// The operator inside a compound assignment: `+` for `+=`.
 pub(crate) fn binary_op(op: AssignOp) -> Option<BinaryOp> {
@@ -18,7 +18,7 @@ pub(crate) fn binary_op(op: AssignOp) -> Option<BinaryOp> {
 pub(crate) fn combine(op: BinaryOp, old: Expr, value: Expr) -> Expr {
     Expr {
         ty: old.ty.clone(),
-        kind: if old.ty == Type::String {
+        kind: if old.ty.is_string() {
             ExprKind::Concat(vec![old, value])
         } else {
             ExprKind::Binary {

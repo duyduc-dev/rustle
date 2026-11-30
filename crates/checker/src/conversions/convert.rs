@@ -3,7 +3,10 @@
 use crate::conversions::as_element;
 use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
+use crate::conversions::is_wider_text;
 use crate::conversions::members_of;
+use crate::conversions::retyped;
+use crate::conversions::widen_text;
 use crate::conversions::wrap;
 use crate::diagnostics::null_help;
 use crate::expressions::literal;
@@ -11,7 +14,7 @@ use crate::narrow::kinds_of;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, Type};
+use tsrs_frontend::ast::{self, ExprKind, Type};
 
 /// Can every value of `from` be used as a `to`? An `i32` can be a `number`.
 pub(crate) fn fits(from: &Type, to: &Type) -> bool {
@@ -20,16 +23,29 @@ pub(crate) fn fits(from: &Type, to: &Type) -> bool {
     (to_null || !from_null)
         && from_members.iter().all(|member| {
             to_members.contains(member)
+                || to_members.iter().any(|to| is_wider_text(member, to))
                 || (*member == Type::I32 && to_members.contains(&Type::Number))
         })
 }
 
 /// `expr` as a value of type `to`, which `fits` it.
 pub(crate) fn converted(expr: typed::Expr, to: &Type) -> typed::Expr {
+    // A union holds a `string`.
+    let expr = if involves_union(to) {
+        widen_text(expr)
+    } else {
+        expr
+    };
     if expr.ty == *to {
         expr
+    } else if is_wider_text(&expr.ty, to) {
+        retyped(expr, to)
     } else if matches!(to, Type::Nullable(inner) if **inner == expr.ty) {
         wrap(expr)
+    } else if let Type::Nullable(inner) = to
+        && is_wider_text(&expr.ty, inner)
+    {
+        wrap(retyped(expr, inner))
     } else {
         typed::Expr {
             ty: to.clone(),
@@ -70,9 +86,8 @@ impl Checker {
         if checked.ty == *target {
             return Some(checked);
         }
-        // An input is an element, and in Rust the same type.
-        if is_input_for(&checked.ty, target) {
-            return Some(as_element(checked));
+        if is_wider_text(&checked.ty, target) {
+            return Some(retyped(checked, target));
         }
         // An input is an element, and in Rust the same type.
         if is_input_for(&checked.ty, target) {
@@ -104,6 +119,15 @@ impl Checker {
             type_name(target),
             type_name(&checked.ty)
         );
+        if matches!(target, Type::Text(_)) && checked.ty == Type::String {
+            if let ExprKind::String(units) = &expr.kind {
+                let found = String::from_utf16_lossy(units);
+                let target = type_name(target);
+                return self.fail(expr.pos, format!("\"{found}\" is not one of `{target}`"));
+            }
+            let help = "only those texts fit: write one of them, after an `if` if need be";
+            return self.fail_with_help(expr.pos, message, help);
+        }
         if involves_union(&checked.ty) && !kinds_of(&checked.ty).is_disjoint(&kinds_of(target)) {
             return self.needs_narrowing(expr.pos, expr, message, Some(target));
         }

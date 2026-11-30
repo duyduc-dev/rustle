@@ -90,6 +90,11 @@ fn destructure() {
 }
 
 #[test]
+fn text_unions() {
+    check("tests/run/text_unions.ts");
+}
+
+#[test]
 fn spread() {
     check("tests/run/spread.ts");
 }

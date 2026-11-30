@@ -3,6 +3,7 @@
 use crate::ast::Type;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
+use crate::types::literal_string;
 use oxc_ast::ast::{self as js, TSType};
 use oxc_span::GetSpan;
 
@@ -88,12 +89,12 @@ impl Lowerer {
             TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
             TSType::TSUnionType(union) => self.union_type(union),
             TSType::TSFunctionType(function) => self.function_type(function),
-            TSType::TSLiteralType(literal) => Err(self
-                .error(
-                    literal.span,
-                    "a literal type is only supported for the `kind` of an object type",
-                )
-                .with_help("use `string`, or give each object type one `kind`")),
+            TSType::TSLiteralType(literal) => match literal_string(ty) {
+                Some(text) => Ok(Type::Text(vec![text])),
+                None => Err(self
+                    .error(literal.span, "only a string can be a literal type")
+                    .with_help("use `number`, `i32` or `boolean`")),
+            },
             TSType::TSTypeLiteral(literal) => Err(self
                 .error(literal.span, "unsupported type")
                 .with_help("declare an interface for an object type")),

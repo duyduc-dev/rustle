@@ -4,6 +4,8 @@ use crate::conversions::as_element;
 use crate::conversions::involves_union;
 use crate::conversions::is_element;
 use crate::conversions::null;
+use crate::conversions::text_for;
+use crate::conversions::wants_text;
 use crate::conversions::widen_nullable;
 use crate::conversions::without_null;
 use crate::state::Checker;
@@ -44,7 +46,7 @@ impl Checker {
                 // where the method is a class's own.
                 Some(call)
             }
-            None => self.raw(left, None),
+            None => self.raw(left, wanted.filter(|ty| wants_text(Some(ty)))),
         };
         self.coalesce_checked(left, checked_left, right, wanted)
     }
@@ -57,6 +59,7 @@ impl Checker {
         right: &ast::Expr,
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
+        let checked_left = checked_left.map(|left| text_for(left, wanted));
         let inner = match checked_left.as_ref().map(|checked| &checked.ty) {
             Some(Type::Nullable(inner)) => (**inner).clone(),
             Some(other) => {

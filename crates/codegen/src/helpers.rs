@@ -108,6 +108,18 @@ fn __str_from_js(value: js_sys::JsString) -> Str {
 }
 ";
 
+pub(crate) const ONE_OF: &str = "
+/// Checks a string arriving from JavaScript: it must be one of those its type
+/// allows.
+#[track_caller]
+fn __one_of(value: Str, texts: &[&str]) -> Str {
+    if value.which(texts) == texts.len() {
+        panic!(\"expected one of {texts:?}\");
+    }
+    value
+}
+";
+
 pub(crate) const STR_TO_JS: &str = "
 /// Copies a `Str` into a JavaScript string.
 fn __str_to_js(value: &Str) -> js_sys::JsString {

@@ -18,6 +18,9 @@ pub enum Type {
     I32,
     Boolean,
     String,
+    /// One of a few strings, such as `"off" | "on"`: sorted, and each once. In
+    /// Rust it is any other string.
+    Text(Vec<String>),
     /// `T[]`, holding `T`.
     Array(Box<Type>),
     /// An interface or class, by name.
@@ -49,4 +52,11 @@ pub enum Type {
     Set(Box<Type>),
     /// Only valid as a return type.
     Void,
+}
+
+impl Type {
+    /// A `string`, or one of a few strings.
+    pub fn is_string(&self) -> bool {
+        matches!(self, Type::String | Type::Text(_))
+    }
 }

@@ -2,7 +2,7 @@
 //!
 //! `tsrs build` copies these files into the crates it generates, where this one
 //! becomes `__rt/mod.rs`. So the modules refer to each other through `super`, and
-//! a new file must be added to the list in `crates/cli/src/compile/runtime.rs`.
+//! a new file must be added to the list in `crates/cli/src/compile/runtime/`.
 // A program uses only some of the library.
 #![allow(dead_code, unused_imports)]
 
@@ -38,6 +38,7 @@ mod string_order;
 mod string_search;
 mod string_split;
 mod string_traits;
+mod string_which;
 mod table;
 mod walk;
 

@@ -9,26 +9,28 @@ use oxc_span::GetSpan;
 use std::collections::HashMap;
 
 impl Lowerer {
-    /// `switch (value.kind) { case "a": ... }`
+    /// `switch (value.kind) { case "a": ... }`, or `switch (value)` where the
+    /// value is a string.
     pub(crate) fn switch(&mut self, node: &js::SwitchStatement) -> Lowered<StmtKind> {
-        let subject = match node.discriminant.without_parentheses() {
+        let (subject, on_kind) = match node.discriminant.without_parentheses() {
+            object @ Expression::Identifier(_) => (Some(object), false),
             Expression::StaticMemberExpression(member)
                 if !member.optional && member.property.name.as_str() == "kind" =>
             {
                 match member.object.without_parentheses() {
-                    object @ Expression::Identifier(_) => Some(object),
-                    _ => None,
+                    object @ Expression::Identifier(_) => (Some(object), true),
+                    _ => (None, true),
                 }
             }
-            _ => None,
+            _ => (None, false),
         };
         let Some(subject) = subject else {
             return Err(self
                 .error(
                     node.discriminant.span(),
-                    "`switch` is only supported on the `kind` of a variable",
+                    "`switch` is only supported on a variable, or the `kind` of one",
                 )
-                .with_help("write `switch (shape.kind)`, or use `if`"));
+                .with_help("copy the value into a `const` first, or use `if`"));
         };
         let subject = self.expression(subject)?;
         if node.cases.is_empty() {
@@ -80,6 +82,7 @@ impl Lowerer {
         Ok(StmtKind::Switch {
             id,
             subject: Box::new(subject),
+            on_kind,
             cases,
         })
     }

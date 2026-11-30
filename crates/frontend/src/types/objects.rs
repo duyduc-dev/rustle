@@ -1,11 +1,13 @@
 //! Interfaces and object types.
 
 use crate::ast::Field;
+use crate::ast::Type;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::TypeSource;
+use crate::types::without_null;
 use oxc_ast::ast::{self as js, PropertyKey, TSSignature, TSType};
 use oxc_span::{GetSpan, Span};
 use std::collections::HashSet;
@@ -91,18 +93,21 @@ impl Lowerer {
                     format!("property `{field_name}` needs a type annotation"),
                 ));
             };
-            if literal_string(&annotation.type_annotation).is_some() {
-                if field_name != "kind" {
-                    return Err(self.error(
-                        annotation.type_annotation.span(),
-                        "only a property named `kind` can have a literal type",
-                    ));
-                }
+            if field_name == "kind" && literal_string(&annotation.type_annotation).is_some() {
                 // Recorded when the type was registered.
                 continue;
             }
+            let ty = self.value_type(&annotation.type_annotation)?;
+            if field_name == "kind" && matches!(without_null(&ty), Type::Text(_)) {
+                return Err(self
+                    .error(
+                        annotation.type_annotation.span(),
+                        "the `kind` of an object type is one literal, written in place",
+                    )
+                    .with_help("write `kind: \"circle\";`, and one object type for each kind"));
+            }
             fields.push(Field {
-                ty: self.value_type(&annotation.type_annotation)?,
+                ty,
                 name: field_name,
                 pos: self.position(property.span),
                 readonly: property.readonly,

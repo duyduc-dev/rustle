@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::text_switch::rust_texts;
 use tsrs_checker::typed::{Function, Type};
 
 impl Generator {
@@ -9,11 +10,11 @@ impl Generator {
     /// checks and converts values: JS would silently turn 2.5 into 2 for an
     /// `i32`, and `Str` is not a type it knows.
     pub(crate) fn entry_wrapper(&mut self, function: &Function) {
-        let converted = function.return_type == Type::String
+        let converted = function.return_type.is_string()
             || function
                 .params
                 .iter()
-                .any(|param| matches!(&param.ty, Type::I32 | Type::String));
+                .any(|param| param.ty == Type::I32 || param.ty.is_string());
         self.line(if converted {
             "// Called from JavaScript: checks and converts the values."
         } else {
@@ -35,6 +36,13 @@ impl Generator {
                     params.push(format!("{name}: js_sys::JsString"));
                     args.push(format!("__str_from_js({name})"));
                 }
+                Type::Text(texts) => {
+                    self.uses_str_from_js = true;
+                    self.uses_one_of = true;
+                    params.push(format!("{name}: js_sys::JsString"));
+                    let texts = rust_texts(texts.iter());
+                    args.push(format!("__one_of(__str_from_js({name}), {texts})"));
+                }
                 other => {
                     params.push(format!("{name}: {}", self.type_text(other)));
                     args.push(name);
@@ -42,7 +50,7 @@ impl Generator {
             }
         }
         let wrapper = format!("__export_{}", function.name);
-        let returns = if function.return_type == Type::String {
+        let returns = if function.return_type.is_string() {
             "js_sys::JsString".to_string()
         } else {
             self.type_text(&function.return_type)
@@ -53,7 +61,7 @@ impl Generator {
         let hidden = function.params.iter().any(|p| p.name == function.name);
         let path = if hidden { "self::" } else { "" };
         let mut call = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
-        if function.return_type == Type::String {
+        if function.return_type.is_string() {
             self.uses_str_to_js = true;
             call = format!("__str_to_js(&{call})");
         }

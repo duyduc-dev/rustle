@@ -29,9 +29,10 @@ fn rejects_unsupported_unions() {
     );
     expect_body_error("let a: null | null = null;", "a type cannot be only `null`");
     expect_body_error(
-        "let a: \"x\" | \"y\" = \"x\";",
-        "a literal type is only supported for the `kind` of an object type",
+        "let a: \"x\" | number = \"x\";",
+        "literal texts can only be joined with each other, `string` and `null`",
     );
+    expect_body_error("let a: 1 | 2 = 1;", "only a string can be a literal type");
     expect_body_error(
         "const t: string = typeof n;",
         "`typeof` can only be used in a check such as `typeof value === \"string\"`",
@@ -78,16 +79,12 @@ fn rejects_unsupported_object_unions() {
             "`C` and `D` have the same `kind`, \"c\"",
         ),
         (
-            "interface D { name: \"x\"; }",
-            "only a property named `kind` can have a literal type",
-        ),
-        (
             "class L { kind: \"l\"; constructor() { this.kind = \"l\"; } }",
             "only interfaces and object types can have a literal `kind`",
         ),
         (
             "interface D { kind: \"d\" | \"e\"; }",
-            "a literal type is only supported for the `kind` of an object type",
+            "the `kind` of an object type is one literal, written in place",
         ),
         (
             "interface D { kind: \"d\"; } type Result = C | D;",
@@ -122,4 +119,26 @@ fn type_names_are_followed() {
     );
     let tags: Vec<_> = program.types.iter().map(|t| t.tag.clone()).collect();
     assert_eq!(tags, ["a", "b", "c"].map(|tag| Some(tag.to_string())));
+}
+
+#[test]
+fn texts_are_the_same_however_written() {
+    let program = parse(
+        "t.ts",
+        "type A = \"b\" | \"a\"; function f(a: A, b: A | \"c\" | \"a\" | null, c: \"x\" | string): void {}",
+    )
+    .unwrap();
+    let types: Vec<String> = program.functions[0]
+        .params
+        .iter()
+        .map(|param| format!("{:?}", param.ty))
+        .collect();
+    assert_eq!(
+        types,
+        [
+            "Text([\"a\", \"b\"])",
+            "Nullable(Text([\"a\", \"b\", \"c\"]))",
+            "String"
+        ]
+    );
 }

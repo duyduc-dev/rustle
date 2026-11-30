@@ -71,7 +71,12 @@ impl Checker {
             Type::Array(item)
                 if matches!(
                     **item,
-                    Type::Number | Type::I32 | Type::Boolean | Type::String | Type::Object(_)
+                    Type::Number
+                        | Type::I32
+                        | Type::Boolean
+                        | Type::String
+                        | Type::Text(_)
+                        | Type::Object(_)
                 ) =>
             {
                 item.clone()

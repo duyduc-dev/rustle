@@ -65,7 +65,18 @@ impl Checker {
                 body,
             } => self.loop_statement(init, condition.as_ref(), update.as_deref(), body)?,
             StmtKind::Block(body) => typed::StmtKind::Block(self.block(body)),
-            StmtKind::Switch { id, subject, cases } => self.switch(pos, *id, subject, cases)?,
+            StmtKind::Switch {
+                id,
+                subject,
+                on_kind,
+                cases,
+            } => {
+                if *on_kind {
+                    self.switch(pos, *id, subject, cases)?
+                } else {
+                    self.text_switch(pos, *id, subject, cases)?
+                }
+            }
             StmtKind::Break => typed::StmtKind::Break,
             StmtKind::Continue => typed::StmtKind::Continue,
             StmtKind::Return(_) if self.constructor.is_some() => {

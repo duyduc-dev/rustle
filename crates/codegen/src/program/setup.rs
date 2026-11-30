@@ -19,6 +19,7 @@ impl Generator {
             uses_exact_i32: false,
             uses_str: false,
             uses_str_from_js: false,
+            uses_one_of: false,
             uses_str_to_js: false,
             uses_div: false,
             uses_js: false,

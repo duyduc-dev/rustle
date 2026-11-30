@@ -29,7 +29,7 @@ pub(crate) fn appended<'a>(name: &str, op: AssignOp, value: &'a Expr) -> Option<
 impl Generator {
     /// Assignment to a variable that no closure shares.
     pub(crate) fn variable_assignment(&mut self, name: &str, op: AssignOp, value: &Expr) {
-        if value.ty == Type::String
+        if value.ty.is_string()
             && let Some(added) = appended(name, op, value)
         {
             let added = self.joined(added);
@@ -65,7 +65,7 @@ impl Generator {
     /// `name op value` where `name` is a shared variable.
     pub(crate) fn shared_assignment(&mut self, name: &str, op: AssignOp, value: &Expr) {
         let target = rust_name(name);
-        if value.ty == Type::String
+        if value.ty.is_string()
             && let Some(added) = appended(name, op, value)
             && !added.iter().any(has_effects)
         {

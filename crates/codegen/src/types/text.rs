@@ -11,7 +11,7 @@ impl Generator {
             Type::Number => "f64",
             Type::I32 => "i32",
             Type::Boolean => "bool",
-            Type::String => {
+            Type::String | Type::Text(_) => {
                 self.uses_str = true;
                 "Str"
             }

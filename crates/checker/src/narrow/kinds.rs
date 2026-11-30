@@ -27,7 +27,7 @@ pub(crate) type Narrowed = HashMap<BindingId, Kinds>;
 pub(crate) fn kinds_of(ty: &Type) -> Kinds {
     let kind = match ty {
         Type::Number | Type::I32 => Kind::Number,
-        Type::String => Kind::String,
+        Type::String | Type::Text(_) => Kind::String,
         Type::Boolean => Kind::Boolean,
         Type::Object(name) => Kind::Object(name.clone()),
         Type::Union(members) => return members.iter().flat_map(kinds_of).collect(),

@@ -31,6 +31,7 @@ pub(crate) struct Generator {
     pub(crate) uses_exact_i32: bool,
     pub(crate) uses_str: bool,
     pub(crate) uses_str_from_js: bool,
+    pub(crate) uses_one_of: bool,
     pub(crate) uses_str_to_js: bool,
     pub(crate) uses_div: bool,
     /// The file calls JavaScript through `js_sys`.

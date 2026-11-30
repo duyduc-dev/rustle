@@ -11,6 +11,7 @@ impl Generator {
     pub(crate) fn variable_value(&mut self, name: &str, ty: &Type) -> String {
         match ty {
             Type::String
+            | Type::Text(_)
             | Type::Array(_)
             | Type::Map(..)
             | Type::Set(_)

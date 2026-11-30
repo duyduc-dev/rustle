@@ -1,0 +1,1 @@
+{"calls": {"cycle": [["on", 0], ["off", 4], ["auto", 2]], "echo": [["on"], ["off"]], "describe": [["on"], ["off"], ["auto"]], "words": [[""], ["go stop skip pass héllo 😀 other go"], ["  x  "]], "narrowed": [["on"], ["off"], ["auto"]], "collections": [[0], [1], [7]], "objects": [["a"], ["door"]]}}

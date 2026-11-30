@@ -1,4 +1,5 @@
-//! `switch` on the `kind` of a union, written as `match`.
+//! `switch` on the `kind` of a union, written as `match`, and what any `switch`
+//! needs around it.
 
 use crate::generator::Generator;
 use crate::generator::LoopLabels;
@@ -23,6 +24,9 @@ pub(crate) fn without_final_break(body: &[Stmt]) -> Vec<Stmt> {
 
 impl Generator {
     pub(crate) fn switch(&mut self, subject: &Expr, cases: &[Case], exhaustive: bool) {
+        if subject.ty.is_string() {
+            return self.text_switch(subject, cases, exhaustive);
+        }
         let (inner, nullable) = match &subject.ty {
             Type::Nullable(inner) => (&**inner, true),
             other => (other, false),
@@ -30,29 +34,7 @@ impl Generator {
         let members = members_of(inner).expect("the checker switches on unions");
         let name = self.union_type(&members);
 
-        // A `break` at the end of a case is what an arm does anyway. Any other
-        // leaves a labeled block around the `match`.
-        let bodies: Vec<Vec<Stmt>> = cases
-            .iter()
-            .map(|case| without_final_break(&case.body))
-            .collect();
-        let label = bodies
-            .iter()
-            .any(|body| contains_jump(body, Jump::Break))
-            .then(|| {
-                self.loop_count += 1;
-                format!("'switch{}", self.loop_count)
-            });
-        if let Some(label) = &label {
-            self.line(&format!("{label}: {{"));
-            self.depth += 1;
-        }
-        // `continue` still means the surrounding loop.
-        let on_continue = self.loops.last().and_then(|l| l.on_continue.clone());
-        self.loops.push(LoopLabels {
-            on_break: label.clone(),
-            on_continue,
-        });
+        let (bodies, label) = self.open_switch(cases);
 
         let pattern = |member: &str| {
             let variant = format!("{name}::{}(_)", rust_name(member));
@@ -112,6 +94,39 @@ impl Generator {
         self.depth -= 1;
         self.line("}");
 
+        self.close_switch(label);
+    }
+
+    /// Gets ready for the arms of a `match`: their statements, without a final
+    /// `break`, and the label that any other `break` leaves, if there is one.
+    pub(crate) fn open_switch(&mut self, cases: &[Case]) -> (Vec<Vec<Stmt>>, Option<String>) {
+        // A `break` at the end of a case is what an arm does anyway. Any other
+        // leaves a labeled block around the `match`.
+        let bodies: Vec<Vec<Stmt>> = cases
+            .iter()
+            .map(|case| without_final_break(&case.body))
+            .collect();
+        let label = bodies
+            .iter()
+            .any(|body| contains_jump(body, Jump::Break))
+            .then(|| {
+                self.loop_count += 1;
+                format!("'switch{}", self.loop_count)
+            });
+        if let Some(label) = &label {
+            self.line(&format!("{label}: {{"));
+            self.depth += 1;
+        }
+        // `continue` still means the surrounding loop.
+        let on_continue = self.loops.last().and_then(|l| l.on_continue.clone());
+        self.loops.push(LoopLabels {
+            on_break: label.clone(),
+            on_continue,
+        });
+        (bodies, label)
+    }
+
+    pub(crate) fn close_switch(&mut self, label: Option<String>) {
         self.loops.pop();
         if label.is_some() {
             self.depth -= 1;

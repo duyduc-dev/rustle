@@ -32,7 +32,7 @@ impl Checker {
         name: &str,
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
-        let value = self.value(value, None)?;
+        let value = self.exact(value, None)?;
         let ty = value.ty.clone();
         self.variables.insert(id, ty.clone());
         let shared = self.shared.contains(&id);

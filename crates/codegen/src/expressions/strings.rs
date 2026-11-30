@@ -14,7 +14,7 @@ impl Generator {
         let values: Vec<String> = args
             .iter()
             .map(|arg| match arg.ty {
-                Type::String => format!("&{}", self.borrowed(arg)),
+                Type::String | Type::Text(_) => format!("&{}", self.borrowed(arg)),
                 _ => self.whole(arg),
             })
             .collect();

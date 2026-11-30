@@ -1,17 +1,34 @@
 //! Checks one expression.
 
+use crate::conversions::wants_text;
+use crate::conversions::widen_text;
 use crate::expressions::Branches;
 use crate::expressions::Chain;
 use crate::expressions::number_literal;
-use crate::expressions::string_literal;
+use crate::expressions::text_literal;
 use crate::state::Checker;
 use crate::typed;
 use tsrs_frontend::ast::{self, ExprKind, Type};
 
 impl Checker {
     /// An expression used for its value. `expected` is a hint that decides the
-    /// type of literals; the result may still have another type.
+    /// type of literals; the result may still have another type. A value of
+    /// literal texts is a `string`, unless texts are what is expected.
     pub(crate) fn value(
+        &mut self,
+        expr: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        let checked = self.exact(expr, expected)?;
+        Some(if wants_text(expected) {
+            checked
+        } else {
+            widen_text(checked)
+        })
+    }
+
+    /// `value`, but literal texts stay what they are.
+    pub(crate) fn exact(
         &mut self,
         expr: &ast::Expr,
         expected: Option<&Type>,
@@ -106,7 +123,11 @@ impl Checker {
                 ty: Type::Boolean,
                 kind: typed::ExprKind::Boolean(*value),
             }),
-            ExprKind::String(units) => Some(string_literal(units.clone())),
+            ExprKind::String(units) => Some(text_literal(units, expected)),
+            // With nothing to put in, it is a literal like any other.
+            ExprKind::Template { texts, values } if values.is_empty() => {
+                Some(text_literal(&texts[0], expected))
+            }
             ExprKind::Template { texts, values } => self.template(texts, values),
             ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),

@@ -28,7 +28,12 @@ impl Lowerer {
         let key = self.value_type(&params[0])?;
         let usable = matches!(
             key,
-            Type::Number | Type::I32 | Type::Boolean | Type::String | Type::Object(_)
+            Type::Number
+                | Type::I32
+                | Type::Boolean
+                | Type::String
+                | Type::Text(_)
+                | Type::Object(_)
         );
         if !usable {
             let part = if set {

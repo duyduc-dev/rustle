@@ -81,11 +81,14 @@ pub enum StmtKind {
         body: Vec<Stmt>,
     },
     Block(Vec<Stmt>),
-    /// `switch (subject.kind)`, where `subject` is a variable.
+    /// `switch (subject)` or `switch (subject.kind)`, where `subject` is a
+    /// variable.
     Switch {
         /// Different for every `switch` in the file.
         id: usize,
         subject: Box<Expr>,
+        /// Is it the `kind` of the subject that is switched on?
+        on_kind: bool,
         cases: Vec<Case>,
     },
     Break,

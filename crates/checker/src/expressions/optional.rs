@@ -74,7 +74,7 @@ impl Checker {
                 }
                 Some(call)
             }
-            _ => self.value(body, None),
+            _ => self.exact(body, None),
         }
     }
 

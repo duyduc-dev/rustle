@@ -83,7 +83,7 @@ impl Checker {
         };
         let plain = matches!(
             inner,
-            Type::Number | Type::I32 | Type::Boolean | Type::String
+            Type::Number | Type::I32 | Type::Boolean | Type::String | Type::Text(_)
         );
         let (allowed, help) = match method {
             ListMethod::IndexOf | ListMethod::LastIndexOf | ListMethod::Includes => {

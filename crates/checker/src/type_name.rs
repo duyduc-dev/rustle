@@ -8,7 +8,11 @@ pub fn type_name(ty: &Type) -> String {
         Type::Array(element) => {
             let element_name = type_name(element);
             return match **element {
-                Type::Nullable(_) | Type::Union(_) | Type::Tagged(_) | Type::Function { .. } => {
+                Type::Nullable(_)
+                | Type::Union(_)
+                | Type::Tagged(_)
+                | Type::Text(_)
+                | Type::Function { .. } => {
                     format!("({element_name})[]")
                 }
                 _ => format!("{element_name}[]"),
@@ -26,6 +30,10 @@ pub fn type_name(ty: &Type) -> String {
             return members.join(" | ");
         }
         Type::Tagged(names) => return names.join(" | "),
+        Type::Text(texts) => {
+            let texts: Vec<String> = texts.iter().map(|text| format!("{text:?}")).collect();
+            return texts.join(" | ");
+        }
         Type::Function { params, returns } => {
             let params: Vec<String> = params.iter().map(type_name).collect();
             return format!("({}) => {}", params.join(", "), type_name(returns));

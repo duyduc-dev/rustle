@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M23, spread.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M24, text unions.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -149,12 +149,13 @@ fn sumTo(n: f64) -> f64 {
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
   unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
-  `kind`, and `void` as a return type. Annotations are required on parameters, return types
+  `kind`, [literal texts](#texts-as-types) (`"on" | "off"`), and `void` as a
+  return type. Annotations are required on parameters, return types
   (of arrow functions too) and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`,
   and the [others](#bit-operators-do-while-and-short-assignments)),
-  `++`/`--`, `if`/`else`, `switch` on a `kind`, `while`, `do ... while`, `for`,
+  `++`/`--`, `if`/`else`, `switch` on a `kind` or a string, `while`, `do ... while`, `for`,
   `for ... of`, `break`, `continue`, `return`, blocks, calls.
 - Expressions: `+ - * / % **`, `& | ^ ~ << >> >>>`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
@@ -428,6 +429,54 @@ let all: Array<i32> = {
   is an error, as in TypeScript. The type must be annotated.
 - As in JS, the copy is shallow and each part is read where it stands.
 - Not supported: `...` in calls.
+
+## Texts as types
+
+```ts
+type Mode = "on" | "off" | "auto";
+
+function next(mode: Mode): Mode {
+  switch (mode) {
+    case "off":
+      return "on";
+    case "on":
+      return "auto";
+    case "auto":
+      return "off";
+  }
+}
+```
+
+```rust
+fn next(mode: Str) -> Str {
+    match mode.which(&["off", "on", "auto"]) {  // the position among these
+        0 => { return Str::literal(2, "on"); }
+        1 => { return Str::literal(1, "auto"); }
+        2 => { return Str::literal(0, "off"); }
+        _ => unreachable!(),
+    }
+}
+```
+
+- A type made of literal texts is an ordinary string when the program runs. The
+  compiler checks that only the listed texts go where it is wanted, and that it
+  is not compared with any other.
+- It can be used wherever a `string` is. The other way, a `string` does not
+  become a `Mode`, even after a check such as `s === "on"` (TypeScript allows
+  that): write the literal inside the `if`.
+- An array of `Mode` is not an array of `string` (TypeScript allows this too).
+- A function may end with a `switch` that names every text and returns from each
+  case. Unlike TypeScript, an earlier `if` does not shorten that list.
+- `switch` also works on a `string`, where only `default` covers the rest. The
+  subject must be a variable: copy a property into a `const` first.
+- Exported functions may take them: a call from JavaScript with another string
+  [stops](#when-a-program-stops).
+- **Speed:** a loop that only switches between three of them takes 3.8 times as
+  long as in JavaScript (108 ms against 28 ms for 20 million steps), which
+  compares strings by reference. Here each literal is looked up and counted, and
+  compared character by character.
+- Not supported: literal numbers and booleans, and a union as the `kind` of one
+  object type.
 
 ## Type errors
 
@@ -896,7 +945,7 @@ what `typeof` asks. `as_number()` and `as_string()` are generated next to the
   `const label: number | string = count ?? "none";`
 - Exported functions cannot take or return unions.
 - Not yet: unions mixing objects with simple types, unions with arrays or
-  functions, and literal types such as `"a" | "b"`.
+  functions. For `"a" | "b"`, see [Texts as types](#texts-as-types).
 
 **Where TypeScript may disagree.** `tsc` and `tsrs` track types a little
 differently. `tsc` follows loops and closures more closely, so it can decide that
@@ -973,13 +1022,13 @@ fn area(shape: Shape) -> f64 {
 - A property can be read without a check if **every** member has it with the same
   type. Changing one needs a check first.
 - `kind` cannot be changed.
-- **`switch`** works only on `variable.kind`. Cases may share a body
+- **`switch`** on a union is written `switch (variable.kind)`. Cases may share a body
   (`case "a": case "b":`). Each body must end with `break`, `return` or
   `continue`, except the last, and `default` comes last. A function may end with
   a `switch` that covers every `kind` and returns from each case.
 - `break` leaves the `switch`, and `continue` goes on with the loop around it, as
   in TypeScript.
-- Not yet: comparing two union values with `===`, and `switch` on other values.
+- Not yet: comparing two union values with `===`, and `switch` on numbers.
 
 A union may contain itself, such as a list or a syntax tree. A field that leads
 back to its owner becomes a `Chained`, so that a list of a million items is freed

@@ -80,7 +80,10 @@ impl Generator {
         // parentheses: `a - (b - c)`.
         let right_parens = precedence(right) <= own;
         // Comparing two strings or elements only reads them.
-        let (left, right) = if matches!(left.ty, Type::String | Type::Element | Type::Input) {
+        let (left, right) = if matches!(
+            left.ty,
+            Type::String | Type::Text(_) | Type::Element | Type::Input
+        ) {
             (self.comparand(left), self.comparand(right))
         } else {
             (self.wrap(left, left_parens), self.wrap(right, right_parens))

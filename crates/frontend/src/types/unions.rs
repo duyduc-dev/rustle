@@ -8,6 +8,14 @@ use oxc_ast::ast::{self as js, TSType};
 use oxc_span::Span;
 use std::collections::HashMap;
 
+fn nullable_if(has_null: bool, ty: Type) -> Type {
+    if has_null {
+        Type::Nullable(Box::new(ty))
+    } else {
+        ty
+    }
+}
+
 impl Lowerer {
     /// `A | B`, `T | null`, or both together.
     pub(crate) fn union_type(&self, union: &js::TSUnionType) -> Lowered<Type> {
@@ -39,6 +47,10 @@ impl Lowerer {
                 Type::Tagged(names) => members.extend(names.into_iter().map(Type::Object)),
                 other => members.push(other),
             }
+        }
+        if members.iter().any(|member| matches!(member, Type::Text(_))) {
+            let ty = self.text_union(union.span, members)?;
+            return Ok(nullable_if(has_null, ty));
         }
         // The same order however it was written, so that equal unions are equal.
         let order = |ty: &Type| match ty {
@@ -79,11 +91,29 @@ impl Lowerer {
                 Type::Union(members)
             }
         };
-        Ok(if has_null {
-            Type::Nullable(Box::new(ty))
-        } else {
-            ty
-        })
+        Ok(nullable_if(has_null, ty))
+    }
+
+    /// A union with literal texts in it: of these texts only, unless any
+    /// `string` is allowed too.
+    fn text_union(&self, span: Span, members: Vec<Type>) -> Lowered<Type> {
+        let mut texts = Vec::new();
+        let mut any = false;
+        for member in members {
+            match member {
+                Type::Text(more) => texts.extend(more),
+                Type::String => any = true,
+                _ => {
+                    return Err(self.error(
+                        span,
+                        "literal texts can only be joined with each other, `string` and `null`",
+                    ));
+                }
+            }
+        }
+        texts.sort();
+        texts.dedup();
+        Ok(if any { Type::String } else { Type::Text(texts) })
     }
 
     /// A union of object types, which must each have a different `kind`.

@@ -4,10 +4,10 @@ use crate::expressions::is_constant;
 use crate::narrow::both;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, BinaryOp, Type};
+use tsrs_frontend::ast::{self, BinaryOp, ExprKind, Type};
 
 /// Both sides of an operator. `None` for a side with an error.
-type Sides = (Option<typed::Expr>, Option<typed::Expr>);
+pub(crate) type Sides = (Option<typed::Expr>, Option<typed::Expr>);
 
 impl Checker {
     pub(crate) fn operands_of(
@@ -28,6 +28,12 @@ impl Checker {
             // an `i32` neighbor: that would lose the sign of `-0`.
             Divide => (self.value(left, None), self.value(right, None)),
             And | Or => self.logical_operands(op, left, right),
+            Equal | NotEqual
+                if matches!(left.kind, ExprKind::String(_))
+                    || matches!(right.kind, ExprKind::String(_)) =>
+            {
+                self.text_operands(left, right)
+            }
             _ => self.operands(left, right, hint),
         }
     }

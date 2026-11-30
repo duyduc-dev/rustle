@@ -165,6 +165,15 @@ fn destructuring_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn text_unions_match_js() {
+    compare_with_js(
+        "tests/run/text_unions.ts",
+        "tests/run/text_unions.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn spread_matches_js() {
     compare_with_js("tests/run/spread.ts", "tests/run/spread.cases.json");
 }

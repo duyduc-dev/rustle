@@ -27,17 +27,17 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `each_entry`, `sort` |
-| `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `unions` |
+| `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `texts`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
-| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `text_comparisons`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
-| `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
+| `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject`, `texts` |
 | `type_name.rs` | How a type is written in source. |
 | `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expr`, `expressions`, `lists`, `program`, `statements`, `strings` |
 
@@ -60,6 +60,7 @@ splitting a TS class across files.
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `simple` |
 | `stops.rs` | The `__stops.rs` module written into generated crates. |
 | `switch.rs` | `switch` on the `kind` of a union, written as `match`. |
+| `text_switch.rs` | `switch` on a string. |
 | `types/` | How source types are written in Rust. Files: `kinds`, `text` |
 | `unions/` | Unions, which become Rust enums. Files: `access`, `convert`, `declare`, `members`, `names` |
 | `walk/` | Questions answered by walking the typed tree. Files: `children`, `names` |

@@ -17,6 +17,20 @@ pub(crate) fn string_literal(units: Vec<u16>) -> typed::Expr {
     }
 }
 
+/// A string written in the source: one of the expected texts if it is among
+/// them, and a `string` otherwise.
+pub(crate) fn text_literal(units: &[u16], expected: Option<&Type>) -> typed::Expr {
+    let mut literal = string_literal(units.to_vec());
+    if let Some(ty @ Type::Text(texts)) = expected
+        && texts
+            .iter()
+            .any(|text| text.encode_utf16().eq(units.iter().copied()))
+    {
+        literal.ty = ty.clone();
+    }
+    literal
+}
+
 /// Wraps a number or boolean in a conversion to string.
 pub(crate) fn as_text(expr: typed::Expr) -> typed::Expr {
     if expr.ty == Type::String {

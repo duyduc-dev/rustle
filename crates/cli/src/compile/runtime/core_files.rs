@@ -2,6 +2,10 @@
 
 pub const CORE: &[(&str, &str)] = &[
     (
+        "__rt/string_which.rs",
+        include_str!("../../../../rt-core/src/string_which.rs"),
+    ),
+    (
         "__rt/hash.rs",
         include_str!("../../../../rt-core/src/hash.rs"),
     ),

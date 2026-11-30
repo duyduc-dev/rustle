@@ -15,6 +15,7 @@ mod recursion;
 mod statements;
 mod stops;
 mod switch;
+mod text_switch;
 mod types;
 mod unions;
 mod walk;
