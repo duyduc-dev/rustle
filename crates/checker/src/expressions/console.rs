@@ -1,26 +1,67 @@
-//! `console.log`.
+//! `console.log` and the other methods of `console`.
 
 use crate::conversions::null;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Type};
+use tsrs_frontend::ast::{self, ConsoleMethod, ExprKind, Pos, Type};
 
 impl Checker {
-    /// Any value can be printed.
-    pub(crate) fn log(&mut self, args: &[ast::Expr]) -> Option<typed::Expr> {
+    pub(crate) fn console(
+        &mut self,
+        pos: Pos,
+        method: ConsoleMethod,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let (required, most) = argument_counts(method);
+        let name = format!("console.{}", method.name());
+        self.argument_range(pos, &name, args.len(), required, most)?;
         // Every argument is checked before giving up on any of them.
         let checked: Vec<Option<typed::Expr>> = args
             .iter()
-            .map(|arg| match arg.kind {
-                // Printed as `null`, whatever type it is said to be.
-                ExprKind::Null => Some(null(Type::Nullable(Box::new(Type::Number)))),
-                _ => self.value(arg, None),
-            })
+            .enumerate()
+            .map(|(position, arg)| self.console_argument(method, position, arg))
             .collect();
         let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
         Some(typed::Expr {
             ty: Type::Void,
-            kind: typed::ExprKind::Log(args),
+            kind: typed::ExprKind::Console { method, args },
         })
+    }
+
+    fn console_argument(
+        &mut self,
+        method: ConsoleMethod,
+        position: usize,
+        arg: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        use ConsoleMethod::*;
+        match (method, position) {
+            (Assert, 0) => self.condition(arg),
+            // The columns to show.
+            (Table, 1) => self.expect(arg, &Type::Array(Box::new(Type::String))),
+            // The name of a timer or a counter.
+            (Time | TimeLog | TimeEnd | Count | CountReset, 0) => self.expect(arg, &Type::String),
+            // Any value can be printed. `null` is printed as such, whatever type
+            // it is said to be.
+            _ if matches!(arg.kind, ExprKind::Null) => {
+                Some(null(Type::Nullable(Box::new(Type::Number))))
+            }
+            _ => self.value(arg, None),
+        }
+    }
+}
+
+/// How many arguments a method needs, and how many it takes at most.
+fn argument_counts(method: ConsoleMethod) -> (usize, usize) {
+    use ConsoleMethod::*;
+    match method {
+        Log | Error | Warn | Info | Debug | Trace | Dirxml | Group | GroupCollapsed | TimeLog => {
+            (0, usize::MAX)
+        }
+        Assert => (1, usize::MAX),
+        Table => (1, 2),
+        Dir => (1, 1),
+        Time | TimeEnd | Count | CountReset => (0, 1),
+        GroupEnd | Clear => (0, 0),
     }
 }

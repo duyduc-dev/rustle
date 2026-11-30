@@ -17,23 +17,20 @@ Last updated 2026-12-01.
 | M9a `? :`, `Math`, `**` | done |
 | M9b `console.log`, string methods | done |
 | M9c array methods | done |
+| M9d the other `console` methods | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M9c all fast and end-to-end tests (including the ones in headless
+At the end of M9d all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## Next step: the author's choice
 
-M9 (everyday language features) is done. The author asked about the other
-`console` methods on 2026-12-01.
-
-**M9d, proposed and waiting for an answer:** `console.error`, `warn`, `info`,
-`debug`, `table`, `group`, `groupCollapsed`, `groupEnd`, `time`, `timeEnd`,
-`count`, `countReset` and `assert`. Left out: `trace` (it would show Wasm frames,
-not source lines) and `dir`.
+M9 (everyday language features) is done, with M9d (the other `console` methods)
+added on 2026-12-01. No next milestone is agreed yet: pick from the list below.
 
 Possible later:
 
+- `console.trace` naming the source line;
 - `x ** 2` and similar without calling JavaScript;
 - the memory leaks from cycles, above all listeners that hold elements;
 - speed: allocating each string literal once, copying strings, formatting
@@ -61,8 +58,8 @@ to surprise:
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings. There are no module-level
   variables.
-- `console.log` is the only `console` method. It shows properties in declaration
-  order and functions without names.
+- `console` shows properties in declaration order and functions without names,
+  and `console.trace` shows Wasm frames, not source lines.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` is
   slow when plain JS has a shortcut.
 - The page support is partial: no `querySelector`, parents or children, `submit`,

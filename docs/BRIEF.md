@@ -210,3 +210,5 @@ Added after the original brief.
 | 2026-12-01 | M9c: `sort` requires a comparison and is a merge sort of our own, since Rust's sort may stop the program on an inconsistent one. With such a comparison the order differs from JS. |
 | 2026-12-01 | M9c: `indexOf` and `includes` work on numbers, booleans, strings, objects and elements; `join` on numbers, booleans and strings; `concat` takes arrays only. |
 | 2026-12-01 | M9c finding: sorting is 1.8x to 2.7x faster than plain JS; searching number arrays is 2x slower and `join` of numbers 1.6x slower. |
+| 2026-12-01 | M9d: the author asked for every `console` method. Each copies its values and calls the real method; `assert` needs a `boolean` and copies only when it is false. `trace` shows Wasm frames. |
+| 2026-12-01 | M9d finding: the generated page treated every `console.error` as a stop report, and failed on an object with a `toString` property. Fixed. |

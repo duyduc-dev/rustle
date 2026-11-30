@@ -3,6 +3,7 @@
 use crate::typed::ArrayMethod;
 use crate::typed::Arrow;
 use crate::typed::BinaryOp;
+use crate::typed::ConsoleMethod;
 use crate::typed::DomOp;
 use crate::typed::ListMethod;
 use crate::typed::MathFn;
@@ -141,8 +142,11 @@ pub enum ExprKind {
         func: MathFn,
         args: Vec<Expr>,
     },
-    /// `console.log(...)`
-    Log(Vec<Expr>),
+    /// `console.log(...)` and its other methods.
+    Console {
+        method: ConsoleMethod,
+        args: Vec<Expr>,
+    },
     /// An object literal, with its fields in the order written.
     ObjectLiteral {
         name: String,

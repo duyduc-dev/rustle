@@ -15,11 +15,14 @@ export function __tsrs_object(name) {
 export function __tsrs_set(object, key, value) { object[key] = value; }
 // Stands for any function of the program.
 export function __tsrs_function() { return () => {}; }
-export function __tsrs_log(values) { console.log(...values); }
+// In the order of `Method` in `method.rs`.
+const methods = ["log", "error", "warn", "info", "debug", "trace", "dir", "dirxml", "table",
+  "group", "groupCollapsed", "groupEnd", "time", "timeLog", "timeEnd", "count", "countReset", "assert", "clear"];
+export function __tsrs_console(method, values) { console[methods[method]](...values); }
 "#)]
 extern "C" {
     pub(super) fn __tsrs_object(name: &str) -> JsValue;
     pub(super) fn __tsrs_set(object: &JsValue, key: &str, value: &JsValue);
     pub(super) fn __tsrs_function() -> JsValue;
-    pub(super) fn __tsrs_log(values: &js_sys::Array);
+    pub(super) fn __tsrs_console(method: u32, values: &js_sys::Array);
 }

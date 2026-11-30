@@ -150,7 +150,7 @@ impl Counter {
         // from console.ts:126
         self.count.set(self.count.get() + 1);
         // from console.ts:127
-        __console::log(&[&Rc::clone(self), &Array::from_vec(vec![Rc::clone(self)])]);
+        __console::call(__console::Method::Log, &[&Rc::clone(self), &Array::from_vec(vec![Rc::clone(self)])]);
     }
 
     // from console.ts:129
@@ -159,7 +159,7 @@ impl Counter {
         return {
             let this = Rc::clone(self);
             Rc::new(move || {
-                __console::log(&[&Str::new("later"), &this.count.get()]);
+                __console::call(__console::Method::Log, &[&Str::new("later"), &this.count.get()]);
             })
         };
     }
@@ -177,13 +177,13 @@ pub fn __export_simple(a: f64, i: f64, b: bool, s: js_sys::JsString) {
 // from console.ts:41
 fn simple(a: f64, i: i32, b: bool, s: Str) {
     // from console.ts:42
-    __console::log(&[&a, &i, &b, &s]);
+    __console::call(__console::Method::Log, &[&a, &i, &b, &s]);
     // from console.ts:43
-    __console::log(&[&s]);
+    __console::call(__console::Method::Log, &[&s]);
     // from console.ts:44
-    __console::log(&[]);
+    __console::call(__console::Method::Log, &[]);
     // from console.ts:45
-    __console::log(&[&Str::new("sum"), &(a + f64::from(i)), &Str::concat(&[&s, &Str::new("!")]), &__console::Null]);
+    __console::call(__console::Method::Log, &[&Str::new("sum"), &(a + f64::from(i)), &Str::concat(&[&s, &Str::new("!")]), &__console::Null]);
 }
 
 // from console.ts:48
@@ -198,13 +198,13 @@ pub fn __export_special() {
 // from console.ts:48
 fn special() {
     // from console.ts:49
-    __console::log(&[&0.0, &-0.0, &(1.0 / 0.0), &(-1.0 / 0.0), &__div(0.0, 0.0), &1e21, &1e-7, &(0.1 + 0.2)]);
+    __console::call(__console::Method::Log, &[&0.0, &-0.0, &(1.0 / 0.0), &(-1.0 / 0.0), &__div(0.0, 0.0), &1e21, &1e-7, &(0.1 + 0.2)]);
     // from console.ts:50
-    __console::log(&[&Str::new("%d items at %s"), &3.0, &Str::new("home")]);
+    __console::call(__console::Method::Log, &[&Str::new("%d items at %s"), &3.0, &Str::new("home")]);
     // from console.ts:51
-    __console::log(&[&Str::new("%o"), &Str::new("text")]);
+    __console::call(__console::Method::Log, &[&Str::new("%o"), &Str::new("text")]);
     // from console.ts:52
-    __console::log(&[&Str::from_units(vec![0xd800, 0x0020, 0xd83d, 0xde00, 0x0020, 0x000a, 0x0020, 0x0065, 0x006e, 0x0064]), &Str::new("")]);
+    __console::call(__console::Method::Log, &[&Str::from_units(vec![0xd800, 0x0020, 0xd83d, 0xde00, 0x0020, 0x000a, 0x0020, 0x0065, 0x006e, 0x0064]), &Str::new("")]);
 }
 
 // from console.ts:55
@@ -223,7 +223,7 @@ fn nullable(n: i32) {
     // from console.ts:57
     let mixed: NumberOrStringOrBoolean = if n > 1 { NumberOrStringOrBoolean::Number(f64::from(n)) } else { if n > 0 { NumberOrStringOrBoolean::String(Str::new("one")) } else { NumberOrStringOrBoolean::Boolean(false) } };
     // from console.ts:58
-    __console::log(&[&maybe, &mixed]);
+    __console::call(__console::Method::Log, &[&maybe, &mixed]);
 }
 
 // from console.ts:61
@@ -254,11 +254,11 @@ fn arrays(n: i32) {
     // from console.ts:67
     let words: Array<Option<Str>> = Array::from_vec(vec![Some(Str::new("a")), None, Some(Str::new("b c"))]);
     // from console.ts:68
-    __console::log(&[&numbers]);
+    __console::call(__console::Method::Log, &[&numbers]);
     // from console.ts:69
-    __console::log(&[&nested, &words, &Array::from_vec(vec![true, false])]);
+    __console::call(__console::Method::Log, &[&nested, &words, &Array::from_vec(vec![true, false])]);
     // from console.ts:70
-    __console::log(&[&Str::new("same"), &numbers, &numbers]);
+    __console::call(__console::Method::Log, &[&Str::new("same"), &numbers, &numbers]);
 }
 
 // from console.ts:73
@@ -283,13 +283,13 @@ fn objects() {
     // from console.ts:78
     let one: Shape = Shape::Square(Rc::clone(&square));
     // from console.ts:79
-    __console::log(&[&origin]);
+    __console::call(__console::Method::Log, &[&origin]);
     // from console.ts:80
-    __console::log(&[&circle, &Rc::clone(one.as_Square())]);
+    __console::call(__console::Method::Log, &[&circle, &Rc::clone(one.as_Square())]);
     // from console.ts:81
-    __console::log(&[&shapes]);
+    __console::call(__console::Method::Log, &[&shapes]);
     // from console.ts:82
-    __console::log(&[&Array::from_vec(vec![Rc::clone(&origin), Rc::clone(&origin)]), &Empty::new()]);
+    __console::call(__console::Method::Log, &[&Array::from_vec(vec![Rc::clone(&origin), Rc::clone(&origin)]), &Empty::new()]);
 }
 
 // from console.ts:85
@@ -322,9 +322,9 @@ fn classes(length: i32) {
         }
     }
     // from console.ts:93
-    __console::log(&[&head]);
+    __console::call(__console::Method::Log, &[&head]);
     // from console.ts:94
-    __console::log(&[&Button::new()]);
+    __console::call(__console::Method::Log, &[&Button::new()]);
 }
 
 // from console.ts:97
@@ -347,13 +347,13 @@ fn cycles() {
     // from console.ts:101
     second.next.set(Some(Rc::clone(&first)));
     // from console.ts:102
-    __console::log(&[&first]);
+    __console::call(__console::Method::Log, &[&first]);
     // from console.ts:103
     let __self: Rc<Node> = Node::new(3);
     // from console.ts:104
     __self.next.set(Some(Rc::clone(&__self)));
     // from console.ts:105
-    __console::log(&[&Array::from_vec(vec![Rc::clone(&__self), Rc::clone(&first)])]);
+    __console::call(__console::Method::Log, &[&Array::from_vec(vec![Rc::clone(&__self), Rc::clone(&first)])]);
 }
 
 // from console.ts:108
@@ -374,20 +374,20 @@ pub fn __export_functions(first: bool) {
 // from console.ts:113
 fn functions(first: bool) {
     // from console.ts:114
-    __console::log(&[&Array::from_vec(vec![Rc::new(move |x: i32| -> i32 {
+    __console::call(__console::Method::Log, &[&Array::from_vec(vec![Rc::new(move |x: i32| -> i32 {
         return x + 1;
     }) as Rc<dyn Fn(i32) -> i32>])]);
     // from console.ts:116
     if first && !first {
         // from console.ts:117
-        __console::log(&[&(Rc::new(twice) as Rc<dyn Fn(i32) -> i32>), &Array::from_vec(vec![Rc::new(twice) as Rc<dyn Fn(i32) -> i32>])]);
+        __console::call(__console::Method::Log, &[&(Rc::new(twice) as Rc<dyn Fn(i32) -> i32>), &Array::from_vec(vec![Rc::new(twice) as Rc<dyn Fn(i32) -> i32>])]);
     }
     // from console.ts:119
     let chosen: Rc<dyn Fn(i32) -> i32> = if first { Rc::new(twice) as Rc<dyn Fn(i32) -> i32> } else { Rc::new(move |x: i32| -> i32 {
         return x;
     }) as Rc<dyn Fn(i32) -> i32> };
     // from console.ts:120
-    __console::log(&[&chosen(4), &Array::from_vec(vec![chosen(5)])]);
+    __console::call(__console::Method::Log, &[&chosen(4), &Array::from_vec(vec![chosen(5)])]);
 }
 
 // from console.ts:134
@@ -417,12 +417,12 @@ fn methods(n: i32) {
     }
     // from console.ts:140
     Array::from_vec(vec![1.0, 2.0]).for_each(|x: f64, _: i32| {
-        __console::log(&[&x]);
+        __console::call(__console::Method::Log, &[&x]);
     });
     // from console.ts:141
     print();
     // from console.ts:142
-    return __console::log(&[&Str::new("end")]);
+    return __console::call(__console::Method::Log, &[&Str::new("end")]);
 }
 
 // from console.ts:147
@@ -442,11 +442,177 @@ fn down(n: i32) {
         // from console.ts:149
         down(n - 1);
         // from console.ts:150
-        __console::log(&[&n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n]);
+        __console::call(__console::Method::Log, &[&n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n, &n]);
     }
 }
 
-// from console.ts:155
+// from console.ts:154
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "levels")]
+pub fn __export_levels(n: f64) {
+    __stops::enter();
+    levels(__exact_i32(n));
+    __stops::leave();
+}
+
+// from console.ts:154
+fn levels(n: i32) {
+    // from console.ts:155
+    let items: Array<f64> = Array::from_vec(vec![f64::from(n), 2.0]);
+    // from console.ts:156
+    __console::call(__console::Method::Error, &[&Str::new("error"), &n, &items]);
+    // from console.ts:157
+    __console::call(__console::Method::Warn, &[&Str::new("warn"), &__console::Null]);
+    // from console.ts:158
+    __console::call(__console::Method::Info, &[&Str::new("info %s"), &Str::new("here")]);
+    // from console.ts:159
+    __console::call(__console::Method::Debug, &[&Str::new("debug"), &(items.length() > 1)]);
+    // from console.ts:160
+    __console::call(__console::Method::Error, &[]);
+}
+
+// from console.ts:163
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "showing")]
+pub fn __export_showing(n: f64) {
+    __stops::enter();
+    showing(__exact_i32(n));
+    __stops::leave();
+}
+
+// from console.ts:163
+fn showing(n: i32) {
+    // from console.ts:164
+    let rows: Array<Rc<Point>> = Array::from_vec(vec![Rc::new(Point { x: Cell::new(1.0), y: Cell::new(2.0) }), Rc::new(Point { x: Cell::new(f64::from(n)), y: Cell::new(-0.0) })]);
+    // from console.ts:165
+    let none: Array<Rc<Point>> = Array::new();
+    // from console.ts:166
+    __console::call(__console::Method::Table, &[&rows]);
+    // from console.ts:167
+    __console::table(&rows, &Array::from_vec(vec![Str::new("y")]));
+    // from console.ts:168
+    __console::table(&rows, &Array::from_vec(vec![Str::new("y"), Str::new("x"), Str::new("missing")]));
+    // from console.ts:169
+    __console::table(&none, &Array::new());
+    // from console.ts:170
+    __console::call(__console::Method::Table, &[&n]);
+    // from console.ts:171
+    __console::call(__console::Method::Table, &[&Array::from_vec(vec![Node::new(n)])]);
+    // from console.ts:172
+    __console::call(__console::Method::Dir, &[&rows.get(0)]);
+    // from console.ts:173
+    __console::call(__console::Method::Dirxml, &[&rows, &n]);
+    // from console.ts:174
+    __console::call(__console::Method::Trace, &[]);
+    // from console.ts:175
+    __console::call(__console::Method::Trace, &[&Str::new("at"), &rows.get(1)]);
+}
+
+// from console.ts:178
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "grouping")]
+pub fn __export_grouping(n: f64) {
+    __stops::enter();
+    grouping(__exact_i32(n));
+    __stops::leave();
+}
+
+// from console.ts:178
+fn grouping(n: i32) {
+    // from console.ts:179
+    __console::call(__console::Method::Group, &[&Str::new("rows %d"), &n]);
+    // from console.ts:180
+    {
+        let mut i: i32 = 0;
+        while i < n {
+            // from console.ts:181
+            __console::call(__console::Method::Group, &[]);
+            // from console.ts:182
+            __console::call(__console::Method::Count, &[&Str::new("row")]);
+            // from console.ts:183
+            __console::call(__console::Method::Log, &[&i]);
+            // from console.ts:180
+            i += 1;
+        }
+    }
+    // from console.ts:185
+    {
+        let mut i: i32 = 0;
+        while i < n {
+            // from console.ts:186
+            __console::call(__console::Method::GroupEnd, &[]);
+            // from console.ts:185
+            i += 1;
+        }
+    }
+    // from console.ts:188
+    __console::call(__console::Method::GroupCollapsed, &[&Str::new("closed"), &Array::from_vec(vec![n])]);
+    // from console.ts:189
+    __console::call(__console::Method::Count, &[]);
+    // from console.ts:190
+    __console::call(__console::Method::CountReset, &[]);
+    // from console.ts:191
+    __console::call(__console::Method::CountReset, &[&Str::new("row")]);
+    // from console.ts:192
+    __console::call(__console::Method::GroupEnd, &[]);
+    // from console.ts:193
+    __console::call(__console::Method::GroupEnd, &[]);
+    // from console.ts:194
+    __console::call(__console::Method::Clear, &[]);
+}
+
+// from console.ts:197
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "timing")]
+pub fn __export_timing(label: js_sys::JsString, n: f64) {
+    __stops::enter();
+    timing(__str_from_js(label), __exact_i32(n));
+    __stops::leave();
+}
+
+// from console.ts:197
+fn timing(label: Str, n: i32) {
+    // from console.ts:198
+    __console::call(__console::Method::Time, &[]);
+    // from console.ts:199
+    __console::call(__console::Method::Time, &[&label]);
+    // from console.ts:200
+    __console::call(__console::Method::TimeLog, &[]);
+    // from console.ts:201
+    __console::call(__console::Method::TimeLog, &[&label, &n, &Array::from_vec(vec![n])]);
+    // from console.ts:202
+    __console::call(__console::Method::TimeEnd, &[&label]);
+    // from console.ts:203
+    __console::call(__console::Method::TimeEnd, &[]);
+}
+
+// from console.ts:207
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "asserting")]
+pub fn __export_asserting(n: f64) -> i32 {
+    __stops::enter();
+    let __result = asserting(__exact_i32(n));
+    __stops::leave();
+    __result
+}
+
+// from console.ts:207
+fn asserting(n: i32) -> i32 {
+    // from console.ts:208
+    let seen: Array<i32> = Array::new();
+    // from console.ts:209
+    __console::assert(n > 0, &[]);
+    // from console.ts:210
+    __console::assert(n > 1, &[&Str::new("n is"), &n, &seen.push(1)]);
+    // from console.ts:211
+    __console::assert(n < 0, &[&seen]);
+    // from console.ts:212
+    __console::assert(false, &[&Str::new("%s"), &Str::new("always"), &__console::Null]);
+    // from console.ts:213
+    return seen.length();
+}
+
+// from console.ts:217
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "long")]
 pub fn __export_long(length: f64) -> i32 {
@@ -456,27 +622,27 @@ pub fn __export_long(length: f64) -> i32 {
     __result
 }
 
-// from console.ts:155
+// from console.ts:217
 fn long(length: i32) -> i32 {
-    // from console.ts:156
+    // from console.ts:218
     let mut head: Rc<Node> = Node::new(0);
-    // from console.ts:157
+    // from console.ts:219
     {
         let mut i: i32 = 1;
         while i < length {
-            // from console.ts:158
+            // from console.ts:220
             let node: Rc<Node> = Node::new(i);
-            // from console.ts:159
+            // from console.ts:221
             node.next.set(Some(Rc::clone(&head)));
-            // from console.ts:160
+            // from console.ts:222
             head = Rc::clone(&node);
-            // from console.ts:157
+            // from console.ts:219
             i += 1;
         }
     }
-    // from console.ts:162
-    __console::log(&[&Str::new("a long list"), &head]);
-    // from console.ts:163
+    // from console.ts:224
+    __console::call(__console::Method::Log, &[&Str::new("a long list"), &head]);
+    // from console.ts:225
     return head.value.get();
 }
 

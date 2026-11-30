@@ -19,7 +19,7 @@ pub(crate) fn uses_memory(unit: &Unit) -> bool {
             ExprKind::ToI32(_)
                 | ExprKind::Math { .. }
                 // Printing lends each value out.
-                | ExprKind::Log(_)
+                | ExprKind::Console { .. }
                 | ExprKind::Binary {
                     op: BinaryOp::Divide,
                     ..

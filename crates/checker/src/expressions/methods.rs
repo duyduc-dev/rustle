@@ -80,7 +80,10 @@ impl Checker {
         if (required..=most).contains(&found) {
             return Some(());
         }
-        let expected = if required == most {
+        let expected = if most == usize::MAX {
+            let plural = if required == 1 { "" } else { "s" };
+            format!("at least {required} argument{plural}")
+        } else if required == most {
             let plural = if required == 1 { "" } else { "s" };
             format!("{required} argument{plural}")
         } else {

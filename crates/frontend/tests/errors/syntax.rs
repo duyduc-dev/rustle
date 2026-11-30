@@ -18,16 +18,16 @@ fn requires_annotations() {
 }
 
 #[test]
-fn only_console_log_is_supported() {
+fn console_can_only_be_called() {
     for (body, message) in [
-        ("console.warn(n);", "`console.warn` is not supported"),
+        ("console.profile(n);", "`console.profile` is not supported"),
         (
             "const c: number = console;",
-            "`console` can only be used to call `console.log`",
+            "`console` can only be used to call its methods",
         ),
         (
             "const f: number = console.log;",
-            "`console` can only be used to call `console.log`",
+            "`console` can only be used to call its methods",
         ),
     ] {
         expect_body_error(body, message);

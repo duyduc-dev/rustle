@@ -662,7 +662,7 @@ fn printing(r#box: HTMLElement) {
     // from page.ts:321
     let missing: Option<HTMLElement> = __web::get_element_by_id(&Str::new("nowhere"));
     // from page.ts:322
-    __console::log(&[&Str::new("element"), &shown, &missing]);
+    __console::call(__console::Method::Log, &[&Str::new("element"), &shown, &missing]);
     // from page.ts:323
     let input: HTMLInputElement = __web::create_element(&Str::new("input"));
     // from page.ts:324
@@ -672,7 +672,7 @@ fn printing(r#box: HTMLElement) {
     // from page.ts:326
     let rows: Array<HTMLElement> = Array::from_vec(vec![shown.clone(), input.clone()]);
     // from page.ts:327
-    __console::log(&[&rows.length(), &input]);
+    __console::call(__console::Method::Log, &[&rows.length(), &input]);
     // from page.ts:329
     let again: Option<HTMLElement> = __web::get_element_by_id(&Str::new("printed"));
     // from page.ts:330
@@ -680,14 +680,14 @@ fn printing(r#box: HTMLElement) {
     // from page.ts:331
     if again.is_some() {
         // from page.ts:332
-        __console::log(&[&rows.index_of(&again.clone().unwrap()), &rows.includes_from(&shown, 1.0), &inputs.includes(&input)]);
+        __console::call(__console::Method::Log, &[&rows.index_of(&again.clone().unwrap()), &rows.includes_from(&shown, 1.0), &inputs.includes(&input)]);
     }
     // from page.ts:334
     let bigger: Option<HTMLElement> = rows.find(|row: HTMLElement, _: i32| -> bool {
         return row == input;
     });
     // from page.ts:335
-    __console::log(&[&bigger, &rows.copy().reverse()]);
+    __console::call(__console::Method::Log, &[&bigger, &rows.copy().reverse()]);
     // from page.ts:336
     input.on_keydown({
         let shown = shown.clone();
@@ -695,7 +695,7 @@ fn printing(r#box: HTMLElement) {
             // from page.ts:337
             shown.set_text_content(event.key());
             // from page.ts:338
-            __console::log(&[&event, &shown]);
+            __console::call(__console::Method::Log, &[&event, &shown]);
         })
     });
 }

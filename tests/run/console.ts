@@ -151,6 +151,68 @@ export function down(n: i32): void {
   }
 }
 
+export function levels(n: i32): void {
+  const items: number[] = [n, 2];
+  console.error("error", n, items);
+  console.warn("warn", null);
+  console.info("info %s", "here");
+  console.debug("debug", items.length > 1);
+  console.error();
+}
+
+export function showing(n: i32): void {
+  const rows: Point[] = [{ x: 1, y: 2 }, { x: n, y: -0 }];
+  const none: Point[] = [];
+  console.table(rows);
+  console.table(rows, ["y"]);
+  console.table(rows, ["y", "x", "missing"]);
+  console.table(none, []);
+  console.table(n);
+  console.table([new Node(n)]);
+  console.dir(rows[0]);
+  console.dirxml(rows, n);
+  console.trace();
+  console.trace("at", rows[1]);
+}
+
+export function grouping(n: i32): void {
+  console.group("rows %d", n);
+  for (let i: i32 = 0; i < n; i++) {
+    console.group();
+    console.count("row");
+    console.log(i);
+  }
+  for (let i: i32 = 0; i < n; i++) {
+    console.groupEnd();
+  }
+  console.groupCollapsed("closed", [n]);
+  console.count();
+  console.countReset();
+  console.countReset("row");
+  console.groupEnd();
+  console.groupEnd();
+  console.clear();
+}
+
+export function timing(label: string, n: i32): void {
+  console.time();
+  console.time(label);
+  console.timeLog();
+  console.timeLog(label, n, [n]);
+  console.timeEnd(label);
+  console.timeEnd();
+}
+
+// Only a false condition prints, but every argument is worked out first.
+export function asserting(n: i32): i32 {
+  const seen: i32[] = [];
+  console.assert(n > 0);
+  console.assert(n > 1, "n is", n, seen.push(1));
+  console.assert(n < 0, seen);
+  console.assert(false, "%s", "always", null);
+  return seen.length;
+}
+
 // Printing must not change anything, or run out of stack.
 export function long(length: i32): i32 {
   let head: Node = new Node(0);

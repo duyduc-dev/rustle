@@ -140,12 +140,16 @@ pub const WEB: &[(&str, &str)] = &[
 
 pub const CONSOLE: &[(&str, &str)] = &[
     (
+        "__console/method.rs",
+        include_str!("../../../rt-console/src/console/method.rs"),
+    ),
+    (
         "__console/copier.rs",
         include_str!("../../../rt-console/src/console/copier.rs"),
     ),
     (
-        "__console/log.rs",
-        include_str!("../../../rt-console/src/console/log.rs"),
+        "__console/call.rs",
+        include_str!("../../../rt-console/src/console/call.rs"),
     ),
     (
         "__console/mod.rs",

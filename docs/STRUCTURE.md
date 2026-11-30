@@ -13,7 +13,7 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `dom`, `expressions`, `math`, `operators`, `program`, `statements`, `types` |
+| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
 | `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
@@ -46,7 +46,7 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
-| `console/` | `console.log`: the call, and how each type of the file is printed. Files: `call`, `impls` |
+| `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names` |
 | `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
@@ -108,11 +108,11 @@ splitting a TS class across files.
 |---|---|
 | `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `document`, `element`, `events`, `inputs`, `pending`, `shim`, `strings`, `text`, `tree` |
 
-## `crates/rt-console/src`: `console.log`, copied into crates that print
+## `crates/rt-console/src`: `console`, copied into crates that print
 
 | Where | What |
 |---|---|
-| `console/` | Copies values into JavaScript values and prints them. Files: `copier`, `log`, `objects`, `shim`, `values` |
+| `console/` | Copies values into JavaScript values and prints them. Files: `call`, `copier`, `method`, `objects`, `shim`, `values` |
 
 ## Tests
 

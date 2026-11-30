@@ -1,11 +1,33 @@
-//! A call of `console.log`.
+//! A call of a method of `console`.
 
 use crate::generator::Generator;
-use tsrs_checker::typed::{Expr, ExprKind, Type};
+use tsrs_checker::typed::{ConsoleMethod, Expr, ExprKind, Type};
 
 impl Generator {
-    pub(crate) fn log_text(&mut self, args: &[Expr]) -> String {
+    pub(crate) fn console_text(&mut self, method: ConsoleMethod, args: &[Expr]) -> String {
         self.uses_console = true;
+        match (method, args) {
+            // `assert` is told its condition by itself.
+            (ConsoleMethod::Assert, [condition, rest @ ..]) => {
+                let condition = self.whole(condition);
+                format!("__console::assert({condition}, &[{}])", self.printed(rest))
+            }
+            // The columns have a parameter of their own, so that Rust knows the
+            // type of an empty list.
+            (ConsoleMethod::Table, [data, columns]) => {
+                let data = self.printed(std::slice::from_ref(data));
+                format!("__console::table({data}, {})", self.lent(columns))
+            }
+            // The runtime's `Method` has variants of the same names.
+            _ => format!(
+                "__console::call(__console::Method::{method:?}, &[{}])",
+                self.printed(args)
+            ),
+        }
+    }
+
+    /// References to the values to print.
+    fn printed(&mut self, args: &[Expr]) -> String {
         let values: Vec<String> = args
             .iter()
             .map(|arg| match arg.kind {
@@ -26,7 +48,7 @@ impl Generator {
                 }
             })
             .collect();
-        format!("__console::log(&[{}])", values.join(", "))
+        values.join(", ")
     }
 
     /// Records the function types a printed value may lead to: each needs to be

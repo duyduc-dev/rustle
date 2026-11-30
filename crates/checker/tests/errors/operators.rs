@@ -62,6 +62,58 @@ fn console_log_prints_any_value() {
 }
 
 #[test]
+fn console_methods_check_their_arguments() {
+    for (body, message) in [
+        (
+            "console.assert();",
+            "`console.assert` expects at least 1 argument, found 0",
+        ),
+        (
+            "console.assert(n);",
+            "a condition must be a `boolean`, found `number`",
+        ),
+        (
+            "console.table();",
+            "`console.table` expects 1 to 2 arguments, found 0",
+        ),
+        (
+            "console.table(n, \"a\");",
+            "expected `string[]`, found `string`",
+        ),
+        (
+            "console.dir(n, n);",
+            "`console.dir` expects 1 argument, found 2",
+        ),
+        ("console.time(n);", "expected `string`, found `number`"),
+        (
+            "console.count(\"a\", \"b\");",
+            "`console.count` expects 0 to 1 arguments, found 2",
+        ),
+        (
+            "console.groupEnd(n);",
+            "`console.groupEnd` expects 0 arguments, found 1",
+        ),
+        (
+            "n = console.warn(n);",
+            "`console.warn` does not return a value",
+        ),
+    ] {
+        expect_error(body, message);
+    }
+    expect_accepted(
+        "function f(a: number[], s: string, n: number | null): void {\n\
+           console.log(); console.error(a, null); console.warn(s); console.info(n);\n\
+           console.debug(1, true); console.trace(); console.trace(s, a); console.dir(a);\n\
+           console.dirxml(a, s); console.table(a); console.table(a, [\"x\"]); console.table(a, []);\n\
+           console.group(); console.group(s, n); console.groupCollapsed(s); console.groupEnd();\n\
+           console.time(); console.time(s); console.timeLog(); console.timeLog(s, a, null);\n\
+           console.timeEnd(s); console.count(); console.count(s); console.countReset(s);\n\
+           console.assert(n !== null); console.assert(a.length > 0, s, a, null); console.clear();\n\
+         }",
+    );
+}
+
+#[test]
 fn conditionals_and_math_are_accepted() {
     expect_accepted(
         "interface Item { value: i32; }\n\

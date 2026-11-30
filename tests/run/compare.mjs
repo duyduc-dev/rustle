@@ -1,6 +1,6 @@
 // Calls each exported function in plain JS (Node strips the TS types) and in the
-// Wasm that tsrs built from the same file. Results and what `console.log` prints
-// must both be the same.
+// Wasm that tsrs built from the same file. Results, and the calls of `console`
+// with what each was given, must both be the same.
 //
 // The cases file has up to three parts:
 //   calls:    both must return identical results
@@ -33,15 +33,24 @@ const sourceLines = readFileSync(sourcePath, "utf8").split("\n");
 // The Wasm reports why it stopped through `console.error`.
 const reports = [];
 const printError = console.error;
-console.error = (message) => reports.push(String(message));
 
-// What `console.log` printed, as Node would show it.
+// The calls of `console`, with their arguments as Node would show them. This
+// replaces `console.error` too, so a stop report goes to `reports` from there.
 let logged = [];
 const printLog = console.log;
-console.log = (...values) => {
-  // The real one returns nothing, and a program may return that.
-  logged.push(printed(...values));
-};
+const methods = ["log", "info", "warn", "error", "debug", "trace", "dir", "dirxml", "table", "group",
+  "groupCollapsed", "groupEnd", "time", "timeLog", "timeEnd", "count", "countReset", "assert", "clear"];
+for (const method of methods) {
+  console[method] = (...values) => {
+    if (method === "error" && String(values[0]).startsWith("tsrs stopped")) {
+      reports.push(values[0]);
+    } else if (!(method === "assert" && values[0])) {
+      // A true `assert` does nothing, and tsrs does not call it at all.
+      logged.push(`${method}: ${printed(...values)}`);
+    }
+    // The real ones return nothing, and a program may return that.
+  };
+}
 
 // JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"}.
 const decode = (args) => args.map((arg) => (arg?.num === undefined ? arg : Number(arg.num)));

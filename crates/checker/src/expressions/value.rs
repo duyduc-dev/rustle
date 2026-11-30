@@ -45,7 +45,13 @@ impl Checker {
                 self.conditional(expr.pos, branches, expected)
             }
             ExprKind::Math { func, args } => self.math(expr.pos, *func, args, expected),
-            ExprKind::Log { .. } => self.fail(expr.pos, "`console.log` does not return a value"),
+            ExprKind::Console { method, .. } => {
+                let name = method.name();
+                self.fail(
+                    expr.pos,
+                    format!("`console.{name}` does not return a value"),
+                )
+            }
             ExprKind::TypeofIs {
                 value,
                 tag,

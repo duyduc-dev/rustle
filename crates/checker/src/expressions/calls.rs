@@ -15,7 +15,7 @@ impl Checker {
                 method,
                 args,
             } => self.method_call(expr.pos, object, method, args),
-            ExprKind::Log { args } => self.log(args),
+            ExprKind::Console { method, args } => self.console(expr.pos, *method, args),
             ExprKind::New { .. } | ExprKind::Document { .. } | ExprKind::Math { .. } => {
                 self.value(expr, None)
             }

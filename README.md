@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M9c, array methods.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M9d, the `console` methods.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -159,7 +159,7 @@ fn sumTo(n: f64) -> f64 {
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
   declared in the same file and to function values, `toI32(x)` and
   [`Math`](#math-and--).
-- `console.log` of any value ([details](#consolelog)).
+- `console.log` and the other [`console` methods](#console).
 - Strings: literals, template literals, `+`, `+=`, comparisons, `.length`,
   [methods](#string-methods),
   `s[i]` and `s.slice(start, end)`.
@@ -363,7 +363,7 @@ All give the results JS gives, with one exception. Rust 1.100.0 follows Unicode
 Rust only, and `toUpperCase` or `toLowerCase` changes them where Node leaves them.
 Every other character was compared and matches.
 
-## `console.log`
+## `console`
 
 Any value can be printed, and it looks as it does when JavaScript prints it:
 numbers, strings, `null`, arrays, objects with their properties, class instances
@@ -371,28 +371,48 @@ with their class name, and page elements.
 
 ```ts
 console.log("shapes", shapes);
+console.table(shapes, ["kind"]);
+console.assert(shapes.length > 0, "no shapes");
 ```
 
 ```rust
-__console::log(&[&Str::new("shapes"), &shapes]);
+__console::call(__console::Method::Log, &[&Str::new("shapes"), &shapes]);
+__console::table(&shapes, &Array::from_vec(vec![Str::new("kind")]));
+__console::assert(shapes.length() > 0, &[&Str::new("no shapes")]);
 ```
+
+| Methods | Arguments |
+|---|---|
+| `log`, `error`, `warn`, `info`, `debug`, `trace`, `dirxml`, `group`, `groupCollapsed` | any values |
+| `dir` | one value |
+| `table` | a value, then optionally the columns as `string[]` |
+| `assert` | a `boolean`, then any values |
+| `time`, `timeEnd`, `count`, `countReset` | optionally a name (`string`) |
+| `timeLog` | optionally a name, then any values |
+| `groupEnd`, `clear` | none |
 
 | Rust | Meaning | TS comparison |
 |---|---|---|
 | `&dyn Log` | a reference to a value of any type that implements `Log` | a parameter typed with an interface |
 | `impl __console::Log for Shape` | how a `Shape` is printed, generated for each type | a class `implements` an interface |
 
-The values are copied into real JavaScript values, so the browser's console lets
-you open them. Differences from JavaScript:
+The values are copied into real JavaScript values and given to the real `console`
+method, so the browser shows tables, groups and timers as it always does, and lets
+you open objects. Differences from JavaScript:
 
 - The copy shows the values at the time of the call. A browser console that you
   open later shows a JavaScript object as it is then.
-- Properties appear in the order the type declares them, with `kind` first, not in
-  the order an object literal wrote them.
+- Properties, and so the columns of a table, appear in the order the type declares
+  them, with `kind` first, not in the order an object literal wrote them.
 - A function shows as an anonymous function, without its name.
 - An `i32` has no `-0`: where JavaScript prints `-0` for `-i`, tsrs prints `0`.
 - A keyboard event shows only its `key`.
-- Only `console.log` exists: no `warn`, `error`, `table` or others.
+- `console.trace` shows the stack of the compiled program: Wasm functions, not
+  the lines of your source file.
+- A condition that is true makes `assert` do nothing: the real `console.assert` is
+  not called. The arguments are still worked out.
+- `assert` needs a `boolean`, not any value, and `dir` takes no options.
+- Not offered: the non-standard `profile` and `timeStamp`.
 
 Copying does not recurse, so long lists and cycles are safe. The cost grows with
 the size of what is printed: avoid it in loops you measure.
@@ -1020,7 +1040,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: bitwise operators, other integer types, other `console` methods,
+- Not yet: bitwise operators, other integer types,
   regular expressions, and the remaining array methods (`splice`, `shift`,
   `unshift`, `flat` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
@@ -1088,10 +1108,10 @@ Most of the time of `searchText` goes to its string literal: `text.indexOf("cde"
 makes a new `"cde"` on every call. With the literal kept in a variable first, the
 same loop took 20 ms, faster than JS.
 
-`console.log` costs much more than in JS, because the value is copied. With a
-`console.log` that does nothing, 100,000 calls took 5.7 ms for a number and 81 ms
-for a small object with a label, against under 1 ms in JS. Printing a list of
-1,000 numbers took 20 µs. A real console adds its own time to both.
+Printing costs much more than in JS, because each value is copied. With a
+`console.log` that does nothing, 100,000 calls took 7 ms for a number and 82 to
+90 ms for a small object with a label, against about 1 ms in JS. Printing a list
+of 1,000 numbers took 20 µs. A real console adds its own time to both.
 
 `multiplyMatrices` was slow in this run: it gave 92 ms in the other, and 92 to 97
 ms in six further runs.
@@ -1254,7 +1274,7 @@ crates/checker/     check types, build the typed tree
 crates/codegen/     typed tree -> Rust source
 crates/rt-core/     runtime library used by generated code
 crates/rt-web/      browser runtime: elements, listeners
-crates/rt-console/  the runtime behind console.log
+crates/rt-console/  the runtime behind console
 crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots, run tests and browser tests

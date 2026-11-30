@@ -16,5 +16,5 @@ pub use program::*;
 pub use statements::*;
 pub use strings::*;
 pub use tsrs_frontend::ast::{
-    AssignOp, BinaryOp, DomOp, ElementProperty, EventKind, MathFn, Type, UnaryOp,
+    AssignOp, BinaryOp, ConsoleMethod, DomOp, ElementProperty, EventKind, MathFn, Type, UnaryOp,
 };

@@ -64,7 +64,7 @@ impl Generator {
                 )
             }
             ExprKind::Math { func, args } => self.math_text(*func, args, &expr.ty),
-            ExprKind::Log(args) => self.log_text(args),
+            ExprKind::Console { method, args } => self.console_text(*method, args),
 
             // Values that may be null.
             ExprKind::Null => "None".to_string(),

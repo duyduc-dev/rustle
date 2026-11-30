@@ -75,13 +75,15 @@
         return form;
       }
 
-      // tsrs reports why it stopped through `console.error`. Keep the latest.
+      // tsrs reports why it stopped through `console.error`, which the program
+      // may call too. Keep the latest report.
       let stopMessage = "";
       const printError = console.error;
       console.error = (message, ...rest) => {
-        stopMessage = String(message);
         printError(message, ...rest);
-        if (runsMain && stopMessage.startsWith("tsrs stopped")) {
+        if (typeof message !== "string" || !message.startsWith("tsrs stopped")) return;
+        stopMessage = message;
+        if (runsMain) {
           stopped.querySelector("p").textContent = stopMessage;
           stopped.hidden = false;
         }

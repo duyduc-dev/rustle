@@ -3,6 +3,7 @@
 use crate::ast::Arrow;
 use crate::ast::BinaryOp;
 use crate::ast::BindingId;
+use crate::ast::ConsoleMethod;
 use crate::ast::DomOp;
 use crate::ast::MathFn;
 use crate::ast::Pos;
@@ -65,8 +66,9 @@ pub enum ExprKind {
         func: MathFn,
         args: Vec<Expr>,
     },
-    /// `console.log(...)`
-    Log {
+    /// `console.log(...)` and its other methods.
+    Console {
+        method: ConsoleMethod,
         args: Vec<Expr>,
     },
     /// `this` inside a class.

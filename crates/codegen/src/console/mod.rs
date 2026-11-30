@@ -1,4 +1,5 @@
-//! `console.log`, which the runtime in `__console` carries out.
+//! `console.log` and the other methods, which the runtime in `__console` carries
+//! out.
 
 mod call;
 mod impls;

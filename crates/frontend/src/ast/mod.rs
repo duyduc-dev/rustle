@@ -1,5 +1,6 @@
 //! Our own syntax tree: only what tsrs supports, with names already resolved.
 
+mod console;
 mod dom;
 mod expressions;
 mod math;
@@ -8,6 +9,7 @@ mod program;
 mod statements;
 mod types;
 
+pub use console::*;
 pub use dom::*;
 pub use expressions::*;
 pub use math::*;

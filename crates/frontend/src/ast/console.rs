@@ -1,0 +1,79 @@
+//! What `console` offers.
+
+/// A method of `console`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ConsoleMethod {
+    Log,
+    Error,
+    Warn,
+    Info,
+    Debug,
+    Trace,
+    Dir,
+    Dirxml,
+    Table,
+    Group,
+    GroupCollapsed,
+    GroupEnd,
+    Time,
+    TimeLog,
+    TimeEnd,
+    Count,
+    CountReset,
+    Assert,
+    Clear,
+}
+
+impl ConsoleMethod {
+    pub fn from_name(name: &str) -> Option<ConsoleMethod> {
+        use ConsoleMethod::*;
+        Some(match name {
+            "log" => Log,
+            "error" => Error,
+            "warn" => Warn,
+            "info" => Info,
+            "debug" => Debug,
+            "trace" => Trace,
+            "dir" => Dir,
+            "dirxml" => Dirxml,
+            "table" => Table,
+            "group" => Group,
+            "groupCollapsed" => GroupCollapsed,
+            "groupEnd" => GroupEnd,
+            "time" => Time,
+            "timeLog" => TimeLog,
+            "timeEnd" => TimeEnd,
+            "count" => Count,
+            "countReset" => CountReset,
+            "assert" => Assert,
+            "clear" => Clear,
+            _ => return None,
+        })
+    }
+
+    /// The name in JavaScript.
+    pub fn name(self) -> &'static str {
+        use ConsoleMethod::*;
+        match self {
+            Log => "log",
+            Error => "error",
+            Warn => "warn",
+            Info => "info",
+            Debug => "debug",
+            Trace => "trace",
+            Dir => "dir",
+            Dirxml => "dirxml",
+            Table => "table",
+            Group => "group",
+            GroupCollapsed => "groupCollapsed",
+            GroupEnd => "groupEnd",
+            Time => "time",
+            TimeLog => "timeLog",
+            TimeEnd => "timeEnd",
+            Count => "count",
+            CountReset => "countReset",
+            Assert => "assert",
+            Clear => "clear",
+        }
+    }
+}
