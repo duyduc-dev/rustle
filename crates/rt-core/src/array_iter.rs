@@ -23,7 +23,9 @@ impl<T: Clone> Iterator for ArrayIter<T> {
 impl<T: Clone> Array<T> {
     /// `for (const [index, item] of a.entries())`
     // `impl Iterator<...>` says what the result can do without naming its type.
-    pub fn entries(&self) -> impl Iterator<Item = (i32, T)> {
+    // `use<T>`: the result holds its own handle and does not borrow `self`, so
+    // the loop may assign the variable it came from.
+    pub fn entries(&self) -> impl Iterator<Item = (i32, T)> + use<T> {
         // An array is far shorter than the largest `i32`.
         let numbered = self.iter().enumerate();
         numbered.map(|(index, item)| (index as i32, item))

@@ -75,5 +75,11 @@ export function numbered(n: i32): string {
         out += `y${at}`;
     }
   }
-  return `${out} ${total} ${shown} ${items.join()}`;
+  // The loop goes through the array it started with, whatever the name holds.
+  let held: i32[] = [1, 2, 3];
+  for (const [at, value] of held.entries()) {
+    held = [at, value];
+    out += `;${value}`;
+  }
+  return `${out} ${total} ${shown} ${items.join()} ${held.join()}`;
 }

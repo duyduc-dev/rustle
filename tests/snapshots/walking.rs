@@ -203,8 +203,17 @@ fn numbered(n: i32) -> Str {
             }
         }
     }
-    // from walking.ts:78
-    return Str::concat(&[&out, &Str::ascii(" "), &Str::from(total), &Str::ascii(" "), &shown, &Str::ascii(" "), &items.join(&Str::ascii(","))]);
+    // from walking.ts:79
+    let mut held: Array<i32> = Array::from_vec(vec![1, 2, 3]);
+    // from walking.ts:80
+    for (at, value) in held.entries() {
+        // from walking.ts:81
+        held = Array::from_vec(vec![at, value]);
+        // from walking.ts:82
+        out.append(Str::concat(&[&Str::ascii(";"), &Str::from(value)]));
+    }
+    // from walking.ts:84
+    return Str::concat(&[&out, &Str::ascii(" "), &Str::from(total), &Str::ascii(" "), &shown, &Str::ascii(" "), &items.join(&Str::ascii(",")), &Str::ascii(" "), &held.join(&Str::ascii(","))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

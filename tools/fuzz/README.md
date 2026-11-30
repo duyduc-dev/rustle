@@ -38,6 +38,10 @@ python3 -I "$FUZZ/gen_closures.py" 1 closures
 (cd closures && "$TSRS" build fuzz.ts) && node "$FUZZ/check_same.mjs" closures
 ```
 
+`gen_features.py` mixes spread, default values, `?.`, destructuring, literal
+texts, `switch` on strings and loops over strings and `entries()`, and is checked
+like the closures.
+
 `gen_math.py` mixes `? :`, `Math` and `**`, and is checked like the closures:
 
 ```sh

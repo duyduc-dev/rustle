@@ -1,0 +1,300 @@
+"""Random programs using spread, default values, `?.` and `??`, destructuring,
+literal texts, `switch` on strings, and loops over strings and positions, all
+around shared objects that change meanwhile. What matters most is the order in
+which things are read and written. Wasm must agree with JS.
+
+usage: python3 -I gen_features.py <seed> <out dir>
+"""
+import json
+import random
+import sys
+
+seed, out = int(sys.argv[1]), sys.argv[2]
+R = random.Random(seed)
+
+MODES = ['"a"', '"bb"', '"a long mode name"', '"é😀"']
+TEXTS = ['""', '"x"', '"yz"', '"a"', '"bb"', '"😀!"', '"a long mode name"', '"é😀"', '"seven.."', '"eight..."']
+
+HEADER = """type Mode = "a" | "bb" | "a long mode name" | "é😀";
+
+interface Item {
+  n: i32;
+  tag: string;
+  list: i32[];
+  next: Item | null;
+  mode: Mode;
+}
+
+let counter: i32 = 0;
+let trace: string = "";
+
+function tick(label: string): i32 {
+  counter = (counter + 1) % 97;
+  trace += label;
+  return counter;
+}
+
+function make(n: i32): Item {
+  return { n: n, tag: "m", list: [n], next: null, mode: "bb" };
+}
+
+function bump(item: Item): i32 {
+  item.n = (item.n + 7) % 101;
+  item.tag = (item.tag + "!").slice(0, 12);
+  if (item.list.length < 12) {
+    item.list.push(item.n);
+  }
+  item.mode = item.n % 2 === 0 ? "a" : "é😀";
+  return item.n;
+}
+
+function given(a: i32 = tick("A"), b: string = `${tick("B")}`, c: i32[] = [counter, tick("C")]): string {
+  return `(${a},${b},${c.join()})`;
+}
+
+class Holder {
+  held: Item;
+  count: i32;
+
+  constructor(held: Item = make(tick("K")), count: i32 = tick("N")) {
+    this.held = held;
+    this.count = count;
+  }
+}
+
+function cut(list: i32[]): i32[] {
+  return list.slice(0, 12);
+}
+
+function show(item: Item): string {
+  return `{${item.n} ${item.tag} ${item.list.join()} ${item.mode} ${item.next?.n ?? -1}}`;
+}
+"""
+
+class Program:
+    def __init__(self):
+        self.count = 0
+
+    def name(self, prefix):
+        self.count += 1
+        return f"{prefix}{self.count}"
+
+    def number(self, depth):
+        simple = [str(R.randint(0, 9)), "one.n", "k", "nums.length", "text.length", "counter"]
+        if depth <= 0 or R.random() < 0.35:
+            return R.choice(simple)
+        d = depth - 1
+        v = self.name("v")
+        return R.choice([
+            f"(({self.number(d)} + {self.number(d)}) % 101)",
+            f"(nums.at({self.number(d)} - 3) ?? {self.number(d)})",
+            f"(maybe?.n ?? {self.number(d)})",
+            f"(maybe?.next?.n ?? {self.number(d)})",
+            f"(maybe?.list.length ?? {self.number(d)})",
+            f'tick("{R.choice("xyz")}")',
+            f"bump({self.item(d)})",
+            f"(map.get({self.string(d)}) ?? {self.number(d)})",
+            f"({self.boolean(d)} ? {self.number(d)} : {self.number(d)})",
+            f"(0 + nums.findLastIndex(({v}: i32): boolean => {v} < {self.number(d)}))",
+            f"((items.findLast(({v}: Item): boolean => {v}.n < {self.number(d)}) ?? null)?.n ?? {R.randint(0, 9)})",
+            f"({self.item(d)}.n)",
+        ])
+
+    def item(self, depth):
+        if depth <= 0 or R.random() < 0.35:
+            return R.choice(["one", "two", "(items.at(k % 3) ?? one)", "holder.held"])
+        d = depth - 1
+        return R.choice([
+            f"make({self.number(d)})",
+            f"(maybe ?? {self.item(d)})",
+            f"(items.at({self.number(d)} % 5) ?? {self.item(d)})",
+            f"({self.boolean(d)} ? {self.item(d)} : {self.item(d)})",
+        ])
+
+    def literal(self, depth):
+        """An object literal, which needs its type from where it goes."""
+        d = depth - 1
+        fields = [f"n: {self.number(d)}", f"tag: {self.string(d)}.slice(0, 12)", f"list: {self.array(d)}",
+                  f"next: {self.nullable(d)}", f"mode: {self.mode(d)}"]
+        R.shuffle(fields)
+        if R.random() < 0.15:
+            return "{ " + ", ".join(fields) + " }"
+        parts = []
+        for _ in range(R.randint(1, 3)):
+            parts.append(f"...{self.item(d)}")
+            parts += R.sample(fields, R.randint(0, 2))
+        # A property may be written once, and only after the last `...` it follows.
+        kept, seen = [], set()
+        for part in reversed(parts):
+            if part.startswith("..."):
+                kept.append(part)
+                continue
+            key = part.split(":")[0]
+            if key not in seen:
+                seen.add(key)
+                kept.append(part)
+        kept.reverse()
+        # As in TS, nothing written may stand before a `...`.
+        last = max(i for i, part in enumerate(kept) if part.startswith("..."))
+        kept = [part for i, part in enumerate(kept) if part.startswith("...") or i > last]
+        return "{ " + ", ".join(kept) + " }"
+
+    def nullable(self, depth):
+        return R.choice(["null", "maybe", "maybe?.next ?? null", "items.at(k) ?? null", self.item(depth - 1)])
+
+    def array(self, depth):
+        if depth <= 0 or R.random() < 0.3:
+            return R.choice(["[...nums]", "[...one.list]", "[1, 2]", "cut([...two.list, ...nums])"])
+        d = depth - 1
+        parts = [R.choice([self.number(d), "...nums", "...one.list", "...set", "...map.values()",
+                           f"...{self.item(d)}.list"]) for _ in range(R.randint(1, 4))]
+        return f"cut([{', '.join(parts)}])"
+
+    def string(self, depth):
+        simple = R.choice(TEXTS + ["text", "one.tag", "one.mode", "mode"])
+        if depth <= 0 or R.random() < 0.35:
+            return simple
+        d = depth - 1
+        return R.choice([
+            f"`${{{self.number(d)}}}${{{self.string(d)}}}`.slice(0, 20)",
+            f"(maybe?.tag ?? {self.string(d)})",
+            "given()",
+            f"given({self.number(d)})",
+            f"given({self.number(d)}, {self.string(d)})",
+            f"given({self.number(d)}, {self.string(d)}, {self.array(d)})",
+            f"[...{self.string(d)}].join(\"|\").slice(0, 20)",
+            f"(text.at({self.number(d)} - 3) ?? {self.string(d)})",
+            f"(Array.from({self.string(d)}).at(-1) ?? \"?\")",
+            f"({self.string(d)} + {self.string(d)}).slice(0, 20)",
+            f"show({self.item(d)}).slice(0, 30)",
+        ])
+
+    def mode(self, depth):
+        if depth <= 0 or R.random() < 0.4:
+            return R.choice(MODES + ["mode", "one.mode"])
+        d = depth - 1
+        return R.choice([f"(maybe?.mode ?? {self.mode(d)})", f"({self.boolean(d)} ? {self.mode(d)} : {self.mode(d)})",
+                         f"{self.item(d)}.mode"])
+
+    def boolean(self, depth):
+        d = depth - 1
+        if depth <= 0:
+            return R.choice(["k < 3", "maybe === null", "k % 2 === 0"])
+        return R.choice([
+            f"{self.number(d)} < {self.number(d)}",
+            f"text === {R.choice(TEXTS)}",
+            f"{self.item(d)}.mode === {R.choice(MODES)}",
+            f"set.has({self.number(d)})",
+            "maybe !== null",
+            f"{self.item(d)} === {self.item(d)}",
+        ])
+
+    def block(self, depth, indent, most=3):
+        lines = []
+        for _ in range(R.randint(1, most)):
+            lines += self.statement(depth, indent)
+        return lines
+
+    def statement(self, depth, indent):
+        pad = "  " * indent
+        d = 2
+        kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
+                 "set", "map", "box", "literal", "literal"]
+        if depth > 0:
+            kinds += ["if", "loop", "entries", "modes", "strings", "pairs"]
+        kind = R.choice(kinds)
+        if kind == "trace":
+            return [f"{pad}trace += `${{{R.choice([self.number(d), self.string(d)])}}};`;"]
+        if kind == "nums":
+            return [f"{pad}nums = {self.array(d)};"]
+        if kind == "one":
+            return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "literal":
+            target = R.choice(["one", "two", "holder.held", "items[k % 3]"])
+            return [f"{pad}{target} = {self.literal(d)};"]
+        if kind == "maybe":
+            return [f"{pad}maybe = {self.nullable(d)};"]
+        if kind == "link":
+            n = self.name("m")
+            return [f"{pad}{{", f"{pad}  const {n}: Item | null = items.at(k % 4) ?? null;", f"{pad}  if ({n} !== null) {{",
+                    f"{pad}    {n}.next = {self.nullable(d)};", f"{pad}  }}", f"{pad}}}"]
+        if kind == "push":
+            return [f"{pad}maybe?.list.push({self.number(d)});"]
+        if kind == "destructure":
+            n, t, m = self.name("n"), self.name("t"), self.name("m")
+            return [f"{pad}{{", f"{pad}  const {{ n: {n}, tag: {t}, mode: {m} }}: Item = {self.item(d)};",
+                    f"{pad}  trace += `${{{n}}}${{{t}}}${{{self.number(d)}}}${{{m}}};`;", f"{pad}}}"]
+        if kind == "chars":
+            c = self.name("c")
+            return [f"{pad}for (const {c} of {self.string(d)}) {{", f"{pad}  trace += {c} + \",\";", f"{pad}}}"]
+        if kind == "text":
+            return [f"{pad}text = {self.string(d)};"]
+        if kind == "mode":
+            return [f"{pad}mode = {self.mode(d)};"]
+        if kind == "set":
+            return [f"{pad}set.add({self.number(d)});"]
+        if kind == "map":
+            return [f"{pad}map.set({self.string(d)}, {self.number(d)});"]
+        if kind == "box":
+            args = R.choice(["", self.item(d), f"{self.item(d)}, {self.number(d)}"])
+            return [f"{pad}holder = new Holder({args});", f"{pad}trace += `${{holder.count}}`;"]
+        if kind == "if":
+            return [f"{pad}if ({self.boolean(d)}) {{"] + self.block(depth - 1, indent + 1) + [f"{pad}}} else {{"] \
+                + self.block(depth - 1, indent + 1) + [f"{pad}}}"]
+        if kind == "loop":
+            i = self.name("i")
+            return [f"{pad}for (let {i}: i32 = 0; {i} < {R.randint(1, 3)}; {i}++) {{"] \
+                + self.block(depth - 1, indent + 1) + [f"{pad}}}"]
+        if kind == "entries":
+            i, v = self.name("i"), self.name("v")
+            return [f"{pad}for (const [{i}, {v}] of nums.entries()) {{", f"{pad}  if ({i} > 3) {{",
+                    f"{pad}    break;", f"{pad}  }}", f"{pad}  trace += `${{{i}}}=${{{v}}},`;"] \
+                + self.block(depth - 1, indent + 1, 2) + [f"{pad}}}"]
+        if kind == "pairs":
+            a, b = self.name("a"), self.name("b")
+            return [f"{pad}for (const [{a}, {b}] of map) {{", f"{pad}  trace += `${{{a}}}:${{{b}}},`;",
+                    f"{pad}  if (map.size > 4) {{", f"{pad}    map.delete({a});", f"{pad}  }}", f"{pad}}}"]
+        if kind == "modes":
+            n = self.name("m")
+            lines = [f"{pad}{{", f"{pad}  const {n}: Mode = {self.mode(d)};", f"{pad}  switch ({n}) {{"]
+            cases = MODES[:]
+            R.shuffle(cases)
+            with_default = R.random() < 0.4
+            if with_default:
+                cases = cases[: R.randint(0, 3)]
+            for case in cases:
+                lines += [f"{pad}    case {case}: {{"] + self.block(depth - 1, indent + 3, 2) \
+                    + [f"{pad}      break;", f"{pad}    }}"]
+            if with_default:
+                lines += [f"{pad}    default: {{"] + self.block(depth - 1, indent + 3, 2) + [f"{pad}    }}"]
+            return lines + [f"{pad}  }}", f"{pad}}}"]
+        n = self.name("s")
+        lines = [f"{pad}{{", f"{pad}  const {n}: string = {self.string(d)};", f"{pad}  switch ({n}) {{"]
+        for case in R.sample(TEXTS, R.randint(1, 5)):
+            lines += [f"{pad}    case {case}: {{"] + self.block(depth - 1, indent + 3, 2) \
+                + [f"{pad}      break;", f"{pad}    }}"]
+        if R.random() < 0.5:
+            lines += [f"{pad}    default: {{", f"{pad}      trace += \"?\";", f"{pad}    }}"]
+        return lines + [f"{pad}  }}", f"{pad}}}"]
+
+
+program = Program()
+text = HEADER.split("\n")
+calls = {}
+for index in range(80):
+    body = ["  counter = 0;", '  trace = "";', "  let one: Item = make(k);", "  let two: Item = make(5);",
+            "  const items: Item[] = [one, two, make(9)];", "  let maybe: Item | null = k % 2 === 0 ? two : null;",
+            "  let nums: i32[] = [k, 4];", f"  let text: string = {R.choice(TEXTS)};",
+            f"  let mode: Mode = {R.choice(MODES)};", "  const set: Set<i32> = new Set<i32>([k]);",
+            "  const map: Map<string, i32> = new Map<string, i32>();", "  let holder: Holder = new Holder(one);"]
+    for _ in range(R.randint(4, 12)):
+        body += program.statement(2, 1)
+    body.append("  return `${trace}|${counter}|${show(one)}${show(two)}${show(holder.held)}|${nums.join()}|"
+                "${text}|${mode}|${[...set].join()}|${[...map.keys()].join()}|${maybe?.tag ?? \"-\"}`;")
+    text += [f"export function g{index}(k: i32): string {{"] + body + ["}", ""]
+    calls[f"g{index}"] = [[0], [1], [2], [7]]
+
+with open(f"{out}/fuzz.ts", "w", encoding="utf-8") as handle:
+    handle.write("\n".join(text))
+with open(f"{out}/cases.json", "w", encoding="utf-8") as handle:
+    json.dump({"calls": calls}, handle)
