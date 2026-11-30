@@ -35,14 +35,22 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps, in order
 
-1. M13: the memory leaks from listeners that hold elements.
+1. M14: text to numbers and back: `Number(s)`, `parseInt`, `parseFloat`,
+   `toFixed`, `Number.isInteger` and the like.
+2. M15: `const` and `let` at the top level of a file.
+3. M16: more array methods: `splice`, `shift`, `unshift`.
+4. M17: smaller syntax: `?.`, `??=`, `do ... while`, bitwise operators.
+
+Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
+the leak from listeners that hold their own elements, and another memory
+allocator.
 
 Possible later:
 
 - `console.trace` naming the source line;
-- speed: a faster memory allocator (strings, objects and closures all allocate),
-  copying strings, linked lists, searching number arrays;
-- more array methods (`splice`, `shift`, `unshift`, `flat`);
+- speed: fewer allocations (strings take two each), copying strings, linked
+  lists, searching number arrays;
+- `flat` and `querySelectorAll`;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
   generator, one shared walk of the syntax trees, the long scripts in
   `tools/fuzz/`;

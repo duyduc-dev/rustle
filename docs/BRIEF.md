@@ -222,4 +222,6 @@ Added after the original brief.
 | 2026-12-01 | M12a: `querySelectorAll` is left out: TypeScript gives it a type that is not an array. |
 | 2026-12-01 | M12b: timers use the browser's own, behind the same guard as listeners. A timer may be given any `() => void`, unlike a listener, since JavaScript runs each timer separately. |
 | 2026-12-01 | M12b: `SubmitEvent` is a type of its own with `preventDefault()` only. |
+| 2026-12-01 | Finding: the listener leak cannot be fixed in a small step, since the Rust handle keeps an element alive from outside JavaScript's garbage collector. It would take new element handles. Left documented. |
+| 2026-12-01 | Finding: `talc` 5.1.1 and `rlsf` 0.2.3 as memory allocators were no faster than Rust's default on any benchmark and up to 1.9x slower, though 5 to 8 KB smaller. The default stays. |
 
