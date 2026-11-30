@@ -27,9 +27,10 @@ Last updated 2026-12-01.
 | M15 top-level variables | done |
 | M16 `splice`, `shift`, `unshift` | done |
 | M17 bit operators, `do ... while`, `??=` and the like | done |
+| M18 `at`, `charAt`, `substring`, `lastIndexOf`, `flat` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M17 all fast and end-to-end tests (including the ones in headless
+At the end of M18 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -42,10 +43,8 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 The list agreed so far is done. Proposed next, in this order:
 
-1. M18: the rest of the everyday string and array methods: `charAt`, `at`,
-   `lastIndexOf`, `flat`.
-2. M19: `?.`, used with `??`.
-3. M20: `Map` and `Set`.
+1. M19: `?.`, used with `??`.
+2. M20: `Map` and `Set`.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
 the leak from listeners that hold their own elements, and another memory
@@ -56,7 +55,7 @@ Possible later:
 - `console.trace` naming the source line;
 - speed: fewer allocations (strings take two each), copying strings, linked
   lists, searching number arrays;
-- `flat`, `lastIndexOf` and `querySelectorAll`;
+- `flatMap`, `reduceRight` and `querySelectorAll`;
 - code cleanups left out of the refactoring: the `uses_*` flags in the code
   generator, one shared walk of the syntax trees, the long scripts in
   `tools/fuzz/`;

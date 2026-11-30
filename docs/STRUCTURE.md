@@ -30,7 +30,7 @@ splitting a TS class across files.
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
-| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
@@ -80,6 +80,7 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `array.rs` | `Array`, a JavaScript array. |
+| `array_at.rs` | `at`, `lastIndexOf` and `flat`. |
 | `array_copy.rs` | New arrays from old ones, `slice` and `concat`, and `reverse`. |
 | `array_iter.rs` | `for ... of` over an array. |
 | `array_join.rs` | `join`. |
@@ -97,6 +98,7 @@ splitting a TS class across files.
 | `release.rs` | Freeing long chains without deep recursion. |
 | `same.rs` | `===` between the items of arrays. |
 | `string.rs` | `Str`, a string that behaves like a JavaScript string. |
+| `string_at.rs` | `charAt`, `at` and `substring`. |
 | `string_case.rs` | `toUpperCase` and `toLowerCase`. |
 | `string_edit.rs` | Making new strings: `replace`, `repeat` and `padStart`. |
 | `string_literal.rs` | String literals, each made only once. |

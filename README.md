@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M17, bit operators, `do ... while` and short assignments.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M18, more string and array methods.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1173,8 +1173,7 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: `?.`, other integer types, regular expressions, and the remaining
-  array methods (`flat`, `lastIndexOf`
-  and so on).
+  array and string methods (`flatMap`, `reduceRight`, `entries` and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See
