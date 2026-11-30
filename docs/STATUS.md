@@ -59,8 +59,9 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Nothing is agreed beyond what is done. Ideas, roughly by how much a program is
-likely to want them:
+The first and third change how programs behave or how all the generated code
+looks, so they wait for the author's choice. Ideas, roughly by how much a program
+is likely to want them:
 
 - optional properties and `?` parameters, which need a way to tell `undefined`
   from `null`;
@@ -71,7 +72,8 @@ likely to want them:
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:
 the leak from listeners that hold their own elements, another memory allocator,
-and Wasm SIMD, which changed no benchmark beyond its spread.
+Wasm SIMD, which changed no benchmark beyond its spread, and searching number
+arrays in groups, which gained nothing.
 
 Possible later:
 

@@ -1483,7 +1483,11 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
   over a list of shapes 20 million times. Plain JS ranges widely on `sumMixed`,
   so treat that ratio as rough.
 - `multiplyMatrices` has measured between 91 and 106 ms in Wasm.
-- Why sorting is faster and searching number arrays slower has not been measured.
+- Searching a number array runs at about one comparison per processor cycle, and
+  stayed there when items were taken eight at a time, also with Wasm SIMD
+  enabled. JavaScript's `indexOf` compares several numbers at once. Doing that in
+  Wasm needs SIMD written by hand, with `unsafe` Rust. Why sorting is faster has
+  not been measured.
 - Keeping short strings in place took `buildText` from 75 to 59 ms,
   `formatNumbers` from 118 to 67 ms, `splitAndJoin` from 13 to 4 ms and
   `parseLines` from 28 to 18 ms. Each string is now larger, 16 bytes against 8,
