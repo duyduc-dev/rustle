@@ -153,3 +153,23 @@ fn strings_of_every_length_behave_alike() {
         assert!(s(text) == text);
     }
 }
+
+/// Equal texts are one key, and any difference makes another, at every length.
+#[test]
+fn strings_as_keys_of_every_length() {
+    let map: Map<Str, i32> = Map::new();
+    let mut count = 0;
+    for length in 0..40 {
+        for changed in 0..=length {
+            let mut units = vec![97; length];
+            // The last round of each length changes nothing.
+            if changed < length {
+                units[changed] = 98;
+            }
+            map.set(Str::from_units(units.clone()), count);
+            assert_eq!(map.get(&Str::from_units(units)), Some(count));
+            count += 1;
+        }
+    }
+    assert_eq!(map.size(), count);
+}

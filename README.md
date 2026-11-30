@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M31, more page events.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M32, faster string keys.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1461,7 +1461,7 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 | `sortEntries(10)`: sort 100,000 objects | 211 ms [211-217] | 117 ms [117-117] | Wasm 1.81x faster |
 | `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-46] | 90 ms [90-90] | Wasm 2.03x slower |
 | `copyAndJoin(1000)`: `slice`, `concat`, `join` | 64 ms [64-65] | 104 ms [104-104] | Wasm 1.62x slower |
-| `countWords(100)`: count words in a `Map` | 12 ms [12-12] | 34 ms [34-35] | **Wasm 2.80x slower** |
+| `countWords(100)`: count words in a `Map` | 12 ms [12-12] | 22 ms [21-22] | Wasm 1.82x slower |
 | `churnSet(1000000)`: fill, ask and empty a `Set` | 60 ms [60-62] | 34 ms [34-34] | Wasm 1.78x faster |
 | `walkMap(100)`: loop over a `Map` | 18 ms [17-58] | 9 ms [8-9] | Wasm 2.07x faster |
 | `parseLines(200)`: `split` and `Number` | 23 ms [23-26] | 18 ms [18-18] | Wasm 1.29x faster |
@@ -1480,8 +1480,10 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 - `formatNumbers` still allocates a string for each line.
 - `walkList` in plain JS has varied from 28 to 67 ms between runs.
 - A quicker hash took `countWords` from 57 to 36 ms and `churnSet` from 74 to
-  33 ms. Words are hashed each time, while V8 keeps a string's hash with the
-  string.
+  33 ms. Hashing and comparing short strings without calling `memcpy` and
+  `memcmp` took `countWords` further, from 34 to 22 ms (measured again after the
+  rest of this table). Words are still hashed each time, while V8 keeps a
+  string's hash with the string.
 
 Printing costs much more than in JS, because each value is copied. With a
 `console.log` that does nothing, 100,000 calls took 7 ms for a number and 82 to

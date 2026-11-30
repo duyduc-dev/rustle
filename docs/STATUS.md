@@ -41,9 +41,10 @@ Last updated 2026-12-01.
 | M29 `findLast`, `parentElement`, `closest` and `matches` | done |
 | M30 cleanup: one set for what generated files need | done |
 | M31 more page events, `focus` and `blur` | done |
+| M32 faster string keys | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M31 all fast and end-to-end tests (including the ones in headless
+At the end of M32 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -59,7 +60,8 @@ likely to want them:
 
 - optional properties and `?` parameters, which need a way to tell `undefined`
   from `null`;
-- keeping the hash of a string, which word counting spends its time on;
+- keeping the hash of a string, for word counting, which is still 1.8x slower
+  than JavaScript;
 - `try`/`catch`, which needs errors to travel back through every function;
 - `async` and `fetch`, which need a design of their own.
 

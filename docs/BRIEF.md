@@ -248,4 +248,5 @@ Added after the original brief.
 | 2026-12-01 | Looked at Wasm SIMD (`-C target-feature=+simd128`) for the array benchmarks: no change beyond the usual spread, since the standard library is prebuilt without it and the loops do not vectorize. Not used. |
 | 2026-12-01 | M28: `throw new Error(m)` (also `RangeError`, `TypeError`) stops the program with the message. There is no `try`: with `panic = "abort"` nothing can catch it, and catching would need every function to return a `Result`. |
 | 2026-12-01 | M31: browser tests found that a delayed `textContent` write could run a `blur` or `change` listener later than JavaScript does. Once such a listener exists, an element with elements inside is written at once. Programs without one pay nothing. |
+| 2026-12-01 | M32: word counting spent a third of its time in `memcpy` and `memcmp` calls for strings of a few units. The hasher puts the last bytes together itself, and strings of up to 16 units are compared in a loop: 34 to 22 ms. |
 

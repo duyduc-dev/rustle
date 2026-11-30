@@ -27,9 +27,10 @@ impl Hasher for QuickHasher {
             self.add(u64::from_le_bytes(*word));
         }
         if !rest.is_empty() {
-            let mut last = [0; 8];
-            last[..rest.len()].copy_from_slice(rest);
-            self.add(u64::from_le_bytes(last));
+            // Put together byte by byte: copying so few into an array takes a
+            // call to `memcpy`, which costs more.
+            let last = rest.iter().rev();
+            self.add(last.fold(0, |word, &byte| word << 8 | u64::from(byte)));
         }
     }
 

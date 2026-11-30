@@ -6,7 +6,16 @@ use std::fmt;
 // `==` between strings compares their text, however each one is stored.
 impl PartialEq for Str {
     fn eq(&self, other: &Str) -> bool {
-        self.units() == other.units()
+        let (a, b) = (self.units(), other.units());
+        if a.len() != b.len() {
+            return false;
+        }
+        // Comparing slices calls `memcmp`, which pays off only for longer ones.
+        if a.len() <= 16 {
+            a.iter().zip(b).all(|(a, b)| a == b)
+        } else {
+            a == b
+        }
     }
 }
 
