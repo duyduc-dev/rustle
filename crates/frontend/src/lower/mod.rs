@@ -12,6 +12,8 @@ mod functions;
 mod lowerer;
 mod program;
 mod reserved;
+mod setup;
+mod top_level;
 
 pub(crate) use functions::*;
 pub(crate) use lowerer::*;

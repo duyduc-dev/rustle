@@ -1,0 +1,67 @@
+//! What is switched on: a variable that holds a union of objects.
+
+use crate::state::Checker;
+use crate::type_name::type_name;
+use std::collections::BTreeSet;
+use tsrs_frontend::ast::{self, BindingId, ExprKind, Pos, Type};
+
+pub(crate) struct Subject<'a> {
+    pub(crate) variable: BindingId,
+    pub(crate) name: &'a str,
+    /// Its type as declared.
+    pub(crate) declared: Type,
+    /// Every member of the union.
+    pub(crate) all: Vec<String>,
+    /// The members it can still be here.
+    pub(crate) possible: BTreeSet<String>,
+}
+
+impl Checker {
+    pub(crate) fn switch_subject<'a>(
+        &mut self,
+        pos: Pos,
+        subject: &'a ast::Expr,
+    ) -> Option<Subject<'a>> {
+        let ExprKind::Variable { id: variable, name } = &subject.kind else {
+            return self.fail(
+                pos,
+                "`switch` is only supported on the `kind` of a variable",
+            );
+        };
+        let variable = *variable;
+        let current = self.read(variable, name);
+        if matches!(current.ty, Type::Nullable(_)) {
+            return self.may_be_null(subject, &current.ty);
+        }
+        let declared = self.variables[&variable].clone();
+        let all = match &declared {
+            Type::Nullable(inner) => &**inner,
+            other => other,
+        };
+        let Type::Tagged(all) = all else {
+            let message = match &current.ty {
+                Type::Object(owner) if self.tag_of(owner).is_some() => {
+                    format!("`{name}` is always a `{owner}`, so there is nothing to `switch` on")
+                }
+                other => format!(
+                    "`switch` needs a union of types with a `kind`, found `{}`",
+                    type_name(other)
+                ),
+            };
+            return self.fail(pos, message);
+        };
+        // What it can still be here.
+        let possible = match &current.ty {
+            Type::Tagged(members) => members.iter().cloned().collect(),
+            Type::Object(member) => BTreeSet::from([member.clone()]),
+            _ => all.iter().cloned().collect(),
+        };
+        Some(Subject {
+            variable,
+            name,
+            all: all.clone(),
+            declared,
+            possible,
+        })
+    }
+}
