@@ -1,3 +1,5 @@
+//! The `__stops.rs` module written into generated crates.
+
 /// The `__stops.rs` module of a generated crate: when the program stops, it says
 /// why and at which source line, then has the Wasm instance replaced.
 ///

@@ -282,8 +282,8 @@ fn appendByAssignment(s: Str, n: i32) -> Str {
 ```
 
 `Str` comes from the runtime library,
-[crates/rt-core/src/lib.rs](crates/rt-core/src/lib.rs), which is copied into every
-build that uses strings.
+[crates/rt-core/src](crates/rt-core/src), which is copied into every build that
+uses strings.
 
 - Numbers and booleans become text only next to a string: `+`, `+=` or `${}`.
   Numbers are written exactly as JS writes them (`1e+21`, `NaN`).
@@ -718,7 +718,7 @@ input.on_keydown({
 | `... ("keydown", (event) => ...)` | `e.on_keydown(f)` | `f` receives the event |
 | `a === b` | `a == b` | the very same element |
 
-The runtime is [crates/rt-web/src/web.rs](crates/rt-web/src/web.rs), built on
+The runtime is [crates/rt-web/src/web](crates/rt-web/src/web), built on
 [`web-sys`](https://crates.io/crates/web-sys), and copied into every build that
 uses the page.
 
@@ -1090,7 +1090,8 @@ docs/BRIEF.md       project brief and decisions
 docs/STATUS.md      where the work stands, and setting up a machine
 ```
 
-Each crate keeps its code in its own `src/` folder.
+Each crate keeps its code in its own `src/` folder, in small files with one job
+each. [docs/STRUCTURE.md](docs/STRUCTURE.md) says what is where.
 
 ## M1 example
 

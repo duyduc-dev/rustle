@@ -1,0 +1,107 @@
+# Where the code is
+
+Each file does one job, and its first lines (`//!`) say which. In a folder,
+`mod.rs` only lists the files and passes their items on: `mod a;` brings in
+`a.rs`, and `use a::*;` makes its items visible to the rest of the crate, much
+like a TS `index.ts` with `export * from "./a"`.
+
+Most of the compiler is one type per crate (`Lowerer`, `Checker`, `Generator`)
+whose methods are spread over files: each `impl` block adds some methods, like
+splitting a TS class across files.
+
+## `crates/frontend/src`: parse and build our syntax tree
+
+| Where | What |
+|---|---|
+| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `dom`, `expressions`, `operators`, `program`, `statements`, `types` |
+| `diagnostic.rs` | Error messages, with their place in the source. |
+| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `dispatch`, `document`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
+| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
+| `parse.rs` | Parses a file with oxc and lowers it. |
+| `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
+| `statements/` | Statements. Files: `assignments`, `declarations`, `dispatch`, `loops`, `switch` |
+| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `objects`, `register`, `reserved`, `unions` |
+
+## `crates/checker/src`: check types
+
+| Where | What |
+|---|---|
+| `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls` |
+| `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
+| `diagnostics.rs` | Error messages, with help, for a value used before a check. |
+| `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `properties` |
+| `expressions/` | Expressions. Files: `arrays`, `binary`, `calls`, `comparisons`, `conditions`, `literals`, `methods`, `operand_types`, `operands`, `operator_helpers`, `text`, `unary`, `value`, `variables` |
+| `functions.rs` | Functions and methods. |
+| `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
+| `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
+| `program.rs` | Checks a whole file: its types and functions. |
+| `state.rs` | What the checker knows while it works, and reporting errors. |
+| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `loops`, `returns` |
+| `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
+| `type_name.rs` | How a type is written in source. |
+| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `program`, `statements` |
+
+## `crates/codegen/src`: write Rust
+
+| Where | What |
+|---|---|
+| `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
+| `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names` |
+| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `dispatch`, `literals`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `variables` |
+| `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
+| `generator.rs` | The state of code generation, and writing lines of text. |
+| `helpers.rs` | Rust text of the small functions that a generated file may need. |
+| `names.rs` | The Rust spelling of source names. |
+| `objects/` | Interfaces and classes, which become structs. Files: `members`, `structs` |
+| `program/` | The generated file as a whole. Files: `generate`, `header`, `helper_functions`, `marks`, `output`, `setup` |
+| `recursion/` | Finds the places where generated code could overflow the stack. Files: `calls`, `graph`, `memory`, `types` |
+| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `simple` |
+| `stops.rs` | The `__stops.rs` module written into generated crates. |
+| `switch.rs` | `switch` on the `kind` of a union, written as `match`. |
+| `types/` | How source types are written in Rust. Files: `kinds`, `text` |
+| `unions/` | Unions, which become Rust enums. Files: `access`, `convert`, `declare`, `members`, `names` |
+| `walk/` | Questions answered by walking the typed tree. Files: `children`, `names` |
+
+## `crates/cli/src`: the `tsrs` command
+
+| Where | What |
+|---|---|
+| `args.rs` | Reading the command line. |
+| `compile/` | `tsrs build`: from a source file to a Wasm package. Files: `build`, `crate_files`, `manifest`, `options`, `page`, `paths`, `runtime`, `translate`, `wasm_pack` |
+| `main.rs` | The `tsrs` command line tool. |
+| `rustc.rs` | Adds the source line to what `rustc` says about generated code. |
+| `serve/` | `tsrs serve`: watches, serves the build folder to the browser, and loads the page again after each build. Files: `files`, `request`, `respond`, `tests` |
+| `watch.rs` | `tsrs watch`: builds again whenever the source file changes. |
+
+## `crates/rt-core/src`: runtime library copied into generated crates
+
+| Where | What |
+|---|---|
+| `array.rs` | `Array`, a JavaScript array. |
+| `array_iter.rs` | `for ... of` over an array. |
+| `array_methods.rs` | Array methods that take a callback. |
+| `captured.rs` | `Captured`, a value held by a closure. |
+| `chained.rs` | `Chained`, a field that leads on to more objects. |
+| `field.rs` | `Field`, a value that can be changed through a shared handle. |
+| `index.rs` | Array and string indexes. |
+| `release.rs` | Freeing long chains without deep recursion. |
+| `string.rs` | `Str`, a string that behaves like a JavaScript string. |
+| `string_methods.rs` | Reading parts of a string: `s[i]` and `slice`. |
+| `string_traits.rs` | Comparing strings, and turning values into them. |
+| `tests/` | Native tests of the runtime library. Files: `arrays`, `release`, `strings` |
+
+## `crates/rt-web/src`: browser runtime copied into generated crates
+
+| Where | What |
+|---|---|
+| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `document`, `element`, `events`, `inputs`, `pending`, `shim`, `strings`, `text`, `tree` |
+
+## Tests
+
+| Where | What |
+|---|---|
+| `crates/{frontend,checker}/tests/errors/` | rejected programs and their messages, by topic |
+| `crates/codegen/tests/snapshots.rs` | generated Rust compared with `tests/snapshots/` |
+| `crates/cli/tests/run/` | end to end: Wasm against plain JS, pages, the server |
+| `crates/rt-core/src/tests/` | the runtime library, natively |
+| `tests/run/`, `tests/dom/` | the programs and JS that the end-to-end tests run |

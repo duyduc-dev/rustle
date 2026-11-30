@@ -1,4 +1,4 @@
-//! The checker's state, and reporting errors.
+//! What the checker knows while it works, and reporting errors.
 
 use crate::narrow;
 use crate::objects;

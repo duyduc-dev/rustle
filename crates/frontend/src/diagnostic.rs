@@ -1,3 +1,5 @@
+//! Error messages, with their place in the source.
+
 use std::fmt;
 
 use crate::ast::Pos;

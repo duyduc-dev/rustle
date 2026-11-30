@@ -1,4 +1,4 @@
-//! Checks a file's types and functions.
+//! Checks a whole file: its types and functions.
 
 use crate::narrow;
 use crate::objects;

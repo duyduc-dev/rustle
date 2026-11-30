@@ -194,3 +194,5 @@ Added after the original brief.
 | 2026-11-30 | M8: `className` and `id` are read and written as the attributes they reflect. |
 | 2026-11-30 | M8 finding: removing or moving a focused input runs its listeners at once, so every operation that can do this counts as calling out. |
 | 2026-11-30 | M8 finding: removal makes the listener leak common. Not solved; listeners that hold only an `id` do not leak. Attributes and input values are 7x to 11x slower than plain JS. |
+| 2026-11-30 | The author asked for short files with one job each. Items were moved without changes, then long functions broken up; generated Rust and error messages were checked to be identical. |
+| 2026-11-30 | The runtime libraries are copied into generated crates as folders of files, from a list that a test checks. |

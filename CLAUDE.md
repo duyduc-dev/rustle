@@ -74,59 +74,73 @@ Run the relevant ones after changing the checker's or code generator's rules.
 ## Architecture
 
 ```
-source -> frontend (oxc, then our ast.rs) -> checker (typed.rs) -> codegen (String)
+source -> frontend (oxc, then our ast/) -> checker (typed/) -> codegen (String)
        -> cli writes build/<name>/ -> wasm-pack
 ```
 
+[docs/STRUCTURE.md](docs/STRUCTURE.md) lists what each folder holds.
+
 - **frontend** parses with `oxc`, copies the result into its own tree, rejects
   everything unsupported, resolves each variable to a `BindingId`, and handles
-  type names (`types.rs`). It stops at the first error.
+  type names (`types/`). It stops at the first error.
 - **checker** turns that tree into a separate typed tree, the only input codegen
   accepts. It collects all errors: a failed check returns `None` and callers give
   up quietly. **Invariant: whatever it accepts, `rustc` accepts.** A `rustc`
-  error in generated code is a bug in tsrs. Narrowing (`narrow.rs`) tracks which
+  error in generated code is a bug in tsrs. Narrowing (`narrow/`) tracks which
   kinds each variable can still hold, and codegen relies on it: an unsound rule
   shows up as an `unwrap` or `unreachable!()` stop at run time.
 - **codegen** builds Rust text by hand so that `// from file.ts:12` comments
   survive. Invisible line marks in that text become the table that lets a stop
   report its source line.
-- **cli** (`compile.rs`, `watch.rs`, `serve.rs`, `rustc.rs`) writes a standalone
+- **cli** (`compile/`, `serve/`, `watch.rs`, `rustc.rs`) writes a standalone
   crate. All crates under `build/` share one Cargo target folder, so each has its
   own package name; the manifest has the release profile and a `quick` one.
-  `crates/rt-core/src/lib.rs` is embedded with `include_str!` and copied in as `__rt.rs`, so a dependency added to rt-core must
-  also be added to the generated manifest, and the version constants in
-  `cli/src/main.rs` must match the workspace `Cargo.toml`.
+- The runtime libraries are copied file by file into generated crates, as `__rt/`
+  and `__web/`. **A new file in them must be added to
+  `cli/src/compile/runtime.rs`** (a test checks), and their modules refer to each
+  other through `super`. A dependency added to one must also be added to the
+  generated manifest, and the version constants in `cli/src/compile/manifest.rs`
+  must match the workspace `Cargo.toml`.
+
+## Code layout
+
+- One file, one job, with a `//!` line saying which. Keep files short (the longest
+  are about 200 lines) and functions under 100 lines.
+- The `Lowerer`, `Checker` and `Generator` types spread their methods over files,
+  each in an `impl` block. A large `match` only hands each kind to a method.
+- A folder's `mod.rs` lists its files and re-exports their items, so other code
+  names the folder, not the file.
 
 Rules that span crates:
 
 - Names starting with `__` belong to generated code. Source files may not use
   them.
 - A type name the generated Rust uses must be listed in `RESERVED_TYPES`
-  (`frontend/src/types.rs`). A name the JS loader declares must be in
-  `RESERVED_EXPORTS` (`frontend/src/lower.rs`); a run test checks this.
+  (`frontend/src/types/reserved.rs`). A name the JS loader declares must be in
+  `RESERVED_EXPORTS` (`frontend/src/lower/reserved.rs`); a run test checks this.
 - Every export goes through a generated wrapper that records the call. A call
   that never finished gets the Wasm instance replaced. Programs without the DOM
   use `__stops::enter`/`leave`, which assume calls never overlap. Programs with it
-  use `__web::enter`/`leave` (`crates/rt-web/src/web.rs`), which count calls.
-- `web.rs` is embedded and copied like rt-core, only for programs that mention the
-  page. A listener from a stopped instance must never call into Wasm (the check is
-  in its inline JavaScript). Anything that reads or changes the page must first
+  use `__web::enter`/`leave` (`rt-web/src/web/calls.rs`), which count calls.
+- `rt-web` is copied only for programs that mention the page. A listener from a
+  stopped instance must never call into Wasm (the check is in the inline
+  JavaScript in `web/shim.rs`). Anything that reads or changes the page must first
   `flush` the delayed `textContent` write (reading or writing what text cannot
   affect, such as an attribute or an input's value, need not). Any DOM operation
   that can run listeners or custom element code goes through `call_out`.
 - Anything that can build long chains must be freed without deep recursion
   (generated `Drop` impls, `Captured`, `Chained`), and recursive functions that
-  keep values in Wasm memory need `__stack_check` (`codegen/src/recursion.rs`).
+  keep values in Wasm memory need `__stack_check` (`codegen/src/recursion/`).
   Check both when adding a kind of type, expression or statement.
 - `__div` works around an LLVM bug, and `__rem` is a speed shortcut. Keep
   generated arithmetic going through them.
 
 ## Tests for a new feature
 
-- error messages and accepted programs: `crates/{frontend,checker}/tests/errors.rs`
+- error messages and accepted programs: `crates/{frontend,checker}/tests/errors/`
 - generated Rust: a function in `crates/codegen/tests/snapshots.rs`
 - behaviour: `tests/run/<name>.ts` and `<name>.cases.json`, plus a function in
-  `crates/cli/tests/run.rs`. Every export needs cases. The format is explained at
+  `crates/cli/tests/run/programs.rs`. Every export needs cases. The format is explained at
   the top of `tests/run/compare.mjs`.
 - page behaviour: `tests/dom/`, which needs Chrome. `page.ts` runs as JS and as
   Wasm and the pages must match; `stops.ts` runs as Wasm only. `serve.mjs`

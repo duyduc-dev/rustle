@@ -1,3 +1,5 @@
+//! The Rust spelling of source names.
+
 /// Words that are ordinary names in TS but keywords in Rust. Rust lets us use
 /// them as names when written `r#match`.
 const KEYWORDS: &[&str] = &[

@@ -1,4 +1,4 @@
-//! A value used before a check.
+//! Error messages, with help, for a value used before a check.
 
 use crate::conversions::without_null;
 use crate::state::Checker;
