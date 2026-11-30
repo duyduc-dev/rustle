@@ -6,6 +6,7 @@
 
 use crate::generator::Generator;
 use crate::math_helpers::{HALF_POWER, MAX, MIN, ROUND, SIGN, SQUARE};
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind, MathFn, Type};
 
 impl Generator {
@@ -38,11 +39,11 @@ impl Generator {
             Tan => call("f64::tan"),
             Atan2 => call("f64::atan2"),
             Pow | Power => {
-                self.uses_js = true;
+                self.need(Need::Js);
                 call("js_sys::Math::pow")
             }
             Random => {
-                self.uses_js = true;
+                self.need(Need::Js);
                 call("js_sys::Math::random")
             }
             Round => {
@@ -79,7 +80,7 @@ impl Generator {
         let (helper, name) = match constant(exponent)? {
             2.0 => (SQUARE, "__square"),
             0.5 => {
-                self.uses_js = true;
+                self.need(Need::Js);
                 (HALF_POWER, "__half_power")
             }
             _ => return None,

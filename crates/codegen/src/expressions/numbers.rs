@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::math_helpers::{IS_INTEGER, IS_SAFE_INTEGER};
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, NumberFn, Type};
 
 impl Generator {
@@ -23,7 +24,7 @@ impl Generator {
                 format!("{text}.parse_int({radix})")
             }
             (ToFixed, [value, digits @ ..]) => {
-                self.uses_str = true;
+                self.need(Need::Str);
                 let value = self.whole(value);
                 let digits = match digits {
                     [digits] => self.whole(digits),

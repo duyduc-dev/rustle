@@ -1,5 +1,6 @@
 //! The state of code generation, and writing lines of text.
 
+use crate::needs::Need;
 use crate::program::MARK_END;
 use crate::program::MARK_START;
 use crate::recursion;
@@ -26,37 +27,14 @@ pub(crate) struct Generator {
     /// Innermost loop last.
     pub(crate) loops: Vec<LoopLabels>,
     pub(crate) loop_count: usize,
-    /// Which helper functions the file needs.
-    pub(crate) uses_to_i32: bool,
-    pub(crate) uses_exact_i32: bool,
-    pub(crate) uses_str: bool,
-    pub(crate) uses_str_from_js: bool,
-    pub(crate) uses_one_of: bool,
-    pub(crate) uses_throw: bool,
-    pub(crate) uses_str_to_js: bool,
-    pub(crate) uses_div: bool,
-    /// The file calls JavaScript through `js_sys`.
-    pub(crate) uses_js: bool,
-    /// The file has a `? :`.
-    pub(crate) uses_conditional: bool,
+    /// What the code written so far relies on.
+    pub(crate) needs: HashSet<Need>,
     /// The number of each string literal, by its code units.
     pub(crate) literals: HashMap<Vec<u16>, usize>,
-    /// The file calls `console.log`: the runtime's `__console`.
-    pub(crate) uses_console: bool,
     /// The Rust types of the functions that may be printed.
     pub(crate) logged_functions: BTreeSet<String>,
     /// The helpers behind `Math` that the file calls.
     pub(crate) math_helpers: BTreeSet<&'static str>,
-    pub(crate) uses_rem: bool,
-    pub(crate) uses_array: bool,
-    pub(crate) uses_cell: bool,
-    pub(crate) uses_field: bool,
-    pub(crate) uses_map: bool,
-    pub(crate) uses_set: bool,
-    pub(crate) uses_globals: bool,
-    pub(crate) uses_rc: bool,
-    pub(crate) uses_same: bool,
-    pub(crate) uses_captured: bool,
     /// The enums for the unions in the file, by name.
     pub(crate) unions: BTreeMap<String, unions::UnionUse>,
     /// The names the source gives unions of objects.
@@ -68,7 +46,6 @@ pub(crate) struct Generator {
     pub(crate) field_types: HashMap<(String, String), Type>,
     /// Object types whose `kind` is read.
     pub(crate) kinds_asked: BTreeSet<String>,
-    pub(crate) uses_chained: bool,
     /// The program runs in a page.
     pub(crate) uses_dom: bool,
     /// The browser types the file names.
@@ -90,6 +67,14 @@ pub(crate) struct Generator {
 }
 
 impl Generator {
+    pub(crate) fn need(&mut self, need: Need) {
+        self.needs.insert(need);
+    }
+
+    pub(crate) fn has(&self, need: Need) -> bool {
+        self.needs.contains(&need)
+    }
+
     /// Writes one line, or several if the text has newlines, at the current
     /// indentation.
     pub(crate) fn line(&mut self, text: &str) {

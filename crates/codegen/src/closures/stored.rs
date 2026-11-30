@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::recursion::holds_functions;
 use crate::types::is_copy;
 use tsrs_checker::typed::{Arrow, Expr, ExprKind, Type};
@@ -14,7 +15,7 @@ pub(crate) fn arrow_key(arrow: &Arrow) -> String {
 impl Generator {
     /// An arrow function used as a value.
     pub(crate) fn stored_arrow(&mut self, arrow: &Arrow) -> String {
-        self.uses_rc = true;
+        self.need(Need::Rc);
         // A `move` closure takes ownership of what it uses. Give it its own
         // handles, so the originals stay usable. Numbers and booleans are copied.
         let mut prelude = Vec::new();
@@ -70,7 +71,7 @@ impl Generator {
         if !holds_functions(ty, &self.holding_functions) {
             return handle;
         }
-        self.uses_captured = true;
+        self.need(Need::Captured);
         format!("Captured::new({handle})")
     }
 }

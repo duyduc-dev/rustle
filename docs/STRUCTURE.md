@@ -54,6 +54,7 @@ splitting a TS class across files.
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
 | `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |
 | `names.rs` | The Rust spelling of source names. |
+| `needs.rs` | What the generated file turns out to need: runtime types, imports and helpers. |
 | `objects/` | Interfaces and classes, which become structs. Files: `members`, `spread`, `structs` |
 | `program/` | The generated file as a whole. Files: `generate`, `globals`, `header`, `helper_functions`, `marks`, `output`, `setup` |
 | `recursion/` | Finds the places where generated code could overflow the stack. Files: `calls`, `graph`, `memory`, `types` |

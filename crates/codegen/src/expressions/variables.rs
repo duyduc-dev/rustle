@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::types::is_copy;
 use tsrs_checker::typed::Type;
 
@@ -28,7 +29,7 @@ impl Generator {
             // Written this way so that a method named `clone` in your code
             // cannot be confused with copying the handle.
             Type::Object(_) | Type::Function { .. } => {
-                self.uses_rc = true;
+                self.need(Need::Rc);
                 format!("Rc::clone(&{})", rust_name(name))
             }
             _ => rust_name(name),

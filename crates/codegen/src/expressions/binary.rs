@@ -4,6 +4,7 @@ use crate::expressions::{
     COMPARISON, UNARY, binary_precedence, is_nonzero_literal, literal_text, precedence, symbol,
 };
 use crate::generator::Generator;
+use crate::needs::Need;
 use crate::types::is_object;
 use tsrs_checker::typed::{BinaryOp, Expr, Type, UnaryOp};
 
@@ -32,12 +33,12 @@ impl Generator {
             return self.identity_text(op, left, right);
         }
         if op == BinaryOp::Divide && !is_nonzero_literal(left) && !is_nonzero_literal(right) {
-            self.uses_div = true;
+            self.need(Need::Div);
             let left = self.expression(left);
             return format!("__div({left}, {})", self.expression(right));
         }
         if op == BinaryOp::Remainder && left.ty == Type::Number {
-            self.uses_rem = true;
+            self.need(Need::Rem);
             let left = self.expression(left);
             return format!("__rem({left}, {})", self.expression(right));
         }
@@ -49,9 +50,9 @@ impl Generator {
 
     /// Objects are equal only if they are the very same one.
     fn identity_text(&mut self, op: BinaryOp, left: &Expr, right: &Expr) -> String {
-        self.uses_rc = true;
+        self.need(Need::Rc);
         let compare = if matches!(left.ty, Type::Nullable(_)) {
-            self.uses_same = true;
+            self.need(Need::Same);
             "__same"
         } else {
             "Rc::ptr_eq"

@@ -1,6 +1,7 @@
 //! Calls, `break`, `continue` and `return`.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -54,8 +55,8 @@ impl Generator {
     }
 
     pub(crate) fn throw_statement(&mut self, error: &str, message: &Expr) {
-        self.uses_throw = true;
-        self.uses_str = true;
+        self.need(Need::Throw);
+        self.need(Need::Str);
         let message = self.lent(message);
         self.line(&format!("__throw({error:?}, {message});"));
     }

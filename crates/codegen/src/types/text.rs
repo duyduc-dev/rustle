@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::unions;
 use tsrs_checker::typed::Type;
 
@@ -12,30 +13,30 @@ impl Generator {
             Type::I32 => "i32",
             Type::Boolean => "bool",
             Type::String | Type::Text(_) => {
-                self.uses_str = true;
+                self.need(Need::Str);
                 "Str"
             }
             Type::Array(element) => {
-                self.uses_array = true;
+                self.need(Need::Array);
                 return format!("Array<{}>", self.type_text(element));
             }
             Type::Map(key, value) => {
-                self.uses_map = true;
+                self.need(Need::Map);
                 let (key, value) = (self.type_text(key), self.type_text(value));
                 return format!("Map<{key}, {value}>");
             }
             Type::Set(item) => {
-                self.uses_set = true;
+                self.need(Need::Set);
                 return format!("Set<{}>", self.type_text(item));
             }
             Type::Nullable(inner) => return format!("Option<{}>", self.type_text(inner)),
             // An object is shared through an `Rc`, like a JS reference.
             Type::Object(name) => {
-                self.uses_rc = true;
+                self.need(Need::Rc);
                 return format!("Rc<{}>", rust_name(name));
             }
             Type::Function { params, returns } => {
-                self.uses_rc = true;
+                self.need(Need::Rc);
                 let params: Vec<String> = params.iter().map(|ty| self.type_text(ty)).collect();
                 let returns = match **returns {
                     Type::Void => String::new(),

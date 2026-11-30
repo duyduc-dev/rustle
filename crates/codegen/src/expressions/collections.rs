@@ -1,12 +1,13 @@
 //! Arrays and strings: literals, parts and text.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
 
 impl Generator {
     /// A value turned into text.
     pub(crate) fn text_of(&mut self, inner: &Expr) -> String {
-        self.uses_str = true;
+        self.need(Need::Str);
         // A narrowed union has the same text as the value it came from.
         let inner = match &inner.kind {
             ExprKind::Convert(whole)
@@ -23,7 +24,7 @@ impl Generator {
     }
 
     pub(crate) fn array_literal_text(&mut self, items: &[Expr]) -> String {
-        self.uses_array = true;
+        self.need(Need::Array);
         if items.is_empty() {
             return "Array::new()".to_string();
         }

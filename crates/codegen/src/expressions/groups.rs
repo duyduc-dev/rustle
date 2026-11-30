@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -91,7 +92,7 @@ impl Generator {
             ExprKind::Binary { op, left, right } => self.binary_text(*op, left, right),
             ExprKind::Widen(inner) => format!("f64::from({})", self.expression(inner)),
             ExprKind::ToI32(inner) => {
-                self.uses_to_i32 = true;
+                self.need(Need::ToI32);
                 format!("__to_i32({})", self.expression(inner))
             }
 

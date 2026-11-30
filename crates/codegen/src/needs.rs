@@ -1,0 +1,35 @@
+//! What the generated file turns out to need. The code written marks these, and
+//! the top and the end of the file are written from them.
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Need {
+    // Types of the runtime library.
+    Array,
+    Captured,
+    Chained,
+    Field,
+    /// The variables at the top of the file.
+    Globals,
+    Map,
+    Set,
+    Str,
+    // Imports from Rust's own library.
+    Cell,
+    Rc,
+    // Helper functions at the end of the file.
+    Div,
+    ExactI32,
+    OneOf,
+    Rem,
+    Same,
+    StrFromJs,
+    StrToJs,
+    Throw,
+    ToI32,
+    /// The runtime's `__console`.
+    Console,
+    /// A `? :` somewhere.
+    Conditional,
+    /// Calls to JavaScript through `js_sys`.
+    Js,
+}

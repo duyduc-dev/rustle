@@ -7,6 +7,7 @@ use crate::expressions::is_nonzero_literal;
 use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::walk::has_effects;
 use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Type};
 
@@ -37,14 +38,14 @@ impl Generator {
             return;
         }
         if op == AssignOp::Divide && !is_nonzero_literal(value) {
-            self.uses_div = true;
+            self.need(Need::Div);
             let name = rust_name(name);
             let value = self.expression(value);
             self.line(&format!("{name} = __div({name}, {value});"));
             return;
         }
         if op == AssignOp::Remainder && value.ty == Type::Number {
-            self.uses_rem = true;
+            self.need(Need::Rem);
             let name = rust_name(name);
             let value = self.expression(value);
             self.line(&format!("{name} = __rem({name}, {value});"));

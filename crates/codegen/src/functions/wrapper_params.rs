@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::text_switch::rust_texts;
 use tsrs_checker::typed::{Param, Type};
 
@@ -16,17 +17,17 @@ impl Generator {
         };
         let (ty, converted) = match &param.ty {
             Type::I32 => {
-                self.uses_exact_i32 = true;
+                self.need(Need::ExactI32);
                 ("f64".to_string(), format!("__exact_i32({value})"))
             }
             Type::String => {
-                self.uses_str_from_js = true;
+                self.need(Need::StrFromJs);
                 let converted = format!("__str_from_js({value})");
                 ("js_sys::JsString".to_string(), converted)
             }
             Type::Text(texts) => {
-                self.uses_str_from_js = true;
-                self.uses_one_of = true;
+                self.need(Need::StrFromJs);
+                self.need(Need::OneOf);
                 let texts = rust_texts(texts.iter());
                 let converted = format!("__one_of(__str_from_js({value}), {texts})");
                 ("js_sys::JsString".to_string(), converted)

@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use tsrs_checker::typed::{Function, Type};
 
 impl Generator {
@@ -40,7 +41,7 @@ impl Generator {
         let path = if hidden { "self::" } else { "" };
         let mut call = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
         if function.return_type.is_string() {
-            self.uses_str_to_js = true;
+            self.need(Need::StrToJs);
             call = format!("__str_to_js(&{call})");
         }
         // In a page, calls can overlap, so each one says which call it is.

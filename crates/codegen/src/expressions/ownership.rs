@@ -3,6 +3,7 @@
 use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::types::is_copy;
 use tsrs_checker::typed::{Expr, ExprKind};
 
@@ -85,7 +86,7 @@ impl Generator {
         if let [only] = parts {
             return self.expression(only);
         }
-        self.uses_str = true;
+        self.need(Need::Str);
         let parts: Vec<String> = parts
             .iter()
             .map(|part| format!("&{}", self.borrowed(part)))

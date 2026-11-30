@@ -1,6 +1,7 @@
 //! Moving values into, out of and between unions.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use crate::types::is_copy;
 use crate::unions::accessor;
 use crate::unions::members_of;
@@ -124,7 +125,7 @@ impl Generator {
 
     /// A union in a template literal.
     pub(crate) fn union_text(&mut self, value: &Expr, members: &[Type]) -> String {
-        self.uses_str = true;
+        self.need(Need::Str);
         self.used(members).text = true;
         format!("{}.to_text()", self.borrowed(value))
     }

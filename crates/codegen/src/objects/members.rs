@@ -5,6 +5,7 @@ use crate::expressions::combine;
 use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::walk::has_effects;
 use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Function};
 
@@ -22,7 +23,7 @@ impl Generator {
         self.mark(function.line);
         let mut params = self.parameters(function);
         if takes_self {
-            self.uses_rc = true;
+            self.need(Need::Rc);
             // `self` is the handle itself, so a method can hand out `this`.
             params.insert(0, "self: &Rc<Self>".to_string());
         }
@@ -37,7 +38,7 @@ impl Generator {
     /// `Rc::new(Name { field: Cell::new(value), ... })`. The fields are evaluated
     /// in the order written, as in JS.
     pub(crate) fn object_value(&mut self, name: &str, fields: &[(String, Expr)]) -> String {
-        self.uses_rc = true;
+        self.need(Need::Rc);
         let fields: Vec<String> = fields
             .iter()
             .map(|(field, value)| {

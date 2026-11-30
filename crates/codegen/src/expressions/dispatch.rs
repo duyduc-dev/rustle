@@ -3,6 +3,7 @@
 use crate::expressions::number;
 use crate::generator::Generator;
 use crate::names::{global_name, rust_name};
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -12,21 +13,21 @@ impl Generator {
             ExprKind::Integer(value) => value.to_string(),
             ExprKind::Boolean(value) => value.to_string(),
             ExprKind::String(units) => {
-                self.uses_str = true;
+                self.need(Need::Str);
                 self.string_literal(units)
             }
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),
             ExprKind::Global(name) => format!("{}.read()", global_name(name)),
             ExprKind::This => {
-                self.uses_rc = true;
+                self.need(Need::Rc);
                 format!("Rc::clone({})", self.reference(expr))
             }
 
             // Functions and calls.
             ExprKind::Arrow(arrow) => self.stored_arrow(arrow),
             ExprKind::FunctionRef(name) => {
-                self.uses_rc = true;
+                self.need(Need::Rc);
                 format!("Rc::new({})", rust_name(name))
             }
             ExprKind::Apply { callee, args } => self.apply_text(callee, args),

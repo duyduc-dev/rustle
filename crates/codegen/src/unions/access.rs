@@ -1,6 +1,7 @@
 //! Reading through a union.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use crate::unions::accessor;
 use crate::unions::members_of;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
@@ -50,7 +51,7 @@ impl Generator {
 
     /// `object.kind`
     pub(crate) fn kind(&mut self, object: &Expr) -> String {
-        self.uses_str = true;
+        self.need(Need::Str);
         let object = self.unnarrowed(object, None);
         match (&object.ty, members_of(&object.ty)) {
             (_, Some(members)) => self.used(&members).kind = true,

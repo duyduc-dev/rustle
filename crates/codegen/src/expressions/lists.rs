@@ -2,6 +2,7 @@
 //! provides.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ListMethod, Type};
 
 impl Generator {
@@ -26,7 +27,7 @@ impl Generator {
             }
             (ListMethod::Join, [separator]) => format!("join({})", self.lent(separator)),
             (ListMethod::Join, _) => {
-                self.uses_str = true;
+                self.need(Need::Str);
                 "join(&Str::ascii(\",\"))".to_string()
             }
             (ListMethod::Slice, []) => "copy()".to_string(),
@@ -39,7 +40,7 @@ impl Generator {
             (ListMethod::Reverse, _) => "reverse()".to_string(),
             (ListMethod::Splice, [start]) => format!("splice_from({})", self.whole(start)),
             (ListMethod::Splice, [start, count, items @ ..]) => {
-                self.uses_array = true;
+                self.need(Need::Array);
                 let start = self.whole(start);
                 let count = self.whole(count);
                 let items: Vec<String> = items.iter().map(|item| self.array_item(item)).collect();
@@ -53,7 +54,7 @@ impl Generator {
                 format!("last_index_of_from({item}, {})", self.whole(from))
             }
             (ListMethod::Flat, _) => {
-                self.uses_array = true;
+                self.need(Need::Array);
                 "flat()".to_string()
             }
             // The items may be `null` themselves: `None` stands for both.

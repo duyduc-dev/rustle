@@ -39,9 +39,10 @@ Last updated 2026-12-01.
 | M27 faster short strings | done |
 | M28 `throw new Error(...)` | done |
 | M29 `findLast`, `parentElement`, `closest` and `matches` | done |
+| M30 cleanup: one set for what generated files need | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M29 all fast and end-to-end tests (including the ones in headless
+At the end of M30 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -71,9 +72,8 @@ Possible later:
 - speed: fewer allocations (long strings take two each), keeping the hash of a
   string, copying strings, linked lists, searching number arrays;
 - `localeCompare`, an element's `children`, and more events;
-- code cleanups left out of the refactoring: the `uses_*` flags in the code
-  generator, one shared walk of the syntax trees, the long scripts in
-  `tools/fuzz/`;
+- code cleanups left out of the refactoring: one shared walk of the syntax
+  trees, the long scripts in `tools/fuzz/`;
 - the native and server phase, only when the author asks for it. `pow` and
   `random` call JavaScript and need another way there.
 

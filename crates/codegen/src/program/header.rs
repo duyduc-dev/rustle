@@ -1,6 +1,7 @@
 //! The top of a generated file: attributes, imports and modules.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 
 impl Generator {
     /// The first lines, which are the same in every file.
@@ -23,15 +24,15 @@ impl Generator {
     /// has been written.
     pub(crate) fn runtime_types(&self) -> Vec<&'static str> {
         [
-            (self.uses_array, "Array"),
-            (self.uses_captured, "Captured"),
-            (self.uses_chained, "Chained"),
-            (self.uses_field, "Field"),
-            (self.uses_globals, "Global"),
-            (self.uses_globals, "GlobalVariable"),
-            (self.uses_map, "Map"),
-            (self.uses_set, "Set"),
-            (self.uses_str, "Str"),
+            (self.has(Need::Array), "Array"),
+            (self.has(Need::Captured), "Captured"),
+            (self.has(Need::Chained), "Chained"),
+            (self.has(Need::Field), "Field"),
+            (self.has(Need::Globals), "Global"),
+            (self.has(Need::Globals), "GlobalVariable"),
+            (self.has(Need::Map), "Map"),
+            (self.has(Need::Set), "Set"),
+            (self.has(Need::Str), "Str"),
         ]
         .iter()
         .filter_map(|&(used, name)| used.then_some(name))
@@ -41,25 +42,25 @@ impl Generator {
     /// Is the core runtime, `__rt`, part of the crate? The console runtime is
     /// built on it, even if the file names none of its types.
     pub(crate) fn needs_runtime(&self) -> bool {
-        self.uses_console || !self.runtime_types().is_empty()
+        self.has(Need::Console) || !self.runtime_types().is_empty()
     }
 
     /// The imports and modules that go below the opening lines.
     pub(crate) fn imports(&self, has_stops: bool) -> String {
         let mut header = String::new();
-        if self.uses_conditional {
+        if self.has(Need::Conditional) {
             // A conditional is put in parentheses wherever it might need them.
             header.push_str("#![allow(unused_parens)]\n");
         }
-        if self.uses_globals {
+        if self.has(Need::Globals) {
             // The variables keep the names of the source, after `__g_`.
             header.push_str("#![allow(non_upper_case_globals)]\n");
         }
         let mut imports = String::new();
-        if self.uses_cell {
+        if self.has(Need::Cell) {
             imports.push_str("use std::cell::Cell;\n");
         }
-        if self.uses_rc {
+        if self.has(Need::Rc) {
             imports.push_str("use std::rc::Rc;\n");
         }
         if !imports.is_empty() {
@@ -72,7 +73,7 @@ impl Generator {
                 header.push_str(&format!("use __rt::{name};\n"));
             }
         }
-        if self.uses_console {
+        if self.has(Need::Console) {
             header.push_str("\nmod __console;\n");
         }
         if has_stops {

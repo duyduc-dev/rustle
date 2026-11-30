@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::global_name;
+use crate::needs::Need;
 use tsrs_checker::typed::Program;
 
 impl Generator {
@@ -10,7 +11,7 @@ impl Generator {
         if program.globals.is_empty() {
             return;
         }
-        self.uses_globals = true;
+        self.need(Need::Globals);
         self.line("");
         // `thread_local!` declares global variables, one set per thread. A Wasm
         // program has one thread.

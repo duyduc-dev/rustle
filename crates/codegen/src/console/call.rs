@@ -1,11 +1,12 @@
 //! A call of a method of `console`.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{ConsoleMethod, Expr, ExprKind, Type};
 
 impl Generator {
     pub(crate) fn console_text(&mut self, method: ConsoleMethod, args: &[Expr]) -> String {
-        self.uses_console = true;
+        self.need(Need::Console);
         match (method, args) {
             // `assert` is told its condition by itself.
             (ConsoleMethod::Assert, [condition, rest @ ..]) => {

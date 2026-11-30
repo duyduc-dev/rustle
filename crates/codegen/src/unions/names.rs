@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::unions::UnionUse;
 use std::collections::{BTreeMap, BTreeSet};
 use tsrs_checker::typed::Type;
@@ -85,7 +86,7 @@ impl Generator {
     pub(crate) fn union_type(&mut self, members: &[Type]) -> String {
         let name = self.enum_name(members);
         if members.contains(&Type::String) {
-            self.uses_str = true;
+            self.need(Need::Str);
         }
         self.unions.entry(name.clone()).or_insert_with(|| UnionUse {
             members: members.to_vec(),
@@ -97,7 +98,7 @@ impl Generator {
         // The variants of an object union hold objects.
         for member in members {
             if matches!(member, Type::Object(_)) {
-                self.uses_rc = true;
+                self.need(Need::Rc);
             }
         }
         name

@@ -3,6 +3,7 @@
 use crate::dom::event_name;
 use crate::dom::methods;
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind};
 
 impl Generator {
@@ -94,7 +95,7 @@ impl Generator {
         element: &Expr,
         value: &Expr,
     ) -> String {
-        self.uses_str = true;
+        self.need(Need::Str);
         let (read, write) = methods(property);
         let simple = matches!(element.kind, ExprKind::Variable(_));
         // A name of its own must own the element: a borrowed one might come from

@@ -9,6 +9,7 @@ mod generator;
 mod helpers;
 mod math_helpers;
 mod names;
+mod needs;
 mod objects;
 mod program;
 mod recursion;

@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::recursion::CyclicTypes;
 use tsrs_checker::typed::{Field, Type, TypeDecl};
 
@@ -61,7 +62,7 @@ impl Generator {
     /// What holds a field of this type in the struct `owner`.
     pub(crate) fn field_cell(&mut self, owner: &str, ty: &Type) -> &'static str {
         if matches!(ty, Type::Tagged(_)) && self.cyclic_types.continues_chain(owner, ty) {
-            self.uses_chained = true;
+            self.need(Need::Chained);
             return "Chained";
         }
         self.cell_kind(ty)
@@ -91,7 +92,7 @@ impl Generator {
         match chained.as_slice() {
             // An ordinary linked list can be freed with a loop, which is faster.
             [link] if CyclicTypes::is_self_link(owner, &link.ty) => {
-                self.uses_rc = true;
+                self.need(Need::Rc);
                 let link = rust_name(&link.name);
                 self.line("// Take the chain apart one link at a time, for as long as");
                 self.line("// nothing else is holding the next one.");

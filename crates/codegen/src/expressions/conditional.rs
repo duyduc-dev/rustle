@@ -1,6 +1,7 @@
 //! `condition ? a : b`, written as Rust's `if` expression.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -24,7 +25,7 @@ impl Generator {
         then_value: &Expr,
         else_value: &Expr,
     ) -> String {
-        self.uses_conditional = true;
+        self.need(Need::Conditional);
         let condition = self.expression(condition);
         let then_value = self.branch(then_value);
         let else_value = self.branch(else_value);

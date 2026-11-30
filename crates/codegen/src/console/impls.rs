@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use crate::unions;
 use tsrs_checker::typed::{Program, TypeDecl};
 
@@ -63,7 +64,7 @@ impl Generator {
         self.depth += 1;
         // `kind` is not stored in the struct.
         if let Some(tag) = &declaration.tag {
-            self.uses_str = true;
+            self.need(Need::Str);
             let tag: Vec<u16> = tag.encode_utf16().collect();
             let tag = self.string_literal(&tag);
             self.line(&format!("__console::field(\"kind\", {tag}),"));
