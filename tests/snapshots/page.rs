@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 mod __rt;
 use __rt::Array;
+use __rt::Captured;
 use __rt::Field;
 use __rt::Str;
 
@@ -20,6 +21,7 @@ mod __web;
 use __web::HTMLElement;
 use __web::HTMLInputElement;
 use __web::KeyboardEvent;
+use __web::SubmitEvent;
 
 use wasm_bindgen::prelude::*;
 
@@ -792,7 +794,163 @@ fn styling(r#box: HTMLElement) {
     });
 }
 
-// from page.ts:390
+// from page.ts:391
+fn timing(r#box: HTMLElement) {
+    // from page.ts:392
+    let log: HTMLElement = make(Str::new("p"), Str::literal(3, ""), r#box.clone());
+    // from page.ts:393
+    let start: HTMLElement = make(Str::literal(27, "button"), Str::literal(117, "start"), r#box.clone());
+    // from page.ts:394
+    start.set_class_name(Str::literal(117, "start"));
+    // from page.ts:395
+    let pending: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
+    // from page.ts:396
+    let ticks: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    // from page.ts:397
+    let begin: Rc<dyn Fn()> = {
+        let log = log.clone();
+        let ticks = Rc::clone(&ticks);
+        let pending = Rc::clone(&pending);
+        Rc::new(move || {
+            // from page.ts:398
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::new("[")]));
+            // from page.ts:399
+            let own: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+            // from page.ts:400
+            let every: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
+            // from page.ts:401
+            every.set(__web::set_interval({
+                let own = Rc::clone(&own);
+                let ticks = Rc::clone(&ticks);
+                let log = log.clone();
+                let every = Rc::clone(&every);
+                Rc::new(move || {
+                    // from page.ts:402
+                    own.set(own.get() + 1);
+                    // from page.ts:403
+                    ticks.set(ticks.get() + 1);
+                    // from page.ts:404
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(118, "tick "), &Str::from(own.get()), &Str::new(" ")])]));
+                    // from page.ts:405
+                    if own.get() == 3 {
+                        // from page.ts:406
+                        __web::clear_interval(every.get());
+                        // from page.ts:407
+                        log.set_text_content(Str::concat(&[&log.text_content(), &Str::new("]")]));
+                    }
+                })
+            } as Rc<dyn Fn()>, 5.0));
+            // from page.ts:410
+            pending.set(__web::set_timeout({
+                let log = log.clone();
+                let ticks = Rc::clone(&ticks);
+                Rc::new(move || {
+                    // from page.ts:411
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(119, "late after "), &Str::from(ticks.get()), &Str::new(" ")])]));
+                })
+            } as Rc<dyn Fn()>, 150.0));
+            // from page.ts:413
+            __web::set_timeout({
+                let log = log.clone();
+                Rc::new(move || {
+                    // from page.ts:414
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(120, "soon ")]));
+                })
+            } as Rc<dyn Fn()>, 0.0);
+            // from page.ts:416
+            let cancelled: f64 = __web::set_timeout({
+                let log = log.clone();
+                Rc::new(move || {
+                    // from page.ts:417
+                    log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(121, "never ")]));
+                })
+            } as Rc<dyn Fn()>, 1.0);
+            // from page.ts:419
+            __web::clear_timeout(cancelled);
+            // from page.ts:420
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(122, "set ")]));
+        })
+    };
+    // from page.ts:422
+    start.on("click", {
+        let begin = Captured::new(Rc::clone(&begin));
+        Rc::new(move || {
+            __stack_check();
+            // from page.ts:423
+            begin();
+        })
+    });
+    // from page.ts:425
+    let cancel: HTMLElement = make(Str::literal(27, "button"), Str::literal(123, "cancel"), r#box.clone());
+    // from page.ts:426
+    cancel.set_class_name(Str::literal(123, "cancel"));
+    // from page.ts:427
+    cancel.on("click", {
+        let begin = Captured::new(Rc::clone(&begin));
+        let pending = Rc::clone(&pending);
+        let log = log.clone();
+        Rc::new(move || {
+            __stack_check();
+            // from page.ts:428
+            begin();
+            // from page.ts:429
+            __web::clear_timeout(pending.get());
+            // from page.ts:430
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(124, "cancelled ")]));
+        })
+    });
+    // from page.ts:433
+    let form: HTMLElement = make(Str::literal(125, "form"), Str::literal(3, ""), r#box.clone());
+    // from page.ts:434
+    let input: HTMLInputElement = __web::create_element(&Str::literal(58, "input"));
+    // from page.ts:435
+    form.append_child(&input);
+    // from page.ts:436
+    let send: HTMLElement = make(Str::literal(27, "button"), Str::literal(126, "send"), form.clone());
+    // from page.ts:437
+    send.set_class_name(Str::literal(126, "send"));
+    // from page.ts:438
+    let sent: Rc<Cell<i32>> = Rc::new(Cell::new(0));
+    // from page.ts:439
+    form.on_submit({
+        let sent = Rc::clone(&sent);
+        let log = log.clone();
+        let input = input.clone();
+        Rc::new(move |event: SubmitEvent| {
+            // from page.ts:440
+            event.prevent_default();
+            // from page.ts:441
+            sent.set(sent.get() + 1);
+            // from page.ts:442
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(127, "sent "), &Str::from(sent.get()), &Str::literal(29, ": "), &input.value(), &Str::new(" ")])]));
+            // from page.ts:443
+            input.set_value(Str::literal(3, ""));
+        })
+    });
+    // from page.ts:445
+    form.on("submit", {
+        let log = log.clone();
+        Rc::new(move || {
+            // from page.ts:446
+            log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(128, "(again) ")]));
+        })
+    });
+    // from page.ts:449
+    input.on_keydown({
+        let log = log.clone();
+        Rc::new(move |event: KeyboardEvent| {
+            // from page.ts:450
+            if event.key() == "q" {
+                // from page.ts:451
+                event.prevent_default();
+                // from page.ts:452
+                log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(129, "no q ")]));
+            }
+        })
+    });
+}
+
+// from page.ts:457
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "main")]
 pub fn __export_main() {
@@ -801,44 +959,46 @@ pub fn __export_main() {
     __web::leave(__call);
 }
 
-// from page.ts:390
+// from page.ts:457
 fn main() {
-    // from page.ts:391
+    // from page.ts:458
     let app: Option<HTMLElement> = __web::get_element_by_id(&Str::literal(23, "app"));
-    // from page.ts:392
+    // from page.ts:459
     if app.is_none() {
-        // from page.ts:393
+        // from page.ts:460
         return;
     }
-    // from page.ts:395
-    let log: Rc<Log> = Log::new(make(Str::literal(117, "ul"), Str::literal(3, ""), app.clone().unwrap()));
-    // from page.ts:396
+    // from page.ts:462
+    let log: Rc<Log> = Log::new(make(Str::literal(130, "ul"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:463
     reading(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:397
+    // from page.ts:464
     handles(Rc::clone(&log));
-    // from page.ts:398
+    // from page.ts:465
     order(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:399
+    // from page.ts:466
     moving(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:400
+    // from page.ts:467
     finding(Rc::clone(&log));
-    // from page.ts:401
+    // from page.ts:468
     text(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:402
+    // from page.ts:469
     clicking(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:403
+    // from page.ts:470
     attributes(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:404
+    // from page.ts:471
     removing(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:405
-    inputs(make(Str::literal(118, "section"), Str::literal(3, ""), app.clone().unwrap()), Rc::clone(&log));
-    // from page.ts:406
-    printing(make(Str::literal(119, "article"), Str::literal(3, ""), app.clone().unwrap()));
-    // from page.ts:407
-    styling(make(Str::literal(120, "aside"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:472
+    inputs(make(Str::literal(131, "section"), Str::literal(3, ""), app.clone().unwrap()), Rc::clone(&log));
+    // from page.ts:473
+    printing(make(Str::literal(132, "article"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:474
+    styling(make(Str::literal(133, "aside"), Str::literal(3, ""), app.clone().unwrap()));
+    // from page.ts:475
+    timing(make(Str::literal(134, "footer"), Str::literal(3, ""), app.clone().unwrap()));
 }
 
-// from page.ts:411
+// from page.ts:479
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
@@ -848,13 +1008,13 @@ pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from page.ts:411
+// from page.ts:479
 fn read(id: Str) -> Str {
-    // from page.ts:412
+    // from page.ts:480
     return find(id.clone()).text_content();
 }
 
-// from page.ts:415
+// from page.ts:483
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
@@ -863,17 +1023,17 @@ pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64)
     __web::leave(__call);
 }
 
-// from page.ts:415
+// from page.ts:483
 fn write(id: Str, value: Str, times: i32) {
-    // from page.ts:416
+    // from page.ts:484
     let element: HTMLElement = find(id.clone());
-    // from page.ts:417
+    // from page.ts:485
     {
         let mut i: i32 = 0;
         while i < times {
-            // from page.ts:418
+            // from page.ts:486
             element.set_text_content(Str::concat(&[&value, &Str::from(i)]));
-            // from page.ts:417
+            // from page.ts:485
             i += 1;
         }
     }
@@ -886,6 +1046,20 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
+    }
+}
+
+/// Stops a runaway recursion while there is still room to report it.
+///
+/// Rust keeps some local values on a stack inside the Wasm memory, which grows
+/// downwards. The address of a local shows how far down it has come. Overflowing
+/// it would leave the module unusable.
+#[inline(always)]
+#[track_caller]
+fn __stack_check() {
+    let here = 0u8;
+    if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
+        panic!("recursion is too deep");
     }
 }
 
@@ -950,5 +1124,11 @@ impl __console::Log for __web::KeyboardEvent {
     fn copy(&self, copier: &mut __console::Copier) -> __console::JsValue {
         let fields = vec![__console::field("key", self.key())];
         __console::object("KeyboardEvent", fields, copier)
+    }
+}
+
+impl __console::Log for __web::SubmitEvent {
+    fn copy(&self, copier: &mut __console::Copier) -> __console::JsValue {
+        __console::object("SubmitEvent", Vec::new(), copier)
     }
 }

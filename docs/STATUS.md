@@ -21,9 +21,10 @@ Last updated 2026-12-01.
 | M10 each string literal made once | done |
 | M11 faster powers, `split`, case changes, number text | done |
 | M12a `querySelector`, `classList`, `style` | done |
+| M12b timers, form `submit`, `preventDefault` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M12a all fast and end-to-end tests (including the ones in headless
+At the end of M12b all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -34,9 +35,7 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps, in order
 
-1. M12b: timers (`setTimeout`, `setInterval`) and form `submit` with
-   `preventDefault`.
-2. M13: the memory leaks from listeners that hold elements.
+1. M13: the memory leaks from listeners that hold elements.
 
 Possible later:
 
@@ -69,8 +68,8 @@ to surprise:
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` with
   an exponent other than 2 or 0.5 calls JavaScript.
 - The page support is partial: no `querySelectorAll` (TypeScript types it as a
-  list that is not an array), parents or children, `submit` or timers; only
-  `keydown` receives an event, with `key`.
+  list that is not an array), no parents or children; only `keydown` and
+  `submit` listeners receive an event.
 - A listener that holds an element of its own part of the page keeps that part
   alive, also after removal. Holding an `id` instead avoids it, except for an
   input that reads its own value.

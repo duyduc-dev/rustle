@@ -124,6 +124,28 @@ export function badTag(): void {
   document.createElement("not a tag"); // stop: tag
 }
 
+// A stop in a timer ends the program's other timers too.
+export function timed(): void {
+  const app: HTMLElement | null = document.getElementById("app");
+  if (app === null) {
+    return;
+  }
+  const label: HTMLElement = make("output", "", app);
+  label.id = "timed";
+  let ticks: i32 = 0;
+  setInterval((): void => {
+    ticks++;
+    label.textContent = `tick ${ticks}`;
+    if (ticks === 2) {
+      const none: i32[] = [];
+      label.textContent = `${none[4]}`; // stop: timer
+    }
+  }, 5);
+  setTimeout((): void => {
+    label.textContent = "must not run";
+  }, 100);
+}
+
 export function badSelector(): void {
   const found: HTMLElement | null = document.querySelector("p..q"); // stop: selector
 }

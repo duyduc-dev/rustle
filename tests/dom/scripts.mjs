@@ -17,6 +17,11 @@ export const scripts = {
     ["call", "drop", "m"], ["call", "read", "host"],
     ["press", "article:last-of-type #printed", "z"], ["press", "article:last-of-type #printed", "Enter"],
     ["tap", "aside:last-of-type button"], ["tap", "aside:last-of-type button"], ["tap", "aside:last-of-type button"],
+    // Each of these waits until the timers it started have run.
+    ["settle", "footer:last-of-type .start", 600], ["settle", "footer:last-of-type .cancel", 600],
+    ["type", "footer:last-of-type input", "first"], ["tap", "footer:last-of-type .send"],
+    ["type", "footer:last-of-type input", "second"], ["press", "footer:last-of-type input", "Enter"],
+    ["press", "footer:last-of-type input", "q"],
   ],
   todo: [
     ["call", "main"], ["click", "Add"], ["type", "#app > input", "milk"], ["click", "Add"],

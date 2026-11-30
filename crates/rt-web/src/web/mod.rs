@@ -20,6 +20,7 @@ mod shim;
 mod strings;
 mod style;
 mod text;
+mod timers;
 mod tree;
 
 // What the modules share among themselves, reached as `super::name`.
@@ -31,6 +32,7 @@ use strings::*;
 pub use calls::*;
 pub use document::*;
 pub use element::*;
-pub use events::KeyboardEvent;
+pub use events::{KeyboardEvent, SubmitEvent};
 pub use pending::*;
 pub use query::*;
+pub use timers::*;

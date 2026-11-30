@@ -28,6 +28,7 @@ impl Checker {
                 | Type::Element
                 | Type::Input
                 | Type::KeyboardEvent
+                | Type::SubmitEvent
         ) {
             let found = type_name(&checked.ty);
             return self.fail(

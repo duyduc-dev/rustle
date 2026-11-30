@@ -19,5 +19,6 @@ pub(crate) fn event_name(event: EventKind) -> &'static str {
         EventKind::Input => "input",
         EventKind::Change => "change",
         EventKind::Keydown => "keydown",
+        EventKind::Submit => "submit",
     }
 }

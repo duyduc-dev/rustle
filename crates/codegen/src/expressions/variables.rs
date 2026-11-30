@@ -10,9 +10,12 @@ impl Generator {
     /// clone. That copies only a handle.
     pub(crate) fn variable_value(&mut self, name: &str, ty: &Type) -> String {
         match ty {
-            Type::String | Type::Array(_) | Type::Element | Type::Input | Type::KeyboardEvent => {
-                format!("{}.clone()", rust_name(name))
-            }
+            Type::String
+            | Type::Array(_)
+            | Type::Element
+            | Type::Input
+            | Type::KeyboardEvent
+            | Type::SubmitEvent => format!("{}.clone()", rust_name(name)),
             Type::Union(_) | Type::Tagged(_) if !is_copy(ty) => {
                 format!("{}.clone()", rust_name(name))
             }

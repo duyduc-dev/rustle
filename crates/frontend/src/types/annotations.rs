@@ -12,6 +12,7 @@ pub(crate) fn page_type(reference: &js::TSTypeReference) -> Option<Type> {
         ("HTMLElement", Type::Element),
         ("HTMLInputElement", Type::Input),
         ("KeyboardEvent", Type::KeyboardEvent),
+        ("SubmitEvent", Type::SubmitEvent),
     ]
     .into_iter()
     .find_map(|(name, ty)| is_named(reference, name).then_some(ty))

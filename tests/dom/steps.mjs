@@ -61,6 +61,14 @@ export function stepsFor(chrome) {
   const text = (selector) => inPage((selector) => document.querySelector(selector).textContent, selector);
   const seen = () => inPage(() => ({ reports: window.test.reports, errors: window.test.errors }));
   const printed = () => inPage(() => window.test.logged.splice(0));
+  // Lets timers run.
+  const wait = async (milliseconds) => {
+    await new Promise((done) => setTimeout(done, Number(milliseconds)));
+    return true;
+  };
 
-  return { inPage, call, click, focus, type, press, tap, look, text, seen, printed };
+  // A click whose timers have all run by the time the page is looked at.
+  const settle = async (selector, milliseconds) => (await tap(selector)) && wait(milliseconds);
+
+  return { inPage, call, click, focus, type, press, tap, look, text, seen, printed, wait, settle };
 }

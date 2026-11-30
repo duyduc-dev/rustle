@@ -3,7 +3,7 @@
 use crate::dom::event_name;
 use crate::dom::methods;
 use crate::generator::Generator;
-use tsrs_checker::typed::{DomOp, ElementProperty, Expr, ExprKind};
+use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind};
 
 impl Generator {
     pub(crate) fn dom(&mut self, op: DomOp, args: &[Expr]) -> String {
@@ -15,6 +15,18 @@ impl Generator {
                 format!("__web::create_element(&{})", self.borrowed(tag))
             }
             (DomOp::QuerySelector { input, .. }, args) => self.query_text(input, args),
+            (DomOp::SetTimer { repeats }, args) => self.set_timer_text(repeats, args),
+            (DomOp::ClearTimer { repeats }, [id]) => {
+                let name = if repeats {
+                    "clear_interval"
+                } else {
+                    "clear_timeout"
+                };
+                format!("__web::{name}({})", self.whole(id))
+            }
+            (DomOp::PreventDefault, [event]) => {
+                format!("{}.prevent_default()", self.borrowed(event))
+            }
             (DomOp::ClassAdd | DomOp::ClassRemove | DomOp::ClassToggle, _)
             | (DomOp::ClassContains | DomOp::StyleRead | DomOp::StyleWrite, _)
             | (DomOp::StyleSetProperty | DomOp::StyleGetProperty, _)
@@ -52,7 +64,9 @@ impl Generator {
             (DomOp::Listen { event, with_event }, [element, listener]) => {
                 let element = self.borrowed(element);
                 let listener = self.expression(listener);
-                if with_event {
+                if with_event && event == EventKind::Submit {
+                    format!("{element}.on_submit({listener})")
+                } else if with_event {
                     format!("{element}.on_keydown({listener})")
                 } else {
                     format!("{element}.on(\"{}\", {listener})", event_name(event))

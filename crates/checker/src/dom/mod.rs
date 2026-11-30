@@ -7,6 +7,7 @@ mod helpers;
 mod methods;
 mod parts;
 mod properties;
+mod timers;
 
 pub(crate) use document::*;
 pub(crate) use helpers::*;

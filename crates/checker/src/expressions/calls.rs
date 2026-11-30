@@ -16,9 +16,9 @@ impl Checker {
                 args,
             } => self.method_call(expr.pos, object, method, args),
             ExprKind::Console { method, args } => self.console(expr.pos, *method, args),
-            ExprKind::New { .. } | ExprKind::Document { .. } | ExprKind::Math { .. } => {
-                self.value(expr, None)
-            }
+            // `clearTimeout` returns nothing.
+            ExprKind::Document { op, args } => self.document_call(expr.pos, *op, args),
+            ExprKind::New { .. } | ExprKind::Math { .. } => self.value(expr, None),
             ExprKind::Apply { callee, args } => self.apply(expr.pos, callee, args),
             _ => self.call(expr),
         }

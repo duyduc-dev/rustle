@@ -39,6 +39,8 @@ impl Generator {
                 "__console::object(\"KeyboardEvent\", fields, copier)".to_string(),
             ];
             self.log_impl("__web::KeyboardEvent", "copier", &event);
+            let event = ["__console::object(\"SubmitEvent\", Vec::new(), copier)".to_string()];
+            self.log_impl("__web::SubmitEvent", "copier", &event);
         }
     }
 

@@ -65,6 +65,9 @@ impl Checker {
         }
         match (object.ty.clone(), method) {
             (Type::Element | Type::Input, _) => self.element_method(pos, object, method, args),
+            (Type::KeyboardEvent | Type::SubmitEvent, "preventDefault") => {
+                self.prevent_default(pos, object, args)
+            }
             (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::String, name) => self.string_method(pos, object, name, args),

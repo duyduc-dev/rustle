@@ -62,6 +62,11 @@ impl Checker {
             }
             Type::Element | Type::Input => self.element_property(pos, object, property),
             Type::KeyboardEvent => self.event_property(pos, object, property),
+            Type::SubmitEvent => {
+                let message = format!("property `{property}` is not supported on `SubmitEvent`");
+                let help = "`preventDefault()` is the one thing it offers";
+                self.fail_with_help(pos, message, help)
+            }
             Type::String | Type::Array(_) if property == "length" => Some(typed::Expr {
                 ty: Type::I32,
                 kind: typed::ExprKind::Length(Box::new(object)),

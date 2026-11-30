@@ -10,6 +10,7 @@ export async function stopTests(page) {
   await stopInKeydown(page);
   await stopWhileInterrupting(page);
   await domErrors(page);
+  await stopInTimer(page);
   await manyStops(page);
 }
 
@@ -66,6 +67,17 @@ async function stopWhileInterrupting({ open, call, click, type, text, seen }) {
   await click("count");
   equal("listeners are off after it", await text("output"), "0");
   equal("calls go on working afterwards", await call("poke", "."), { result: null });
+}
+
+async function stopInTimer({ open, call, text, seen, wait }) {
+  await open("stops", "wasm");
+  await call("timed");
+  await wait(250);
+  const { reports, errors } = await seen();
+  equal("a stop in a timer", reports, [`${at("timer")}index 4 is out of range for length 0`]);
+  equal("it ran once", errors.length, 1);
+  equal("no timer runs afterwards", await text("#timed"), "tick 2");
+  equal("calls go on working", await call("poke", "."), { result: null });
 }
 
 async function domErrors({ open, call, click, text, seen }) {

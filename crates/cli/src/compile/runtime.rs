@@ -93,6 +93,10 @@ pub const CORE: &[(&str, &str)] = &[
 
 pub const WEB: &[(&str, &str)] = &[
     (
+        "__web/timers.rs",
+        include_str!("../../../rt-web/src/web/timers.rs"),
+    ),
+    (
         "__web/style.rs",
         include_str!("../../../rt-web/src/web/style.rs"),
     ),

@@ -21,6 +21,13 @@ impl Lowerer {
         match &node.callee {
             Expression::Identifier(callee) if self.find(callee.name.as_str()).is_none() => {
                 let name = callee.name.as_str();
+                if let Some(op) = self.timer(name) {
+                    self.uses_dom.set(true);
+                    return Ok(ExprKind::Document {
+                        op,
+                        args: self.arguments(&node.arguments)?,
+                    });
+                }
                 if self.types.get(name) == Some(&TypeKind::Class) {
                     return Err(self.error(
                         callee.span,

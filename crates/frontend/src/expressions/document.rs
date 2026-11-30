@@ -1,10 +1,10 @@
-//! The browser's `document`.
+//! The browser's `document` and timers.
 
+use crate::ast::DomOp;
 use crate::lower::Lowerer;
 use oxc_ast::ast::Expression;
 
 impl Lowerer {
-    /// Gives `Math.floor` a clearer message than "cannot find name `Math`".
     /// Is this the browser's `document`, not something of the same name that the
     /// file declares?
     pub(crate) fn is_document(&self, expression: &Expression) -> bool {
@@ -12,5 +12,19 @@ impl Lowerer {
             if id.name == "document"
                 && self.find("document").is_none()
                 && !self.function_names.contains("document"))
+    }
+
+    /// The timer function of this name, unless the file declares its own.
+    pub(crate) fn timer(&self, name: &str) -> Option<DomOp> {
+        if self.function_names.contains(name) {
+            return None;
+        }
+        Some(match name {
+            "setTimeout" => DomOp::SetTimer { repeats: false },
+            "setInterval" => DomOp::SetTimer { repeats: true },
+            "clearTimeout" => DomOp::ClearTimer { repeats: false },
+            "clearInterval" => DomOp::ClearTimer { repeats: true },
+            _ => return None,
+        })
     }
 }

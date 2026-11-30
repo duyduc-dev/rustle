@@ -220,4 +220,6 @@ Added after the original brief.
 | 2026-12-01 | M12a: `querySelector` gives an input where TypeScript's types would, and the program stops if the element found is another kind. This is how inputs of the page's own HTML are reached. |
 | 2026-12-01 | M12a: `classList` and `style` are not values of their own; a property or method of one is used at once. `style` accepts a fixed list of common names after a dot. |
 | 2026-12-01 | M12a: `querySelectorAll` is left out: TypeScript gives it a type that is not an array. |
+| 2026-12-01 | M12b: timers use the browser's own, behind the same guard as listeners. A timer may be given any `() => void`, unlike a listener, since JavaScript runs each timer separately. |
+| 2026-12-01 | M12b: `SubmitEvent` is a type of its own with `preventDefault()` only. |
 

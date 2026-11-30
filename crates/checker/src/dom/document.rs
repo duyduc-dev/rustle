@@ -16,8 +16,11 @@ impl Checker {
         op: DomOp,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        if let DomOp::QuerySelector { within, .. } = op {
-            return self.query(pos, within, None, args);
+        match op {
+            DomOp::QuerySelector { within, .. } => return self.query(pos, within, None, args),
+            DomOp::SetTimer { repeats } => return self.set_timer(pos, repeats, args),
+            DomOp::ClearTimer { repeats } => return self.clear_timer(pos, repeats, args),
+            _ => {}
         }
         let (name, ty) = match op {
             DomOp::GetElementById => ("getElementById", Type::Nullable(Box::new(Type::Element))),

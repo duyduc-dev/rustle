@@ -39,6 +39,7 @@ pub fn type_name(ty: &Type) -> String {
         Type::Element => "HTMLElement",
         Type::Input => "HTMLInputElement",
         Type::KeyboardEvent => "KeyboardEvent",
+        Type::SubmitEvent => "SubmitEvent",
     };
     name.to_string()
 }

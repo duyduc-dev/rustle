@@ -22,6 +22,7 @@ impl Checker {
                     | Type::Element
                     | Type::Input
                     | Type::KeyboardEvent
+                    | Type::SubmitEvent
             )
         };
         if function.exported && (types.any(shared) || shared(&function.return_type)) {

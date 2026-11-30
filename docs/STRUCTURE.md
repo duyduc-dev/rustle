@@ -29,7 +29,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `sort` |
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
-| `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties` |
+| `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
@@ -107,7 +107,7 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `inputs`, `pending`, `query`, `shim`, `strings`, `style`, `text`, `tree` |
+| `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `inputs`, `pending`, `query`, `shim`, `strings`, `style`, `text`, `timers`, `tree` |
 
 ## `crates/rt-console/src`: `console`, copied into crates that print
 

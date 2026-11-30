@@ -87,7 +87,13 @@ impl Checker {
             ExprKind::Template { texts, values } => self.template(texts, values),
             ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
             ExprKind::Member { object, property } => self.member(expr.pos, object, property),
-            ExprKind::Document { op, args } => self.document_call(expr.pos, *op, args),
+            ExprKind::Document { op, args } => {
+                let call = self.document_call(expr.pos, *op, args)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, "this call does not return a value");
+                }
+                Some(call)
+            }
             ExprKind::This => self.this(expr.pos),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),

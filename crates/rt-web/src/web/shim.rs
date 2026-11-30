@@ -20,7 +20,7 @@ export function __tsrs_listen(target, type, handler) {
     if (stopped || born !== instance) return;
     try {
       // Only a keyboard event has a key. Other listeners ignore what is passed.
-      handler(event.key ?? "");
+      handler(event.key ?? "", event);
     } catch (error) {
       // A stop has already reported itself. Anything else, such as too many
       // nested calls, is reported here.
@@ -32,6 +32,31 @@ export function __tsrs_listen(target, type, handler) {
     }
   });
 }
+
+export function __tsrs_timer(handler, delay, repeats) {
+  const born = instance;
+  const run = () => {
+    // As with listeners: a timer set before a stop must not call into Wasm.
+    if (stopped || born !== instance) {
+      if (repeats) clearInterval(id);
+      return;
+    }
+    try {
+      handler();
+    } catch (error) {
+      if (!stopped) {
+        stopped = true;
+        console.error(`tsrs stopped: a timer did not finish: ${error}`);
+      }
+      throw error;
+    }
+  };
+  const id = repeats ? setInterval(run, delay) : setTimeout(run, delay);
+  return id;
+}
+export function __tsrs_clear_timeout(id) { clearTimeout(id); }
+export function __tsrs_clear_interval(id) { clearInterval(id); }
+export function __tsrs_prevent_default(event) { event.preventDefault(); }
 
 export function __tsrs_text(node) { return node.textContent; }
 export function __tsrs_set_text(node, text) { node.textContent = text; }
@@ -48,6 +73,10 @@ extern "C" {
     pub(super) fn __tsrs_started();
     pub(super) fn __tsrs_stopped();
     pub(super) fn __tsrs_listen(target: &web_sys::Element, kind: &str, handler: JsValue);
+    pub(super) fn __tsrs_timer(handler: JsValue, delay: f64, repeats: bool) -> f64;
+    pub(super) fn __tsrs_clear_timeout(id: f64);
+    pub(super) fn __tsrs_clear_interval(id: f64);
+    pub(super) fn __tsrs_prevent_default(event: &JsValue);
     pub(super) fn __tsrs_text(node: &web_sys::Element) -> js_sys::JsString;
     // `catch` turns a JavaScript exception into an `Err`.
     #[wasm_bindgen(catch)]

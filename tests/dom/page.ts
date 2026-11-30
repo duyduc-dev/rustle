@@ -387,6 +387,73 @@ function styling(box: HTMLElement): void {
   });
 }
 
+// Timers, and a form that is sent without leaving the page.
+function timing(box: HTMLElement): void {
+  const log: HTMLElement = make("p", "", box);
+  const start: HTMLElement = make("button", "start", box);
+  start.className = "start";
+  let pending: number = 0;
+  let ticks: i32 = 0;
+  const begin: () => void = (): void => {
+    log.textContent += "[";
+    let own: i32 = 0;
+    let every: number = 0;
+    every = setInterval((): void => {
+      own++;
+      ticks++;
+      log.textContent += `tick ${own} `;
+      if (own === 3) {
+        clearInterval(every);
+        log.textContent += "]";
+      }
+    }, 5);
+    pending = setTimeout((): void => {
+      log.textContent += `late after ${ticks} `;
+    }, 150);
+    setTimeout((): void => {
+      log.textContent += "soon ";
+    });
+    const cancelled: number = setTimeout((): void => {
+      log.textContent += "never ";
+    }, 1);
+    clearTimeout(cancelled);
+    log.textContent += "set ";
+  };
+  start.addEventListener("click", (): void => {
+    begin();
+  });
+  const cancel: HTMLElement = make("button", "cancel", box);
+  cancel.className = "cancel";
+  cancel.addEventListener("click", (): void => {
+    begin();
+    clearTimeout(pending);
+    log.textContent += "cancelled ";
+  });
+
+  const form: HTMLElement = make("form", "", box);
+  const input: HTMLInputElement = document.createElement("input");
+  form.appendChild(input);
+  const send: HTMLElement = make("button", "send", form);
+  send.className = "send";
+  let sent: i32 = 0;
+  form.addEventListener("submit", (event: SubmitEvent): void => {
+    event.preventDefault();
+    sent++;
+    log.textContent += `sent ${sent}: ${input.value} `;
+    input.value = "";
+  });
+  form.addEventListener("submit", (): void => {
+    log.textContent += "(again) ";
+  });
+  // A key that is refused is not typed.
+  input.addEventListener("keydown", (event: KeyboardEvent): void => {
+    if (event.key === "q") {
+      event.preventDefault();
+      log.textContent += "no q ";
+    }
+  });
+}
+
 export function main(): void {
   const app: HTMLElement | null = document.getElementById("app");
   if (app === null) {
@@ -405,6 +472,7 @@ export function main(): void {
   inputs(make("section", "", app), log);
   printing(make("article", "", app));
   styling(make("aside", "", app));
+  timing(make("footer", "", app));
 }
 
 // Exports see what earlier calls wrote.

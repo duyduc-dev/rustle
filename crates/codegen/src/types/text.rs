@@ -52,6 +52,10 @@ impl Generator {
                 self.page_types.insert("KeyboardEvent");
                 "KeyboardEvent"
             }
+            Type::SubmitEvent => {
+                self.page_types.insert("SubmitEvent");
+                "SubmitEvent"
+            }
             Type::Void => "()",
         };
         name.to_string()

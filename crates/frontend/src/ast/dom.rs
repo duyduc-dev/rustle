@@ -46,6 +46,16 @@ pub enum DomOp {
     },
     /// `event.key`
     Key,
+    /// `event.preventDefault()`
+    PreventDefault,
+    /// `setTimeout(callback, ms)`, or `setInterval` when `repeats`.
+    SetTimer {
+        repeats: bool,
+    },
+    /// `clearTimeout(id)`, or `clearInterval` when `repeats`.
+    ClearTimer {
+        repeats: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -65,4 +75,5 @@ pub enum EventKind {
     Input,
     Change,
     Keydown,
+    Submit,
 }

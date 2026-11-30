@@ -41,6 +41,8 @@ pub enum Type {
     Input,
     /// `KeyboardEvent`, what a `keydown` listener receives.
     KeyboardEvent,
+    /// `SubmitEvent`, what a `submit` listener receives.
+    SubmitEvent,
     /// Only valid as a return type.
     Void,
 }

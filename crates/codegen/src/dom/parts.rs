@@ -1,4 +1,4 @@
-//! Finding elements, and the calls on `classList` and `style`.
+//! Finding elements, the calls on `classList` and `style`, and timers.
 
 use crate::generator::Generator;
 use tsrs_checker::typed::{DomOp, Expr, Type};
@@ -48,5 +48,19 @@ impl Generator {
             _ => unreachable!("not about a part of an element"),
         };
         format!("{element}.{call}")
+    }
+
+    pub(crate) fn set_timer_text(&mut self, repeats: bool, args: &[Expr]) -> String {
+        let name = if repeats {
+            "set_interval"
+        } else {
+            "set_timeout"
+        };
+        let callback = self.array_item(&args[0]);
+        let delay = match args.get(1) {
+            Some(delay) => self.whole(delay),
+            None => "0.0".to_string(),
+        };
+        format!("__web::{name}({callback}, {delay})")
     }
 }

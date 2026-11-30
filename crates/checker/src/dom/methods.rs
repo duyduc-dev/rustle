@@ -70,11 +70,13 @@ impl Checker {
             Some("input") => EventKind::Input,
             Some("change") => EventKind::Change,
             Some("keydown") => EventKind::Keydown,
+            Some("submit") => EventKind::Submit,
             _ => {
                 return self.fail_with_help(
                     name.pos,
                     "this event is not supported",
-                    "write the name here: \"click\", \"input\", \"change\" or \"keydown\"",
+                    "write the name here: \"click\", \"input\", \"change\", \"keydown\" or \
+                     \"submit\"",
                 );
             }
         };
@@ -88,23 +90,39 @@ impl Checker {
             );
         };
         let with_event = !arrow.params.is_empty();
-        if with_event && event != EventKind::Keydown {
+        // The events whose listeners may receive them.
+        let received = match event {
+            EventKind::Keydown => Some(Type::KeyboardEvent),
+            EventKind::Submit => Some(Type::SubmitEvent),
+            _ => None,
+        };
+        if with_event && received.is_none() {
             return self.fail_with_help(
                 listener.pos,
-                "only a `keydown` listener can receive the event",
+                "only a `keydown` or `submit` listener can receive the event",
                 "remove the parameter",
             );
         }
         let expected = Type::Function {
-            params: if with_event {
-                vec![Type::KeyboardEvent]
-            } else {
-                Vec::new()
-            },
+            params: received.into_iter().filter(|_| with_event).collect(),
             returns: Box::new(Type::Void),
         };
         let listener = self.expect(listener, &expected)?;
         let op = DomOp::Listen { event, with_event };
         Some(dom(op, Type::Void, vec![element, listener]))
+    }
+
+    /// `event.preventDefault()`
+    pub(crate) fn prevent_default(
+        &mut self,
+        pos: Pos,
+        event: typed::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        if !args.is_empty() {
+            self.wrong_argument_count(pos, "preventDefault", 0, args.len());
+            return None;
+        }
+        Some(dom(DomOp::PreventDefault, Type::Void, vec![event]))
     }
 }

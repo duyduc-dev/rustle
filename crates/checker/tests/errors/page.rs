@@ -148,7 +148,7 @@ fn listeners_are_arrows_for_known_events() {
     );
     expect_page_error(
         "e.addEventListener(\"click\", (k: KeyboardEvent): void => {});",
-        "only a `keydown` listener can receive the event",
+        "only a `keydown` or `submit` listener can receive the event",
     );
     expect_page_error(
         "e.addEventListener(\"keydown\", (k: string): void => {});",
@@ -303,6 +303,61 @@ fn queries_classes_and_styles_are_checked() {
            const a: HTMLElement | null = e.querySelector(s); const b: HTMLInputElement | null = document.querySelector(s);\n\
            maybe = e.querySelector(s); const c: HTMLElement | null = e.querySelector(\"input\"); const d: HTMLInputElement | null = e.querySelector(\"input\");\n\
            look.style = s; look.classList.push(look.style);\n\
+         }",
+    );
+}
+
+#[test]
+fn timers_and_events_are_checked() {
+    let source =
+        |body: &str| format!("function f(e: HTMLElement, s: string, n: number): void {{ {body} }}");
+    for (body, message) in [
+        (
+            "setTimeout();",
+            "`setTimeout` expects 1 to 2 arguments, found 0",
+        ),
+        (
+            "setInterval((): void => {}, s);",
+            "expected `number`, found `string`",
+        ),
+        ("setTimeout(n);", "expected `() => void`, found `number`"),
+        (
+            "setTimeout((): number => n);",
+            "expected `() => void`, found `() => number`",
+        ),
+        (
+            "clearTimeout();",
+            "`clearTimeout` expects 1 argument, found 0",
+        ),
+        ("clearInterval(s);", "expected `number`, found `string`"),
+        ("n = clearTimeout(n);", "this call does not return a value"),
+        (
+            "e.addEventListener(\"submit\", (event: SubmitEvent): void => { event.preventDefault(1); });",
+            "`preventDefault` expects 0 arguments, found 1",
+        ),
+        (
+            "e.addEventListener(\"submit\", (event: SubmitEvent): void => { s = event.type; });",
+            "property `type` is not supported on `SubmitEvent`",
+        ),
+        (
+            "e.addEventListener(\"submit\", (event: KeyboardEvent): void => {});",
+            "expected `(SubmitEvent) => void`, found `(KeyboardEvent) => void`",
+        ),
+    ] {
+        let messages: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(messages, [message], "{body}");
+    }
+    expect_accepted(
+        "function setup(done: () => void): number { return setTimeout(done, 5); }\n\
+         function f(e: HTMLElement, i: i32): void {\n\
+           const a: number = setTimeout((): void => {}); const b: number = setInterval((): void => {}, i);\n\
+           clearTimeout(a); clearInterval(b); setup((): void => clearTimeout(a));\n\
+           e.addEventListener(\"submit\", (event: SubmitEvent): void => event.preventDefault());\n\
+           e.addEventListener(\"submit\", (): void => {});\n\
+           e.addEventListener(\"keydown\", (event: KeyboardEvent): void => { event.preventDefault(); });\n\
          }",
     );
 }

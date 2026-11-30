@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M12a, `querySelector`, `classList` and `style`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M12b, timers and forms.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -167,7 +167,8 @@ fn sumTo(n: f64) -> f64 {
   [methods](#array-methods).
 - The page: elements and inputs, finding (also by selector), creating, appending
   and removing them, their text, attributes, classes, styles and values, and
-  `click`, `input`, `change` and `keydown` listeners. See [The page](#the-page).
+  `click`, `input`, `change`, `keydown` and `submit` listeners, and timers. See
+  [The page](#the-page).
 
 Anything else is rejected with an error.
 
@@ -891,6 +892,10 @@ input.on_keydown({
 | `e.addEventListener("click", f)` | `e.on("click", f)` | `f` runs later, called by the browser |
 | `... ("keydown", (event) => ...)` | `e.on_keydown(f)` | `f` receives the event |
 | `a === b` | `a == b` | the very same element |
+| `... ("submit", (event: SubmitEvent) => ...)` | `e.on_submit(f)` | for forms |
+| `event.preventDefault()` | `event.prevent_default()` | on `keydown` and `submit` events |
+| `setTimeout(f, ms)`, `setInterval(f, ms)` | `__web::set_timeout(f, ms)`, `set_interval` | give a `number`; `f` is any `() => void` |
+| `clearTimeout(id)`, `clearInterval(id)` | `__web::clear_timeout(id)`, `clear_interval` | |
 | `document.querySelector(s)`, `e.querySelector(s)` | `__web::query_selector(&s)`, `e.query_selector(&s)` | gives `Option<HTMLElement>` |
 | `e.classList.add(a, b)`, `remove` | `e.add_classes(&[&a, &b])`, `remove_classes` | |
 | `e.classList.toggle(c)`, `toggle(c, on)`, `contains(c)` | `toggle_class`, `force_class`, `has_class` | |
@@ -903,11 +908,16 @@ uses the page.
 
 **Rules and limits**
 
-- Listeners: `click`, `input`, `change` and `keydown`, with the name written in
-  place. The listener must be an arrow function written there too: JavaScript adds
+- Listeners: `click`, `input`, `change`, `keydown` and `submit`, with the name
+  written in place. The listener must be an arrow function written there too: JavaScript adds
   one function only once however often it is passed, which tsrs function values
   cannot imitate.
-- Only a `keydown` listener can take the event, and only `event.key` can be read.
+- Only `keydown` and `submit` listeners can take the event. A `keydown` event
+  offers `key` and `preventDefault()`, a `submit` event `preventDefault()`. Without
+  that call, sending a form leaves the page.
+- A timer set before the program stopped never runs afterwards, and a stop inside
+  a timer is a stop like any other. Finished and cancelled timers are freed: in
+  headless Chrome, Wasm memory stayed at 5 MB over 30,000 of each.
 - `value` and `checked` need an `HTMLInputElement`. `createElement("input")`
   gives one, and so does `querySelector` where an input is wanted, which is how an
   input written in your own HTML is reached:
@@ -919,8 +929,8 @@ uses the page.
 - `classList` and `style` can only be used at once: they cannot be stored or
   passed on. After a dot, `style` knows about 60 common properties and rejects
   others; use `setProperty` for the rest.
-- Not yet: `querySelectorAll`, children and parents, `submit` and
-  `preventDefault`, other events, timers.
+- Not yet: `querySelectorAll`, children and parents, other events and other
+  properties of events.
 - There are no module-level variables. Keep state in objects that listeners use.
 - Exported functions cannot take or return elements.
 - Listeners can interrupt each other, as in JS: removing, moving or replacing an
