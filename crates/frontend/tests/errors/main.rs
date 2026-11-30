@@ -1,0 +1,35 @@
+//! Source that must be rejected, with the position and message we report.
+
+mod declarations;
+mod names;
+mod page;
+mod reporting;
+mod syntax;
+mod types;
+
+use tsrs_frontend::parse;
+
+/// Checks the whole `file:line:col: error: message` line.
+pub(crate) fn expect_error(source: &str, expected: &str) {
+    match parse("t.ts", source) {
+        Ok(_) => panic!("expected an error for:\n{source}"),
+        Err(diagnostic) => assert_eq!(diagnostic.to_string(), expected, "source:\n{source}"),
+    }
+}
+
+/// Wraps statements in a function and checks only the message.
+pub(crate) fn expect_body_error(body: &str, message: &str) {
+    let source = format!("function f(n: number): void {{\n{body}\n}}");
+    match parse("t.ts", &source) {
+        Ok(_) => panic!("expected an error for:\n{source}"),
+        Err(diagnostic) => assert_eq!(diagnostic.message, message, "source:\n{source}"),
+    }
+}
+
+/// The message for a file that must be rejected.
+pub(crate) fn message(source: &str) -> String {
+    match parse("t.ts", source) {
+        Ok(_) => panic!("expected an error for:\n{source}"),
+        Err(diagnostic) => diagnostic.message,
+    }
+}

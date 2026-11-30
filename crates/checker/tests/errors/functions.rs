@@ -1,0 +1,138 @@
+//! Calls, returns and how errors are reported.
+
+use super::errors;
+use super::expect_accepted;
+use super::expect_error;
+
+#[test]
+fn calls() {
+    expect_error("two(n);", "`two` expects 2 arguments, found 1");
+    expect_error("log(1);", "`log` expects 0 arguments, found 1");
+    expect_error("two(b, i);", "expected `number`, found `boolean`");
+    expect_error("n = log();", "`log` does not return a value");
+    expect_error("n = 1 + log();", "`log` does not return a value");
+    expect_error("toI32();", "`toI32` expects 1 argument, found 0");
+    expect_error("i = toI32(b);", "expected `number`, found `boolean`");
+}
+
+#[test]
+fn returns() {
+    expect_error(
+        "return 1;",
+        "function `f` returns `void`, so `return` cannot have a value",
+    );
+    expect_error(
+        "return two(n, i);",
+        "function `f` returns `void`, so `return` cannot have a value",
+    );
+    let messages =
+        |source| -> Vec<String> { errors(source).into_iter().map(|e| e.message).collect() };
+    assert_eq!(
+        messages("function g(): number { return; }"),
+        ["`return` needs a value of type `number`"]
+    );
+    assert_eq!(
+        messages("function g(): i32 { return 1.5; }"),
+        ["`1.5` is not a whole number, so it cannot be an `i32`"]
+    );
+}
+
+#[test]
+fn every_path_must_return() {
+    let missing = [
+        "",
+        "if (b) { return 1; }",
+        "if (b) { return 1; } else if (b) { return 2; }",
+        "while (b) { return 1; }",
+        "for (let i: i32 = 0; i < 3; i++) { return 1; }",
+        "while (true) { break; }",
+        "while (true) { if (b) { break; } return 1; }",
+        // Never reached, but `rustc` counts it too.
+        "while (true) { return 1; break; }",
+        "for (;;) { { break; } }",
+    ];
+    for body in missing {
+        let source = format!("function g(b: boolean): number {{ {body} }}");
+        let found = errors(&source);
+        assert_eq!(found.len(), 1, "{source}");
+        assert_eq!(
+            found[0].message,
+            "function `g` does not return a value on every path"
+        );
+    }
+}
+
+#[test]
+fn accepts_functions_that_always_return() {
+    let complete = [
+        "return 1;",
+        "{ return 1; }",
+        "if (b) { return 1; } else { return 2; }",
+        "if (b) { return 1; } else if (b) { return 2; } else { return 3; }",
+        "while (true) {}",
+        "while (true) { return 1; }",
+        "for (;;) { if (b) { return 1; } }",
+        "for (let i: i32 = 0; ; i++) { if (i > 3) { return i; } }",
+        "while (true) { while (b) { break; } }",
+        "return 1; return 2;",
+    ];
+    for body in complete {
+        expect_accepted(&format!("function g(b: boolean): number {{ {body} }}"));
+    }
+}
+
+#[test]
+fn accepts_mixing_i32_into_number() {
+    expect_accepted(
+        "function g(i: i32, n: number): number {
+           let a: number = i;
+           a += i;
+           let c: i32 = i * 2 + 1;
+           let d: boolean = i < n && n !== i && c === 0;
+           return i / 2 + i % 7 + (i + 0.5) + g(i, i);
+         }",
+    );
+}
+
+#[test]
+fn accepts_returning_a_void_call() {
+    expect_accepted("function a(): void {}\nfunction b(): void { return a(); }");
+}
+
+#[test]
+fn reports_every_error_in_source_order() {
+    let found = errors(
+        "function g(n: number): i32 {
+           if (n) { n = true; }
+           let x: i32 = n;
+           return missingPath(x);
+         }
+         function missingPath(x: i32): i32 { if (x > 0) { return x; } }",
+    );
+    let lines: Vec<usize> = found.iter().map(|error| error.line).collect();
+    assert_eq!(lines, [2, 2, 3, 6]);
+}
+
+#[test]
+fn one_mistake_is_reported_once() {
+    // The bad `+` must not also complain about the assignment or the condition.
+    expect_error(
+        "if (n + b > 0) {}",
+        "operator `+` needs numbers, found `number` and `boolean`",
+    );
+    // A variable whose initial value is wrong still has its declared type.
+    expect_error(
+        "let x: i32 = true;\ni = x;",
+        "expected `i32`, found `boolean`",
+    );
+}
+
+#[test]
+fn points_at_the_offending_expression() {
+    let error = &errors("function g(n: number): void {\n  if (n) {}\n}")[0];
+    assert_eq!((error.line, error.column), (2, 7));
+    assert_eq!(
+        error.help.as_deref(),
+        Some("compare explicitly, for example `n !== 0`")
+    );
+}

@@ -1,0 +1,153 @@
+//! Syntax that is not supported.
+
+use super::expect_body_error;
+use super::expect_error;
+
+#[test]
+fn requires_annotations() {
+    expect_error(
+        "function f(n): void {}",
+        "t.ts:1:12: error: parameter `n` needs a type annotation",
+    );
+    expect_error(
+        "function f() {}",
+        "t.ts:1:1: error: function `f` needs a return type annotation",
+    );
+    expect_body_error("let x = 1;", "variable `x` needs a type annotation");
+    expect_body_error("let x: number;", "variable `x` needs an initial value");
+}
+
+#[test]
+fn rejects_unsupported_syntax() {
+    expect_body_error(
+        "n == 1;",
+        "only calls and assignments can be used as statements",
+    );
+    expect_body_error("if (n == 1) {}", "use `===` instead of `==`");
+    expect_body_error("if (n != 1) {}", "use `!==` instead of `!=`");
+    expect_body_error("n = n ** 2;", "operator `**` is not supported yet");
+    expect_body_error("n = n | 0;", "operator `|` is not supported yet");
+    expect_body_error("n ||= 1;", "operator `||=` is not supported");
+    expect_body_error("n = Math.floor(n);", "`Math.floor` is not supported");
+    expect_body_error("n = Math.PI;", "`Math.PI` is not supported");
+    expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
+    expect_body_error(
+        "(n > 0 ? f : f)(n);",
+        "the `? :` operator is not supported yet",
+    );
+    expect_body_error(
+        "n = n > 0 ? 1 : 2;",
+        "the `? :` operator is not supported yet",
+    );
+    expect_body_error(
+        "n = n++;",
+        "assignments, `++` and `--` can only be used as statements",
+    );
+    expect_body_error(
+        "do { n--; } while (n > 0);",
+        "`do ... while` is not supported yet",
+    );
+    expect_body_error("a: while (true) {}", "labels are not supported");
+    expect_body_error(
+        "function g(): void {}",
+        "nested functions are not supported yet",
+    );
+    expect_error(
+        "const x: number = 1;",
+        "t.ts:1:1: error: only functions, interfaces and classes are allowed at the top level",
+    );
+    expect_error(
+        "async function f(): void {}",
+        "t.ts:1:1: error: async functions are not supported yet",
+    );
+}
+
+#[test]
+fn rejects_unsupported_string_syntax() {
+    expect_body_error("n = tag`x`;", "tagged templates are not supported");
+}
+
+#[test]
+fn rejects_unsupported_array_syntax() {
+    let message = "spread `...` and empty slots are not supported in arrays";
+    expect_body_error("let a: number[] = [1, , 2];", message);
+    expect_body_error("let a: number[] = [...a];", message);
+    expect_body_error("let a: readonly number[] = [];", "unsupported type");
+    expect_body_error(
+        "for (n of [1]) {}",
+        "declare the loop variable here: `for (const item of items)`",
+    );
+    expect_body_error(
+        "for (const a of a) {}",
+        "`a` is used before its declaration",
+    );
+    expect_body_error(
+        "for (const x of [1]) { x = 2; }",
+        "cannot assign to `x` because it is a constant",
+    );
+}
+
+#[test]
+fn rejects_unsupported_null_syntax() {
+    let message = "`undefined` is not supported: use `null`";
+    expect_body_error("let a: number | undefined = 1;", message);
+    expect_body_error("n = undefined;", message);
+    expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
+    expect_body_error("n ??= 1;", "operator `??=` is not supported");
+}
+
+#[test]
+fn rejects_unsupported_closure_syntax() {
+    expect_body_error(
+        "let g: () => void = () => {};",
+        "this arrow function needs a return type annotation",
+    );
+    expect_body_error(
+        "let g: (x: number) => void = (x): void => {};",
+        "parameter `x` needs a type annotation",
+    );
+    expect_body_error(
+        "let g: () => void = function (): void {};",
+        "`function` expressions are not supported: use an arrow function",
+    );
+    expect_body_error(
+        "let g: () => void = async (): Promise<void> => {};",
+        "async functions are not supported yet",
+    );
+    expect_body_error(
+        "let g: () => void = (): void => { g(); };",
+        "`g` is used before its declaration",
+    );
+    expect_body_error(
+        "while (true) { let g: () => void = (): void => { break; }; }",
+        "`break` is only allowed inside a loop",
+    );
+    expect_body_error(
+        "for (let i: number = 0; i < n; n = [1].reduce((a: number, b: number): number => a, 0)) {}",
+        "an arrow function cannot be written in the update of a `for`",
+    );
+}
+
+#[test]
+fn rejects_unsupported_switch_syntax() {
+    let subject = "`switch` is only supported on the `kind` of a variable";
+    expect_body_error("switch (n) { default: break; }", subject);
+    expect_body_error("switch (a.b.kind) { default: break; }", subject);
+    expect_body_error("switch (n.kind) {}", "this `switch` has no cases");
+    expect_body_error(
+        "switch (n.kind) { case 1: break; }",
+        "each `case` must be a string",
+    );
+    expect_body_error(
+        "switch (n.kind) { default: return; case \"a\": return; }",
+        "`default` must come last",
+    );
+    expect_body_error(
+        "switch (n.kind) { case \"a\": continue; }",
+        "`continue` is only allowed inside a loop",
+    );
+    expect_body_error(
+        "switch (n.kind) { case \"a\": const f: () => void = (): void => { break; }; }",
+        "`break` is only allowed inside a loop",
+    );
+}

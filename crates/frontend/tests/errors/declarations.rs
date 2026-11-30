@@ -1,0 +1,119 @@
+//! Interfaces, classes and `type` declarations.
+
+use super::message;
+
+#[test]
+fn rejects_unsupported_type_declarations() {
+    let cases = [
+        (
+            "interface A<T> { x: T; }",
+            "generic types are not supported yet",
+        ),
+        (
+            "interface B {} interface A extends B {}",
+            "`extends` is not supported yet",
+        ),
+        (
+            "interface A { x?: number; }",
+            "optional properties are not supported yet",
+        ),
+        (
+            "interface A { f(): void; }",
+            "interfaces can only declare properties so far",
+        ),
+        ("interface A { x; }", "property `x` needs a type annotation"),
+        ("interface A { x: i32; x: i32; }", "`x` is declared twice"),
+        ("type A = B; type B = A;", "type `B` refers to itself"),
+        (
+            "type A = number; interface A {}",
+            "type `A` is declared twice",
+        ),
+        (
+            "interface A {} interface A {}",
+            "type `A` is declared twice",
+        ),
+        ("class A {} function A(): void {}", "`A` is declared twice"),
+        ("interface Str {}", "`Str` is a reserved type name"),
+        ("class Rc {}", "`Rc` is a reserved type name"),
+        ("interface u8 {}", "`u8` is a reserved type name"),
+        ("interface std {}", "`std` is a reserved type name"),
+        (
+            "export class A {}",
+            "classes cannot be exported to JavaScript yet",
+        ),
+        (
+            "class B {} class A extends B {}",
+            "inheritance with `extends` is not supported",
+        ),
+        (
+            "interface B {} class A implements B {}",
+            "`implements` is not supported yet",
+        ),
+        (
+            "class A { static x: i32 = 0; }",
+            "static members are not supported yet",
+        ),
+        (
+            "class A { x?: i32; }",
+            "optional fields are not supported yet",
+        ),
+        ("class A { x = 0; }", "field `x` needs a type annotation"),
+        (
+            "class A { #x: i32 = 0; }",
+            "`#` names are not supported: use `private`",
+        ),
+        (
+            "class A { protected x: i32 = 0; }",
+            "`protected` is not supported: there is no inheritance",
+        ),
+        (
+            "class A { get x(): i32 { return 0; } }",
+            "getters and setters are not supported yet",
+        ),
+        (
+            "class A { x: i32 = 0; x(): void {} }",
+            "`x` is declared twice",
+        ),
+        (
+            "class A { constructor(private x: i32) {} }",
+            "parameter modifiers are not supported: declare the field in the class and assign it \
+             in the constructor",
+        ),
+        (
+            "class A { x: i32 = this.y; y: i32 = 0; }",
+            "`this` can only be used in a method or constructor",
+        ),
+        // A field initializer may not use a constructor parameter, as in TS.
+        (
+            "class A { x: i32 = n; constructor(n: i32) {} }",
+            "`n` is used before its declaration",
+        ),
+        (
+            "function f(): void { this.x = 1; }",
+            "`this` can only be used in a method or constructor",
+        ),
+        (
+            "class A {} function f(): void { A(); }",
+            "`A` is a class: write `new A(...)`",
+        ),
+        (
+            "interface A {} function f(): void { new A(); }",
+            "`A` is an interface: write an object literal `{ ... }`",
+        ),
+        (
+            "function f(): void { new Missing(); }",
+            "cannot find class `Missing`",
+        ),
+        (
+            "interface A {} function f(a: A): void { const b: A = { ...a }; }",
+            "spread `...` is not supported yet",
+        ),
+        (
+            "interface A {} function f(): void { const b: A = { go() {} }; }",
+            "methods in object literals are not supported: use a class",
+        ),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(message(source), expected, "{source}");
+    }
+}
