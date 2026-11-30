@@ -33,7 +33,7 @@ splitting a TS class across files.
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
-| `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
+| `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
@@ -54,7 +54,7 @@ splitting a TS class across files.
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
 | `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |
 | `names.rs` | The Rust spelling of source names. |
-| `objects/` | Interfaces and classes, which become structs. Files: `members`, `structs` |
+| `objects/` | Interfaces and classes, which become structs. Files: `members`, `spread`, `structs` |
 | `program/` | The generated file as a whole. Files: `generate`, `globals`, `header`, `helper_functions`, `marks`, `output`, `setup` |
 | `recursion/` | Finds the places where generated code could overflow the stack. Files: `calls`, `graph`, `memory`, `types` |
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `simple` |

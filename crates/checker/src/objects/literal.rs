@@ -42,6 +42,9 @@ impl Checker {
                 format!("`{name}` is a class: create it with `new {name}(...)`"),
             );
         }
+        if properties.iter().any(|property| property.name == "...") {
+            return self.spread_literal(pos, &name, properties);
+        }
         let fields = self.types[&name].fields.clone();
         let tag = self.types[&name].tag.clone();
         let mut given = HashSet::new();

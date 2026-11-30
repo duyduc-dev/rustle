@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M22, destructuring.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M23, spread.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -402,6 +402,32 @@ for (word, count) in counts.entries() { ... }
 - A map's pairs can be looped over, as `of map` or `of map.entries()`.
 - Not supported: defaults, `...`, nested patterns, arrays (JavaScript gives
   `undefined` past the end) and patterns in parameters or at the top level.
+
+## Spread
+
+```ts
+const all: i32[] = [...first, 0, ...words.values()];
+const moved: Point = { ...point, x: 5 };
+```
+
+```rust
+let all: Array<i32> = {
+    let mut __items = Vec::new();
+    __items.extend(first.iter());
+    __items.push(0);
+    __items.extend(words.values().iter());
+    Array::from_vec(__items)
+};
+```
+
+- In an array literal, `...` takes arrays, sets, and a map's `keys()` or
+  `values()`, with items of exactly the array's item type. Strings cannot be
+  spread.
+- In an object literal, `...` takes an object of the very type being made, and
+  what is written after it replaces its properties. A property written before it
+  is an error, as in TypeScript. The type must be annotated.
+- As in JS, the copy is shallow and each part is read where it stands.
+- Not supported: `...` in calls.
 
 ## Type errors
 

@@ -95,6 +95,9 @@ pub enum ExprKind {
         ty: Option<Type>,
         args: Vec<Expr>,
     },
+    /// `...value`, as an item of an array literal, or as the value of a property
+    /// named `...` in an object literal.
+    Spread(Box<Expr>),
     /// `this` inside a class.
     This,
     Null,

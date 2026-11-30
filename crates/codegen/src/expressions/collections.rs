@@ -27,8 +27,29 @@ impl Generator {
         if items.is_empty() {
             return "Array::new()".to_string();
         }
+        if items
+            .iter()
+            .any(|item| matches!(item.kind, ExprKind::Spread(_)))
+        {
+            return self.spread_array_text(items);
+        }
         let items: Vec<String> = items.iter().map(|item| self.array_item(item)).collect();
         format!("Array::from_vec(vec![{}])", items.join(", "))
+    }
+
+    /// An array literal with a `...`, built one part after the other.
+    fn spread_array_text(&mut self, items: &[Expr]) -> String {
+        let mut lines = vec!["{".to_string(), "let mut __items = Vec::new();".to_string()];
+        for item in items {
+            lines.push(match &item.kind {
+                ExprKind::Spread(source) => {
+                    format!("__items.extend({}.iter());", self.borrowed(source))
+                }
+                _ => format!("__items.push({});", self.array_item(item)),
+            });
+        }
+        lines.push("Array::from_vec(__items)".to_string());
+        format!("{}\n}}", lines.join("\n    "))
     }
 
     /// `array[index]` and `string[index]`.

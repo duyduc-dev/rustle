@@ -99,6 +99,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Unshift { .. }
         | ExprKind::This
         | ExprKind::ObjectLiteral { .. }
+        | ExprKind::SpreadObject { .. }
+        | ExprKind::Spread(_)
         | ExprKind::Field { .. }
         | ExprKind::New { .. }
         | ExprKind::MethodCall { .. }

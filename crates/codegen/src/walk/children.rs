@@ -1,6 +1,6 @@
 //! The expressions directly inside an expression.
 
-use tsrs_checker::typed::{Expr, ExprKind};
+use tsrs_checker::typed::{Expr, ExprKind, ObjectPart};
 
 /// The expressions directly inside this one.
 pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
@@ -40,6 +40,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Unwrap(inner)
         | ExprKind::WidenNullable(inner)
         | ExprKind::Convert(inner)
+        | ExprKind::Spread(inner)
         | ExprKind::Kind(inner)
         | ExprKind::SharedField { object: inner, .. }
         | ExprKind::IsType { value: inner, .. }
@@ -52,6 +53,12 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
             else_value,
         } => vec![condition, then_value, else_value],
         ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
+        ExprKind::SpreadObject { parts, .. } => parts
+            .iter()
+            .map(|part| match part {
+                ObjectPart::Spread(value) | ObjectPart::Field(_, value) => value,
+            })
+            .collect(),
         ExprKind::MethodCall { object, args, .. }
         | ExprKind::StringCall { object, args, .. }
         | ExprKind::ListCall { object, args, .. }

@@ -38,7 +38,8 @@ impl Checker {
             }
             other => {
                 let found = type_name(other);
-                let message = format!("`for ... of` works on arrays, found `{found}`");
+                let message =
+                    format!("`for ... of` and `...` work on arrays and sets, found `{found}`");
                 return self.fail(expr.pos, message);
             }
         };

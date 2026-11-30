@@ -4,7 +4,7 @@ use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, Pos, Type};
+use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 impl Checker {
     /// The list a `for ... of` walks.
@@ -45,20 +45,49 @@ impl Checker {
                         "declare a variable with a type, such as `const items: number[] = []`",
                     );
                 };
-                let first = self.value(first, None)?;
-                let element = first.ty.clone();
+                let (first, element) = match &first.kind {
+                    ExprKind::Spread(source) => self.spread_items(source)?,
+                    _ => {
+                        let first = self.value(first, None)?;
+                        let element = first.ty.clone();
+                        (first, element)
+                    }
+                };
                 items.push(Some(first));
                 element
             }
         };
         // Check every element before giving up on any of them.
         for item in &elements[items.len()..] {
-            items.push(self.expect(item, &element));
+            items.push(match &item.kind {
+                ExprKind::Spread(source) => {
+                    self.spread_items(source).and_then(|(spread, found)| {
+                        if found == element {
+                            return Some(spread);
+                        }
+                        let expected = type_name(&element);
+                        let found = type_name(&found);
+                        let message = format!("expected `{expected}` items, found `{found}`");
+                        self.fail(item.pos, message)
+                    })
+                }
+                _ => self.expect(item, &element),
+            });
         }
         Some(typed::Expr {
             ty: Type::Array(Box::new(element)),
             kind: typed::ExprKind::ArrayLiteral(items.into_iter().collect::<Option<Vec<_>>>()?),
         })
+    }
+
+    /// `...source` in an array literal, and the type of the items it adds.
+    fn spread_items(&mut self, source: &ast::Expr) -> Option<(typed::Expr, Type)> {
+        let (source, item) = self.walked(source)?;
+        let spread = typed::Expr {
+            ty: item.clone(),
+            kind: typed::ExprKind::Spread(Box::new(source)),
+        };
+        Some((spread, item))
     }
 
     pub(crate) fn index(

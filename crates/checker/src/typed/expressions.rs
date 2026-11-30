@@ -20,6 +20,14 @@ pub struct Expr {
     pub kind: ExprKind,
 }
 
+/// A part of an object literal with a `...`, in the order written.
+#[derive(Debug, Clone)]
+pub enum ObjectPart {
+    /// Every property of another object of the same type.
+    Spread(Expr),
+    Field(String, Expr),
+}
+
 #[derive(Debug, Clone)]
 pub enum ExprKind {
     /// A literal of type `number`.
@@ -172,6 +180,15 @@ pub enum ExprKind {
         object: Box<Expr>,
         method: CollectionMethod,
         args: Vec<Expr>,
+    },
+    /// `...value` among the items of an array literal.
+    Spread(Box<Expr>),
+    /// An object literal with a `...` in it.
+    SpreadObject {
+        name: String,
+        parts: Vec<ObjectPart>,
+        /// The names and types of the type's properties.
+        fields: Vec<(String, Type)>,
     },
     /// `console.log(...)` and its other methods.
     Console {

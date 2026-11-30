@@ -130,9 +130,10 @@ fn rejects_unsupported_string_syntax() {
 
 #[test]
 fn rejects_unsupported_array_syntax() {
-    let message = "spread `...` and empty slots are not supported in arrays";
-    expect_body_error("let a: number[] = [1, , 2];", message);
-    expect_body_error("let a: number[] = [...a];", message);
+    expect_body_error(
+        "let a: number[] = [1, , 2];",
+        "empty slots are not supported in arrays",
+    );
     expect_body_error("let a: readonly number[] = [];", "unsupported type");
     expect_body_error(
         "for (n of [1]) {}",

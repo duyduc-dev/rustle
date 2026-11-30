@@ -32,9 +32,10 @@ Last updated 2026-12-01.
 | M20 `Map` and `Set` | done |
 | M21 speed of maps and sets | done |
 | M22 destructuring of objects and map pairs | done |
+| M23 spread in array and object literals | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M22 all fast and end-to-end tests (including the ones in headless
+At the end of M23 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -48,7 +49,6 @@ is empty, until they say stop. The native and server phase still waits for them.
 Nothing is agreed beyond what is done. Ideas, roughly by how much a program is
 likely to want them:
 
-- spread `...` in array and object literals;
 - `as const`-free unions of text, such as `type Mode = "on" | "off"`;
 - keeping the hash of a string, which word counting spends its time on;
 - `async` and `fetch`, which need a design of their own.

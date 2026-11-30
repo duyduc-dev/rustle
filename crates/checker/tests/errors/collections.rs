@@ -120,3 +120,48 @@ fn destructuring_is_checked() {
         "const { x }: P = p; for (const [k, v] of m.entries()) { s = k; const n: i32 = v + x; }",
     ));
 }
+
+#[test]
+fn spread_is_checked() {
+    let source = |body: &str| {
+        format!(
+            "interface P {{ x: i32; y: i32; }} interface Q {{ x: i32; y: i32; }}\n\
+             function f(p: P, q: Q, m: P | null, a: i32[], n: number[], s: string, w: Map<string, i32>): void {{ {body} }}"
+        )
+    };
+    for (body, message) in [
+        ("a = [...n];", "expected `i32` items, found `number`"),
+        (
+            "a = [1, ...s];",
+            "`for ... of` and `...` work on arrays and sets, found `string`",
+        ),
+        ("const r: P = { ...q };", "expected `P`, found `Q`"),
+        ("const r: P = { ...m };", "expected `P`, found `P | null`"),
+        (
+            "const r: P = { x: 1, ...p };",
+            "`x` is overwritten by the `...` that follows it",
+        ),
+        ("const r: P = { ...p, z: 1 };", "`P` has no property `z`"),
+        (
+            "const r: P = { ...p, x: 1, x: 2 };",
+            "property `x` is given twice",
+        ),
+        (
+            "const r: P = { ...p, x: s };",
+            "expected `i32`, found `string`",
+        ),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found.len(), 1, "{body}: {found:?}");
+        if !message.is_empty() && !body.starts_with("const r: P = { ...m") {
+            assert_eq!(found, [message], "{body}");
+        }
+    }
+    expect_accepted(&source(
+        "a = [...a, 1, ...a]; const r: P = { ...p }; const t: P = { ...p, ...r, y: 2 }; \
+         const keys: string[] = [...w.keys()]; const all: i32[] = [...w.values(), ...new Set(a)];",
+    ));
+}

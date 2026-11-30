@@ -7,8 +7,10 @@ mod declaration;
 mod info;
 mod literal;
 mod members;
+mod spread;
 mod tagged;
 
 pub(crate) use construction::*;
 pub(crate) use info::*;
+pub(crate) use literal::literal_text;
 pub(crate) use tagged::*;

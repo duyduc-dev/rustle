@@ -105,10 +105,6 @@ fn rejects_unsupported_type_declarations() {
             "cannot find class `Missing`",
         ),
         (
-            "interface A {} function f(a: A): void { const b: A = { ...a }; }",
-            "spread `...` is not supported yet",
-        ),
-        (
             "interface A {} function f(): void { const b: A = { go() {} }; }",
             "methods in object literals are not supported: use a class",
         ),

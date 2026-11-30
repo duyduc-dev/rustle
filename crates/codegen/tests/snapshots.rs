@@ -90,6 +90,11 @@ fn destructure() {
 }
 
 #[test]
+fn spread() {
+    check("tests/run/spread.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

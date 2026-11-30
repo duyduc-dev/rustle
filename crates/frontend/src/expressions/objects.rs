@@ -1,12 +1,12 @@
 //! Object literals and `new`.
 
+use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::Property;
 use crate::ast::TypeKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, Expression};
-use oxc_span::GetSpan;
 
 impl Lowerer {
     pub(crate) fn new_expression(&mut self, node: &js::NewExpression) -> Lowered<ExprKind> {
@@ -44,8 +44,22 @@ impl Lowerer {
     pub(crate) fn object_literal(&mut self, node: &js::ObjectExpression) -> Lowered<ExprKind> {
         let mut properties = Vec::new();
         for property in &node.properties {
-            let js::ObjectPropertyKind::ObjectProperty(property) = property else {
-                return Err(self.error(property.span(), "spread `...` is not supported yet"));
+            let property = match property {
+                js::ObjectPropertyKind::ObjectProperty(property) => property,
+                js::ObjectPropertyKind::SpreadProperty(spread) => {
+                    let pos = self.position(spread.span);
+                    let value = self.expression(&spread.argument)?;
+                    properties.push(Property {
+                        // No property can be written with this name.
+                        name: "...".to_string(),
+                        pos,
+                        value: Expr {
+                            pos,
+                            kind: ExprKind::Spread(Box::new(value)),
+                        },
+                    });
+                    continue;
+                }
             };
             if property.method || property.kind != js::PropertyKind::Init {
                 return Err(self.error(

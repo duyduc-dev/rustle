@@ -240,4 +240,5 @@ Added after the original brief.
 | 2026-12-01 | M20: `get` is allowed only beside `??`, like `at`. Keys are strings, numbers, booleans and objects. |
 | 2026-12-01 | M21: maps use a quick hash of our own (`rt-core/src/hash.rs`) in place of Rust's, which in Wasm has no randomness to protect with anyway. Counting words went from 57 to 36 ms (plain JS: 12), a set from 74 to 33 ms (plain JS: 59). Revisit for a native server. |
 | 2026-12-01 | M22: objects can be destructured into plain names, and a map's pairs in `for ... of`. Arrays cannot, since JavaScript gives `undefined` past their end. |
+| 2026-12-01 | M23: `...` in an object literal takes only the type being made, so that every property has a value; in an array literal the item type must match exactly. Not in calls. |
 

@@ -1,5 +1,6 @@
 //! Array literals, properties and indexes.
 
+use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::lower::{DOCUMENT_HELP, Lowered, Lowerer};
 use oxc_ast::ast as js;
@@ -9,11 +10,16 @@ impl Lowerer {
     pub(crate) fn array_literal(&mut self, node: &js::ArrayExpression) -> Lowered<ExprKind> {
         let mut elements = Vec::new();
         for element in &node.elements {
+            if let js::ArrayExpressionElement::SpreadElement(spread) = element {
+                let value = self.expression(&spread.argument)?;
+                elements.push(Expr {
+                    pos: self.position(spread.span),
+                    kind: ExprKind::Spread(Box::new(value)),
+                });
+                continue;
+            }
             let Some(expression) = element.as_expression() else {
-                return Err(self.error(
-                    element.span(),
-                    "spread `...` and empty slots are not supported in arrays",
-                ));
+                return Err(self.error(element.span(), "empty slots are not supported in arrays"));
             };
             elements.push(self.expression(expression)?);
         }

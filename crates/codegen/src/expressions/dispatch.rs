@@ -97,6 +97,12 @@ impl Generator {
 
             // Objects.
             ExprKind::ObjectLiteral { name, fields } => self.object_value(name, fields),
+            ExprKind::SpreadObject {
+                name,
+                parts,
+                fields,
+            } => self.spread_object_text(name, parts, fields),
+            ExprKind::Spread(_) => unreachable!("written with the array around it"),
             ExprKind::Field { object, field } => {
                 let object = self.borrowed(object);
                 format!("{object}.{}.get()", rust_name(field))

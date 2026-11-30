@@ -117,6 +117,8 @@ impl Checker {
             ExprKind::NewCollection { set, ty, args } => {
                 self.new_collection(expr.pos, *set, ty.as_ref(), args, expected)
             }
+            // The literals handle their own.
+            ExprKind::Spread(_) => self.fail(expr.pos, "`...` is not supported here"),
             ExprKind::This => self.this(expr.pos),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
