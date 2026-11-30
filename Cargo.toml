@@ -6,6 +6,9 @@ resolver = "3"
 # Versions are declared once here. Member crates opt in with `{ workspace = true }`.
 [workspace.dependencies]
 wasm-bindgen = "0.2.130"
+js-sys = "=0.3.107"
+# Only the browser APIs listed here are compiled.
+web-sys = { version = "=0.3.107", features = ["Document", "Element", "Node", "Window"] }
 # Formats numbers as text exactly as JavaScript does.
 ryu-js = "1.0.4"
 # oxc is pre-1.0 and its API changes between releases, so these are pinned exactly.
@@ -17,3 +20,4 @@ oxc_syntax = "=0.160.0"
 tsrs-frontend = { path = "crates/frontend" }
 tsrs-checker = { path = "crates/checker" }
 tsrs-codegen = { path = "crates/codegen" }
+tsrs-rt-core = { path = "crates/rt-core" }

@@ -1,6 +1,7 @@
 //! Turns the checked tree into Rust source text, using plain string building.
 
 mod closures;
+mod dom;
 mod names;
 mod objects;
 mod recursion;
@@ -147,6 +148,8 @@ pub struct Generated {
     pub rust: String,
     /// The file uses the runtime library, as `mod __rt`.
     pub needs_runtime: bool,
+    /// The file uses the page: the browser runtime, as `mod __web`.
+    pub needs_web: bool,
     /// Set when the file has exports and therefore uses `mod __stops`. Pairs of
     /// (line in `rust`, line in the source), for `stops_module`.
     pub stop_lines: Option<Vec<(u32, u32)>>,
@@ -202,6 +205,8 @@ pub fn generate(program: &Program) -> Generated {
             .collect(),
         kinds_asked: BTreeSet::new(),
         uses_chained: false,
+        uses_dom: program.uses_dom,
+        uses_element: false,
         holding_functions: recursion::types_holding_functions(program),
         class: None,
         recursive: recursion::functions_to_check(program),
@@ -265,6 +270,8 @@ pub fn generate(program: &Program) -> Generated {
         generator.out.push_str(STR_TO_JS);
     }
     let unions = generator.union_declarations();
+    // The browser runtime works with strings.
+    generator.uses_str |= generator.uses_dom;
     // Before the header, which is higher up: this position stays right.
     generator.out.insert_str(unions_at, &unions);
     // Only now is it known which runtime types the file mentions.
@@ -299,11 +306,18 @@ pub fn generate(program: &Program) -> Generated {
     if has_exports {
         header.push_str("\nmod __stops;\n");
     }
+    if generator.uses_dom {
+        header.push_str("\nmod __web;\n");
+        if generator.uses_element {
+            header.push_str("use __web::HTMLElement;\n");
+        }
+    }
     generator.out.insert_str(header_end, &header);
     let (rust, source_lines) = take_marks(&generator.out);
     Generated {
         rust,
         needs_runtime: !runtime_types.is_empty(),
+        needs_web: generator.uses_dom,
         stop_lines: has_exports.then_some(source_lines),
     }
 }
@@ -376,6 +390,10 @@ struct Generator {
     /// Object types whose `kind` is read.
     kinds_asked: BTreeSet<String>,
     uses_chained: bool,
+    /// The program runs in a page.
+    uses_dom: bool,
+    /// The file names the element type.
+    uses_element: bool,
     /// The object types through which a function can be reached.
     holding_functions: HashSet<String>,
     /// The class whose methods are being written.
@@ -553,14 +571,20 @@ impl Generator {
             self.uses_str_to_js = true;
             call = format!("__str_to_js(&{call})");
         }
+        // In a page, calls can overlap, so each one says which call it is.
+        let (enter, leave) = if self.uses_dom {
+            ("let __call = __web::enter();", "__web::leave(__call);")
+        } else {
+            ("__stops::enter();", "__stops::leave();")
+        };
         self.depth += 1;
-        self.line("__stops::enter();");
+        self.line(enter);
         if function.return_type == Type::Void {
             self.line(&format!("{call};"));
-            self.line("__stops::leave();");
+            self.line(leave);
         } else {
             self.line(&format!("let __result = {call};"));
-            self.line("__stops::leave();");
+            self.line(leave);
             self.line("__result");
         }
         self.depth -= 1;
@@ -1132,7 +1156,8 @@ fn children(expr: &Expr) -> Vec<&Expr> {
         ExprKind::Call { args: parts, .. }
         | ExprKind::New { args: parts, .. }
         | ExprKind::Concat(parts)
-        | ExprKind::ArrayLiteral(parts) => parts.iter().collect(),
+        | ExprKind::ArrayLiteral(parts)
+        | ExprKind::Dom { args: parts, .. } => parts.iter().collect(),
         ExprKind::Slice { object, start, end } => [Some(object), start.as_ref(), end.as_ref()]
             .into_iter()
             .flatten()
@@ -1240,7 +1265,9 @@ impl Generator {
             // Using one of these by value would move it away, so the new owner
             // gets a clone. That copies only a handle.
             ExprKind::Variable(name) => match &expr.ty {
-                Type::String | Type::Array(_) => format!("{}.clone()", rust_name(name)),
+                Type::String | Type::Array(_) | Type::Element => {
+                    format!("{}.clone()", rust_name(name))
+                }
                 Type::Union(_) | Type::Tagged(_) if !is_copy(&expr.ty) => {
                     format!("{}.clone()", rust_name(name))
                 }
@@ -1283,6 +1310,7 @@ impl Generator {
                 index.as_ref(),
                 initial.as_deref(),
             ),
+            ExprKind::Dom { op, args } => self.dom(*op, args),
             ExprKind::Null => "None".to_string(),
             ExprKind::Wrap(inner) => format!("Some({})", self.expression(inner)),
             // The checker has proved that the value is there.
@@ -1404,8 +1432,8 @@ impl Generator {
                 // Operators group from the left, so an equal one on the right
                 // needs parentheses: `a - (b - c)`.
                 let right_parens = precedence(right) <= own;
-                // Comparing two strings only reads them.
-                let (left, right) = if left.ty == Type::String {
+                // Comparing two strings or elements only reads them.
+                let (left, right) = if matches!(left.ty, Type::String | Type::Element) {
                     (self.comparand(left), self.comparand(right))
                 } else {
                     (self.wrap(left, left_parens), self.wrap(right, right_parens))
@@ -1590,6 +1618,10 @@ impl Generator {
                 let members = unions::members_of(ty).expect("a union");
                 return self.union_type(&members);
             }
+            Type::Element => {
+                self.uses_element = true;
+                "HTMLElement"
+            }
             Type::Void => "()",
         };
         name.to_string()
@@ -1718,6 +1750,7 @@ fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Variable(_)
         | ExprKind::SharedVariable(_)
         | ExprKind::Arrow(_)
+        | ExprKind::Dom { .. }
         | ExprKind::FunctionRef(_)
         | ExprKind::Apply { .. }
         | ExprKind::ArrayCall { .. }

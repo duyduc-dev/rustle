@@ -18,6 +18,7 @@ const RESERVED_TYPES: &[&str] = &[
     "Cell",
     "Chained",
     "Field",
+    "HTMLElement",
     // The enums generated for unions.
     "I32OrBoolean",
     "I32OrString",
@@ -64,7 +65,15 @@ const RESERVED_TYPES: &[&str] = &[
 ];
 
 /// Names that already mean a type.
-const BUILT_IN_TYPES: &[&str] = &["Array", "boolean", "i32", "number", "string", "void"];
+const BUILT_IN_TYPES: &[&str] = &[
+    "Array",
+    "HTMLElement",
+    "boolean",
+    "i32",
+    "number",
+    "string",
+    "void",
+];
 
 /// A type declaration as `oxc` parsed it.
 // `<'a, 'b>` are lifetimes: this only borrows nodes from the parsed tree.

@@ -177,3 +177,10 @@ Added after the original brief.
 | 2026-11-29 | M5c: unions of object types told apart by a literal `kind` become an `enum` of `Rc` handles, named after the `type` that declares them. `kind` is not stored. |
 | 2026-11-29 | M5c: `type` names any type. `switch` works on `variable.kind` only, without fall-through, with `default` last. |
 | 2026-11-29 | M5c: a union field that leads back to its owner is a `Chained`, freed without deep recursion. M5 is complete. |
+| 2026-11-30 | Pinned for M6: `web-sys` 0.3.107, matching `js-sys` 0.3.107 and `wasm-bindgen` 0.2.130 (the newest releases when checked). |
+| 2026-11-30 | M6: the page uses real DOM names (`document.getElementById`, `appendChild`, `textContent`), so editors can type them. Only a small subset exists. |
+| 2026-11-30 | M6: `addEventListener` takes `"click"` and an arrow function written in place, because JS ignores a function added twice and tsrs function values cannot be compared. |
+| 2026-11-30 | M6: `textContent` writes are delayed until something else needs the page or the call ends. It only speeds up repeated writes to one element (42 ms to 6 ms), and costs nothing measurable elsewhere. |
+| 2026-11-30 | M6: after a stop the page's listeners are switched off in JavaScript, and the generated page offers to start again. `wasm-bindgen` alone would let one old listener run on the new instance. |
+| 2026-11-30 | M6: programs that use the page count the calls under way, since the DOM can call back into Wasm. A generated page runs an exported `main(): void` on load. |
+| 2026-11-30 | M6 finding: DOM-heavy code is 1.4x to 2.9x slower than plain JS. A listener that uses its own element leaks that element. |

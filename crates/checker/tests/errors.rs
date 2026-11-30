@@ -1210,3 +1210,131 @@ fn a_switch_must_cover_every_kind_to_return_always() {
     ));
     assert_eq!(found.len(), 1);
 }
+
+/// Wraps statements in a function that has an element, and expects exactly one
+/// error with this message.
+fn expect_page_error(body: &str, message: &str) {
+    let source = format!(
+        "function f(e: HTMLElement, m: HTMLElement | null, s: string): void {{\n{body}\n}}\n\
+         function log(): void {{}}"
+    );
+    let messages: Vec<String> = errors(&source).into_iter().map(|e| e.message).collect();
+    assert_eq!(messages, [message], "source:\n{source}");
+}
+
+#[test]
+fn page_operations_check_their_values() {
+    expect_page_error("e.textContent = 1;", "expected `string`, found `number`");
+    expect_page_error("e.textContent = null;", "`string` cannot be `null`");
+    expect_page_error(
+        "e.textContent -= s;",
+        "field `textContent` is a `string`, so it can only be assigned with `=` or `+=`",
+    );
+    expect_page_error(
+        "e.appendChild(s);",
+        "expected `HTMLElement`, found `string`",
+    );
+    expect_page_error(
+        "e.appendChild(m);",
+        "expected `HTMLElement`, found `HTMLElement | null`",
+    );
+    expect_page_error(
+        "e.appendChild();",
+        "`appendChild` expects 1 argument, found 0",
+    );
+    expect_page_error(
+        "document.createElement(1);",
+        "expected `string`, found `number`",
+    );
+    expect_page_error("m.textContent = s;", "`m` may be `null`");
+    expect_page_error(
+        "const found: HTMLElement = document.getElementById(s);",
+        "expected `HTMLElement`, found `HTMLElement | null`",
+    );
+}
+
+#[test]
+fn only_part_of_an_element_is_supported() {
+    expect_page_error(
+        "e.remove();",
+        "method `remove` is not supported on `HTMLElement`",
+    );
+    expect_page_error(
+        "const x: string = e.id;",
+        "property `id` is not supported on `HTMLElement`",
+    );
+    expect_page_error(
+        "e.id = s;",
+        "property `id` of an `HTMLElement` cannot be assigned",
+    );
+    expect_page_error(
+        "if (e) {}",
+        "a condition must be a `boolean`, found `HTMLElement`",
+    );
+    expect_page_error(
+        "const t: string = `${e}`;",
+        "cannot turn `HTMLElement` into text",
+    );
+    expect_page_error(
+        "const b: boolean = e === s;",
+        "cannot compare `HTMLElement` with `string`",
+    );
+}
+
+#[test]
+fn listeners_are_click_arrows() {
+    expect_page_error(
+        "e.addEventListener(\"input\", (): void => {});",
+        "only `\"click\"` listeners are supported so far",
+    );
+    expect_page_error(
+        "e.addEventListener(s, (): void => {});",
+        "only `\"click\"` listeners are supported so far",
+    );
+    // JS would add a function only once, however often it is passed.
+    expect_page_error(
+        "e.addEventListener(\"click\", log);",
+        "a listener must be an arrow function written here",
+    );
+    expect_page_error(
+        "e.addEventListener(\"click\", (): i32 => { return 1; });",
+        "expected `() => void`, found `() => i32`",
+    );
+    expect_page_error(
+        "e.addEventListener(\"click\");",
+        "`addEventListener` expects 2 arguments, found 1",
+    );
+}
+
+#[test]
+fn exports_cannot_pass_elements() {
+    let messages: Vec<String> = errors("export function f(e: HTMLElement): void {}")
+        .into_iter()
+        .map(|e| e.message)
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "exported function `f` cannot take or return an array, an object, a function, a union \
+          or `null`"
+        ]
+    );
+}
+
+#[test]
+fn elements_are_ordinary_values() {
+    expect_accepted(
+        "interface Row { label: HTMLElement; extra: HTMLElement | null; }\n\
+         function pick(a: HTMLElement, b: HTMLElement | null): HTMLElement { return b ?? a; }\n\
+         function same(a: HTMLElement, b: HTMLElement | null): boolean { return a === b; }\n\
+         function f(): void {\n\
+           const e: HTMLElement = document.createElement(\"p\");\n\
+           const rows: Row[] = [{ label: e, extra: null }];\n\
+           const found: HTMLElement | null = document.getElementById(\"a\");\n\
+           if (found !== null) { found.appendChild(pick(rows[0].label, found)); }\n\
+           for (const row of rows) { row.label.textContent += 1; }\n\
+           e.addEventListener(\"click\", (): void => { e.textContent = \"x\"; });\n\
+           return document.createElement(\"i\").appendChild(e);\n\
+         }",
+    );
+}

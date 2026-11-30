@@ -8,11 +8,19 @@
       form { margin-bottom: 1rem; }
       label, button { margin-right: 0.5rem; }
       input[type="text"] { width: 8rem; }
+      #stopped { border: 2px solid #b00020; color: #b00020; padding: 0 1rem 1rem; }
     </style>
   </head>
   <body>
     <h1>__MODULE__ (Wasm)</h1>
     <p id="status">Loading Wasm...</p>
+    <!-- Shown when a program that uses the DOM stops: its listeners are off. -->
+    <div id="stopped" hidden>
+      <p></p>
+      <button type="button">Start again</button>
+    </div>
+    <!-- A program that uses the DOM can build its page in here. -->
+    <div id="app"></div>
     <div id="functions"></div>
 
     <script type="module">
@@ -22,6 +30,7 @@
       const functions = [
         /*__FUNCTIONS__*/
       ];
+      const runsMain = /*__RUNS_MAIN__*/false;
 
       function render({ name, params, returns }) {
         const form = document.createElement("form");
@@ -72,18 +81,27 @@
       console.error = (message, ...rest) => {
         stopMessage = String(message);
         printError(message, ...rest);
+        if (runsMain && stopMessage.startsWith("tsrs stopped")) {
+          stopped.querySelector("p").textContent = stopMessage;
+          stopped.hidden = false;
+        }
       };
+      const stopped = document.getElementById("stopped");
+      // Loading the page again is the simplest way to start from nothing.
+      stopped.querySelector("button").addEventListener("click", () => location.reload());
 
       const status = document.getElementById("status");
       try {
         await init();
-        status.textContent = functions.length
+        status.textContent = functions.length || runsMain
           ? "Ready."
           : "This file exports no functions.";
         document.getElementById("functions").append(...functions.map(render));
       } catch (error) {
         status.textContent = `Failed to load Wasm: ${error}`;
       }
+      // A stop inside `main` has already been reported.
+      if (runsMain) wasm.main();
     </script>
   </body>
 </html>

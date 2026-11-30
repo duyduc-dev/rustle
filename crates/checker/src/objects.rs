@@ -409,6 +409,7 @@ impl Checker {
                 let members = members.clone();
                 self.shared_field(pos, object_ast, object, &members, property)
             }
+            Type::Element => self.element_property(pos, object, property),
             Type::String | Type::Array(_) if property == "length" => Some(typed::Expr {
                 ty: Type::I32,
                 kind: typed::ExprKind::Length(Box::new(object)),
@@ -502,6 +503,9 @@ impl Checker {
             if tagged {
                 return self.fail(pos, "`kind` cannot be changed");
             }
+        }
+        if object.ty == Type::Element {
+            return self.element_assignment_to(pos, object, field, op, value);
         }
         if matches!(object.ty, Type::Tagged(_)) {
             let union = type_name(&object.ty);

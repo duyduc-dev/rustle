@@ -4,7 +4,7 @@
 //! its type, and every type conversion is written out as its own node. Because
 //! `codegen` only accepts these types, unchecked code cannot reach it.
 
-pub use tsrs_frontend::ast::{AssignOp, BinaryOp, Type, UnaryOp};
+pub use tsrs_frontend::ast::{AssignOp, BinaryOp, DomOp, Type, UnaryOp};
 
 #[derive(Debug)]
 pub struct Program {
@@ -13,6 +13,8 @@ pub struct Program {
     pub union_names: Vec<(String, Vec<String>)>,
     pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
+    /// The file mentions the page, so it can only run in a browser.
+    pub uses_dom: bool,
 }
 
 /// An interface or a class. Both become a Rust struct.
@@ -252,6 +254,12 @@ pub enum ExprKind {
         index: Option<Type>,
         /// The starting value of `reduce`.
         initial: Option<Box<Expr>>,
+    },
+    /// Something done to the page. For all but the `document` operations, the
+    /// first argument is the element.
+    Dom {
+        op: DomOp,
+        args: Vec<Expr>,
     },
     /// `null`
     Null,

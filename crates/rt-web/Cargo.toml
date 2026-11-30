@@ -1,0 +1,13 @@
+[package]
+name = "tsrs-rt-web"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# `tsrs build` copies src/web.rs into generated crates that use the DOM, so every
+# dependency added here must also be added to the generated Cargo.toml.
+[dependencies]
+tsrs-rt-core = { workspace = true }
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { workspace = true }

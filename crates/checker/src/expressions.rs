@@ -277,7 +277,10 @@ impl Checker {
             ExprKind::Variable { name, .. } => name.as_str(),
             _ => "...",
         };
-        if matches!(checked.ty, Type::Object(_) | Type::Function { .. }) {
+        if matches!(
+            checked.ty,
+            Type::Object(_) | Type::Function { .. } | Type::Element
+        ) {
             let found = type_name(&checked.ty);
             return self.fail(
                 expr.pos,
@@ -316,7 +319,7 @@ impl Checker {
                 method,
                 args,
             } => self.method_call(expr.pos, object, method, args),
-            ExprKind::New { .. } => self.value(expr, None),
+            ExprKind::New { .. } | ExprKind::Document { .. } => self.value(expr, None),
             ExprKind::Apply { callee, args } => self.apply(expr.pos, callee, args),
             _ => self.call(expr),
         }
@@ -509,6 +512,7 @@ impl Checker {
             ExprKind::Template { texts, values } => self.template(texts, values),
             ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
             ExprKind::Member { object, property } => self.member(expr.pos, object, property),
+            ExprKind::Document { op, args } => self.document_call(expr.pos, *op, args),
             ExprKind::This => self.this(expr.pos),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
@@ -793,6 +797,7 @@ impl Checker {
             return self.needs_narrowing(pos, object_ast, message, needed);
         }
         match (object.ty.clone(), method) {
+            (Type::Element, _) => self.element_method(pos, object, method, args),
             (Type::Object(name), _) => self.own_method_call(pos, object, &name, method, args),
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::Array(element), "push") => {
@@ -975,8 +980,8 @@ impl Checker {
 
         let both_string = a == Type::String && b == Type::String;
         let both_boolean = a == Type::Boolean && b == Type::Boolean;
-        // Objects compare by identity, as in JS.
-        let same_object = a == b && matches!(a, Type::Object(_));
+        // Objects and elements compare by identity, as in JS.
+        let same_object = a == b && matches!(a, Type::Object(_) | Type::Element);
         let both_numeric = is_numeric(&a) && is_numeric(&b);
         let needs = match op {
             And | Or if !both_boolean => Some("`boolean` operands"),
@@ -1133,7 +1138,10 @@ impl Checker {
         let a = without_null(&left.ty).clone();
         let b = without_null(&right.ty).clone();
         let numbers = is_numeric(&a) && is_numeric(&b);
-        let comparable = matches!(a, Type::Boolean | Type::String | Type::Object(_));
+        let comparable = matches!(
+            a,
+            Type::Boolean | Type::String | Type::Object(_) | Type::Element
+        );
         if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
             return self.fail(pos, "comparing arrays is not supported yet");
         }

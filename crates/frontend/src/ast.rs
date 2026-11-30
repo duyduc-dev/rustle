@@ -26,6 +26,8 @@ pub struct Program {
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub functions: Vec<Function>,
+    /// The file mentions the page, so it can only run in a browser.
+    pub uses_dom: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -144,6 +146,8 @@ pub enum Type {
         params: Vec<Type>,
         returns: Box<Type>,
     },
+    /// `HTMLElement`, an element of the page.
+    Element,
     /// Only valid as a return type.
     Void,
 }
@@ -270,6 +274,11 @@ pub enum ExprKind {
         object: Box<Expr>,
         property: String,
     },
+    /// `document.getElementById(...)` or `document.createElement(...)`.
+    Document {
+        op: DomOp,
+        args: Vec<Expr>,
+    },
     /// `this` inside a class.
     This,
     Null,
@@ -321,6 +330,24 @@ pub struct Property {
     pub name: String,
     pub pos: Pos,
     pub value: Expr,
+}
+
+/// Something done to the page. The first two start from `document`; the checker
+/// finds the others, which are about an element.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum DomOp {
+    GetElementById,
+    CreateElement,
+    /// `parent.appendChild(child)`
+    AppendChild,
+    /// `element.textContent`
+    Text,
+    /// `element.textContent = value`
+    SetText,
+    /// `element.textContent += value`
+    AppendText,
+    /// `element.addEventListener("click", listener)`
+    OnClick,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

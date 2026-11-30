@@ -18,6 +18,11 @@ starts = [m.start() for m in re.finditer(r"^export function ", text, re.M)]
 base = text[: starts[keep]] if len(starts) > keep else text
 
 MUTATIONS = {
+    "change a page call": (r"document\.(createElement|getElementById)", lambda m: "document." + R.choice(["createElement", "getElementById", "body", "querySelector"])),
+    "use an element differently": (r"\.(textContent|appendChild|addEventListener|item)\b", lambda m: R.choice([".textContent", ".appendChild", ".addEventListener", ".id", "", ".textContent.length", ".appendChild(a).item"])),
+    "change an element type": (r"HTMLElement(\[\]| \| null)?", lambda m: R.choice(["HTMLElement", "HTMLElement | null", "HTMLElement[]", "string", "Element", "HTMLElement | string", "HTMLElement | Slot"])),
+    "use an element": (r"(?<=[=(] )(a|b|c|d|list|box)\b", lambda m: R.choice(["a", "null", "document", "list[0]", "box", "this", "document.createElement(a)", "a ?? b", "a === 1"])),
+    "damage a listener": (r"listen\(|\(\): void => \{", lambda m: R.choice(["a.addEventListener(\"click\", ", "a.addEventListener(b, ", "(x: i32): void => {", "(): i32 => {", m.group(0)])),
     "change a kind": (r'(kind: |kind === |kind !== |case )"(\w+)"', lambda m: m.group(1) + '"' + R.choice(["a", "b", "c", "z", "circle", "square", "dot", "self", "nope", m.group(2)]) + '"'),
     "change a union": (r"type (\w+) = ([\w| ]+);", lambda m: f"type {m.group(1)} = " + R.choice(["A | B", "A", "A | Z | C", "A | A", "number", "A | null", m.group(2) + " | null", m.group(2) + " | Z", m.group(2) + " | number", m.group(1), "B | A | C"]) + ";"),
     "use a type": (r"(?<=: )(AB|ABC|Shape|Circle|Square|Maybe|Selfish|match|Widget|List|Tree|Chain|A|B|C|Z)\b", lambda m: R.choice(["AB", "ABC", "A", "Z", "number", "Missing", "ABC | null", "ABC[]", m.group(1) + " | null", m.group(1) + "[]"])),

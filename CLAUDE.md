@@ -51,11 +51,12 @@ cargo tsrs build examples/shapes.ts        # -> build/shapes/ (alias in .cargo/c
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build/shapes
 
 cargo test                                 # fast: snapshots, error messages, runtime
-cargo test -- --ignored                    # slow: builds Wasm and compares with plain JS
+cargo test -- --ignored                    # slow: Wasm against plain JS, in Node and Chrome
 cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 npx -p typescript tsc -p tsconfig.json     # examples and run tests must also be valid TS
 node bench/bench.mjs                       # needs the examples built first
+cargo tsrs build bench/dom.ts && node bench/dom.mjs   # DOM speed, in Chrome
 ```
 
 One test:
@@ -101,9 +102,14 @@ Rules that span crates:
 - A type name the generated Rust uses must be listed in `RESERVED_TYPES`
   (`frontend/src/types.rs`). A name the JS loader declares must be in
   `RESERVED_EXPORTS` (`frontend/src/lower.rs`); a run test checks this.
-- Every export goes through a generated wrapper that calls `__stops::enter` and
-  `leave`. A call that never reached `leave` gets the Wasm instance replaced.
-  This assumes calls do not overlap.
+- Every export goes through a generated wrapper that records the call. A call
+  that never finished gets the Wasm instance replaced. Programs without the DOM
+  use `__stops::enter`/`leave`, which assume calls never overlap. Programs with it
+  use `__web::enter`/`leave` (`crates/rt-web/src/web.rs`), which count calls.
+- `web.rs` is embedded and copied like rt-core, only for programs that mention the
+  page. A listener from a stopped instance must never call into Wasm (the check is
+  in its inline JavaScript). Anything that reads or changes the page must first
+  `flush` the delayed `textContent` write.
 - Anything that can build long chains must be freed without deep recursion
   (generated `Drop` impls, `Captured`, `Chained`), and recursive functions that
   keep values in Wasm memory need `__stack_check` (`codegen/src/recursion.rs`).
@@ -118,3 +124,5 @@ Rules that span crates:
 - behaviour: `tests/run/<name>.ts` and `<name>.cases.json`, plus a function in
   `crates/cli/tests/run.rs`. Every export needs cases. The format is explained at
   the top of `tests/run/compare.mjs`.
+- page behaviour: `tests/dom/`, which needs Chrome. `page.ts` runs as JS and as
+  Wasm and the pages must match; `stops.ts` runs as Wasm only.

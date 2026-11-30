@@ -97,17 +97,33 @@ fn strings_match_js_or_stop() {
 fn loader_names_cannot_be_exported() {
     let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("loader");
     std::fs::create_dir_all(&work_dir).unwrap();
-    // Strings in and out make the loader declare the most helpers.
-    std::fs::write(
-        work_dir.join("loader.ts"),
-        "export function f(s: string): string { return s; }\n",
-    )
-    .unwrap();
-    run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
-        .args(["build", "loader.ts"])
-        .current_dir(&work_dir));
-    let loader = std::fs::read_to_string(work_dir.join("build/loader/pkg/loader.js")).unwrap();
+    // Strings in and out make the loader declare many helpers. A listener in a
+    // page needs some more.
+    let programs = [
+        (
+            "loader",
+            "export function f(s: string): string { return s; }\n",
+        ),
+        (
+            "page",
+            "export function f(s: string): string {\n\
+             const e: HTMLElement = document.createElement(s);\n\
+             e.addEventListener(\"click\", (): void => {});\n\
+             return e.textContent;\n}\n",
+        ),
+    ];
+    for (name, source) in programs {
+        std::fs::write(work_dir.join(format!("{name}.ts")), source).unwrap();
+        run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
+            .arg("build")
+            .arg(format!("{name}.ts"))
+            .current_dir(&work_dir));
+        let loader = work_dir.join(format!("build/{name}/pkg/{name}.js"));
+        check_loader_names(&std::fs::read_to_string(loader).unwrap());
+    }
+}
 
+fn check_loader_names(loader: &str) {
     let mut checked = 0;
     for line in loader.lines() {
         // Top-level declarations are the ones that start in the first column.
@@ -133,6 +149,29 @@ fn loader_names_cannot_be_exported() {
         }
     }
     assert!(checked > 10, "found only {checked} declarations");
+}
+
+/// DOM programs in headless Chrome, against the same source run as plain JS.
+#[test]
+#[ignore = "needs wasm-pack, Node and Chrome: cargo test -- --ignored"]
+fn page_matches_js_in_chrome() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("dom");
+    std::fs::create_dir_all(&work_dir).unwrap();
+    for source in [
+        "tests/dom/page.ts",
+        "tests/dom/stops.ts",
+        "examples/counter.ts",
+    ] {
+        run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
+            .arg("build")
+            .arg(root.join(source))
+            .current_dir(&work_dir));
+    }
+    run(Command::new("node")
+        .arg("--no-warnings")
+        .arg(root.join("tests/dom/run.mjs"))
+        .arg(&work_dir));
 }
 
 #[test]

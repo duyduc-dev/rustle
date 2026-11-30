@@ -55,6 +55,17 @@ cd "$WORK" && mkdir -p tagged
 python3 -I "$FUZZ/narrow_tagged.py" 1 tagged "$TSRS" && node "$FUZZ/check_narrow.mjs" tagged
 ```
 
+## The page
+
+`gen_dom.py` changes a page in many orders through several handles to the same
+elements. It runs in headless Chrome as JS and as Wasm.
+
+```sh
+cd "$WORK" && mkdir -p dom
+python3 -I "$FUZZ/gen_dom.py" 1 dom
+(cd dom && "$TSRS" build fuzz.ts) && node "$FUZZ/check_dom.mjs" dom
+```
+
 ## Damaged source
 
 `mutate.py` damages a valid program many times. Each result must be rejected with

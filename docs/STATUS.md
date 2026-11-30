@@ -11,37 +11,30 @@ Last updated 2026-11-30.
 | M3 type checker, `i32` | done |
 | M4 data: strings, arrays, objects, classes, `T \| null` | done |
 | M5 closures, array methods, unions, `switch` | done |
-| M6 browser and DOM runtime | **planned, waiting for OK** |
-| M7 developer experience | not started |
+| M6 browser and DOM runtime | done |
+| M7 developer experience | **planned, waiting for OK** |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M5 all fast and end-to-end tests passed, `cargo fmt`, `clippy` and
-`tsc` were clean, and the shapes example gave the same results as Node in headless
-Chrome.
+At the end of M6 all fast and end-to-end tests (including the ones in headless
+Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: M6
+## Next step: M7
 
 Proposed on 2026-11-30. **Not approved or started.**
 
-1. Add an `rt-web` crate built on `web-sys`, checking current versions before
-   pinning.
-2. Offer a small subset of the real DOM: `document.getElementById`,
-   `createElement`, `appendChild`, `textContent` and click listeners.
-3. Keep event handlers alive in Wasm, and replace the "call is running" flag in
-   the generated `__stops.rs` with a counter, since handlers can overlap calls.
-4. Queue text changes and apply them together after a handler returns.
-5. After a stop, the fresh instance has lost the page's listeners and state, so
-   show the error and require starting again.
-6. Build a counter demo and test it in headless Chrome.
+1. `tsrs watch <file>`: build again when the file changes.
+2. `tsrs serve <file>`: watch, serve the build folder, and reload the page after
+   each build.
+3. Faster rebuilds: measure where the time goes first. Add a quick development
+   build without optimization.
+4. When `rustc` rejects generated code, show the `.ts` line it came from, using
+   the line table that stops already use.
+5. Check what `wasm-opt` step `wasm-pack` already runs, then measure file size and
+   speed with other settings.
 
-Open design choice (item 2): real DOM names, which are familiar and which editors
-can type (recommended), or a custom `tsrs` API, which is simpler to build.
-
-Also to settle while building M6:
-
-- There are no module-level variables, so state must live in objects captured by
-  the handlers.
-- A listener that captures its own element makes a cycle, which is never freed.
+Open design choice (items 1 and 2): only the standard library, which means
+checking file times in a loop and writing a very small file server (recommended),
+or the `notify` and `tiny_http` crates.
 
 ## Known limits and rough edges
 
@@ -57,6 +50,13 @@ to surprise:
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings. There are no module-level
   variables, `Math.*` or `console.log`.
+- The page support is small: elements, their text, and click listeners. No
+  attributes, input values, removal, other events or timers.
+- A listener that uses its own element keeps it alive for good.
+- DOM-heavy code is slower than plain JS (see [DOM](../README.md#dom)).
+- `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
+  guards against it in `rt-web`. Check again when upgrading; the author may want
+  to report it upstream.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
 - `__div` can be removed once `rustc` ships an LLVM with issue 246503 fixed.
@@ -84,7 +84,8 @@ export function sum(n: i32): number {
 ## Set up another machine
 
 Developed on macOS (Apple silicon) with rustc and cargo 1.100.0, wasm-pack
-0.15.1, Node 26.13.1, Python 3.9 and Google Chrome. Crate versions are pinned in
+0.15.1, Node 26.13.1, Python 3.9 and Google Chrome (`cargo test -- --ignored`
+needs it; set `CHROME` if it is elsewhere). Crate versions are pinned in
 `Cargo.toml` and `Cargo.lock`.
 
 1. Clone. The remote uses `duyduc-dev.github.com`, an SSH host name of your own,
@@ -130,6 +131,8 @@ Claude Code's saved memory and chat history stay on the old machine;
 2. Snapshots of earlier examples change only when intended.
 3. The [random-program tests](../tools/fuzz/README.md) for what changed. Break the
    new rule on purpose once, to see that a test notices.
-4. The new example in headless Chrome (`tools/fuzz/page_check.mjs`).
-5. `node bench/bench.mjs` if speed could have changed; report slowdowns.
+4. A new example in headless Chrome (`tools/fuzz/page_check.mjs`, or `tests/dom`
+   for pages that use the DOM).
+5. `node bench/bench.mjs` (and `bench/dom.mjs`) if speed could have changed;
+   report slowdowns.
 6. Update the README, the decisions table and this file, then commit and push.

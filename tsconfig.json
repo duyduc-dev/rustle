@@ -7,5 +7,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["types/tsrs.d.ts", "examples/*.ts", "tests/run/*.ts"]
+  "include": ["types/tsrs.d.ts", "examples/*.ts", "tests/run/*.ts", "tests/dom/*.ts", "bench/*.ts"]
 }

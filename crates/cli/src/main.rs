@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use tsrs_checker::type_name;
-use tsrs_checker::typed::Program;
+use tsrs_checker::typed::{Function, Program, Type};
 use tsrs_frontend::Diagnostic;
 
 const USAGE: &str = "usage: tsrs build <file.ts>";
@@ -15,14 +15,16 @@ const USAGE: &str = "usage: tsrs build <file.ts>";
 // `include_str!` copies a file's text into the compiled program.
 const PAGE_TEMPLATE: &str = include_str!("page.html");
 
-/// The runtime library, copied into crates that use it.
+/// The runtime libraries, copied into crates that use them.
 const RUNTIME: &str = include_str!("../../rt-core/src/lib.rs");
+const WEB_RUNTIME: &str = include_str!("../../rt-web/src/web.rs");
 
-// Versions used by generated crates. Keep `wasm-bindgen` and `ryu-js` in step
-// with the workspace `Cargo.toml`.
+// Versions used by generated crates. Keep them in step with the workspace
+// `Cargo.toml`, and the `web-sys` features too.
 const WASM_BINDGEN_VERSION: &str = "0.2.130";
 const JS_SYS_VERSION: &str = "0.3.107";
 const RYU_JS_VERSION: &str = "1.0.4";
+const WEB_SYS_VERSION: &str = "0.3.107";
 
 fn main() -> ExitCode {
     // The first argument is the program's own path, so skip it.
@@ -70,13 +72,17 @@ fn build(source_path: &Path) -> Result<(), String> {
     if generated.needs_runtime {
         write(&source_dir.join("__rt.rs"), RUNTIME)?;
     }
+    if generated.needs_web {
+        write(&source_dir.join("__web.rs"), WEB_RUNTIME)?;
+    }
     if let Some(lines) = &generated.stop_lines {
-        let stops = tsrs_codegen::stops_module(&name, &file_name.to_string_lossy(), lines);
+        let source_file = file_name.to_string_lossy();
+        let stops = tsrs_codegen::stops_module(&name, &source_file, lines, generated.needs_web);
         write(&source_dir.join("__stops.rs"), &stops)?;
     }
     write(
         &crate_dir.join("Cargo.toml"),
-        &manifest(&name, generated.needs_runtime),
+        &manifest(&name, generated.needs_runtime, generated.needs_web),
     )?;
     write(&crate_dir.join("index.html"), &page(&program, &name))?;
     println!("generated {}", rust_path.display());
@@ -146,7 +152,15 @@ fn output_name(stem: &str) -> String {
 }
 
 /// The `Cargo.toml` of the generated crate.
-fn manifest(name: &str, needs_runtime: bool) -> String {
+fn manifest(name: &str, needs_runtime: bool, needs_web: bool) -> String {
+    let web_dependencies = if needs_web {
+        format!(
+            "web-sys = {{ version = \"={WEB_SYS_VERSION}\", features = \
+             [\"Document\", \"Element\", \"Node\", \"Window\"] }}\n"
+        )
+    } else {
+        String::new()
+    };
     let runtime_dependencies = if needs_runtime {
         format!("js-sys = \"={JS_SYS_VERSION}\"\nryu-js = \"={RYU_JS_VERSION}\"\n")
     } else {
@@ -167,7 +181,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wasm-bindgen = "={WASM_BINDGEN_VERSION}"
-{runtime_dependencies}
+{runtime_dependencies}{web_dependencies}
 # Favor speed over compile time.
 [profile.release]
 # `i32` arithmetic stops with an error instead of silently wrapping around.
@@ -182,14 +196,22 @@ codegen-units = 1
     )
 }
 
-/// A page with one small form per exported function.
+/// A page with one small form per exported function. A program that uses the DOM
+/// and exports `main(): void` has `main` run when the page loads instead.
 fn page(program: &Program, name: &str) -> String {
+    let starts = |function: &&Function| {
+        program.uses_dom
+            && function.name == "main"
+            && function.params.is_empty()
+            && function.return_type == Type::Void
+    };
+    let runs_main = program.functions.iter().any(|f| f.exported && starts(&f));
     // Names are checked to be ASCII letters, digits and `_`, so they need no
     // escaping inside these JS strings.
     let functions: Vec<String> = program
         .functions
         .iter()
-        .filter(|function| function.exported)
+        .filter(|function| function.exported && !starts(function))
         .map(|function| {
             let params: Vec<String> = function
                 .params
@@ -213,5 +235,6 @@ fn page(program: &Program, name: &str) -> String {
 
     PAGE_TEMPLATE
         .replace("__MODULE__", name)
+        .replace("/*__RUNS_MAIN__*/false", &runs_main.to_string())
         .replace("/*__FUNCTIONS__*/", &functions.join(",\n        "))
 }

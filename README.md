@@ -6,15 +6,16 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M5c, which completes closures and unions.** Numbers, `i32`, booleans,
-strings, arrays, interfaces, classes, nullable values, unions (of simple types and
-of objects), functions, closures, branches, `switch` and loops are type-checked,
-compiled, and run in the browser. Next: the browser DOM.
+**Status: M6, the browser and a small part of the DOM.** Numbers, `i32`,
+booleans, strings, arrays, interfaces, classes, nullable values, unions (of simple
+types and of objects), functions, closures, branches, `switch`, loops, page
+elements and click listeners are type-checked, compiled, and run in the browser.
+Next: developer experience (watch mode, dev server).
 
 ## One-time setup
 
 You need [rustup](https://rustup.rs), Python 3 (to serve pages), and Node (tests
-and benchmark only). Node must be able to run `.ts` files directly; tested with
+and benchmarks only). The browser tests also need Google Chrome. Node must be able to run `.ts` files directly; tested with
 26.13.
 
 ```sh
@@ -140,6 +141,9 @@ fn sumTo(n: f64) -> f64 {
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
   `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` and `for ... of`.
+- The page: `HTMLElement`, `document.getElementById`, `document.createElement`,
+  `appendChild`, `textContent` and `addEventListener("click", ...)`. See
+  [The page](#the-page).
 
 Anything else is rejected with an error.
 
@@ -633,6 +637,106 @@ return values.map(|n: i32, _: i32| -> i32 {
 - Not yet: `function` expressions, nested function declarations, generic and
   optional parameters, `sort`.
 
+## The page
+
+A part of the DOM works, under its real names. From
+[examples/counter.ts](examples/counter.ts):
+
+```ts
+export function main(): void {
+  const app: HTMLElement | null = document.getElementById("app");
+  if (app === null) {
+    return;
+  }
+  const button: HTMLElement = document.createElement("button");
+  let count: i32 = 0;
+  button.textContent = "0";
+  app.appendChild(button);
+  // ...
+}
+```
+
+```sh
+cargo tsrs build examples/counter.ts
+python3 -m http.server 8080 --bind 127.0.0.1 --directory build/counter
+open http://127.0.0.1:8080
+```
+
+The generated page runs an exported `main(): void` when it loads. `main` can
+build its interface inside `<div id="app">`.
+
+A listener, from the same example:
+
+```ts
+element("button", "+", box).addEventListener("click", (): void => {
+  counter.change(1);
+});
+```
+
+```rust
+element(Str::new("button"), Str::new("+"), r#box.clone()).on_click({
+    let counter = Rc::clone(&counter);
+    Rc::new(move || {
+        // from counter.ts:68
+        counter.change(1);
+    })
+});
+```
+
+| TS | Rust | Notes |
+|---|---|---|
+| `HTMLElement` | `HTMLElement`, from the browser runtime | a shared handle to an element of the page |
+| `document.getElementById(id)` | `__web::get_element_by_id(&id)` | gives `Option<HTMLElement>` |
+| `document.createElement(tag)` | `__web::create_element(&tag)` | |
+| `a.appendChild(b)` | `a.append_child(&b)` | returns nothing |
+| `e.textContent`, `e.textContent = s` | `e.text_content()`, `e.set_text_content(s)` | |
+| `e.addEventListener("click", f)` | `e.on_click(f)` | `f` runs later, called by the browser |
+| `a === b` | `a == b` | the very same element |
+
+The runtime is [crates/rt-web/src/web.rs](crates/rt-web/src/web.rs), built on
+[`web-sys`](https://crates.io/crates/web-sys), and copied into every build that
+uses the page.
+
+**Rules and limits**
+
+- Only `click` listeners, and the listener must be an arrow function written in
+  place. JavaScript adds one function only once however often it is passed, which
+  tsrs function values cannot imitate. A listener gets no event object.
+- Not yet: attributes, `id`, `className`, `style`, input values, other events,
+  removing elements (assigning `textContent` removes an element's children),
+  `querySelector`, timers.
+- There are no module-level variables. Keep state in objects that listeners use.
+- Exported functions cannot take or return elements.
+- **Memory leak:** a listener that uses its own element, such as
+  `button.addEventListener("click", (): void => { button.textContent = "x"; })`,
+  keeps that element alive for good. JavaScript would free both once the element
+  is discarded. In a test, 60,000 such discarded buttons holding 1 KB or more each
+  grew the Wasm memory to 235 MB; without the self-reference it stayed at 9 MB.
+
+**Delayed text.** `textContent` is written to the page when something else needs
+the page, or when the call ends. Assigning one element many times in a row writes
+once. The program sees the same results as in JS: browser tests run the same
+source both ways and compare the page. Two differences remain. Code watching the
+page from outside, such as a `MutationObserver`, sees fewer changes. And if the
+engine cuts a call off (too many nested calls), its last assignment may be
+missing.
+
+**Speed.** Do not expect DOM work to be faster than in plain JS. Every operation
+crosses between Wasm and JavaScript, and strings are copied. See
+[the DOM measurements](#dom).
+
+**When a program with a page stops**, its listeners are switched off, because the
+memory they use is damaged. The generated page shows the report and a button that
+loads the page again. In your own page, watch `console.error` for messages that
+start with `tsrs stopped`. Exported functions keep working, on a fresh instance
+that knows nothing of the old one's state.
+
+While testing this we found that `wasm-bindgen` 0.2.130 does not protect old
+listeners itself: the first click on one after the instance was marked for
+replacement ran old data on the new instance and failed with
+`memory access out of bounds`. tsrs therefore checks in JavaScript, before
+calling into Wasm, that the instance a listener belongs to is still in use.
+
 ## When a program stops
 
 The reason and source line go to `console.error`, and the JS caller gets a
@@ -688,8 +792,10 @@ The call that finds the flag still set runs on the old instance, and the one aft
 it gets a fresh one, so cut-off calls cannot pile up. If memory is completely
 full, that one call in between can still fail. A tiny function called 100 million
 times showed no measurable extra cost (about 5.7 ns
-per call before and after). Calls from JavaScript cannot overlap yet; passing JS
-functions in, planned for the browser milestone, will need a counter here.
+per call before and after). In programs
+that use the page, calls can overlap, since the DOM may call back into Wasm while
+Wasm waits for it. Those programs count the calls under way instead
+(`enter` and `leave` in the browser runtime).
 
 **Long chains.** Rust frees an object's fields while freeing the object, which
 overflowed the stack for a chain of 20,000 links. Types that can refer to
@@ -827,6 +933,27 @@ recursive function.
 
 These numbers are from Node. Other browsers' engines will differ.
 
+### DOM
+
+Headless Chrome on the same machine, measured 2026-11-30. Median of 7 runs after 2
+warm-up runs, minimum and maximum in brackets; the second of two runs. Layout and
+painting are not counted.
+
+| Benchmark | Plain JS | tsrs Wasm | Result |
+|---|---|---|---|
+| `sameElement(100000)`: one element's text, over and over | 13 ms [13-15] | 6.1 ms [6.1-6.2] | Wasm 2.1x faster, only thanks to delayed text |
+| `twoElements(100000)`: two elements in turn | 12 ms [11-15] | 32 ms [31-39] | **Wasm 2.7x slower** |
+| `createRows(20000)`: create, fill and append | 4.5 ms [4.4-4.9] | 13 ms [13-14] | **Wasm 2.9x slower** |
+| `readText(100000)`: read a text just written | 1.7 ms [1.6-2.8] | 0.3 ms [0.2-0.4] | faster, but the page is never asked: not typical |
+| `computeAndShow(100000000)`: arithmetic, few writes | 80 ms [80-82] | 80 ms [80-82] | equal |
+| 100,000 clicks on one listener | 85 ms [75-108] | 121 ms [113-147] | Wasm 1.4x slower |
+
+Without delayed text, `sameElement` took 42 ms and `readText` 14 ms; the other
+rows did not change beyond their usual spread. Passing strings to the page another
+way (UTF-16 directly) was slower: 47 ms for `twoElements`.
+
+Reproduce with `cargo tsrs build bench/dom.ts && node bench/dom.mjs`.
+
 ## Tests
 
 ```sh
@@ -839,6 +966,10 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
   `UPDATE_SNAPSHOTS=1 cargo test` and review the diff.
 - **Errors** (`crates/frontend/tests`, `crates/checker/tests`): rejected source
   and the message shown, plus programs that must be accepted.
+- **Browser tests** (`tests/dom`, part of the run tests): DOM programs in
+  headless Chrome, as plain JS and as Wasm, with the page compared after every
+  step; and what stops do to a page. They need Google Chrome; set `CHROME` to its
+  path if it is not at the macOS default.
 - **Run tests** (`crates/cli/tests`): functions in `tests/run/*.ts` and
   `examples/fib.ts` are called in plain JS and in Wasm. Results must be
   identical, listed failures must stop with the expected message, and the module
@@ -861,9 +992,10 @@ crates/frontend/    parse with oxc, reject unsupported syntax, build our AST
 crates/checker/     check types, build the typed tree
 crates/codegen/     typed tree -> Rust source
 crates/rt-core/     runtime library used by generated code
+crates/rt-web/      browser runtime: elements, listeners
 crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
-tests/              snapshots and run tests
+tests/              snapshots, run tests and browser tests
 bench/              JS vs Wasm benchmark
 tools/fuzz/         random-program tests
 types/              declarations for editors, and a shim to run files in Node

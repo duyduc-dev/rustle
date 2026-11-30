@@ -8,6 +8,7 @@
 //! that result gives up quietly (with `?`), so one mistake is reported once.
 
 mod closures;
+mod dom;
 mod expressions;
 mod narrow;
 mod objects;
@@ -111,6 +112,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             union_names: program.union_names.clone(),
             types,
             functions,
+            uses_dom: program.uses_dom,
         })
     } else {
         checker
@@ -167,6 +169,7 @@ impl Checker {
                     | Type::Union(_)
                     | Type::Tagged(_)
                     | Type::Function { .. }
+                    | Type::Element
             )
         };
         if function.exported && (types.any(shared) || shared(&function.return_type)) {
@@ -618,7 +621,8 @@ impl Checker {
                 // `return log();` is fine when `log` returns nothing either.
                 if let ExprKind::Call { .. }
                 | ExprKind::MethodCall { .. }
-                | ExprKind::Apply { .. } = value.kind
+                | ExprKind::Apply { .. }
+                | ExprKind::Document { .. } = value.kind
                 {
                     let call = self.call_statement(value)?;
                     if call.ty == Type::Void {
@@ -712,6 +716,7 @@ pub fn type_name(ty: &Type) -> String {
         Type::Boolean => "boolean",
         Type::String => "string",
         Type::Void => "void",
+        Type::Element => "HTMLElement",
     };
     name.to_string()
 }

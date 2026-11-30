@@ -35,6 +35,16 @@ fn check(source: &str) {
 }
 
 #[test]
+fn counter() {
+    check("examples/counter.ts");
+}
+
+#[test]
+fn page() {
+    check("tests/dom/page.ts");
+}
+
+#[test]
 fn fib() {
     check("examples/fib.ts");
 }

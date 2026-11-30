@@ -20,8 +20,8 @@ use oxc_syntax::operator::{
 };
 
 use crate::ast::{
-    Arrow, AssignOp, BinaryOp, BindingId, Case, Expr, ExprKind, Function, Param, Pos, Program,
-    Property, Stmt, StmtKind, Type, TypeKind, TypeTag, UnaryOp,
+    Arrow, AssignOp, BinaryOp, BindingId, Case, DomOp, Expr, ExprKind, Function, Param, Pos,
+    Program, Property, Stmt, StmtKind, Type, TypeKind, TypeTag, UnaryOp,
 };
 use crate::diagnostic::{Diagnostic, LineIndex};
 use crate::types::TypeSource;
@@ -33,6 +33,7 @@ use crate::types::TypeSource;
 /// export with the same name would redeclare or hide them and break loading.
 /// (`then` would make the imported module look like a Promise.)
 const RESERVED_EXPORTS: &[&str] = &[
+    "CLOSURE_DTORS",
     "DataView",
     "Error",
     "MAX_SAFARI_DECODE_BYTES",
@@ -47,12 +48,14 @@ const RESERVED_EXPORTS: &[&str] = &[
     "Uint8Array",
     "WASM_VECTOR_LEN",
     "WebAssembly",
+    "addToExternrefTable0",
     "cachedDataViewMemory0",
     "cachedTextDecoder",
     "cachedTextEncoder",
     "cachedUint16ArrayMemory0",
     "cachedUint8ArrayMemory0",
     "console",
+    "debugString",
     "decodeText",
     "fetch",
     "getArrayU16FromWasm0",
@@ -60,8 +63,10 @@ const RESERVED_EXPORTS: &[&str] = &[
     "getStringFromWasm0",
     "getUint16ArrayMemory0",
     "getUint8ArrayMemory0",
+    "handleError",
     "initSync",
     "isLikeNone",
+    "makeClosure",
     "memory",
     "numBytesDecoded",
     "passStringToWasm0",
@@ -73,6 +78,9 @@ const RESERVED_EXPORTS: &[&str] = &[
 ];
 
 const BAD_TARGET: &str = "only variables, fields and array elements can be assigned to";
+
+const DOCUMENT_HELP: &str =
+    "tsrs supports `document.getElementById(id)` and `document.createElement(tag)`";
 
 /// Functions that exist without being declared in the file.
 const BUILTINS: &[&str] = &["toI32"];
@@ -119,6 +127,9 @@ pub(crate) struct Lowerer {
     captured: HashSet<BindingId>,
     assigned_by_closures: HashSet<BindingId>,
     arrow_count: usize,
+    /// Set once the page is mentioned. A `Cell` can be changed through `&self`,
+    /// which lowering a type has.
+    uses_dom: std::cell::Cell<bool>,
 }
 
 /// What is being learned about one arrow function.
@@ -154,6 +165,7 @@ pub(crate) fn lower(
         captured: HashSet::new(),
         assigned_by_closures: HashSet::new(),
         arrow_count: 0,
+        uses_dom: std::cell::Cell::new(false),
     };
 
     if let Some(directive) = program.directives.first() {
@@ -213,7 +225,9 @@ pub(crate) fn lower(
         };
         let name = id.name.as_str();
         lowerer.check_name(name, id.span)?;
-        if exported && RESERVED_EXPORTS.contains(&name) {
+        // The loader's own names for listeners start with `wasm_bindgen_`.
+        let used_by_loader = RESERVED_EXPORTS.contains(&name) || name.starts_with("wasm_bindgen_");
+        if exported && used_by_loader {
             return Err(lowerer.error(
                 id.span,
                 format!("`{name}` is a reserved name and cannot be exported"),
@@ -244,6 +258,7 @@ pub(crate) fn lower(
         types,
         union_names: std::mem::take(&mut lowerer.union_names),
         functions,
+        uses_dom: lowerer.uses_dom.get(),
     })
 }
 
@@ -413,6 +428,12 @@ impl Lowerer {
                 let arguments = reference.type_arguments.as_ref().expect("just checked");
                 let element = self.value_type(&arguments.params[0])?;
                 Ok(Type::Array(Box::new(element)))
+            }
+            TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_none() && is_named(reference, "HTMLElement") =>
+            {
+                self.uses_dom.set(true);
+                Ok(Type::Element)
             }
             TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
                 let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
@@ -1166,6 +1187,11 @@ impl Lowerer {
                     return Err(self.error(span, "`undefined` is not supported: use `null`"));
                 }
                 let name = node.name.as_str();
+                if self.is_document(expression) {
+                    return Err(self
+                        .error(span, "`document` cannot be used as a value")
+                        .with_help(DOCUMENT_HELP));
+                }
                 if self.find(name).is_none() && self.function_names.contains(name) {
                     if BUILTINS.contains(&name) {
                         return Err(self.error(span, format!("`{name}` can only be called")));
@@ -1278,6 +1304,11 @@ impl Lowerer {
                 if node.optional {
                     return Err(self.error(span, "optional chaining `?.` is not supported"));
                 }
+                if self.is_document(&node.object) {
+                    return Err(self
+                        .error(span, format!("`document.{property}` is not supported"))
+                        .with_help(DOCUMENT_HELP));
+                }
                 self.check_known_object(&node.object, property)?;
                 ExprKind::Member {
                     object: Box::new(self.expression(&node.object)?),
@@ -1368,6 +1399,24 @@ impl Lowerer {
                 }
                 Ok(ExprKind::Call {
                     callee: name.to_string(),
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
+            Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_document(&member.object) =>
+            {
+                let op = match member.property.name.as_str() {
+                    "getElementById" => DomOp::GetElementById,
+                    "createElement" => DomOp::CreateElement,
+                    other => {
+                        return Err(self
+                            .error(member.span, format!("`document.{other}` is not supported"))
+                            .with_help(DOCUMENT_HELP));
+                    }
+                };
+                self.uses_dom.set(true);
+                Ok(ExprKind::Document {
+                    op,
                     args: self.arguments(&node.arguments)?,
                 })
             }
@@ -1568,6 +1617,15 @@ impl Lowerer {
     }
 
     /// Gives `Math.floor` a clearer message than "cannot find name `Math`".
+    /// Is this the browser's `document`, not something of the same name that the
+    /// file declares?
+    fn is_document(&self, expression: &Expression) -> bool {
+        matches!(expression, Expression::Identifier(id)
+            if id.name == "document"
+                && self.find("document").is_none()
+                && !self.function_names.contains("document"))
+    }
+
     fn check_known_object(&self, object: &Expression, property: &str) -> Lowered<()> {
         if let Expression::Identifier(id) = object {
             let name = id.name.as_str();
