@@ -25,10 +25,12 @@ impl Generator {
     pub(crate) fn type_declaration(&mut self, declaration: &TypeDecl) {
         self.last_comment_line = 0;
         self.source_comment(declaration.line);
+        self.mark(declaration.line);
         let name = rust_name(&declaration.name);
         self.line(&format!("struct {name} {{"));
         self.depth += 1;
         for field in &declaration.fields {
+            self.mark(field.line);
             let ty = self.type_text(&field.ty);
             let cell = self.field_cell(&declaration.name, &field.ty);
             self.line(&format!("{}: {cell}<{ty}>,", rust_name(&field.name)));

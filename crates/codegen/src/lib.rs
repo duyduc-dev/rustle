@@ -150,9 +150,27 @@ pub struct Generated {
     pub needs_runtime: bool,
     /// The file uses the page: the browser runtime, as `mod __web`.
     pub needs_web: bool,
-    /// Set when the file has exports and therefore uses `mod __stops`. Pairs of
-    /// (line in `rust`, line in the source), for `stops_module`.
-    pub stop_lines: Option<Vec<(u32, u32)>>,
+    /// The file has exports, and therefore uses `mod __stops`.
+    pub has_exports: bool,
+    /// Pairs of (line in `rust`, line in the source), ordered by the first.
+    pub source_lines: Vec<(u32, u32)>,
+    /// The line of `rust` where the helper functions start, which come from no
+    /// line of the source.
+    helpers_line: u32,
+}
+
+impl Generated {
+    /// The source line behind a line of `rust`, if there is one.
+    pub fn source_line(&self, rust_line: u32) -> Option<u32> {
+        if rust_line >= self.helpers_line {
+            return None;
+        }
+        // The number of entries at or before this line.
+        let before = self
+            .source_lines
+            .partition_point(|&(line, _)| line <= rust_line);
+        Some(self.source_lines.get(before.checked_sub(1)?)?.1)
+    }
 }
 
 pub fn generate(program: &Program) -> Generated {
@@ -245,6 +263,8 @@ pub fn generate(program: &Program) -> Generated {
         generator.line("");
         generator.function(function);
     }
+    // Source line 0 does not exist: it marks where the helpers start.
+    generator.mark(0);
     if generator.uses_to_i32 {
         generator.out.push_str(TO_I32);
     }
@@ -313,12 +333,19 @@ pub fn generate(program: &Program) -> Generated {
         }
     }
     generator.out.insert_str(header_end, &header);
-    let (rust, source_lines) = take_marks(&generator.out);
+    let (rust, mut source_lines) = take_marks(&generator.out);
+    let helpers_line = source_lines
+        .iter()
+        .find(|&&(_, source)| source == 0)
+        .map_or(u32::MAX, |&(line, _)| line);
+    source_lines.retain(|&(_, source)| source != 0);
     Generated {
         rust,
         needs_runtime: !runtime_types.is_empty(),
         needs_web: generator.uses_dom,
-        stop_lines: has_exports.then_some(source_lines),
+        has_exports,
+        source_lines,
+        helpers_line,
     }
 }
 

@@ -13,16 +13,23 @@ fn run(command: &mut Command) {
 
 /// `source` and `cases` are paths relative to the repository root.
 fn compare_with_js(source: &str, cases: &str) {
+    compare(source, cases, &[]);
+}
+
+fn compare(source: &str, cases: &str, build_flags: &[&str]) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    // A scratch folder that Cargo provides to integration tests.
-    let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    // A scratch folder that Cargo provides to integration tests. Builds with
+    // flags get their own, so that they do not replace each other's results.
+    let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(build_flags.concat());
+    std::fs::create_dir_all(&work_dir).unwrap();
     let source = root.join(source);
     let name = source.file_stem().unwrap().to_str().unwrap();
 
     run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
         .arg("build")
         .arg(&source)
-        .current_dir(work_dir));
+        .args(build_flags)
+        .current_dir(&work_dir));
     run(Command::new("node")
         .arg(root.join("tests/run/compare.mjs"))
         .arg(&source)
@@ -172,6 +179,32 @@ fn page_matches_js_in_chrome() {
         .arg("--no-warnings")
         .arg(root.join("tests/dom/run.mjs"))
         .arg(&work_dir));
+}
+
+/// `tsrs serve` with edits to the file, watched in headless Chrome.
+#[test]
+#[ignore = "needs wasm-pack, Node and Chrome: cargo test -- --ignored"]
+fn serve_rebuilds_and_reloads_the_page() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    run(Command::new("node")
+        .arg("--no-warnings")
+        .arg(root.join("tests/dom/serve.mjs"))
+        .arg(env!("CARGO_BIN_EXE_tsrs"))
+        .arg(Path::new(env!("CARGO_TARGET_TMPDIR")).join("serve")));
+}
+
+/// A quick build is compiled differently, so the cases that depend on how the
+/// code is compiled are run on it as well.
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn quick_builds_match_js() {
+    for name in ["overflow", "float_division", "integers", "semantics"] {
+        compare(
+            &format!("tests/run/{name}.ts"),
+            &format!("tests/run/{name}.cases.json"),
+            &["--quick"],
+        );
+    }
 }
 
 #[test]

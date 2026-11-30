@@ -12,29 +12,24 @@ Last updated 2026-11-30.
 | M4 data: strings, arrays, objects, classes, `T \| null` | done |
 | M5 closures, array methods, unions, `switch` | done |
 | M6 browser and DOM runtime | done |
-| M7 developer experience | **planned, waiting for OK** |
+| M7 developer experience | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M6 all fast and end-to-end tests (including the ones in headless
+At the end of M7 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: M7
+## Next step: not decided
 
-Proposed on 2026-11-30. **Not approved or started.**
+Every milestone in the brief before the native phase is done. Ask the author which
+comes next. Candidates:
 
-1. `tsrs watch <file>`: build again when the file changes.
-2. `tsrs serve <file>`: watch, serve the build folder, and reload the page after
-   each build.
-3. Faster rebuilds: measure where the time goes first. Add a quick development
-   build without optimization.
-4. When `rustc` rejects generated code, show the `.ts` line it came from, using
-   the line table that stops already use.
-5. Check what `wasm-opt` step `wasm-pack` already runs, then measure file size and
-   speed with other settings.
-
-Open design choice (items 1 and 2): only the standard library, which means
-checking file times in a loop and writing a very small file server (recommended),
-or the `notify` and `tiny_http` crates.
+- more of the DOM: attributes, input values, removing elements, more events,
+  timers. Without these, forms and lists with deletion cannot be written;
+- everyday language gaps: `console.log`, `Math.*`, `? :`, more string and array
+  methods;
+- speed gaps: formatting numbers, linked lists, creating closures, DOM strings;
+- the memory leaks from cycles, including listeners that use their own element;
+- the native and server phase, only when the author asks for it.
 
 ## Known limits and rough edges
 
@@ -59,6 +54,8 @@ to surprise:
   to report it upstream.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
+- `tsrs watch` follows one file. A quick build is not a debug build: there are no
+  Wasm source maps or debugger support.
 - `__div` can be removed once `rustc` ships an LLVM with issue 246503 fixed.
 
 ## An untracked file that disappeared

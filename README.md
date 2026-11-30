@@ -6,17 +6,17 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M6, the browser and a small part of the DOM.** Numbers, `i32`,
-booleans, strings, arrays, interfaces, classes, nullable values, unions (of simple
-types and of objects), functions, closures, branches, `switch`, loops, page
-elements and click listeners are type-checked, compiled, and run in the browser.
-Next: developer experience (watch mode, dev server).
+**Status: M7, developer tools.** Numbers, `i32`, booleans, strings, arrays,
+interfaces, classes, nullable values, unions (of simple types and of objects),
+functions, closures, branches, `switch`, loops, page elements and click listeners
+are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
+reloads the page after each change. Next: not decided yet.
 
 ## One-time setup
 
-You need [rustup](https://rustup.rs), Python 3 (to serve pages), and Node (tests
-and benchmarks only). The browser tests also need Google Chrome. Node must be able to run `.ts` files directly; tested with
-26.13.
+You need [rustup](https://rustup.rs), and for tests and benchmarks only: Node
+(able to run `.ts` files directly; tested with 26.13), Python 3 for the
+random-program tests, and Google Chrome for the browser tests.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # Rust standard library for Wasm
@@ -43,9 +43,30 @@ build/fib/
   Cargo.toml     generated
   pkg/           fib_bg.wasm, fib.js (loader), fib.d.ts (types)
   index.html     test page with one form per exported function
+build/.cargo-target/   what Cargo compiles, shared by all of build/
 ```
 
-The first build of each file takes longer and needs a network connection.
+The first build compiles libraries: it takes about 10 seconds and needs a network
+connection. Later builds are much quicker (see [Build times](#build-times)).
+`build/` can be deleted at any time.
+
+## Work on a program
+
+```sh
+cargo tsrs serve examples/counter.ts     # open http://127.0.0.1:8080
+```
+
+`serve` builds the file, serves the page, and after each saved change builds again
+and reloads the page. A mistake is shown in the terminal, and the page stays as it
+was. `--port 0` picks a free port. `cargo tsrs watch <file>` does the same without
+a server.
+
+Both make **quick builds**. `cargo tsrs build --quick` makes one too, and
+`--release` makes `serve` or `watch` build fully. Results and stops, with their
+line numbers, are the same, though how deep recursion can go may differ. Use a
+release build to measure speed.
+
+The server is a small one for your own machine: it listens on `127.0.0.1` only.
 
 Then serve the folder and open the page:
 
@@ -176,7 +197,13 @@ Checks that are stricter than TypeScript:
 - A function that returns a value must do so on every path.
 
 Syntax errors, unsupported syntax and unknown names stop at the first one. A
-`rustc` error in generated code is a bug in tsrs.
+`rustc` error in generated code is a bug in tsrs. Its message then names the line
+of your file that the code came from:
+
+```
+  --> src/w.rs:14:8
+   = tsrs: from w.ts:1
+```
 
 ## `i32`
 
@@ -954,6 +981,32 @@ way (UTF-16 directly) was slower: 47 ms for `twoElements`.
 
 Reproduce with `cargo tsrs build bench/dom.ts && node bench/dom.mjs`.
 
+### Build times
+
+Same machine, measured 2026-11-30.
+
+| What is built | Release | Quick |
+|---|---|---|
+| The very first file (libraries are compiled) | 8.6 s | 9.3 s |
+| Another file, using libraries already compiled | 0.5-2.4 s | 0.6-2.4 s |
+| `shapes.ts` (small) after a change | 1.1 s | 0.4-0.5 s |
+| A 2,000-line program after a change | 2.6 s | 1.8 s |
+
+With `tsrs serve`, a change to the counter example reached the page in about 1
+second. The libraries are compiled once for release and once for quick builds.
+Before M7 every new file took 9 to 11 seconds, and each had its own 90 MB folder
+of compiled libraries.
+
+A quick build leaves out link-time optimization and `wasm-opt`. Run speed against
+a release build, over the benchmarks above (`node bench/bench.mjs --quick`): most
+were within 10%, some faster. `sumRemainders` was 1.31x slower, `manyClosures`
+1.19x, and `totalArea` 2x, although that one varies between about 33 and 64 ms
+even with unchanged code. A build without optimization would rebuild a little
+sooner, but ran one benchmark 36x slower, so tsrs does not offer it.
+
+Other `wasm-opt` levels (`-O3`, `-O4`, `-Os`, `-Oz`) gave the same speed and size
+as the one `wasm-pack` uses, so release builds are unchanged.
+
 ## Tests
 
 ```sh
@@ -970,6 +1023,8 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
   headless Chrome, as plain JS and as Wasm, with the page compared after every
   step; and what stops do to a page. They need Google Chrome; set `CHROME` to its
   path if it is not at the macOS default.
+- **Server test** (`tests/dom/serve.mjs`, part of the run tests): edits a file
+  under `tsrs serve` and watches the page in headless Chrome.
 - **Run tests** (`crates/cli/tests`): functions in `tests/run/*.ts` and
   `examples/fib.ts` are called in plain JS and in Wasm. Results must be
   identical, listed failures must stop with the expected message, and the module
@@ -996,7 +1051,7 @@ crates/rt-web/      browser runtime: elements, listeners
 crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots, run tests and browser tests
-bench/              JS vs Wasm benchmark
+bench/              JS vs Wasm benchmarks
 tools/fuzz/         random-program tests
 types/              declarations for editors, and a shim to run files in Node
 docs/BRIEF.md       project brief and decisions

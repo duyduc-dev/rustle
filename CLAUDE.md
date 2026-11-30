@@ -48,14 +48,14 @@ Run from the repository root.
 
 ```sh
 cargo tsrs build examples/shapes.ts        # -> build/shapes/ (alias in .cargo/config.toml)
-python3 -m http.server 8080 --bind 127.0.0.1 --directory build/shapes
+cargo tsrs serve examples/counter.ts       # quick build, serve, reload on change
 
 cargo test                                 # fast: snapshots, error messages, runtime
 cargo test -- --ignored                    # slow: Wasm against plain JS, in Node and Chrome
 cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 npx -p typescript tsc -p tsconfig.json     # examples and run tests must also be valid TS
-node bench/bench.mjs                       # needs the examples built first
+node bench/bench.mjs [--quick]             # builds the examples, then measures
 cargo tsrs build bench/dom.ts && node bench/dom.mjs   # DOM speed, in Chrome
 ```
 
@@ -90,8 +90,10 @@ source -> frontend (oxc, then our ast.rs) -> checker (typed.rs) -> codegen (Stri
 - **codegen** builds Rust text by hand so that `// from file.ts:12` comments
   survive. Invisible line marks in that text become the table that lets a stop
   report its source line.
-- **cli** writes a standalone crate. `crates/rt-core/src/lib.rs` is embedded with
-  `include_str!` and copied in as `__rt.rs`, so a dependency added to rt-core must
+- **cli** (`compile.rs`, `watch.rs`, `serve.rs`, `rustc.rs`) writes a standalone
+  crate. All crates under `build/` share one Cargo target folder, so each has its
+  own package name; the manifest has the release profile and a `quick` one.
+  `crates/rt-core/src/lib.rs` is embedded with `include_str!` and copied in as `__rt.rs`, so a dependency added to rt-core must
   also be added to the generated manifest, and the version constants in
   `cli/src/main.rs` must match the workspace `Cargo.toml`.
 
@@ -125,4 +127,7 @@ Rules that span crates:
   `crates/cli/tests/run.rs`. Every export needs cases. The format is explained at
   the top of `tests/run/compare.mjs`.
 - page behaviour: `tests/dom/`, which needs Chrome. `page.ts` runs as JS and as
-  Wasm and the pages must match; `stops.ts` runs as Wasm only.
+  Wasm and the pages must match; `stops.ts` runs as Wasm only. `serve.mjs`
+  edits a file under `tsrs serve`.
+- anything that depends on how Wasm is compiled (stack depth, float arithmetic)
+  must also be listed in `quick_builds_match_js`.

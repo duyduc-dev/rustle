@@ -184,3 +184,7 @@ Added after the original brief.
 | 2026-11-30 | M6: after a stop the page's listeners are switched off in JavaScript, and the generated page offers to start again. `wasm-bindgen` alone would let one old listener run on the new instance. |
 | 2026-11-30 | M6: programs that use the page count the calls under way, since the DOM can call back into Wasm. A generated page runs an exported `main(): void` on load. |
 | 2026-11-30 | M6 finding: DOM-heavy code is 1.4x to 2.9x slower than plain JS. A listener that uses its own element leaks that element. |
+| 2026-11-30 | M7: `watch` and `serve` use only the standard library: the file's text is compared every 200 ms, and a small server on `127.0.0.1` reloads pages through a script it adds to them. |
+| 2026-11-30 | M7: all generated crates in `build/` share `build/.cargo-target`, so libraries compile once. Each crate therefore has its own package name. |
+| 2026-11-30 | M7: a quick build is the release build without link-time optimization and `wasm-opt`. A debug build was rejected: up to 36x slower to run. |
+| 2026-11-30 | M7: `wasm-opt` stays at the level `wasm-pack` uses. Other levels measured the same. |

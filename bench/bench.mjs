@@ -1,6 +1,8 @@
 // Benchmarks plain JS against the Wasm that tsrs builds from the same .ts file.
 //
-// usage (from anywhere): node bench/bench.mjs
+// usage (from anywhere): node bench/bench.mjs [--quick]
+//
+// With --quick, it measures `tsrs build --quick` instead of the release build.
 //
 // Each measurement runs in a fresh Node process, so one implementation cannot
 // affect how the other is optimized.
@@ -72,8 +74,9 @@ async function measure(index, implementation) {
 }
 
 function main() {
+  const flags = process.argv.includes("--quick") ? ["--quick"] : [];
   for (const file of new Set(CASES.map((c) => c.file))) {
-    execFileSync("cargo", ["tsrs", "build", `examples/${file}.ts`], {
+    execFileSync("cargo", ["tsrs", "build", `examples/${file}.ts`, ...flags], {
       cwd: root,
       stdio: ["ignore", "ignore", "inherit"],
     });
@@ -82,6 +85,7 @@ function main() {
   console.log(`\nNode ${process.version} (V8 ${process.versions.v8})`);
   console.log(`${cpus()[0].model}, ${process.platform} ${process.arch}`);
   console.log(`median of ${TIMED_RUNS} runs after ${WARMUP_RUNS} warm-up runs; min-max in brackets\n`);
+  console.log(flags.length ? "quick build\n" : "release build\n");
   console.log("| Benchmark | Plain JS | tsrs Wasm | Result |");
   console.log("|---|---|---|---|");
 
