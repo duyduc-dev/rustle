@@ -718,6 +718,74 @@ fn shifted(n: i32) -> i32 {
     return list.shift();
 }
 
+// from array_methods.ts:263
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "atEnds")]
+pub fn __export_atEnds(length: f64, a: f64, from: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&atEnds(__exact_i32(length), a, from));
+    __stops::leave();
+    __result
+}
+
+// from array_methods.ts:263
+fn atEnds(length: i32, a: f64, from: f64) -> Str {
+    // from array_methods.ts:264
+    let list: Array<f64> = mixed(4, length);
+    // from array_methods.ts:265
+    let maybe: Array<Option<Str>> = Array::from_vec(vec![Some(Str::new("x")), None, Some(Str::new("y"))]);
+    // from array_methods.ts:266
+    let words: Array<Str> = Array::from_vec(vec![Str::new("p"), Str::new("q")]);
+    // from array_methods.ts:267
+    let found: Option<f64> = list.at(a);
+    // from array_methods.ts:268
+    let other: f64 = list.at(a).unwrap_or_else(|| -7.0);
+    // from array_methods.ts:269
+    let held: Option<Str> = maybe.at(a).flatten();
+    // from array_methods.ts:270
+    let word: Str = maybe.at(a).flatten().unwrap_or_else(|| Str::literal(7, "fallback"));
+    // from array_methods.ts:271
+    let last: Str = words.at(-1.0).unwrap_or_else(|| words.get(0));
+    // from array_methods.ts:272
+    return Str::concat(&[&shown(found.map(|value| NumberOrString::Number(value))), &Str::new(" "), &Str::from(other), &Str::new(" "), &shown(held.clone().map(|value| NumberOrString::String(value))), &Str::new(" "), &word, &Str::new(" "), &last, &Str::new(" "), &Str::from(list.last_index_of(&2.0)), &Str::new(" "), &Str::from(list.last_index_of_from(&2.0, from)), &Str::new(" "), &Str::from(maybe.last_index_of_from(&None, from))]);
+}
+
+// from array_methods.ts:275
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "flattened")]
+pub fn __export_flattened(n: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&flattened(__exact_i32(n)));
+    __stops::leave();
+    __result
+}
+
+// from array_methods.ts:275
+fn flattened(n: i32) -> Str {
+    // from array_methods.ts:276
+    let grid: Array<Array<f64>> = Array::new();
+    // from array_methods.ts:277
+    {
+        let mut i: i32 = 0;
+        while i < n {
+            // from array_methods.ts:278
+            grid.push(mixed(i, i % 3));
+            // from array_methods.ts:277
+            i += 1;
+        }
+    }
+    // from array_methods.ts:280
+    let flat: Array<f64> = grid.flat();
+    // from array_methods.ts:281
+    flat.push(5.0);
+    // from array_methods.ts:282
+    let deeper: Array<Array<Array<i32>>> = Array::from_vec(vec![Array::from_vec(vec![Array::from_vec(vec![1]), Array::from_vec(vec![2, 3])]), Array::new(), Array::from_vec(vec![Array::from_vec(vec![4])])]);
+    // from array_methods.ts:283
+    let once: Array<Array<i32>> = deeper.flat();
+    // from array_methods.ts:284
+    return Str::concat(&[&numbers(flat.clone()), &Str::literal(4, " | "), &Str::from(grid.length()), &Str::literal(4, " | "), &Str::from(once.length()), &Str::new(" "), &once.flat().join(&Str::new(","))]);
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {

@@ -19,15 +19,16 @@ impl Checker {
         self.method_on(pos, object, method, args, false)
     }
 
-    /// The call in `object.method(...) ?? null` where the method is `find`,
-    /// which an array offers only there.
-    pub(crate) fn find_or_null(
+    /// The call on the left of `??`, for the methods that may give nothing:
+    /// `find` and `at` exist only there.
+    pub(crate) fn method_before_fallback(
         &mut self,
         pos: Pos,
         object: &ast::Expr,
+        method: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        self.method_on(pos, object, "find", args, true)
+        self.method_on(pos, object, method, args, true)
     }
 
     fn method_on(
@@ -36,7 +37,7 @@ impl Checker {
         object: &ast::Expr,
         method: &str,
         args: &[ast::Expr],
-        or_null: bool,
+        before_fallback: bool,
     ) -> Option<typed::Expr> {
         // `element.classList` and `element.style` exist only to be used at once.
         if let Some((owner, part)) = part_of(object) {
@@ -73,9 +74,10 @@ impl Checker {
                 self.plain_method(pos, object, name, args)
             }
             (Type::String, "slice") => self.slice(pos, object, args),
+            (Type::String, "at") => self.string_at(pos, object, args, before_fallback),
             (Type::String, name) => self.string_method(pos, object, name, args),
             (Type::Array(element), name) => {
-                self.array_member(pos, object, *element, name, args, or_null)
+                self.array_member(pos, object, *element, name, args, before_fallback)
             }
             _ => self.fail(pos, message),
         }

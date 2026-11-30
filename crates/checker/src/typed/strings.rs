@@ -18,4 +18,9 @@ pub enum StringMethod {
     PadStart,
     PadEnd,
     CharCodeAt,
+    CharAt,
+    Substring,
+    LastIndexOf,
+    /// Only on the left of `??`.
+    At,
 }

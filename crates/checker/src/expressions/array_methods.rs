@@ -7,7 +7,8 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 const METHODS: &str = "arrays support `push`, `pop`, `shift`, `unshift`, `map`, `filter`, \
      `forEach`, `reduce`, `some`, `every`, `find`, `findIndex`, `sort`, `indexOf`, \
-     `includes`, `join`, `slice`, `concat`, `reverse` and `splice` so far";
+     `lastIndexOf`, `includes`, `at`, `join`, `slice`, `concat`, `reverse`, `splice` and \
+     `flat` so far";
 
 /// The methods that take a callback, apart from `find` and `sort`.
 fn callback_method(name: &str) -> Option<ArrayMethod> {
@@ -32,7 +33,7 @@ impl Checker {
         element: Type,
         name: &str,
         args: &[ast::Expr],
-        or_null: bool,
+        before_fallback: bool,
     ) -> Option<typed::Expr> {
         if let Some(method) = callback_method(name) {
             return self.array_call(pos, object, element, name, method, args);
@@ -45,7 +46,9 @@ impl Checker {
             "pop" | "shift" => self.take_end(pos, object, element, name, args),
             "unshift" => self.unshift(pos, object, &element, args),
             "sort" => self.sort(pos, object, element, args),
-            "find" if or_null => {
+            "at" if before_fallback => self.array_at(pos, object, element, args),
+            "at" => self.at_needs_fallback(pos),
+            "find" if before_fallback => {
                 self.array_call(pos, object, element, name, ArrayMethod::Find, args)
             }
             "find" => {
@@ -133,6 +136,8 @@ pub(crate) fn list_method(name: &str) -> Option<ListMethod> {
         "slice" => ListMethod::Slice,
         "concat" => ListMethod::Concat,
         "reverse" => ListMethod::Reverse,
+        "lastIndexOf" => ListMethod::LastIndexOf,
+        "flat" => ListMethod::Flat,
         "splice" => ListMethod::Splice,
         _ => return None,
     })

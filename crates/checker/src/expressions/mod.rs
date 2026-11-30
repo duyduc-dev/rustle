@@ -2,6 +2,7 @@
 
 mod array_methods;
 mod arrays;
+mod at;
 mod binary;
 mod calls;
 mod comparisons;

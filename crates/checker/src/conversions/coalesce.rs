@@ -24,31 +24,27 @@ impl Checker {
         right: &ast::Expr,
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
-        // An array has `find` only here, where "not found" becomes `null`.
-        let find = match (&left.kind, &right.kind) {
-            (
-                ExprKind::MethodCall {
-                    object,
-                    method,
-                    args,
-                },
-                ExprKind::Null,
-            ) if method == "find" => Some((object, args)),
+        // `find` and `at` exist only here, where "nothing" becomes `null`. `find`
+        // only where the fallback is `null` itself.
+        let may_be_nothing = match &left.kind {
+            ExprKind::MethodCall {
+                object,
+                method,
+                args,
+            } if method == "at" || (method == "find" && matches!(right.kind, ExprKind::Null)) => {
+                Some((object, method, args))
+            }
             _ => None,
         };
-        let checked_left = match find {
-            Some((object, args)) => {
-                let call = self.find_or_null(left.pos, object, args)?;
-                if matches!(
-                    call.kind,
-                    typed::ExprKind::ArrayCall {
-                        method: typed::ArrayMethod::Find,
-                        ..
-                    }
-                ) {
+        let checked_left = match may_be_nothing {
+            Some((object, method, args)) => {
+                let call = self.method_before_fallback(left.pos, object, method, args)?;
+                // With `?? null`, the call alone is the result.
+                if matches!(right.kind, ExprKind::Null) && is_search(&call) {
                     return Some(call);
                 }
-                // A method of a class that happens to have this name.
+                // Otherwise it is an ordinary value that may be `null`, also
+                // where the method is a class's own.
                 Some(call)
             }
             None => self.raw(left, None),
@@ -179,4 +175,23 @@ impl Checker {
             },
         })
     }
+}
+
+/// Is this a `find` or an `at` of an array or a string, whose "nothing" is
+/// already `null`?
+fn is_search(call: &typed::Expr) -> bool {
+    use typed::{ArrayMethod, ExprKind as Typed, ListMethod, StringMethod};
+    matches!(
+        call.kind,
+        Typed::ArrayCall {
+            method: ArrayMethod::Find,
+            ..
+        } | Typed::ListCall {
+            method: ListMethod::At,
+            ..
+        } | Typed::StringCall {
+            method: StringMethod::At,
+            ..
+        }
+    )
 }

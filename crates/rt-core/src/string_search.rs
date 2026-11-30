@@ -15,6 +15,28 @@ impl Str {
         self.find(search, from).map_or(-1, |at| at as i32)
     }
 
+    /// `s.lastIndexOf(search)`
+    pub fn last_index_of(&self, search: &Str) -> i32 {
+        self.last_index_of_from(search, f64::INFINITY)
+    }
+
+    /// `s.lastIndexOf(search, from)`: the last match that starts at or before
+    /// `from`.
+    pub fn last_index_of_from(&self, search: &Str, from: impl Into<f64>) -> i32 {
+        let from = from.into();
+        // Unlike elsewhere, `NaN` means "from the end".
+        let from = if from.is_nan() { f64::INFINITY } else { from };
+        let (units, search) = (self.units(), search.units());
+        let Some(last) = units.len().checked_sub(search.len()) else {
+            return -1;
+        };
+        let start = self.position(from).min(last);
+        let found = (0..=start)
+            .rev()
+            .find(|&at| units[at..].starts_with(search));
+        found.map_or(-1, |at| at as i32)
+    }
+
     /// `s.includes(search)`
     pub fn includes(&self, search: &Str) -> bool {
         self.index_of(search) >= 0

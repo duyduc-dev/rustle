@@ -10,4 +10,9 @@ pub enum ListMethod {
     Reverse,
     /// `splice(start, count, ...items)`
     Splice,
+    LastIndexOf,
+    /// An array of arrays made into one.
+    Flat,
+    /// Only on the left of `??`.
+    At,
 }

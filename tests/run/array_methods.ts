@@ -260,3 +260,26 @@ export function shifted(n: i32): i32 {
   return list.shift();
 }
 
+export function atEnds(length: i32, a: number, from: number): string {
+  const list: number[] = mixed(4, length);
+  const maybe: (string | null)[] = ["x", null, "y"];
+  const words: string[] = ["p", "q"];
+  const found: number | null = list.at(a) ?? null;
+  const other: number = list.at(a) ?? -7;
+  const held: string | null = maybe.at(a) ?? null;
+  const word: string = maybe.at(a) ?? "fallback";
+  const last: string = words.at(-1) ?? words[0];
+  return `${shown(found)} ${other} ${shown(held)} ${word} ${last} ${list.lastIndexOf(2)} ${list.lastIndexOf(2, from)} ${maybe.lastIndexOf(null, from)}`;
+}
+
+export function flattened(n: i32): string {
+  const grid: number[][] = [];
+  for (let i: i32 = 0; i < n; i++) {
+    grid.push(mixed(i, i % 3));
+  }
+  const flat: number[] = grid.flat();
+  flat.push(5);
+  const deeper: i32[][][] = [[[1], [2, 3]], [], [[4]]];
+  const once: i32[][] = deeper.flat();
+  return `${numbers(flat)} | ${grid.length} | ${once.length} ${once.flat().join()}`;
+}

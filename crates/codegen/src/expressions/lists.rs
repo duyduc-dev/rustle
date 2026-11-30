@@ -2,7 +2,7 @@
 //! provides.
 
 use crate::generator::Generator;
-use tsrs_checker::typed::{Expr, ListMethod};
+use tsrs_checker::typed::{Expr, ListMethod, Type};
 
 impl Generator {
     pub(crate) fn list_call_text(
@@ -11,6 +11,7 @@ impl Generator {
         method: ListMethod,
         args: &[Expr],
     ) -> String {
+        let flatten = method == ListMethod::At && holds_nullable(&object.ty);
         let object = self.borrowed(object);
         let call = match (method, args) {
             (ListMethod::IndexOf, [item]) => format!("index_of({})", self.lent(item)),
@@ -44,10 +45,32 @@ impl Generator {
                 let items: Vec<String> = items.iter().map(|item| self.array_item(item)).collect();
                 format!("splice({start}, {count}, vec![{}])", items.join(", "))
             }
-            (ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice, _) => {
+            (ListMethod::LastIndexOf, [item]) => {
+                format!("last_index_of({})", self.lent(item))
+            }
+            (ListMethod::LastIndexOf, [item, from]) => {
+                let item = self.lent(item);
+                format!("last_index_of_from({item}, {})", self.whole(from))
+            }
+            (ListMethod::Flat, _) => {
+                self.uses_array = true;
+                "flat()".to_string()
+            }
+            // The items may be `null` themselves: `None` stands for both.
+            (ListMethod::At, [index]) if flatten => {
+                format!("at({}).flatten()", self.whole(index))
+            }
+            (ListMethod::At, [index]) => format!("at({})", self.whole(index)),
+            (ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice, _)
+            | (ListMethod::LastIndexOf | ListMethod::At, _) => {
                 unreachable!("the checker counts the arguments")
             }
         };
         format!("{object}.{call}")
     }
+}
+
+/// Is this an array whose items may be `null`?
+fn holds_nullable(array: &Type) -> bool {
+    matches!(array, Type::Array(item) if matches!(**item, Type::Nullable(_)))
 }

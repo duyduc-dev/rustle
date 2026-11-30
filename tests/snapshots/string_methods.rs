@@ -300,6 +300,56 @@ fn narrowed(n: i32) -> Str {
     return if matches!(value, NumberOrString::String(_)) { value.as_string().to_upper_case() } else { Str::from(value.as_number()) };
 }
 
+// from string_methods.ts:74
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "parts")]
+pub fn __export_parts(s: js_sys::JsString, a: f64, b: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&parts(__str_from_js(s), a, b));
+    __stops::leave();
+    __result
+}
+
+// from string_methods.ts:74
+fn parts(s: Str, a: f64, b: f64) -> Str {
+    // from string_methods.ts:75
+    return Str::concat(&[&Str::new("["), &s.char_at(a), &Str::literal(0, "]["), &s.at(a).unwrap_or_else(|| Str::literal(4, "none")), &Str::literal(0, "]["), &s.at(b).unwrap_or_else(|| Str::literal(4, "none")), &Str::literal(0, "]["), &s.substring(a, b), &Str::literal(0, "]["), &s.substring_from(a), &Str::new("]")]);
+}
+
+// from string_methods.ts:78
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "lastFound")]
+pub fn __export_lastFound(s: js_sys::JsString, find: js_sys::JsString, from: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&lastFound(__str_from_js(s), __str_from_js(find), from));
+    __stops::leave();
+    __result
+}
+
+// from string_methods.ts:78
+fn lastFound(s: Str, find: Str, from: f64) -> Str {
+    // from string_methods.ts:79
+    return Str::concat(&[&Str::from(s.last_index_of(&find)), &Str::new(" "), &Str::from(s.last_index_of_from(&find, from))]);
+}
+
+// from string_methods.ts:82
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "atOrNull")]
+pub fn __export_atOrNull(s: js_sys::JsString, at: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __str_to_js(&atOrNull(__str_from_js(s), __exact_i32(at)));
+    __stops::leave();
+    __result
+}
+
+// from string_methods.ts:82
+fn atOrNull(s: Str, at: i32) -> Str {
+    // from string_methods.ts:83
+    let unit: Option<Str> = s.at(at);
+    // from string_methods.ts:84
+    return if unit.is_none() { Str::literal(5, "null") } else { Str::concat(&[&unit.as_ref().unwrap(), &unit.as_ref().unwrap()]) };
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {

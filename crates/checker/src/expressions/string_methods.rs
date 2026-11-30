@@ -6,9 +6,10 @@ use crate::type_name::type_name;
 use crate::typed::{self, StringMethod};
 use tsrs_frontend::ast::{self, Pos, Type};
 
-const METHODS: &str = "strings support `slice`, `indexOf`, `includes`, `startsWith`, \
-     `endsWith`, `split`, `trim`, `trimStart`, `trimEnd`, `toUpperCase`, `toLowerCase`, \
-     `replace`, `replaceAll`, `repeat`, `padStart`, `padEnd` and `charCodeAt` so far";
+const METHODS: &str = "strings support `slice`, `substring`, `charAt`, `at`, `indexOf`, \
+     `lastIndexOf`, `includes`, `startsWith`, `endsWith`, `split`, `trim`, `trimStart`, \
+     `trimEnd`, `toUpperCase`, `toLowerCase`, `replace`, `replaceAll`, `repeat`, `padStart`, \
+     `padEnd` and `charCodeAt` so far";
 
 /// What an argument must be.
 #[derive(Clone, Copy)]
@@ -48,13 +49,16 @@ fn signature(name: &str) -> Option<Signature> {
         "padStart" => pad(Method::PadStart),
         "padEnd" => pad(Method::PadEnd),
         "charCodeAt" => (Method::CharCodeAt, &[Number][..], 1, Type::Number),
+        "charAt" => (Method::CharAt, &[Number][..], 1, Type::String),
+        "substring" => (Method::Substring, &[Number, Number][..], 1, Type::String),
+        "lastIndexOf" => search(Method::LastIndexOf, Type::I32),
         _ => return None,
     })
 }
 
 /// Is this the name of a method of strings?
 pub(crate) fn is_string_method(name: &str) -> bool {
-    name == "slice" || signature(name).is_some()
+    matches!(name, "slice" | "at") || signature(name).is_some()
 }
 
 impl Checker {

@@ -42,8 +42,8 @@ fn strings() {
             "`slice` expects at most 2 arguments, found 3",
         ),
         (
-            "s = s.charAt(0);",
-            "method `charAt` is not supported on `string`",
+            "s = s.codePointAt(0);",
+            "method `codePointAt` is not supported on `string`",
         ),
         ("s = s.trim(1);", "`trim` expects 0 arguments, found 1"),
         (
@@ -81,7 +81,8 @@ fn strings() {
          i = s.indexOf(s) + s.indexOf(s, 1.5); n = s.charCodeAt(0) + s.charCodeAt(i); \
          s = s.trim().trimStart().trimEnd().toUpperCase().toLowerCase(); \
          s = s.replace(s, s).replaceAll(\"a\", s).repeat(i).padStart(n).padEnd(i, s); \
-         const parts: string[] = s.split(\",\");",
+         const parts: string[] = s.split(\",\"); \
+         s = s.charAt(n) + (s.at(i) ?? \"-\") + s.substring(n) + s.substring(i, n); i = s.lastIndexOf(s) + s.lastIndexOf(s, n);",
     ));
 }
 
@@ -131,6 +132,22 @@ fn arrays() {
             "`splice` expects at least 1 argument, found 0",
         ),
         ("a.splice(s);", "expected `number`, found `string`"),
+        (
+            "n = a.at(0);",
+            "`at` can return `undefined`, which tsrs does not have",
+        ),
+        (
+            "s = s.at(0);",
+            "`at` can return `undefined`, which tsrs does not have",
+        ),
+        ("n = a.at() ?? 0;", "`at` expects 1 argument, found 0"),
+        ("n = a.at(s) ?? 0;", "expected `number`, found `string`"),
+        ("n = a.at(0) ?? s;", "expected `number`, found `string`"),
+        (
+            "a = a.flat();",
+            "`flat` does not work on items of type `number`",
+        ),
+        ("k = a.lastIndexOf(s);", "expected `number`, found `string`"),
         ("a.splice(0, 1, s);", "expected `number`, found `string`"),
         ("i = a.splice(0);", "expected `i32[]`, found `number[]`"),
         ("n = a.shift(1);", "`shift` expects 0 arguments, found 1"),

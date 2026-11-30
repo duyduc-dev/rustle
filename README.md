@@ -455,7 +455,9 @@ uses strings.
 
 | TS | Rust (`Str`) | Notes |
 |---|---|---|
-| `indexOf`, `includes`, `startsWith`, `endsWith` | `index_of`, `includes`, `starts_with`, `ends_with` | with the optional position |
+| `indexOf`, `lastIndexOf`, `includes`, `startsWith`, `endsWith` | `index_of`, `last_index_of`, `includes`, `starts_with`, `ends_with` | with the optional position |
+| `charAt(i)`, `substring(a, b)` | `char_at(i)`, `substring(a, b)` | |
+| `at(i) ?? other` | `at(i)` | a negative `i` counts from the end; only on the left of `??` |
 | `slice` | `slice` | |
 | `split(separator)` | `split(&separator)` | no limit argument |
 | `trim`, `trimStart`, `trimEnd` | `trim`, `trim_start`, `trim_end` | JS's list of spaces, which differs from Rust's |
@@ -568,8 +570,10 @@ When no part calls a function, `a[i] += v` is simply
 | `splice(start, count, ...items)` | `splice(start, count, vec![...])`, `splice_from(start)` | changes the array and returns what was taken out |
 | `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
 | `find(...) ?? null` | `find` | only in this form |
+| `at(i) ?? other` | `at` | a negative `i` counts from the end; only on the left of `??` |
+| `flat()` | `flat` | one level: an array of arrays into one array |
 | `sort(compare)` | `sort` | the comparison is required |
-| `indexOf`, `includes` | `index_of`, `includes` | numbers, booleans, strings, objects and elements, each also `\| null` |
+| `indexOf`, `lastIndexOf`, `includes` | `index_of`, `last_index_of`, `includes` | numbers, booleans, strings, objects and elements, each also `\| null` |
 | `join` | `join` | numbers, booleans and strings, each also `\| null` |
 | `slice`, `concat` | `copy`, `slice`, `concat` | a new array; `concat` takes arrays of the same type, not single items |
 | `reverse` | `reverse` | changes the array, as in JS |

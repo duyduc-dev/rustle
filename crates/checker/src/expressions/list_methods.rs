@@ -22,6 +22,9 @@ impl Checker {
             ListMethod::Concat => (0, usize::MAX),
             ListMethod::Reverse => (0, 0),
             ListMethod::Splice => (1, usize::MAX),
+            ListMethod::LastIndexOf => (1, 2),
+            ListMethod::Flat => (0, 0),
+            ListMethod::At => unreachable!("`at` is checked by itself"),
         };
         self.argument_range(pos, name, args.len(), required, most)?;
         self.items_allow(pos, name, method, &element)?;
@@ -31,7 +34,9 @@ impl Checker {
             .enumerate()
             .map(|(position, arg)| match method {
                 // The item looked for, then where to start.
-                ListMethod::IndexOf | ListMethod::Includes if position == 0 => {
+                ListMethod::IndexOf | ListMethod::LastIndexOf | ListMethod::Includes
+                    if position == 0 =>
+                {
                     self.expect(arg, &element)
                 }
                 ListMethod::Join => self.expect(arg, &Type::String),
@@ -43,7 +48,10 @@ impl Checker {
             .collect();
         let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
         let ty = match method {
-            ListMethod::IndexOf => Type::I32,
+            ListMethod::IndexOf | ListMethod::LastIndexOf => Type::I32,
+            // `items_allow` has made sure that the items are arrays.
+            ListMethod::Flat => element.clone(),
+            ListMethod::At => unreachable!("`at` is checked by itself"),
             ListMethod::Includes => Type::Boolean,
             ListMethod::Join => Type::String,
             ListMethod::Slice | ListMethod::Concat | ListMethod::Reverse | ListMethod::Splice => {
@@ -78,7 +86,7 @@ impl Checker {
             Type::Number | Type::I32 | Type::Boolean | Type::String
         );
         let (allowed, help) = match method {
-            ListMethod::IndexOf | ListMethod::Includes => {
+            ListMethod::IndexOf | ListMethod::LastIndexOf | ListMethod::Includes => {
                 let same = matches!(inner, Type::Object(_) | Type::Element | Type::Input);
                 (
                     plain || same,
@@ -86,6 +94,10 @@ impl Checker {
                 )
             }
             ListMethod::Join => (plain, "turn the items into text first, with `map`"),
+            ListMethod::Flat => (
+                matches!(element, Type::Array(_)),
+                "it makes one array out of an array of arrays",
+            ),
             _ => (true, ""),
         };
         if allowed {

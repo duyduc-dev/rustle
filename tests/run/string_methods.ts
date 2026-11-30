@@ -70,3 +70,16 @@ export function narrowed(n: i32): string {
   const value: string | number = n > 0 ? "yes".repeat(n) : n;
   return typeof value === "string" ? value.toUpperCase() : `${value}`;
 }
+
+export function parts(s: string, a: number, b: number): string {
+  return `[${s.charAt(a)}][${s.at(a) ?? "none"}][${s.at(b) ?? "none"}][${s.substring(a, b)}][${s.substring(a)}]`;
+}
+
+export function lastFound(s: string, find: string, from: number): string {
+  return `${s.lastIndexOf(find)} ${s.lastIndexOf(find, from)}`;
+}
+
+export function atOrNull(s: string, at: i32): string {
+  const unit: string | null = s.at(at) ?? null;
+  return unit === null ? "null" : unit + unit;
+}

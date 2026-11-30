@@ -44,6 +44,18 @@ pub(crate) fn relative_bound(value: f64, length: usize) -> usize {
     from_start.clamp(0.0, length) as usize
 }
 
+/// The position `at(value)` names in something of this length, if any: fractions
+/// are dropped and negative values count from the end.
+pub(crate) fn position_from_end(value: f64, length: usize) -> Option<usize> {
+    let whole = if value.is_nan() { 0.0 } else { value.trunc() };
+    let position = if whole < 0.0 {
+        length as f64 + whole
+    } else {
+        whole
+    };
+    (position >= 0.0 && position < length as f64).then_some(position as usize)
+}
+
 // The return type `!` means this function never returns.
 #[track_caller]
 pub(crate) fn out_of_range(index: f64, length: usize) -> ! {

@@ -7,6 +7,7 @@
 #![allow(dead_code, unused_imports)]
 
 mod array;
+mod array_at;
 mod array_copy;
 mod array_iter;
 mod array_join;
@@ -24,6 +25,7 @@ mod number_parse;
 mod release;
 mod same;
 mod string;
+mod string_at;
 mod string_case;
 mod string_edit;
 mod string_literal;

@@ -34,6 +34,8 @@ const functions = {
   pad: () => [text(4), number()],
   padWith: () => [text(4), number(), text(3)],
   code: () => [text(6), number()],
+  parts: () => [text(8), number(), number()],
+  lastFound: () => [text(12), text(3), number()],
   order: () => [text(4), text(4)],
   chained: () => [text(30), random(4)],
 };
