@@ -5,6 +5,7 @@ use crate::typed::Arrow;
 use crate::typed::BinaryOp;
 use crate::typed::DomOp;
 use crate::typed::MathFn;
+use crate::typed::StringMethod;
 use crate::typed::Type;
 use crate::typed::UnaryOp;
 
@@ -139,6 +140,8 @@ pub enum ExprKind {
         func: MathFn,
         args: Vec<Expr>,
     },
+    /// `console.log(...)`
+    Log(Vec<Expr>),
     /// An object literal, with its fields in the order written.
     ObjectLiteral {
         name: String,
@@ -164,6 +167,13 @@ pub enum ExprKind {
     CharAt {
         object: Box<Expr>,
         index: Box<Expr>,
+    },
+    /// Any other method of a string. Only the optional arguments that were
+    /// written are listed.
+    StringCall {
+        object: Box<Expr>,
+        method: StringMethod,
+        args: Vec<Expr>,
     },
     /// `s.slice(start, end)`
     Slice {

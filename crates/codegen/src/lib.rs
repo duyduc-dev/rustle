@@ -1,6 +1,7 @@
 //! Turns the checked tree into Rust source text, using plain string building.
 
 mod closures;
+mod console;
 mod dom;
 mod expressions;
 mod functions;

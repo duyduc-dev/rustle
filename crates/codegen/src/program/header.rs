@@ -34,6 +34,12 @@ impl Generator {
         .collect()
     }
 
+    /// Is the core runtime, `__rt`, part of the crate? The console runtime is
+    /// built on it, even if the file names none of its types.
+    pub(crate) fn needs_runtime(&self) -> bool {
+        self.uses_console || !self.runtime_types().is_empty()
+    }
+
     /// The imports and modules that go below the opening lines.
     pub(crate) fn imports(&self, has_exports: bool) -> String {
         let mut header = String::new();
@@ -52,12 +58,14 @@ impl Generator {
             header.push('\n');
             header.push_str(&imports);
         }
-        let runtime_types = self.runtime_types();
-        if !runtime_types.is_empty() {
+        if self.needs_runtime() {
             header.push_str("\nmod __rt;\n");
-            for name in &runtime_types {
+            for name in self.runtime_types() {
                 header.push_str(&format!("use __rt::{name};\n"));
             }
+        }
+        if self.uses_console {
+            header.push_str("\nmod __console;\n");
         }
         if has_exports {
             header.push_str("\nmod __stops;\n");

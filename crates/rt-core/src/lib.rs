@@ -15,7 +15,12 @@ mod field;
 mod index;
 mod release;
 mod string;
+mod string_case;
+mod string_edit;
 mod string_methods;
+mod string_order;
+mod string_search;
+mod string_split;
 mod string_traits;
 
 pub use array::*;

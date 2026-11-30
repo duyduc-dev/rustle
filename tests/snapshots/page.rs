@@ -11,6 +11,8 @@ use __rt::Array;
 use __rt::Field;
 use __rt::Str;
 
+mod __console;
+
 mod __stops;
 
 mod __web;
@@ -651,7 +653,39 @@ fn r#move(id: Str) -> Str {
     return host.text_content();
 }
 
-// from page.ts:317
+// from page.ts:318
+fn printing(r#box: HTMLElement) {
+    // from page.ts:319
+    let shown: HTMLElement = make(Str::new("p"), Str::new(""), r#box.clone());
+    // from page.ts:320
+    shown.set_text_content(Str::new("written just before printing"));
+    // from page.ts:321
+    let missing: Option<HTMLElement> = __web::get_element_by_id(&Str::new("nowhere"));
+    // from page.ts:322
+    __console::log(&[&Str::new("element"), &shown, &missing]);
+    // from page.ts:323
+    let input: HTMLInputElement = __web::create_element(&Str::new("input"));
+    // from page.ts:324
+    input.set_id(Str::new("printed"));
+    // from page.ts:325
+    r#box.append_child(&input);
+    // from page.ts:326
+    let rows: Array<HTMLElement> = Array::from_vec(vec![shown.clone(), input.clone()]);
+    // from page.ts:327
+    __console::log(&[&rows.length(), &input]);
+    // from page.ts:328
+    input.on_keydown({
+        let shown = shown.clone();
+        Rc::new(move |event: KeyboardEvent| {
+            // from page.ts:329
+            shown.set_text_content(event.key());
+            // from page.ts:330
+            __console::log(&[&event, &shown]);
+        })
+    });
+}
+
+// from page.ts:334
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "main")]
 pub fn __export_main() {
@@ -660,40 +694,42 @@ pub fn __export_main() {
     __web::leave(__call);
 }
 
-// from page.ts:317
+// from page.ts:334
 fn main() {
-    // from page.ts:318
+    // from page.ts:335
     let app: Option<HTMLElement> = __web::get_element_by_id(&Str::new("app"));
-    // from page.ts:319
+    // from page.ts:336
     if app.is_none() {
-        // from page.ts:320
+        // from page.ts:337
         return;
     }
-    // from page.ts:322
+    // from page.ts:339
     let log: Rc<Log> = Log::new(make(Str::new("ul"), Str::new(""), app.clone().unwrap()));
-    // from page.ts:323
+    // from page.ts:340
     reading(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:324
+    // from page.ts:341
     handles(Rc::clone(&log));
-    // from page.ts:325
+    // from page.ts:342
     order(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:326
+    // from page.ts:343
     moving(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:327
+    // from page.ts:344
     finding(Rc::clone(&log));
-    // from page.ts:328
+    // from page.ts:345
     text(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:329
+    // from page.ts:346
     clicking(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:330
+    // from page.ts:347
     attributes(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:331
+    // from page.ts:348
     removing(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:332
+    // from page.ts:349
     inputs(make(Str::new("section"), Str::new(""), app.clone().unwrap()), Rc::clone(&log));
+    // from page.ts:350
+    printing(make(Str::new("article"), Str::new(""), app.clone().unwrap()));
 }
 
-// from page.ts:336
+// from page.ts:354
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
@@ -703,13 +739,13 @@ pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from page.ts:336
+// from page.ts:354
 fn read(id: Str) -> Str {
-    // from page.ts:337
+    // from page.ts:355
     return find(id.clone()).text_content();
 }
 
-// from page.ts:340
+// from page.ts:358
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
@@ -718,17 +754,17 @@ pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64)
     __web::leave(__call);
 }
 
-// from page.ts:340
+// from page.ts:358
 fn write(id: Str, value: Str, times: i32) {
-    // from page.ts:341
+    // from page.ts:359
     let element: HTMLElement = find(id.clone());
-    // from page.ts:342
+    // from page.ts:360
     {
         let mut i: i32 = 0;
         while i < times {
-            // from page.ts:343
+            // from page.ts:361
             element.set_text_content(Str::concat(&[&value, &Str::from(i)]));
-            // from page.ts:342
+            // from page.ts:360
             i += 1;
         }
     }
@@ -771,5 +807,39 @@ fn __str_to_js(value: &Str) -> js_sys::JsString {
             .fold(js_sys::JsString::from(""), |joined, chunk| {
                 joined.concat(&js_sys::JsString::from_char_code(chunk))
             }),
+    }
+}
+
+impl __console::LogObject for Log {
+    const CLASS: &'static str = "Log";
+
+    fn fields(&self) -> Vec<__console::Field> {
+        vec![
+            __console::field("out", self.out.get()),
+        ]
+    }
+}
+
+impl __console::LogObject for Row {
+    const CLASS: &'static str = "";
+
+    fn fields(&self) -> Vec<__console::Field> {
+        vec![
+            __console::field("label", self.label.get()),
+            __console::field("hits", self.hits.get()),
+        ]
+    }
+}
+
+impl __console::Log for __web::HTMLElement {
+    fn copy(&self, _: &mut __console::Copier) -> __console::JsValue {
+        self.js_value()
+    }
+}
+
+impl __console::Log for __web::KeyboardEvent {
+    fn copy(&self, copier: &mut __console::Copier) -> __console::JsValue {
+        let fields = vec![__console::field("key", self.key())];
+        __console::object("KeyboardEvent", fields, copier)
     }
 }

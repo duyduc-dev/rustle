@@ -23,6 +23,8 @@ impl Generator {
             uses_div: false,
             uses_js: false,
             uses_conditional: false,
+            uses_console: false,
+            logged_functions: BTreeSet::new(),
             math_helpers: BTreeSet::new(),
             uses_rem: false,
             uses_array: false,

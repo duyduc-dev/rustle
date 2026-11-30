@@ -100,6 +100,21 @@ fn math_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn string_methods_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/string_methods.ts",
+        "tests/run/string_methods.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn console_log_prints_what_js_prints() {
+    compare_with_js("tests/run/console.ts", "tests/run/console.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn float_division_matches_js() {
     compare_with_js(
         "tests/run/float_division.ts",

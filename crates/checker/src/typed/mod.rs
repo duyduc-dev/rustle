@@ -7,10 +7,12 @@
 mod expressions;
 mod program;
 mod statements;
+mod strings;
 
 pub use expressions::*;
 pub use program::*;
 pub use statements::*;
+pub use strings::*;
 pub use tsrs_frontend::ast::{
     AssignOp, BinaryOp, DomOp, ElementProperty, EventKind, MathFn, Type, UnaryOp,
 };

@@ -21,8 +21,8 @@ fn strings() {
             "operator `-` needs numbers, found `string` and `string`",
         ),
         (
-            "b = s < s;",
-            "operator `<` needs numbers, found `string` and `string`",
+            "b = s < n;",
+            "operator `<` needs numbers, found `string` and `number`",
         ),
         ("b = s === n;", "cannot compare `string` with `number`"),
         ("s = -s;", "operator `-` needs a number, found `string`"),
@@ -42,8 +42,27 @@ fn strings() {
             "`slice` expects at most 2 arguments, found 3",
         ),
         (
-            "s = s.trim();",
-            "method `trim` is not supported on `string`",
+            "s = s.charAt(0);",
+            "method `charAt` is not supported on `string`",
+        ),
+        ("s = s.trim(1);", "`trim` expects 0 arguments, found 1"),
+        (
+            "i = s.indexOf();",
+            "`indexOf` expects 1 to 2 arguments, found 0",
+        ),
+        ("i = s.indexOf(n);", "expected `string`, found `number`"),
+        ("s = s.repeat(s);", "expected `number`, found `string`"),
+        (
+            "n = s.charCodeAt();",
+            "`charCodeAt` expects 1 argument, found 0",
+        ),
+        (
+            "s = s.replace(s);",
+            "`replace` expects 2 arguments, found 1",
+        ),
+        (
+            "const p: string = s.split(s);",
+            "expected `string`, found `string[]`",
         ),
         (
             "n.toFixed(2);",
@@ -57,7 +76,12 @@ fn strings() {
     }
     expect_accepted(&source(
         "s = s + n + i + b; s += 1; s += b; s = `${n}${i}${b}${s}`; s = n + \"\"; \
-         b = s === s && s !== \"x\"; i = s.length; n = s.length / 2; s = s[i] + s[0] + s.slice(n, i);",
+         b = s === s && s !== \"x\"; i = s.length; n = s.length / 2; s = s[i] + s[0] + s.slice(n, i); \
+         b = s < s || s >= \"a\" && s.includes(s, n) && s.startsWith(s) && s.endsWith(s, i); \
+         i = s.indexOf(s) + s.indexOf(s, 1.5); n = s.charCodeAt(0) + s.charCodeAt(i); \
+         s = s.trim().trimStart().trimEnd().toUpperCase().toLowerCase(); \
+         s = s.replace(s, s).replaceAll(\"a\", s).repeat(i).padStart(n).padEnd(i, s); \
+         const parts: string[] = s.split(\",\");",
     ));
 }
 

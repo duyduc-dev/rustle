@@ -1,0 +1,12 @@
+[package]
+name = "tsrs-rt-console"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# `tsrs build` copies src/console/ into generated crates that print, so every
+# dependency added here must also be added to the generated Cargo.toml.
+[dependencies]
+tsrs-rt-core = { workspace = true }
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }

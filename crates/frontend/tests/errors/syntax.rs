@@ -18,6 +18,23 @@ fn requires_annotations() {
 }
 
 #[test]
+fn only_console_log_is_supported() {
+    for (body, message) in [
+        ("console.warn(n);", "`console.warn` is not supported"),
+        (
+            "const c: number = console;",
+            "`console` can only be used to call `console.log`",
+        ),
+        (
+            "const f: number = console.log;",
+            "`console` can only be used to call `console.log`",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}
+
+#[test]
 fn only_part_of_math_is_supported() {
     for (body, message) in [
         ("n = Math.cbrt(n);", "`Math.cbrt` is not supported"),

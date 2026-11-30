@@ -4,6 +4,26 @@
 // `include_str!` copies a file's text into the compiled program.
 pub const CORE: &[(&str, &str)] = &[
     (
+        "__rt/string_split.rs",
+        include_str!("../../../rt-core/src/string_split.rs"),
+    ),
+    (
+        "__rt/string_search.rs",
+        include_str!("../../../rt-core/src/string_search.rs"),
+    ),
+    (
+        "__rt/string_order.rs",
+        include_str!("../../../rt-core/src/string_order.rs"),
+    ),
+    (
+        "__rt/string_edit.rs",
+        include_str!("../../../rt-core/src/string_edit.rs"),
+    ),
+    (
+        "__rt/string_case.rs",
+        include_str!("../../../rt-core/src/string_case.rs"),
+    ),
+    (
         "__rt/array.rs",
         include_str!("../../../rt-core/src/array.rs"),
     ),
@@ -101,6 +121,33 @@ pub const WEB: &[(&str, &str)] = &[
     ),
 ];
 
+pub const CONSOLE: &[(&str, &str)] = &[
+    (
+        "__console/copier.rs",
+        include_str!("../../../rt-console/src/console/copier.rs"),
+    ),
+    (
+        "__console/log.rs",
+        include_str!("../../../rt-console/src/console/log.rs"),
+    ),
+    (
+        "__console/mod.rs",
+        include_str!("../../../rt-console/src/console/mod.rs"),
+    ),
+    (
+        "__console/objects.rs",
+        include_str!("../../../rt-console/src/console/objects.rs"),
+    ),
+    (
+        "__console/shim.rs",
+        include_str!("../../../rt-console/src/console/shim.rs"),
+    ),
+    (
+        "__console/values.rs",
+        include_str!("../../../rt-console/src/console/values.rs"),
+    ),
+];
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -111,7 +158,11 @@ mod tests {
     #[test]
     fn every_file_of_the_libraries_is_copied() {
         let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        for (folder, files) in [("rt-core/src", CORE), ("rt-web/src/web", WEB)] {
+        for (folder, files) in [
+            ("rt-core/src", CORE),
+            ("rt-web/src/web", WEB),
+            ("rt-console/src/console", CONSOLE),
+        ] {
             let mut found = 0;
             for entry in std::fs::read_dir(crates.join(folder)).unwrap() {
                 let path = entry.unwrap().path();

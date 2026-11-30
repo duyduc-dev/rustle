@@ -12,6 +12,7 @@ mod operators;
 mod ownership;
 mod places;
 mod precedence;
+mod strings;
 mod variables;
 
 pub(crate) use literals::*;

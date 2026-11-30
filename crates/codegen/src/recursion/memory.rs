@@ -5,8 +5,7 @@ use crate::walk::children;
 use tsrs_checker::typed::{AssignOp, BinaryOp, Expr, ExprKind, Stmt, StmtKind, Type};
 
 /// Might this function keep values in memory while it runs? Strings, arrays and
-/// objects do, and so do the helpers behind division and `toI32`, and the math
-/// library.
+/// X/// library.
 pub(crate) fn uses_memory(unit: &Unit) -> bool {
     let plain = |ty: &Type| matches!(ty, Type::Number | Type::I32 | Type::Boolean | Type::Void);
     if !plain(unit.return_type) || unit.params.iter().any(|p| !plain(&p.ty)) {
@@ -19,6 +18,8 @@ pub(crate) fn uses_memory(unit: &Unit) -> bool {
             expr.kind,
             ExprKind::ToI32(_)
                 | ExprKind::Math { .. }
+                // Printing lends each value out.
+                | ExprKind::Log(_)
                 | ExprKind::Binary {
                     op: BinaryOp::Divide,
                     ..

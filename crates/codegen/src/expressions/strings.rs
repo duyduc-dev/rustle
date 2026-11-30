@@ -1,0 +1,48 @@
+//! Calls of string methods, which the runtime's `Str` provides.
+
+use crate::generator::Generator;
+use tsrs_checker::typed::{Expr, StringMethod, Type};
+
+impl Generator {
+    pub(crate) fn string_call_text(
+        &mut self,
+        object: &Expr,
+        method: StringMethod,
+        args: &[Expr],
+    ) -> String {
+        let object = self.borrowed(object);
+        let values: Vec<String> = args
+            .iter()
+            .map(|arg| match arg.ty {
+                Type::String => format!("&{}", self.borrowed(arg)),
+                _ => self.whole(arg),
+            })
+            .collect();
+        let name = runtime_name(method, values.len());
+        format!("{object}.{name}({})", values.join(", "))
+    }
+}
+
+/// The method of `Str`. Some have a second form for an optional argument.
+fn runtime_name(method: StringMethod, count: usize) -> &'static str {
+    use StringMethod::*;
+    let (short, long) = match method {
+        IndexOf => ("index_of", "index_of_from"),
+        Includes => ("includes", "includes_from"),
+        StartsWith => ("starts_with", "starts_with_at"),
+        EndsWith => ("ends_with", "ends_with_at"),
+        PadStart => ("pad_start", "pad_start_with"),
+        PadEnd => ("pad_end", "pad_end_with"),
+        Split => return "split",
+        Trim => return "trim",
+        TrimStart => return "trim_start",
+        TrimEnd => return "trim_end",
+        ToUpperCase => return "to_upper_case",
+        ToLowerCase => return "to_lower_case",
+        Replace => return "replace",
+        ReplaceAll => return "replace_all",
+        Repeat => return "repeat",
+        CharCodeAt => return "char_code_at",
+    };
+    if count == 1 { short } else { long }
+}

@@ -6,11 +6,11 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M9a, `? :`, `Math` and `**`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M9b, `console.log` and string methods.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
-reloads the page after each change. Next: `console.log` and string methods.
+reloads the page after each change. Next: array methods.
 
 ## One-time setup
 
@@ -159,7 +159,9 @@ fn sumTo(n: f64) -> f64 {
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
   declared in the same file and to function values, `toI32(x)` and
   [`Math`](#math-and--).
-- Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
+- `console.log` of any value ([details](#consolelog)).
+- Strings: literals, template literals, `+`, `+=`, comparisons, `.length`,
+  [methods](#string-methods),
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
   `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex` and `for ... of`.
@@ -339,10 +341,61 @@ uses strings.
 - `s[i]` stops the program if `i` is not a valid position. JS would give
   `undefined`.
 - One-character strings, such as `s[i]` and `"a"`, are not allocated on the heap.
-- `<` and other ordering of strings is not supported yet, and `slice` is the only
-  method.
+- `<`, `<=`, `>` and `>=` compare strings by their UTF-16 units, as JS does.
 - Strings are **copied** when they cross between JS and Wasm. Unpaired surrogates
   survive the trip.
+
+### String methods
+
+| TS | Rust (`Str`) | Notes |
+|---|---|---|
+| `indexOf`, `includes`, `startsWith`, `endsWith` | `index_of`, `includes`, `starts_with`, `ends_with` | with the optional position |
+| `slice` | `slice` | |
+| `split(separator)` | `split(&separator)` | no limit argument |
+| `trim`, `trimStart`, `trimEnd` | `trim`, `trim_start`, `trim_end` | JS's list of spaces, which differs from Rust's |
+| `toUpperCase`, `toLowerCase` | `to_upper_case`, `to_lower_case` | see below |
+| `replace`, `replaceAll` | `replace`, `replace_all` | text to find, not a regular expression; `$&` and the like work |
+| `repeat`, `padStart`, `padEnd` | `repeat`, `pad_start`, `pad_end` | a result over 2^29 units stops, as JS refuses it |
+| `charCodeAt(i)` | `char_code_at(i)` | `NaN` outside the string |
+
+All give the results JS gives, with one exception. Rust 1.100.0 follows Unicode
+18, newer than the Unicode 17 of Node 26.13: 41 characters have a case pair in
+Rust only, and `toUpperCase` or `toLowerCase` changes them where Node leaves them.
+Every other character was compared and matches.
+
+## `console.log`
+
+Any value can be printed, and it looks as it does when JavaScript prints it:
+numbers, strings, `null`, arrays, objects with their properties, class instances
+with their class name, and page elements.
+
+```ts
+console.log("shapes", shapes);
+```
+
+```rust
+__console::log(&[&Str::new("shapes"), &shapes]);
+```
+
+| Rust | Meaning | TS comparison |
+|---|---|---|
+| `&dyn Log` | a reference to a value of any type that implements `Log` | a parameter typed with an interface |
+| `impl __console::Log for Shape` | how a `Shape` is printed, generated for each type | a class `implements` an interface |
+
+The values are copied into real JavaScript values, so the browser's console lets
+you open them. Differences from JavaScript:
+
+- The copy shows the values at the time of the call. A browser console that you
+  open later shows a JavaScript object as it is then.
+- Properties appear in the order the type declares them, with `kind` first, not in
+  the order an object literal wrote them.
+- A function shows as an anonymous function, without its name.
+- An `i32` has no `-0`: where JavaScript prints `-0` for `-i`, tsrs prints `0`.
+- A keyboard event shows only its `key`.
+- Only `console.log` exists: no `warn`, `error`, `table` or others.
+
+Copying does not recurse, so long lists and cycles are safe. The cost grows with
+the size of what is printed: avoid it in loops you measure.
 
 ## Arrays
 
@@ -923,8 +976,9 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: `console.log`, bitwise operators, other integer types, more string
-  and array methods.
+- Not yet: bitwise operators, other integer types, other `console` methods,
+  regular expressions, and most array methods (`indexOf`, `join`, `sort` and so
+  on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See
@@ -964,8 +1018,11 @@ two runs:
 | `sumWaves(10000000)`: `sin` and `cos` | 148 ms [148-150] | 143 ms [142-147] | equal |
 | `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 32 ms [31-32] | 20 ms [20-21] | Wasm 1.6x faster |
 | `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 108 ms [107-110] | **Wasm 13x slower** |
+| `searchText(2000)`: `indexOf` in a loop | 32 ms [32-33] | 54 ms [53-55] | Wasm 1.7x slower |
+| `splitAndJoin(200)`: `split`, `toUpperCase` | 13 ms [12-13] | 26 ms [25-26] | Wasm 2x slower |
+| `replaceText(1000)`: `replaceAll` | 37 ms [36-38] | 18 ms [18-19] | Wasm 2x faster |
 
-The last three were measured on 2026-11-30. `powers` shows the cost of `**`:
+The last six were measured on 2026-11-30. `powers` shows the cost of `**`:
 JavaScript's engine replaces `x ** 0.5` with a cheaper operation, while tsrs calls
 `Math.pow` from Wasm each time. Write `Math.sqrt(x)` for square roots, and `x * x`
 for squares.
@@ -975,6 +1032,15 @@ a list of shapes 20 million times. Both were added later and measured on their
 own; the generated code of the other benchmarks has not changed since. Plain JS
 ranged widely on `sumMixed`, and Wasm on `totalArea` (medians from 33 to 44 ms in
 three runs), so treat both ratios as rough.
+
+Most of the time of `searchText` goes to its string literal: `text.indexOf("cde")`
+makes a new `"cde"` on every call. With the literal kept in a variable first, the
+same loop took 20 ms, faster than JS.
+
+`console.log` costs much more than in JS, because the value is copied. With a
+`console.log` that does nothing, 100,000 calls took 5.7 ms for a number and 81 ms
+for a small object with a label, against under 1 ms in JS. Printing a list of
+1,000 numbers took 20 µs. A real console adds its own time to both.
 
 `multiplyMatrices` was slow in this run: it gave 92 ms in the other, and 92 to 97
 ms in six further runs.
@@ -1137,6 +1203,7 @@ crates/checker/     check types, build the typed tree
 crates/codegen/     typed tree -> Rust source
 crates/rt-core/     runtime library used by generated code
 crates/rt-web/      browser runtime: elements, listeners
+crates/rt-console/  the runtime behind console.log
 crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots, run tests and browser tests

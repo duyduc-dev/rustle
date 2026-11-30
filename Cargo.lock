@@ -729,6 +729,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tsrs-rt-console"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "tsrs-rt-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "tsrs-rt-core"
 version = "0.1.0"
 dependencies = [

@@ -7,6 +7,8 @@ pub struct Generated {
     pub needs_runtime: bool,
     /// The file uses the page: the browser runtime, as `mod __web`.
     pub needs_web: bool,
+    /// The file prints: the console runtime, as `mod __console`.
+    pub needs_console: bool,
     /// The file calls JavaScript through the `js_sys` library.
     pub needs_js: bool,
     /// The file has exports, and therefore uses `mod __stops`.

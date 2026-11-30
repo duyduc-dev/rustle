@@ -15,7 +15,7 @@ splitting a TS class across files.
 |---|---|
 | `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `dom`, `expressions`, `math`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
-| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `dispatch`, `document`, `math`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
+| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
@@ -30,7 +30,7 @@ splitting a TS class across files.
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `properties` |
-| `expressions/` | Expressions. Files: `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `fitted`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `string_methods`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
@@ -39,15 +39,16 @@ splitting a TS class across files.
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `loops`, `returns` |
 | `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
 | `type_name.rs` | How a type is written in source. |
-| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `program`, `statements` |
+| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `expressions`, `program`, `statements`, `strings` |
 
 ## `crates/codegen/src`: write Rust
 
 | Where | What |
 |---|---|
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
+| `console/` | `console.log`: the call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names` |
-| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
@@ -87,7 +88,12 @@ splitting a TS class across files.
 | `index.rs` | Array and string indexes. |
 | `release.rs` | Freeing long chains without deep recursion. |
 | `string.rs` | `Str`, a string that behaves like a JavaScript string. |
-| `string_methods.rs` | Reading parts of a string: `s[i]` and `slice`. |
+| `string_case.rs` | `toUpperCase` and `toLowerCase`. |
+| `string_edit.rs` | Making new strings: `replace`, `repeat` and `padStart`. |
+| `string_methods.rs` | Reading parts of a string: `s[i]`, `charCodeAt` and `slice`. |
+| `string_order.rs` | `<` and the like between strings. |
+| `string_search.rs` | Finding text: `indexOf`, `includes`, `startsWith` and `endsWith`. |
+| `string_split.rs` | Taking a string apart: `split` and `trim`. |
 | `string_traits.rs` | Comparing strings, and turning values into them. |
 | `tests/` | Native tests of the runtime library. Files: `arrays`, `release`, `strings` |
 
@@ -96,6 +102,12 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `document`, `element`, `events`, `inputs`, `pending`, `shim`, `strings`, `text`, `tree` |
+
+## `crates/rt-console/src`: `console.log`, copied into crates that print
+
+| Where | What |
+|---|---|
+| `console/` | Copies values into JavaScript values and prints them. Files: `copier`, `log`, `objects`, `shim`, `values` |
 
 ## Tests
 

@@ -60,6 +60,7 @@ export function stepsFor(chrome) {
     }, selector);
   const text = (selector) => inPage((selector) => document.querySelector(selector).textContent, selector);
   const seen = () => inPage(() => ({ reports: window.test.reports, errors: window.test.errors }));
+  const printed = () => inPage(() => window.test.logged.splice(0));
 
-  return { inPage, call, click, focus, type, press, tap, look, text, seen };
+  return { inPage, call, click, focus, type, press, tap, look, text, seen, printed };
 }

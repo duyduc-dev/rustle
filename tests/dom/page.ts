@@ -314,6 +314,23 @@ export function move(id: string): string {
   return host.textContent;
 }
 
+// What is printed holds every earlier write.
+function printing(box: HTMLElement): void {
+  const shown: HTMLElement = make("p", "", box);
+  shown.textContent = "written just before printing";
+  const missing: HTMLElement | null = document.getElementById("nowhere");
+  console.log("element", shown, missing);
+  const input: HTMLInputElement = document.createElement("input");
+  input.id = "printed";
+  box.appendChild(input);
+  const rows: HTMLElement[] = [shown, input];
+  console.log(rows.length, input);
+  input.addEventListener("keydown", (event: KeyboardEvent): void => {
+    shown.textContent = event.key;
+    console.log(event, shown);
+  });
+}
+
 export function main(): void {
   const app: HTMLElement | null = document.getElementById("app");
   if (app === null) {
@@ -330,6 +347,7 @@ export function main(): void {
   attributes(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
+  printing(make("article", "", app));
 }
 
 // Exports see what earlier calls wrote.

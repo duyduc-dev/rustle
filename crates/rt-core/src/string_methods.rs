@@ -1,4 +1,4 @@
-//! Reading parts of a string: `s[i]` and `slice`.
+//! Reading parts of a string: `s[i]`, `charCodeAt` and `slice`.
 
 use super::Index;
 use super::Str;
@@ -23,6 +23,18 @@ impl Str {
             // The end comes before the start.
             None => Str::from_units(Vec::new()),
         }
+    }
+
+    /// `s.charCodeAt(index)`: `NaN` where there is no code unit, as in JS.
+    pub fn char_code_at(&self, index: impl Into<f64>) -> f64 {
+        let index = index.into();
+        // A fraction is dropped and `NaN` counts as 0.
+        let at = if index.is_nan() { 0.0 } else { index.trunc() };
+        if at < 0.0 {
+            return f64::NAN;
+        }
+        let unit = self.units().get(at as usize);
+        unit.map_or(f64::NAN, |&unit| f64::from(unit))
     }
 
     /// `s.slice(start)`

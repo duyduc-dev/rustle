@@ -2,6 +2,10 @@
 
 use std::rc::Rc;
 
+use wasm_bindgen::JsValue;
+
+use super::flush;
+
 /// An element of the page. Cloning it gives another handle to the same element.
 // `Rc` is a shared handle, so a clone does not have to ask JavaScript for a new
 // reference.
@@ -19,6 +23,12 @@ impl PartialEq for HTMLElement {
 }
 
 impl HTMLElement {
+    /// The element as JavaScript sees it, with every write made.
+    pub fn js_value(&self) -> JsValue {
+        flush();
+        JsValue::from((*self.node).clone())
+    }
+
     pub(super) fn new(node: web_sys::Element) -> HTMLElement {
         HTMLElement {
             node: Rc::new(node),

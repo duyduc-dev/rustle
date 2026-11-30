@@ -28,6 +28,7 @@ pub fn write_crate(
     let libraries = [
         (generated.needs_runtime, runtime::CORE),
         (generated.needs_web, runtime::WEB),
+        (generated.needs_console, runtime::CONSOLE),
     ];
     for (needed, files) in libraries {
         if !needed {

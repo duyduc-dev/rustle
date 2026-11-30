@@ -32,6 +32,9 @@ impl Lowerer {
                 .error(span, format!("`document.{property}` is not supported"))
                 .with_help(DOCUMENT_HELP));
         }
+        if self.is_console(&node.object) {
+            return Err(self.console_value(span));
+        }
         if self.is_math(&node.object) {
             return self.math_constant(node);
         }

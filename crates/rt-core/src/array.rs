@@ -37,6 +37,12 @@ impl<T: Clone> Array<T> {
     }
 
     /// `a.length`
+    /// Where the items are kept, which is the same for every handle to this
+    /// array.
+    pub fn address(&self) -> usize {
+        Rc::as_ptr(&self.items) as *const u8 as usize
+    }
+
     pub fn length(&self) -> i32 {
         i32::try_from(self.items.borrow().len()).expect("array is too long")
     }

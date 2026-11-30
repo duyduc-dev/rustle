@@ -40,6 +40,9 @@ const CASES = [
   { file: "waves", fn: "sumWaves", args: [10_000_000] },
   { file: "waves", fn: "distances", args: [20_000_000] },
   { file: "waves", fn: "powers", args: [10_000_000] },
+  { file: "text", fn: "searchText", args: [2_000] },
+  { file: "text", fn: "splitAndJoin", args: [200] },
+  { file: "text", fn: "replaceText", args: [1_000] },
   // Many small calls, to measure the cost of moving strings in and out.
   // V8 removes the JS version entirely, so only the Wasm cost is meaningful.
   { file: "strings", fn: "echo", args: ["x".repeat(1000)], repeat: 20_000, boundary: true },

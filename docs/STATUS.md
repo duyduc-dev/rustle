@@ -14,28 +14,23 @@ Last updated 2026-11-30.
 | M6 browser and DOM runtime | done |
 | M7 developer experience | done |
 | M8 forms and lists: more of the DOM (added after the brief) | done |
+| M9a `? :`, `Math`, `**` | done |
+| M9b `console.log`, string methods | done |
+| M9c array methods | next |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M8 all fast and end-to-end tests (including the ones in headless
+At the end of M9b all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: M9b, `console.log` and string methods
+## Next step: M9c, array methods
 
 M9 (everyday language features) was approved on 2026-11-30. M9a (`? :`, `Math`,
-`**`) is done.
+`**`) and M9b (`console.log`, string methods) are done.
 
-**M9b, waiting for two answers:**
-
-- Strings: `indexOf`, `includes`, `startsWith`, `endsWith`, `split`, `trim`,
-  `toUpperCase`, `toLowerCase`, `replace`, `replaceAll` (string patterns only),
-  `repeat`, `padStart`, `padEnd`, `charCodeAt`, and `<`, `>`.
-- `console.log`: **A (recommended)** prints `number`, `i32`, `boolean`, `string`,
-  `null` and unions of them; B also objects and arrays.
-
-**M9c, array methods:** `indexOf`, `includes`, `join`, `slice`, `concat`,
-`reverse`, `sort` (comparator required, own algorithm so that a bad comparator
-cannot stop the program), `find`. Question: **A (recommended)** allow `find` only
-as `items.find(...) ?? null`, or B leave it out.
+**M9c, waiting for one answer.** `indexOf`, `includes`, `join`, `slice`,
+`concat`, `reverse`, `sort` (comparator required, own algorithm so that a bad
+comparator cannot stop the program), `find`. Question: **A (recommended)** allow
+`find` only as `items.find(...) ?? null`, or B leave it out.
 
 Possible later:
 
@@ -63,7 +58,9 @@ to surprise:
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings. There are no module-level
-  variables or `console.log`.
+  variables.
+- `console.log` is the only `console` method. It shows properties in declaration
+  order and functions without names.
 - `sin`, `log` and the like may differ from JS in the last digit, and `**` is
   slow when plain JS has a shortcut.
 - The page support is partial: no `querySelector`, parents or children, `submit`,
@@ -76,6 +73,12 @@ to surprise:
 - `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
   guards against it in `rt-web`. Check again when upgrading; the author may want
   to report it upstream.
+- `toUpperCase` and `toLowerCase` differ from Node for 41 characters (a newer
+  Unicode in Rust). Check again when either is upgraded, with
+  `tools/fuzz/check_unicode.mjs`.
+- A string literal of two or more characters is allocated every time it is used.
+  This is most of the cost of `indexOf("abc")` in a loop. Allocating each literal
+  once would be a good next speed step.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
 - `tsrs watch` follows one file. A quick build is not a debug build: there are no

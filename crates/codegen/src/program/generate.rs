@@ -34,6 +34,9 @@ pub fn generate(program: &Program) -> Generated {
     // Source line 0 does not exist: it marks where the helpers start.
     generator.mark(0);
     generator.helper_functions();
+    if generator.uses_console {
+        generator.console_impls(program);
+    }
     let unions = generator.union_declarations();
     // The browser runtime works with strings.
     generator.uses_str |= generator.uses_dom;
@@ -54,9 +57,10 @@ fn finish(generator: Generator, has_exports: bool) -> Generated {
     source_lines.retain(|&(_, source)| source != 0);
     Generated {
         rust,
-        needs_runtime: !generator.runtime_types().is_empty(),
+        needs_runtime: generator.needs_runtime(),
         needs_web: generator.uses_dom,
-        needs_js: generator.uses_js,
+        needs_js: generator.uses_js || generator.uses_console,
+        needs_console: generator.uses_console,
         has_exports,
         source_lines,
         helpers_line,

@@ -45,6 +45,16 @@ fn math() {
 }
 
 #[test]
+fn string_methods() {
+    check("tests/run/string_methods.ts");
+}
+
+#[test]
+fn console() {
+    check("tests/run/console.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

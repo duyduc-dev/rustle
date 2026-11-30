@@ -4,14 +4,14 @@ import { equal } from "./checks.mjs";
 import { scripts } from "./scripts.mjs";
 
 export async function compareWithJs(open, steps) {
-  const { call, click, tap, type, press, look, seen } = steps;
+  const { call, click, tap, type, press, look, seen, printed } = steps;
 
   async function trace(name, impl) {
     await open(name, impl);
     const steps = [];
     for (const [kind, target, ...args] of scripts[name]) {
       const outcome = await { call, click, tap, type, press }[kind](target, ...args);
-      steps.push({ step: `${kind} ${target}`, outcome, page: await look() });
+      steps.push({ step: `${kind} ${target}`, outcome, page: await look(), printed: await printed() });
     }
     return { steps, ...(await seen()) };
   }
@@ -21,6 +21,7 @@ export async function compareWithJs(open, steps) {
     const wasm = await trace(name, "wasm");
     equal(`${name}: JS reports nothing`, [js.reports, js.errors], [[], []]);
     if (name === "page") {
+      equal("the page prints something", js.steps.some((s) => s.printed.length > 0), true);
       // The comparison only means something if listeners did run in the middle
       // of these calls.
       for (const [fn, id, text] of [["drop", "r", "one"], ["wipe", "w", "two"], ["move", "m", "three"]]) {

@@ -92,6 +92,14 @@ python3 -I "$FUZZ/mutate.py" tagged mutated "$TSRS" 500 narrow.ts 1
 cd "$ROOT" && cargo tsrs build tests/run/strings.ts
 node tools/fuzz/check_strings.mjs build/strings/pkg
 
+# Random calls of every string method (the argument after the folder is a seed)
+cargo tsrs build tests/run/string_methods.ts
+node tools/fuzz/check_string_methods.mjs build/string_methods/pkg 1
+
+# The case of every Unicode character. It reports the characters that Rust's
+# newer Unicode knows and Node's does not: see the README.
+node tools/fuzz/check_unicode.mjs build/string_methods/pkg
+
 # A generated page in headless Chrome, while it is being served on port 8080
 node tools/fuzz/page_check.mjs "$(mktemp -d)" http://127.0.0.1:8080 '{"totalArea": ["100", "3"]}'
 ```

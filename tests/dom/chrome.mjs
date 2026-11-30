@@ -114,13 +114,19 @@ export function testPage(name, body) {
   return `<!doctype html><meta charset="utf-8">
 ${body}
 <script type="module">
-  const reports = [], errors = [];
+  const reports = [], errors = [], logged = [];
   console.error = (message) => reports.push(String(message));
+  // What was printed, as text taken at the time.
+  const describe = (value) =>
+    value instanceof Element ? value.outerHTML
+    : value?.constructor?.name === "KeyboardEvent" ? "KeyboardEvent " + value.key
+    : JSON.stringify(value);
+  console.log = (...values) => logged.push(values.map(describe).join(" "));
   addEventListener("error", (event) => errors.push(String(event.message)));
   await import("./tsrs-runtime.mjs");
   const wasm = new URL(location).searchParams.get("impl") === "wasm";
   const program = await import(wasm ? "./build/${name}/pkg/${name}.js" : "./${name}.mjs");
   if (wasm) await program.default();
-  window.test = { program, reports, errors };
+  window.test = { program, reports, errors, logged };
 </script>`;
 }

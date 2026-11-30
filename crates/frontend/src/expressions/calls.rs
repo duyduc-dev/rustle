@@ -54,6 +54,11 @@ impl Lowerer {
                 })
             }
             Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_console(&member.object) =>
+            {
+                self.console_call(member, &node.arguments)
+            }
+            Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_math(&member.object) =>
             {
                 self.math_call(member, &node.arguments)

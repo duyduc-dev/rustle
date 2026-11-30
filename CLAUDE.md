@@ -122,6 +122,9 @@ Rules that span crates:
   that never finished gets the Wasm instance replaced. Programs without the DOM
   use `__stops::enter`/`leave`, which assume calls never overlap. Programs with it
   use `__web::enter`/`leave` (`rt-web/src/web/calls.rs`), which count calls.
+- `rt-console` is copied, as `__console/`, only for programs that call
+  `console.log`. Each type the file declares then gets a generated `impl` saying
+  how it is printed (`codegen/src/console/`): a new kind of type needs one.
 - `rt-web` is copied only for programs that mention the page. A listener from a
   stopped instance must never call into Wasm (the check is in the inline
   JavaScript in `web/shim.rs`). Anything that reads or changes the page must first

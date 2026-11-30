@@ -4,6 +4,7 @@ mod access;
 mod arrows;
 mod calls;
 mod conditional;
+mod console;
 mod dispatch;
 mod document;
 mod math;

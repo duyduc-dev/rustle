@@ -49,6 +49,7 @@ tsrs/
     cli/        # `tsrs build <file>`, later `watch` and `serve`
     rt-core/    # runtime helpers used by generated code (strings, arrays, maps)
     rt-web/     # browser runtime (DOM via web-sys, batched updates)
+    rt-console/ # console.log (added in M9b)
     rt-server/  # (later) fs, http, async on tokio
   examples/
   tests/        # snapshot tests: input.ts -> expected.rs, plus run tests
@@ -200,3 +201,8 @@ Added after the original brief.
 | 2026-11-30 | M9a: the author chose speed for `sin`, `cos`, `tan`, `exp`, `log`, `log10` and `atan2` (Rust's math library, last digit may differ from JS). `pow`, `**` and `random` call JavaScript. |
 | 2026-11-30 | M9a: `abs`, `min` and `max` of `i32` values stay `i32`. |
 | 2026-11-30 | M9a finding: `x ** 0.5` is 13x slower than plain JS, which replaces it with a cheaper operation. |
+| 2026-11-30 | M9b: the author chose that `console.log` prints every value, objects and arrays too. Values are copied into real JavaScript values, without recursion, keeping shared and cyclic references and class names. |
+| 2026-11-30 | M9b: properties print in the order the type declares them, `kind` first; functions print without a name. |
+| 2026-11-30 | M9b: string methods are Rust code on `Str` that gives JavaScript's results, checked against Node. `replace` and `split` take text only; `charCodeAt` needs its argument, as in TypeScript. |
+| 2026-11-30 | M9b finding: string literals are allocated at every use, which makes `indexOf("abc")` in a loop 1.7x slower than plain JS (faster than JS with the literal in a variable). Not changed yet. |
+| 2026-11-30 | M9b finding: `toUpperCase` and `toLowerCase` differ for 41 characters, because Rust 1.100.0 follows Unicode 18 and Node 26.13 Unicode 17. Left as it is. |

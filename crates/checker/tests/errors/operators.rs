@@ -41,6 +41,27 @@ fn math_checks_its_values() {
 }
 
 #[test]
+fn console_log_prints_any_value() {
+    expect_error(
+        "log(); console.log(log());",
+        "`log` does not return a value",
+    );
+    expect_error(
+        "const x: number = console.log(n);",
+        "`console.log` does not return a value",
+    );
+    expect_accepted(
+        "interface Item { value: i32; }\n\
+         class Box2 { act: () => void = (): void => {}; list: Item[] = []; }\n\
+         function f(e: HTMLElement, m: Item | null, u: number | string): void {\n\
+           console.log();\n\
+           console.log(e, m, u, null, new Box2(), [1, 2], (): void => {});\n\
+           return console.log(f);\n\
+         }",
+    );
+}
+
+#[test]
 fn conditionals_and_math_are_accepted() {
     expect_accepted(
         "interface Item { value: i32; }\n\

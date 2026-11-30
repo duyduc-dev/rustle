@@ -64,6 +64,7 @@ impl Generator {
                 )
             }
             ExprKind::Math { func, args } => self.math_text(*func, args, &expr.ty),
+            ExprKind::Log(args) => self.log_text(args),
 
             // Values that may be null.
             ExprKind::Null => "None".to_string(),
@@ -99,6 +100,11 @@ impl Generator {
             ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
                 self.get_text(object, index)
             }
+            ExprKind::StringCall {
+                object,
+                method,
+                args,
+            } => self.string_call_text(object, *method, args),
             ExprKind::Slice { object, start, end } => {
                 self.slice_text(object, start.as_deref(), end.as_deref())
             }

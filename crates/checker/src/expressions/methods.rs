@@ -1,6 +1,6 @@
 //! Methods of arrays and strings.
 
-use crate::expressions::is_numeric;
+use crate::expressions::is_string_method;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
@@ -44,8 +44,8 @@ impl Checker {
             return self.apply_value(pos, method, callee, args);
         }
         if matches!(object.ty, Type::Union(_)) {
-            // `slice` is the one method a member of a union can have.
-            let needed = (method == "slice").then_some(&Type::String);
+            // Only strings, of all the members of a union, have methods.
+            let needed = is_string_method(method).then_some(&Type::String);
             return self.needs_narrowing(pos, object_ast, message, needed);
         }
         match (object.ty.clone(), method) {
@@ -75,9 +75,7 @@ impl Checker {
                     kind: typed::ExprKind::Pop(Box::new(object)),
                 })
             }
-            (Type::String, _) => {
-                self.fail_with_help(pos, message, "strings support `slice` so far")
-            }
+            (Type::String, name) => self.string_method(pos, object, name, args),
             (Type::Array(element), name) if array_method(name).is_some() => {
                 let method = array_method(name).expect("just checked");
                 self.array_call(pos, object, *element, name, method, args)
@@ -108,17 +106,8 @@ impl Checker {
                 format!("`slice` expects at most 2 arguments, found {found}"),
             );
         }
-        let mut bounds = Vec::new();
-        for arg in args {
-            let checked = self.value(arg, None);
-            bounds.push(match checked {
-                Some(checked) if !is_numeric(&checked.ty) => {
-                    let found = type_name(&checked.ty);
-                    self.fail(arg.pos, format!("expected `number`, found `{found}`"))
-                }
-                other => other,
-            });
-        }
+        let bounds: Vec<Option<typed::Expr>> =
+            args.iter().map(|arg| self.any_number(arg)).collect();
         let bounds = bounds.into_iter().collect::<Option<Vec<_>>>()?;
         let mut bounds = bounds.into_iter().map(Box::new);
         Some(typed::Expr {

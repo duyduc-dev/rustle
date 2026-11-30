@@ -65,6 +65,10 @@ pub enum ExprKind {
         func: MathFn,
         args: Vec<Expr>,
     },
+    /// `console.log(...)`
+    Log {
+        args: Vec<Expr>,
+    },
     /// `this` inside a class.
     This,
     Null,

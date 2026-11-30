@@ -22,6 +22,9 @@ impl Lowerer {
                 .error(span, "`document` cannot be used as a value")
                 .with_help(DOCUMENT_HELP));
         }
+        if self.is_console(expression) {
+            return Err(self.console_value(span));
+        }
         if self.is_math(expression) {
             return Err(self
                 .error(span, "`Math` cannot be used as a value")

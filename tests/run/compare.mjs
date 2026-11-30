@@ -1,5 +1,6 @@
 // Calls each exported function in plain JS (Node strips the TS types) and in the
-// Wasm that tsrs built from the same file.
+// Wasm that tsrs built from the same file. Results and what `console.log` prints
+// must both be the same.
 //
 // The cases file has up to three parts:
 //   calls:    both must return identical results
@@ -17,6 +18,7 @@ import "../../types/tsrs-runtime.mjs";
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { format as printed } from "node:util";
 
 const [sourcePath, pkgDir, casesPath] = process.argv.slice(2);
 const name = basename(sourcePath, ".ts");
@@ -32,6 +34,14 @@ const sourceLines = readFileSync(sourcePath, "utf8").split("\n");
 const reports = [];
 const printError = console.error;
 console.error = (message) => reports.push(String(message));
+
+// What `console.log` printed, as Node would show it.
+let logged = [];
+const printLog = console.log;
+console.log = (...values) => {
+  // The real one returns nothing, and a program may return that.
+  logged.push(printed(...values));
+};
 
 // JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"}.
 const decode = (args) => args.map((arg) => (arg?.num === undefined ? arg : Number(arg.num)));
@@ -105,10 +115,16 @@ let callCount = 0;
 for (const [fn, argumentLists] of Object.entries(calls)) {
   for (const args of argumentLists) {
     callCount++;
+    logged = [];
     const expected = js[fn](...decode(args));
+    const expectedLog = logged;
+    logged = [];
     let actual;
     try {
       actual = wasm[fn](...decode(args));
+      if (expectedLog.join("\n") !== logged.join("\n")) {
+        failures.push(`${fn}(${show(args)}): JS printed ${show(expectedLog)}, Wasm printed ${show(logged)}`);
+      }
     } catch (error) {
       failures.push(`${fn}(${show(args)}): JS returned ${format(expected)}, Wasm failed: ${error.message}`);
       continue;
@@ -157,4 +173,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 const overflowed = overflowCount ? `, ${overflowCount} overflows recovered` : "";
-console.log(`${callCount} calls match, ${stopCount} stop as expected${overflowed}`);
+printLog(`${callCount} calls match, ${stopCount} stop as expected${overflowed}`);

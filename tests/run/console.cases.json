@@ -1,0 +1,1 @@
+{"calls": {"simple": [[1.5, 2, true, "hi"], [-0.0, -3, false, ""], [{"num": "-0"}, 0, true, "a b"]], "special": [[]], "nullable": [[0], [1], [2]], "arrays": [[0], [3], [150]], "objects": [[]], "classes": [[0], [1], [5]], "cycles": [[]], "long": [[3], [200000]], "functions": [[true], [false]], "methods": [[0], [3]], "down": [[0], [3]]}, "overflows": [["down", [10000000]]]}

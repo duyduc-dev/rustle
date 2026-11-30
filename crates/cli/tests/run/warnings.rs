@@ -1,10 +1,11 @@
-//! The runtime libraries must not make `rustc` warn in a program's build.
+//! A program's build must not make `rustc` warn: neither the runtime libraries
+//! nor the generated imports.
 
 use std::process::Command;
 
 #[test]
 #[ignore = "needs wasm-pack: cargo test -- --ignored"]
-fn the_libraries_build_without_warnings() {
+fn programs_build_without_warnings() {
     let work_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("warnings");
     std::fs::create_dir_all(&work_dir).unwrap();
     // Each program uses very little of a library, which is when unused parts
@@ -17,6 +18,16 @@ fn the_libraries_build_without_warnings() {
         (
             "page",
             "export function f(): void { document.createElement(\"p\"); }\n",
+        ),
+        // Prints, without ever naming a type of the runtime.
+        (
+            "printing",
+            "export function f(n: i32): void { console.log(n); }\n",
+        ),
+        // Uses an array that it never names the type of.
+        (
+            "splitting",
+            "export function f(s: string): void { for (const p of s.split(s)) {} }\n",
         ),
     ];
     for (name, source) in programs {
