@@ -19,7 +19,7 @@ splitting a TS class across files.
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
-| `statements/` | Statements. Files: `assignments`, `declarations`, `dispatch`, `loops`, `switch` |
+| `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `dispatch`, `do_while`, `loops`, `switch` |
 | `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `objects`, `register`, `reserved`, `unions` |
 
 ## `crates/checker/src`: check types
@@ -48,7 +48,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
-| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `numbers`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `math`, `nullable`, `numbers`, `operators`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |

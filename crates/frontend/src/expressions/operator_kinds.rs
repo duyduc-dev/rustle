@@ -18,6 +18,7 @@ impl Lowerer {
             }
             UnaryOperator::UnaryNegation => UnaryOp::Negate,
             UnaryOperator::LogicalNot => UnaryOp::Not,
+            UnaryOperator::BitwiseNot => UnaryOp::BitNot,
             other => {
                 return Err(self.error(
                     span,
@@ -48,6 +49,12 @@ impl Lowerer {
             BinaryOperator::LessEqualThan => BinaryOp::LessEqual,
             BinaryOperator::GreaterThan => BinaryOp::Greater,
             BinaryOperator::GreaterEqualThan => BinaryOp::GreaterEqual,
+            BinaryOperator::BitwiseAnd => BinaryOp::BitAnd,
+            BinaryOperator::BitwiseOR => BinaryOp::BitOr,
+            BinaryOperator::BitwiseXOR => BinaryOp::BitXor,
+            BinaryOperator::ShiftLeft => BinaryOp::ShiftLeft,
+            BinaryOperator::ShiftRight => BinaryOp::ShiftRight,
+            BinaryOperator::ShiftRightZeroFill => BinaryOp::ShiftRightUnsigned,
             BinaryOperator::Equality => {
                 return Err(self.error(span, "use `===` instead of `==`"));
             }

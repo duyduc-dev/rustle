@@ -38,6 +38,8 @@ MUTATIONS = {
     "use a number function": (r"\b(Number\.\w+|Number|parseInt|parseFloat|isNaN|isFinite)\b|\.(toFixed|toString)\b", lambda m: R.choice(["Number", "Number.parseInt", "parseInt", "parseFloat", "isNaN", "Number.isInteger", "Number.EPSILON", "Number.MAX_VALUE", "isFinite", "toI32"]) if not m.group(0).startswith(".") else R.choice([".toFixed", ".toString", ".toPrecision", ".length"])),
     "change a top-level variable": (r"(?m)^(const|let) ", lambda m: R.choice(["let ", "const ", "var ", "export const ", "  const ", "const x9: i32 = 1;\nconst "])),
     "move a line": (r"(?m)^(const|let) [^\n]+\n", lambda m: R.choice(["", m.group(0) + m.group(0), "const early: i32 = LIMIT + total;\n" + m.group(0)])),
+    "use a bit operator": (r" (\+|-|\*|&|\||\^|<<|>>|>>>|&=|\|=|\?\?=|<<=|\+=) ", lambda m: R.choice([" & ", " | ", " ^ ", " << ", " >> ", " >>> ", " &= ", " |= ", " ??= ", " &&= ", " ||= ", " >>>= ", " += "])),
+    "change a loop": (r"\b(while \(|do \{|continue;|break;)", lambda m: R.choice(["while (", "do {", "continue;", "break;", "do { continue; } while ("])),
     "print": (r"\n(?=  [a-z])", lambda m: "\n  console.log(" + R.choice(["", "a", "s", "n", "this", "null", "[]", "[null]", "{}", "x, y", "log", "console", "head", "(): void => {}", "a < b", "1 + 2", "b ? a : null", "[a, null]", "new Button()"]) + ");\n"),
     "damage a listener": (r"listen\(|\(\): void => \{", lambda m: R.choice(["a.addEventListener(\"click\", ", "a.addEventListener(b, ", "(x: i32): void => {", "(): i32 => {", m.group(0)])),
     "change a kind": (r'(kind: |kind === |kind !== |case )"(\w+)"', lambda m: m.group(1) + '"' + R.choice(["a", "b", "c", "z", "circle", "square", "dot", "self", "nope", m.group(2)]) + '"'),

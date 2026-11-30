@@ -70,6 +70,11 @@ fn globals() {
 }
 
 #[test]
+fn operators() {
+    check("tests/run/operators.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

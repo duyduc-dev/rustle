@@ -47,6 +47,7 @@ impl Lowerer {
                 update: None,
                 body: self.loop_body(&node.body)?,
             },
+            Statement::DoWhileStatement(node) => self.do_while(node, pos)?,
             Statement::SwitchStatement(node) => self.switch(node)?,
             Statement::ForStatement(node) => self.for_loop(node)?,
             Statement::ForOfStatement(node) => self.for_of(node)?,
@@ -64,7 +65,6 @@ impl Lowerer {
             }),
             other => {
                 let message = match other {
-                    Statement::DoWhileStatement(_) => "`do ... while` is not supported yet",
                     Statement::ForInStatement(_) => "`for ... in` is not supported",
                     Statement::ThrowStatement(_) | Statement::TryStatement(_) => {
                         "exceptions are not supported"

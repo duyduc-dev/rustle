@@ -43,6 +43,13 @@ impl Lowerer {
             Some(update) => {
                 let arrows = self.arrow_count;
                 let lowered = self.effect(update)?;
+                // `??=` is an `if`, which an update cannot be.
+                if matches!(lowered.kind, StmtKind::If { .. }) {
+                    return Err(self.error(
+                        update.span(),
+                        "`??=` cannot be written in the update of a `for`",
+                    ));
+                }
                 if self.arrow_count != arrows {
                     return Err(self.error(
                         update.span(),

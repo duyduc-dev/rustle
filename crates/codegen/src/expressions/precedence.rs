@@ -5,9 +5,9 @@ use tsrs_checker::typed::{BinaryOp, Expr, ExprKind, Type, UnaryOp};
 
 pub(crate) const COMPARISON: u8 = 3;
 
-pub(crate) const UNARY: u8 = 6;
+pub(crate) const UNARY: u8 = 10;
 
-pub(crate) const ATOM: u8 = 7;
+pub(crate) const ATOM: u8 = 11;
 
 /// Higher binds tighter. These are Rust's rules, which differ from JS: Rust puts
 /// all comparison operators on one level.
@@ -21,8 +21,13 @@ pub(crate) fn binary_precedence(op: BinaryOp) -> u8 {
         | BinaryOp::LessEqual
         | BinaryOp::Greater
         | BinaryOp::GreaterEqual => COMPARISON,
-        BinaryOp::Add | BinaryOp::Subtract => 4,
-        BinaryOp::Multiply | BinaryOp::Divide | BinaryOp::Remainder => 5,
+        BinaryOp::BitOr => 4,
+        BinaryOp::BitXor => 5,
+        BinaryOp::BitAnd => 6,
+        // Written as calls.
+        BinaryOp::ShiftLeft | BinaryOp::ShiftRight | BinaryOp::ShiftRightUnsigned => ATOM,
+        BinaryOp::Add | BinaryOp::Subtract => 8,
+        BinaryOp::Multiply | BinaryOp::Divide | BinaryOp::Remainder => 9,
     }
 }
 

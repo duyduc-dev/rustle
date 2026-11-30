@@ -4,6 +4,8 @@
 pub enum UnaryOp {
     Negate,
     Not,
+    /// `~`
+    BitNot,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -21,6 +23,29 @@ pub enum BinaryOp {
     GreaterEqual,
     And,
     Or,
+    /// `&`
+    BitAnd,
+    /// `|`
+    BitOr,
+    /// `^`
+    BitXor,
+    /// `<<`
+    ShiftLeft,
+    /// `>>`
+    ShiftRight,
+    /// `>>>`
+    ShiftRightUnsigned,
+}
+
+impl BinaryOp {
+    /// Does it work on the 32 bits of whole numbers?
+    pub fn is_bitwise(self) -> bool {
+        use BinaryOp::*;
+        matches!(
+            self,
+            BitAnd | BitOr | BitXor | ShiftLeft | ShiftRight | ShiftRightUnsigned
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

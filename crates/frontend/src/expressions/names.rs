@@ -1,6 +1,6 @@
 //! A name used as a value, and `this`.
 
-use crate::ast::ExprKind;
+use crate::ast::{Expr, ExprKind};
 use crate::lower::{BUILTINS, DOCUMENT_HELP, Lowered, Lowerer};
 use oxc_ast::ast::{self as js, Expression};
 use oxc_span::Span;
@@ -44,6 +44,22 @@ impl Lowerer {
             id: binding.id,
             name: node.name.to_string(),
         })
+    }
+
+    /// A read of the variable called `name`.
+    pub(crate) fn name_read(&mut self, name: &str, span: Span) -> Lowered<Expr> {
+        let pos = self.position(span);
+        let kind = match self.global(name) {
+            Some(global) => self.global_read(name, global, span)?,
+            None => {
+                let binding = self.variable(name, span)?;
+                ExprKind::Variable {
+                    id: binding.id,
+                    name: name.to_string(),
+                }
+            }
+        };
+        Ok(Expr { pos, kind })
     }
 
     pub(crate) fn this(&mut self, span: Span) -> Lowered<ExprKind> {

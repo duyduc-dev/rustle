@@ -8,6 +8,7 @@ use crate::ast::StmtKind;
 use crate::lower::BAD_TARGET;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
+use crate::statements::compound::compound;
 use oxc_ast::ast::{AssignmentTarget, Expression, SimpleAssignmentTarget};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::{AssignmentOperator, UpdateOperator};
@@ -20,6 +21,9 @@ impl Lowerer {
         let kind = match expression {
             Expression::ParenthesizedExpression(node) => return self.effect(&node.expression),
             Expression::AssignmentExpression(node) => {
+                if let Some(kind) = compound(node.operator) {
+                    return self.compound_assignment(node, kind);
+                }
                 let op = match node.operator {
                     AssignmentOperator::Assign => AssignOp::Set,
                     AssignmentOperator::Addition => AssignOp::Add,

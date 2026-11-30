@@ -87,16 +87,23 @@ fn rejects_unsupported_syntax() {
     expect_body_error("if (n == 1) {}", "use `===` instead of `==`");
     expect_body_error("if (n != 1) {}", "use `!==` instead of `!=`");
     expect_body_error("n **= 2;", "operator `**=` is not supported");
-    expect_body_error("n = n | 0;", "operator `|` is not supported yet");
-    expect_body_error("n ||= 1;", "operator `||=` is not supported");
+    expect_body_error("n = n in n;", "operator `in` is not supported yet");
+    expect_body_error(
+        "let a: number[] = [1]; a[0] |= 1;",
+        "`|=` works on a variable or its field only",
+    );
+    expect_body_error(
+        "n.a.b ??= 1;",
+        "`??=` works on a variable or its field only",
+    );
+    expect_body_error(
+        "for (; n < 1; n ??= 1) {}",
+        "`??=` cannot be written in the update of a `for`",
+    );
     expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
     expect_body_error(
         "n = n++;",
         "assignments, `++` and `--` can only be used as statements",
-    );
-    expect_body_error(
-        "do { n--; } while (n > 0);",
-        "`do ... while` is not supported yet",
     );
     expect_body_error("a: while (true) {}", "labels are not supported");
     expect_body_error(
@@ -144,7 +151,6 @@ fn rejects_unsupported_null_syntax() {
     expect_body_error("let a: number | undefined = 1;", message);
     expect_body_error("n = undefined;", message);
     expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
-    expect_body_error("n ??= 1;", "operator `??=` is not supported");
 }
 
 #[test]

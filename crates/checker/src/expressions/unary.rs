@@ -1,4 +1,4 @@
-//! `-` and `!`.
+//! `-`, `!` and `~`.
 
 use crate::expressions::fits_i32;
 use crate::expressions::is_numeric;
@@ -26,12 +26,13 @@ impl Checker {
         }
         let hint = match op {
             UnaryOp::Negate => expected,
-            UnaryOp::Not => None,
+            UnaryOp::Not | UnaryOp::BitNot => None,
         };
         let checked = self.value(operand, hint)?;
         let (accepted, symbol, needs) = match op {
             UnaryOp::Negate => (is_numeric(&checked.ty), "-", "a number"),
             UnaryOp::Not => (checked.ty == Type::Boolean, "!", "a `boolean`"),
+            UnaryOp::BitNot => (is_numeric(&checked.ty), "~", "a number"),
         };
         if !accepted {
             let found = type_name(&checked.ty);
@@ -40,8 +41,13 @@ impl Checker {
                 format!("operator `{symbol}` needs {needs}, found `{found}`"),
             );
         }
+        // The bits of a number make an `i32`.
+        let ty = match op {
+            UnaryOp::BitNot => Type::I32,
+            _ => checked.ty.clone(),
+        };
         Some(typed::Expr {
-            ty: checked.ty.clone(),
+            ty,
             kind: typed::ExprKind::Unary {
                 op,
                 operand: Box::new(checked),

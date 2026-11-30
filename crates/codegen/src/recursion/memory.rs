@@ -24,7 +24,8 @@ pub(crate) fn uses_memory(unit: &Unit) -> bool {
                     op: BinaryOp::Divide,
                     ..
                 }
-        );
+        ) || matches!(&expr.kind, ExprKind::Binary { op, left, .. }
+            if op.is_bitwise() && left.ty == Type::Number);
         if helper || !plain(&expr.ty) {
             return true;
         }

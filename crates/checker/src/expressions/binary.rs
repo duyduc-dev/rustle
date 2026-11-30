@@ -74,7 +74,8 @@ fn operation(op: BinaryOp, left: typed::Expr, right: typed::Expr) -> typed::Expr
     // Two `i32` values stay `i32`. A mix becomes two `number`s, and so does
     // anything divided. Values that are not numbers are left alone.
     let numbers = is_numeric(&left.ty) && is_numeric(&right.ty);
-    let keep = !numbers || (left.ty == right.ty && op != Divide);
+    // A bitwise operator takes the bits of each side as it is.
+    let keep = !numbers || op.is_bitwise() || (left.ty == right.ty && op != Divide);
     let (left, right) = if keep {
         (left, right)
     } else {
@@ -84,6 +85,9 @@ fn operation(op: BinaryOp, left: typed::Expr, right: typed::Expr) -> typed::Expr
         Add | Subtract | Multiply | Remainder => left.ty.clone(),
         Divide => Type::Number,
         Equal | NotEqual | Less | LessEqual | Greater | GreaterEqual | And | Or => Type::Boolean,
+        // Its result may be above the largest `i32`.
+        ShiftRightUnsigned => Type::Number,
+        BitAnd | BitOr | BitXor | ShiftLeft | ShiftRight => Type::I32,
     };
     typed::Expr {
         ty,

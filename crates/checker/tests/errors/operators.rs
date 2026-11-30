@@ -161,6 +161,36 @@ fn numbers_and_text_are_checked() {
 }
 
 #[test]
+fn bitwise_operators_need_numbers() {
+    for (body, message) in [
+        (
+            "n = b | n;",
+            "operator `|` needs numbers, found `boolean` and `number`",
+        ),
+        (
+            "n = n << b;",
+            "operator `<<` needs numbers, found `number` and `boolean`",
+        ),
+        ("n = ~b;", "operator `~` needs a number, found `boolean`"),
+        ("i = i >>> 1;", "expected `i32`, found `number`"),
+        ("b = n & 1;", "expected `boolean`, found `i32`"),
+        (
+            "b ||= n === 1; b &&= n;",
+            "operator `&&` needs `boolean` operands, found `boolean` and `number`",
+        ),
+        ("n ??= 1;", "a `number` is never `null`"),
+    ] {
+        expect_error(body, message);
+    }
+    expect_accepted(
+        "function f(n: number, i: i32, b: boolean, m: string | null): void {\n\
+           i = n | 0; i = n & i; i ^= 5; i <<= i; n = i >>> 1; n >>>= 2; i = ~n; b ||= b; b &&= !b; m ??= \"x\";\n\
+           do { i--; } while (i > 0 && (i & 1) === 0);\n\
+         }",
+    );
+}
+
+#[test]
 fn conditionals_and_math_are_accepted() {
     expect_accepted(
         "interface Item { value: i32; }\n\

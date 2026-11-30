@@ -84,3 +84,37 @@ fn __is_safe_integer(x: f64) -> bool {
     __is_integer(x) && x.abs() <= 9007199254740991.0
 }
 ";
+
+/// A `number` for a bitwise operator.
+pub(crate) const INT32: &str = "
+/// The 32 bits JS takes from a number: the fraction is dropped and the rest
+/// wraps around. `NaN` and infinities give 0.
+fn __int32(x: f64) -> i32 {
+    if x.is_finite() {
+        x.trunc().rem_euclid(4294967296.0) as u32 as i32
+    } else {
+        0
+    }
+}
+";
+
+pub(crate) const SHIFT_LEFT: &str = "
+/// `a << by`: only the last five bits of `by` count.
+fn __shl(a: i32, by: i32) -> i32 {
+    a.wrapping_shl(by as u32)
+}
+";
+
+pub(crate) const SHIFT_RIGHT: &str = "
+/// `a >> by`, which keeps the sign.
+fn __shr(a: i32, by: i32) -> i32 {
+    a.wrapping_shr(by as u32)
+}
+";
+
+pub(crate) const SHIFT_RIGHT_UNSIGNED: &str = "
+/// `a >>> by`: the bits are read as unsigned, so the result can exceed an `i32`.
+fn __ushr(a: i32, by: i32) -> f64 {
+    f64::from((a as u32).wrapping_shr(by as u32))
+}
+";

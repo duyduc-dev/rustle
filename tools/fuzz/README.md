@@ -96,6 +96,10 @@ node tools/fuzz/check_strings.mjs build/strings/pkg
 cargo tsrs build tests/run/string_methods.ts
 node tools/fuzz/check_string_methods.mjs build/string_methods/pkg 1
 
+# Random numbers through the bit operators
+cargo tsrs build tests/run/operators.ts
+node tools/fuzz/check_operators.mjs build/operators/pkg 1
+
 # Random text and numbers through `Number`, `parseInt`, `toFixed` and the like
 cargo tsrs build tests/run/numbers.ts
 node tools/fuzz/check_numbers.mjs build/numbers/pkg 1

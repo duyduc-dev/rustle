@@ -12,6 +12,11 @@ impl Generator {
         let operator = match op {
             UnaryOp::Negate => "-",
             UnaryOp::Not => "!",
+            // Rust writes `~` as `!` on whole numbers.
+            UnaryOp::BitNot if operand.ty == Type::Number => {
+                return format!("!{}", self.bits(operand, false));
+            }
+            UnaryOp::BitNot => "!",
         };
         // `-(-x)` rather than `--x`.
         let parens = precedence(operand) <= UNARY;
@@ -19,6 +24,9 @@ impl Generator {
     }
 
     pub(crate) fn binary_text(&mut self, op: BinaryOp, left: &Expr, right: &Expr) -> String {
+        if op.is_bitwise() {
+            return self.bitwise_text(op, left, right);
+        }
         let equality = matches!(op, BinaryOp::Equal | BinaryOp::NotEqual);
         if equality && is_object(&left.ty) {
             return self.identity_text(op, left, right);

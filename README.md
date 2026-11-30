@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M16, `splice`, `shift` and `unshift`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M17, bit operators, `do ... while` and short assignments.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -152,10 +152,11 @@ fn sumTo(n: f64) -> f64 {
   `kind`, and `void` as a return type. Annotations are required on parameters, return types
   (of arrow functions too) and variables, including loop counters. The variable of `for ... of` is the one
   exception, since TS does not allow an annotation there.
-- Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
-  `++`/`--`, `if`/`else`, `switch` on a `kind`, `while`, `for`, `for ... of`,
-  `break`, `continue`, `return`, blocks, calls.
-- Expressions: `+ - * / % **`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
+- Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`,
+  and the [others](#bit-operators-do-while-and-short-assignments)),
+  `++`/`--`, `if`/`else`, `switch` on a `kind`, `while`, `do ... while`, `for`,
+  `for ... of`, `break`, `continue`, `return`, blocks, calls.
+- Expressions: `+ - * / % **`, `& | ^ ~ << >> >>>`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
   declared in the same file and to function values, `toI32(x)` and
   [`Math`](#math-and--).
@@ -299,6 +300,25 @@ fn add() -> i32 {
   destructuring are not supported.
 - **After a stop** the next call gets a fresh instance, so the variables start
   again from their first values. JavaScript would keep them.
+
+## Bit operators, `do ... while` and short assignments
+
+| TS | Rust | Notes |
+|---|---|---|
+| `a & b`, `a \| b`, `a ^ b`, `~a` | `a & b`, `a \| b`, `a ^ b`, `!a` | give an `i32` |
+| `a << b`, `a >> b` | `__shl(a, b)`, `__shr(a, b)` | only the last five bits of `b` count, as in JS |
+| `a >>> b` | `__ushr(a, b)` | gives a `number`, which can exceed an `i32` |
+| a `number` beside any of them | `__int32(x)` | the fraction is dropped and the rest wraps around |
+| `do ... while` | `loop`, or `while __first \|\| c` | the second form when the body has a `continue` |
+| `a &= b`, `<<=` and so on, `a \|\|= b`, `a &&= b` | `a = a & b` | variables and their fields only |
+| `a ??= b` | `if a.is_none() { a = ... }` | variables and their fields only |
+
+- `x | 0` turns a `number` into an `i32` the way JavaScript does: it wraps around
+  and never stops, unlike `toI32(x)`.
+- In a `do ... while`, a check made before the loop or by its condition does not
+  narrow a variable that the body assigns. TypeScript allows more: copy the
+  variable into a `const` at the start of the body.
+- `?.` is not supported yet.
 
 ## Type errors
 
@@ -1148,8 +1168,8 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: bitwise operators, other integer types,
-  regular expressions, and the remaining array methods (`flat`, `lastIndexOf`
+- Not yet: `?.`, other integer types, regular expressions, and the remaining
+  array methods (`flat`, `lastIndexOf`
   and so on).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.

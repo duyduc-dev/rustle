@@ -231,4 +231,6 @@ Added after the original brief.
 | 2026-12-01 | M15: a function copies each top-level `const` it uses into a local, so that narrowing works; a top-level `let` is never narrowed. |
 | 2026-12-01 | M15: after a stop the variables start again, since the instance is replaced. |
 | 2026-12-01 | M16: `unshift` takes one item, like `push`. `shift` on an empty array stops when its value is used, like `pop`. |
+| 2026-12-01 | M17: bit operators give an `i32` (`>>>` a `number`), and convert a `number` as JavaScript does. |
+| 2026-12-01 | M17: `do ... while` and `??=`, `&=` and the others are rewritten in the front end into forms that exist, so the checker needs no new rules. `?.` is left for later: TypeScript gives it `undefined`. |
 

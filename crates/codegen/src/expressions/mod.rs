@@ -1,6 +1,7 @@
 //! Expressions.
 
 mod binary;
+mod bitwise;
 mod calls;
 mod collections;
 mod conditional;

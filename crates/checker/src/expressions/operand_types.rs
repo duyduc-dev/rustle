@@ -24,6 +24,7 @@ impl Checker {
         let needs = match op {
             And | Or if !both_boolean => Some("`boolean` operands"),
             Add | Subtract | Multiply | Divide | Remainder if !both_numeric => Some("numbers"),
+            _ if op.is_bitwise() && !both_numeric => Some("numbers"),
             // Strings can be compared too.
             Less | LessEqual | Greater | GreaterEqual if !both_numeric && !both_string => {
                 Some("numbers")

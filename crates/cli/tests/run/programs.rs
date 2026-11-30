@@ -74,6 +74,7 @@ fn quick_builds_match_js() {
         "integers",
         "semantics",
         "math",
+        "operators",
     ] {
         compare(
             &format!("tests/run/{name}.ts"),
@@ -132,6 +133,12 @@ fn numbers_and_text_match_js_or_stop() {
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn top_level_variables_match_js() {
     compare_with_js("tests/run/globals.ts", "tests/run/globals.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn bit_operators_and_loops_match_js() {
+    compare_with_js("tests/run/operators.ts", "tests/run/operators.cases.json");
 }
 
 #[test]
