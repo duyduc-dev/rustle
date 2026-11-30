@@ -37,6 +37,10 @@ impl Generator {
     /// The imports and modules that go below the opening lines.
     pub(crate) fn imports(&self, has_exports: bool) -> String {
         let mut header = String::new();
+        if self.uses_conditional {
+            // A conditional is put in parentheses wherever it might need them.
+            header.push_str("#![allow(unused_parens)]\n");
+        }
         let mut imports = String::new();
         if self.uses_cell {
             imports.push_str("use std::cell::Cell;\n");

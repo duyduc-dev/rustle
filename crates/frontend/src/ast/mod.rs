@@ -2,6 +2,7 @@
 
 mod dom;
 mod expressions;
+mod math;
 mod operators;
 mod program;
 mod statements;
@@ -9,6 +10,7 @@ mod types;
 
 pub use dom::*;
 pub use expressions::*;
+pub use math::*;
 pub use operators::*;
 pub use program::*;
 pub use statements::*;

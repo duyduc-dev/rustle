@@ -19,32 +19,36 @@ Last updated 2026-11-30.
 At the end of M8 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
-## Next step: not decided
+## Next step: M9b, `console.log` and string methods
 
-The refactoring asked for on 2026-11-30 is done: the code is in small files with
-one job each ([STRUCTURE.md](STRUCTURE.md)), long functions are broken up, and
-the generated Rust and error messages stayed identical.
+M9 (everyday language features) was approved on 2026-11-30. M9a (`? :`, `Math`,
+`**`) is done.
 
-Left out, unless asked for:
+**M9b, waiting for two answers:**
 
-- replacing the `uses_*` flags in the code generator with one set;
-- one shared way to walk the syntax trees. About a dozen functions walk them on
-  their own, and some have catch-all arms, so a new kind of node can be missed.
-  This is the most useful change for safety and also the riskiest;
-- sharing the string conversion that the generated code and `rt-web` each have
-  (this changes the generated Rust);
-- splitting the random-program generators in `tools/fuzz/` (up to 750 lines).
+- Strings: `indexOf`, `includes`, `startsWith`, `endsWith`, `split`, `trim`,
+  `toUpperCase`, `toLowerCase`, `replace`, `replaceAll` (string patterns only),
+  `repeat`, `padStart`, `padEnd`, `charCodeAt`, and `<`, `>`.
+- `console.log`: **A (recommended)** prints `number`, `i32`, `boolean`, `string`,
+  `null` and unions of them; B also objects and arrays.
 
-Candidates for what comes next, with the first one recommended:
+**M9c, array methods:** `indexOf`, `includes`, `join`, `slice`, `concat`,
+`reverse`, `sort` (comparator required, own algorithm so that a bad comparator
+cannot stop the program), `find`. Question: **A (recommended)** allow `find` only
+as `items.find(...) ?? null`, or B leave it out.
 
-1. everyday language features: `console.log`, `Math.*`, `? :`, more string and
-   array methods, `parseFloat`;
-2. the memory leaks from cycles, above all listeners that hold elements;
-3. speed: copying strings to and from the page, formatting numbers, linked lists,
-   creating closures;
-4. more of the DOM: inputs from the page's own HTML (`instanceof`), `submit`,
-   `style`, `querySelector`, timers;
-5. the native and server phase, only when the author asks for it.
+Possible later:
+
+- `x ** 2` and similar without calling JavaScript;
+- the memory leaks from cycles, above all listeners that hold elements;
+- speed: copying strings, formatting numbers, linked lists, creating closures;
+- more of the DOM: inputs from the page's own HTML, `submit`, `style`,
+  `querySelector`, timers;
+- code cleanups left out of the refactoring: the `uses_*` flags in the code
+  generator, one shared walk of the syntax trees, the long scripts in
+  `tools/fuzz/`;
+- the native and server phase, only when the author asks for it. `pow` and
+  `random` call JavaScript and need another way there.
 
 ## Known limits and rough edges
 
@@ -59,7 +63,9 @@ to surprise:
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings. There are no module-level
-  variables, `Math.*` or `console.log`.
+  variables or `console.log`.
+- `sin`, `log` and the like may differ from JS in the last digit, and `**` is
+  slow when plain JS has a shortcut.
 - The page support is partial: no `querySelector`, parents or children, `submit`,
   timers or `style`; inputs only from `createElement("input")`; only `keydown`
   receives an event, with `key`.

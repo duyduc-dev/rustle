@@ -56,6 +56,7 @@ fn finish(generator: Generator, has_exports: bool) -> Generated {
         rust,
         needs_runtime: !generator.runtime_types().is_empty(),
         needs_web: generator.uses_dom,
+        needs_js: generator.uses_js,
         has_exports,
         source_lines,
         helpers_line,

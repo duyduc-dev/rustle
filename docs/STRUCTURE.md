@@ -13,9 +13,9 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `dom`, `expressions`, `operators`, `program`, `statements`, `types` |
+| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `dom`, `expressions`, `math`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
-| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `dispatch`, `document`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
+| `expressions/` | Expressions. Files: `access`, `arrows`, `calls`, `conditional`, `dispatch`, `document`, `math`, `names`, `objects`, `operator_kinds`, `operators`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `functions`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
 | `parse.rs` | Parses a file with oxc and lowers it. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
@@ -30,7 +30,7 @@ splitting a TS class across files.
 | `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `properties` |
-| `expressions/` | Expressions. Files: `arrays`, `binary`, `calls`, `comparisons`, `conditions`, `literals`, `methods`, `operand_types`, `operands`, `operator_helpers`, `text`, `unary`, `value`, `variables` |
+| `expressions/` | Expressions. Files: `arrays`, `binary`, `calls`, `comparisons`, `conditional`, `conditions`, `fitted`, `literals`, `math`, `methods`, `operand_types`, `operands`, `operator_helpers`, `text`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `tagged` |
@@ -47,10 +47,11 @@ splitting a TS class across files.
 |---|---|
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `stored` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names` |
-| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `dispatch`, `literals`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `calls`, `collections`, `conditional`, `dispatch`, `literals`, `math`, `nullable`, `operators`, `ownership`, `places`, `precedence`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
+| `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |
 | `names.rs` | The Rust spelling of source names. |
 | `objects/` | Interfaces and classes, which become structs. Files: `members`, `structs` |
 | `program/` | The generated file as a whole. Files: `generate`, `header`, `helper_functions`, `marks`, `output`, `setup` |

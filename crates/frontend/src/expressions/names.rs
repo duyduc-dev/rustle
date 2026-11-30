@@ -22,6 +22,11 @@ impl Lowerer {
                 .error(span, "`document` cannot be used as a value")
                 .with_help(DOCUMENT_HELP));
         }
+        if self.is_math(expression) {
+            return Err(self
+                .error(span, "`Math` cannot be used as a value")
+                .with_help("use one of its functions, such as `Math.floor(x)`"));
+        }
         if self.find(name).is_none() && self.function_names.contains(name) {
             if BUILTINS.contains(&name) {
                 return Err(self.error(span, format!("`{name}` can only be called")));

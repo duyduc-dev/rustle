@@ -33,6 +33,12 @@ pub(crate) struct Generator {
     pub(crate) uses_str_from_js: bool,
     pub(crate) uses_str_to_js: bool,
     pub(crate) uses_div: bool,
+    /// The file calls JavaScript through `js_sys`.
+    pub(crate) uses_js: bool,
+    /// The file has a `? :`.
+    pub(crate) uses_conditional: bool,
+    /// The helpers behind `Math` that the file calls.
+    pub(crate) math_helpers: BTreeSet<&'static str>,
     pub(crate) uses_rem: bool,
     pub(crate) uses_array: bool,
     pub(crate) uses_cell: bool,

@@ -21,5 +21,8 @@ impl Generator {
                 self.out.push_str(text);
             }
         }
+        for text in &self.math_helpers {
+            self.out.push_str(text);
+        }
     }
 }

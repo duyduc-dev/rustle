@@ -52,6 +52,19 @@ impl Generator {
                 format!("__to_i32({})", self.expression(inner))
             }
 
+            ExprKind::Conditional {
+                condition,
+                then_value,
+                else_value,
+            } => {
+                // In parentheses, as it may be part of something larger.
+                format!(
+                    "({})",
+                    self.if_expression(condition, then_value, else_value)
+                )
+            }
+            ExprKind::Math { func, args } => self.math_text(*func, args, &expr.ty),
+
             // Values that may be null.
             ExprKind::Null => "None".to_string(),
             ExprKind::Wrap(inner) => format!("Some({})", self.expression(inner)),

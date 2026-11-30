@@ -58,7 +58,7 @@ impl Generator {
             AssignOp::Divide => "/=",
             AssignOp::Remainder => "%=",
         };
-        let value = self.expression(value);
+        let value = self.whole(value);
         self.line(&format!("{} {operator} {value};", rust_name(name)));
     }
 

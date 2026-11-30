@@ -196,3 +196,7 @@ Added after the original brief.
 | 2026-11-30 | M8 finding: removal makes the listener leak common. Not solved; listeners that hold only an `id` do not leak. Attributes and input values are 7x to 11x slower than plain JS. |
 | 2026-11-30 | The author asked for short files with one job each. Items were moved without changes, then long functions broken up; generated Rust and error messages were checked to be identical. |
 | 2026-11-30 | The runtime libraries are copied into generated crates as folders of files, from a list that a test checks. |
+| 2026-11-30 | M9 adds everyday language features in three steps: `? :`, `Math` and `**`; then `console.log` and string methods; then array methods. |
+| 2026-11-30 | M9a: the author chose speed for `sin`, `cos`, `tan`, `exp`, `log`, `log10` and `atan2` (Rust's math library, last digit may differ from JS). `pow`, `**` and `random` call JavaScript. |
+| 2026-11-30 | M9a: `abs`, `min` and `max` of `i32` values stay `i32`. |
+| 2026-11-30 | M9a finding: `x ** 0.5` is 13x slower than plain JS, which replaces it with a cheaper operation. |

@@ -37,6 +37,9 @@ const CASES = [
   { file: "callbacks", fn: "manyClosures", args: [5_000_000] },
   { file: "unions", fn: "sumMixed", args: [100_000, 200] },
   { file: "shapes", fn: "totalArea", args: [1_000, 20_000] },
+  { file: "waves", fn: "sumWaves", args: [10_000_000] },
+  { file: "waves", fn: "distances", args: [20_000_000] },
+  { file: "waves", fn: "powers", args: [10_000_000] },
   // Many small calls, to measure the cost of moving strings in and out.
   // V8 removes the JS version entirely, so only the Wasm cost is meaningful.
   { file: "strings", fn: "echo", args: ["x".repeat(1000)], repeat: 20_000, boundary: true },

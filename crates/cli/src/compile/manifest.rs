@@ -1,5 +1,7 @@
 //! The `Cargo.toml` of a generated crate.
 
+use tsrs_codegen::Generated;
+
 use super::paths::package_name;
 
 // Versions used by generated crates. Keep them in step with the workspace
@@ -10,7 +12,8 @@ const RYU_JS_VERSION: &str = "1.0.4";
 const WEB_SYS_VERSION: &str = "0.3.107";
 
 /// The `Cargo.toml` of the generated crate.
-pub fn manifest(name: &str, needs_runtime: bool, needs_web: bool) -> String {
+pub fn manifest(name: &str, generated: &Generated) -> String {
+    let (needs_runtime, needs_web) = (generated.needs_runtime, generated.needs_web);
     let web_dependencies = if needs_web {
         format!(
             "web-sys = {{ version = \"={WEB_SYS_VERSION}\", features = \
@@ -19,11 +22,14 @@ pub fn manifest(name: &str, needs_runtime: bool, needs_web: bool) -> String {
     } else {
         String::new()
     };
-    let runtime_dependencies = if needs_runtime {
-        format!("js-sys = \"={JS_SYS_VERSION}\"\nryu-js = \"={RYU_JS_VERSION}\"\n")
-    } else {
-        String::new()
-    };
+    // The runtime library uses `js-sys` too.
+    let mut runtime_dependencies = String::new();
+    if needs_runtime || generated.needs_js {
+        runtime_dependencies.push_str(&format!("js-sys = \"={JS_SYS_VERSION}\"\n"));
+    }
+    if needs_runtime {
+        runtime_dependencies.push_str(&format!("ryu-js = \"={RYU_JS_VERSION}\"\n"));
+    }
     let package = package_name(name);
     // `r#"..."#` is a raw string: quotes inside need no escaping.
     format!(

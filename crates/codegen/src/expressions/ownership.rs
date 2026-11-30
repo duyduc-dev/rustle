@@ -21,7 +21,7 @@ impl Generator {
 
     /// Comma-separated expressions.
     pub(crate) fn list(&mut self, items: &[Expr]) -> String {
-        let items: Vec<String> = items.iter().map(|item| self.expression(item)).collect();
+        let items: Vec<String> = items.iter().map(|item| self.whole(item)).collect();
         items.join(", ")
     }
 

@@ -45,7 +45,7 @@ pub fn write_crate(
         let stops = tsrs_codegen::stops_module(name, source_file, lines, generated.needs_web);
         write(&source_dir.join("__stops.rs"), &stops)?;
     }
-    let manifest = manifest(name, generated.needs_runtime, generated.needs_web);
+    let manifest = manifest(name, generated);
     write(&crate_dir.join("Cargo.toml"), &manifest)?;
     Ok(rust_path)
 }

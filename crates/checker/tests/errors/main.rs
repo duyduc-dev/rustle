@@ -6,6 +6,7 @@ mod functions;
 mod nullable;
 mod object_unions;
 mod objects;
+mod operators;
 mod page;
 mod strings_arrays;
 mod unions;

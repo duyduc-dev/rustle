@@ -35,6 +35,16 @@ fn check(source: &str) {
 }
 
 #[test]
+fn conditional() {
+    check("tests/run/conditional.ts");
+}
+
+#[test]
+fn math() {
+    check("tests/run/math.ts");
+}
+
+#[test]
 fn todo() {
     check("examples/todo.ts");
 }

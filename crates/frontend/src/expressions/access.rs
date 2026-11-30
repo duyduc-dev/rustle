@@ -32,6 +32,9 @@ impl Lowerer {
                 .error(span, format!("`document.{property}` is not supported"))
                 .with_help(DOCUMENT_HELP));
         }
+        if self.is_math(&node.object) {
+            return self.math_constant(node);
+        }
         self.check_known_object(&node.object, property)?;
         Ok(ExprKind::Member {
             object: Box::new(self.expression(&node.object)?),

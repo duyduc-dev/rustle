@@ -4,6 +4,7 @@ use crate::typed::ArrayMethod;
 use crate::typed::Arrow;
 use crate::typed::BinaryOp;
 use crate::typed::DomOp;
+use crate::typed::MathFn;
 use crate::typed::Type;
 use crate::typed::UnaryOp;
 
@@ -124,6 +125,19 @@ pub enum ExprKind {
     Coalesce {
         left: Box<Expr>,
         right: Box<Expr>,
+    },
+    /// `condition ? then_value : else_value`. Only one of the values is
+    /// evaluated.
+    Conditional {
+        condition: Box<Expr>,
+        then_value: Box<Expr>,
+        else_value: Box<Expr>,
+    },
+    /// A function or constant of `Math`, or `**`. The type of the whole says
+    /// whether `abs`, `min` and `max` work on `i32` or `number`.
+    Math {
+        func: MathFn,
+        args: Vec<Expr>,
     },
     /// An object literal, with its fields in the order written.
     ObjectLiteral {

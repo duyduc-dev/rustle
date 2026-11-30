@@ -103,6 +103,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Kind(_)
         | ExprKind::SharedField { .. }
         | ExprKind::IsType { .. }
-        | ExprKind::Coalesce { .. } => ATOM,
+        | ExprKind::Coalesce { .. }
+        | ExprKind::Conditional { .. }
+        | ExprKind::Math { .. } => ATOM,
     }
 }

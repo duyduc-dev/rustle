@@ -1,0 +1,23 @@
+//! Giving an already checked value a wider type.
+
+use crate::conversions::{as_element, to_number, widen_nullable, wrap};
+use crate::typed;
+use tsrs_frontend::ast::Type;
+
+/// `value` as a `target`, which must be a wider type: `number` for an `i32`,
+/// `T | null` for a `T`, an element for an input.
+pub(crate) fn fitted(value: typed::Expr, target: &Type) -> typed::Expr {
+    if value.ty == *target {
+        return value;
+    }
+    match target {
+        Type::Nullable(inner) => match &value.ty {
+            Type::Nullable(held) if **held == Type::I32 => widen_nullable(value, inner),
+            Type::Nullable(_) => as_element(value),
+            _ => wrap(fitted(value, inner)),
+        },
+        Type::Number => to_number(value),
+        Type::Element => as_element(value),
+        _ => value,
+    }
+}

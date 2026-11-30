@@ -18,6 +18,29 @@ fn requires_annotations() {
 }
 
 #[test]
+fn only_part_of_math_is_supported() {
+    for (body, message) in [
+        ("n = Math.cbrt(n);", "`Math.cbrt` is not supported"),
+        ("n = Math.LN2;", "`Math.LN2` is not supported"),
+        ("n = Math.PI();", "`Math.PI` is a number, not a function"),
+        (
+            "const f: number = Math.floor;",
+            "`Math.floor` can only be called",
+        ),
+        (
+            "const m: number = Math;",
+            "`Math` cannot be used as a value",
+        ),
+        (
+            "n = Math.max(...[n]);",
+            "spread arguments are not supported",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}
+
+#[test]
 fn rejects_unsupported_syntax() {
     expect_body_error(
         "n == 1;",
@@ -25,20 +48,10 @@ fn rejects_unsupported_syntax() {
     );
     expect_body_error("if (n == 1) {}", "use `===` instead of `==`");
     expect_body_error("if (n != 1) {}", "use `!==` instead of `!=`");
-    expect_body_error("n = n ** 2;", "operator `**` is not supported yet");
+    expect_body_error("n **= 2;", "operator `**=` is not supported");
     expect_body_error("n = n | 0;", "operator `|` is not supported yet");
     expect_body_error("n ||= 1;", "operator `||=` is not supported");
-    expect_body_error("n = Math.floor(n);", "`Math.floor` is not supported");
-    expect_body_error("n = Math.PI;", "`Math.PI` is not supported");
     expect_body_error("n = n?.length;", "optional chaining `?.` is not supported");
-    expect_body_error(
-        "(n > 0 ? f : f)(n);",
-        "the `? :` operator is not supported yet",
-    );
-    expect_body_error(
-        "n = n > 0 ? 1 : 2;",
-        "the `? :` operator is not supported yet",
-    );
     expect_body_error(
         "n = n++;",
         "assignments, `++` and `--` can only be used as statements",

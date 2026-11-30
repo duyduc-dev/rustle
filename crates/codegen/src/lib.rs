@@ -6,6 +6,7 @@ mod expressions;
 mod functions;
 mod generator;
 mod helpers;
+mod math_helpers;
 mod names;
 mod objects;
 mod program;

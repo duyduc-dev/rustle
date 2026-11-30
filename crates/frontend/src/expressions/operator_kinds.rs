@@ -33,6 +33,9 @@ impl Lowerer {
 
     pub(crate) fn binary_expression(&mut self, node: &js::BinaryExpression) -> Lowered<ExprKind> {
         let span = node.span;
+        if node.operator == BinaryOperator::Exponential {
+            return self.power(node);
+        }
         let op = match node.operator {
             BinaryOperator::Addition => BinaryOp::Add,
             BinaryOperator::Subtraction => BinaryOp::Subtract,

@@ -38,6 +38,14 @@ python3 -I "$FUZZ/gen_closures.py" 1 closures
 (cd closures && "$TSRS" build fuzz.ts) && node "$FUZZ/check_same.mjs" closures
 ```
 
+`gen_math.py` mixes `? :`, `Math` and `**`, and is checked like the closures:
+
+```sh
+cd "$WORK" && mkdir -p math
+python3 -I "$FUZZ/gen_math.py" 1 math
+(cd math && "$TSRS" build fuzz.ts) && node "$FUZZ/check_same.mjs" math
+```
+
 ## Unsound narrowing
 
 These write small functions that use nullable and union values carelessly. The

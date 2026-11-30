@@ -19,7 +19,6 @@ impl Lowerer {
             }
             Expression::TaggedTemplateExpression(_) => "tagged templates are not supported",
             Expression::BigIntLiteral(_) => "`bigint` is not supported",
-            Expression::ConditionalExpression(_) => "the `? :` operator is not supported yet",
             Expression::FunctionExpression(_) => {
                 "`function` expressions are not supported: use an arrow function"
             }

@@ -53,6 +53,11 @@ impl Lowerer {
                     args: self.arguments(&node.arguments)?,
                 })
             }
+            Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_math(&member.object) =>
+            {
+                self.math_call(member, &node.arguments)
+            }
             Expression::StaticMemberExpression(member) if !member.optional => {
                 let method = member.property.name.as_str();
                 self.check_known_object(&member.object, method)?;

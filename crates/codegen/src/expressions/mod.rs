@@ -3,8 +3,10 @@
 mod binary;
 mod calls;
 mod collections;
+mod conditional;
 mod dispatch;
 mod literals;
+mod math;
 mod nullable;
 mod operators;
 mod ownership;

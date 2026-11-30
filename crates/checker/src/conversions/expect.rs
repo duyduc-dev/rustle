@@ -7,6 +7,7 @@ use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
 use crate::conversions::null;
 use crate::conversions::wrap;
+use crate::expressions::Branches;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
@@ -16,6 +17,20 @@ impl Checker {
     /// An expression that must have type `target`, converting `i32` to `number`
     /// if needed.
     pub(crate) fn expect(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        // Each side of `? :` must fit the target by itself.
+        if let ExprKind::Conditional {
+            condition,
+            then_value,
+            else_value,
+        } = &expr.kind
+        {
+            let branches = Branches {
+                condition,
+                then_value,
+                else_value,
+            };
+            return self.conditional_as(branches, target);
+        }
         if involves_union(target) || self.is_union_variable(expr) {
             return self.expect_union(expr, target);
         }

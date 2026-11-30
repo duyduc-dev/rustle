@@ -6,11 +6,11 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M8, forms and lists.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M9a, `? :`, `Math` and `**`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
-reloads the page after each change. Next: not decided yet.
+reloads the page after each change. Next: `console.log` and string methods.
 
 ## One-time setup
 
@@ -155,9 +155,10 @@ fn sumTo(n: f64) -> f64 {
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`),
   `++`/`--`, `if`/`else`, `switch` on a `kind`, `while`, `for`, `for ... of`,
   `break`, `continue`, `return`, blocks, calls.
-- Expressions: `+ - * / %`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `null`,
-  unary `-`, `typeof x === "..."`, arrow functions, calls to functions declared in
-  the same file and to function values, and `toI32(x)`.
+- Expressions: `+ - * / % **`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
+  `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
+  declared in the same file and to function values, `toI32(x)` and
+  [`Math`](#math-and--).
 - Strings: literals, template literals, `+`, `+=`, `===`, `!==`, `.length`,
   `s[i]` and `s.slice(start, end)`.
 - Arrays: literals, `a[i]` (also assigned to), `.length`, `push`, `pop`, `map`,
@@ -167,6 +168,52 @@ fn sumTo(n: f64) -> f64 {
   listeners. See [The page](#the-page).
 
 Anything else is rejected with an error.
+
+## `? :`
+
+```ts
+const read: i32 = item !== null ? item.value : -1;
+```
+
+```rust
+let read: i32 = if item.is_some() { item.as_ref().unwrap().value.get() } else { -1 };
+```
+
+In Rust `if` is itself a value, so there is no separate operator. What the
+condition proves holds in the side it chooses, as in `if`. The two sides need one
+type: the same one, `number` for an `i32` beside a `number`, or `T | null`. For
+two different types, declare a union: `const v: number | string = ...`.
+
+## `Math` and `**`
+
+`abs`, `min`, `max`, `floor`, `ceil`, `round`, `trunc`, `sign`, `sqrt`, `pow`,
+`exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan2`, `random`, `PI`, `E` and
+`a ** b`.
+
+| TS | Rust | Computed by |
+|---|---|---|
+| `Math.floor(x)`, `sqrt`, `ceil`, `trunc`, `abs` | `f64::floor(x)` and so on | Wasm, exactly |
+| `Math.round`, `sign`, `min`, `max` | `__round(x)` and so on, or `i32::min` | helpers that behave as JS does |
+| `Math.sin(x)`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2` | `f64::sin(x)` and so on | Rust's math library |
+| `Math.pow(a, b)`, `a ** b`, `Math.random()` | `js_sys::Math::pow(a, b)` | JavaScript |
+
+- `abs`, `min` and `max` of `i32` values give an `i32`, as `+` does.
+  `Math.abs(-2147483648)` stops the program. The others give a `number`.
+- **The last digit can differ from JS** for `sin`, `cos`, `tan`, `exp`, `log`,
+  `log10` and `atan2`. This was chosen for speed. In a test with 200,000 inputs
+  each, between 0.05% (`exp`) and 3.9% (`log10`) of results differed, by one step
+  (two for `log10`). Do not compare them with `===` against numbers computed in
+  JS. Everything else matches JS exactly.
+- `**=` and the other members of `Math` are not supported.
+
+Speed, 10 million calls in Node (a small test of each way to compute them):
+
+| Function | Plain JS | Calling JS from Wasm | Rust in Wasm |
+|---|---|---|---|
+| `sin` | 93 ms | 147 ms | 56 ms |
+| `cos`, `tan`, `exp`, `log`, `log10`, `atan2` | 119-177 ms | 132-189 ms | 62-115 ms |
+| `pow` | 189 ms | 210 ms | 330 ms |
+| `sqrt` | 71 ms | 77 ms | 7 ms |
 
 ## Type errors
 
@@ -239,6 +286,8 @@ export function sumRemainders(n: i32): number {
 Two things to know:
 
 - `i32` has no `-0`. Where JS gives `-0` for an integer result, tsrs gives `0`.
+  This can show: with `const k: i32 = -4 % 4;`, `k ** -1` is `-Infinity` in JS
+  and `Infinity` in tsrs.
 - A stop reports its reason and source line. See
   [When a program stops](#when-a-program-stops).
 
@@ -874,8 +923,8 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: `Math.*`, `console.log`, `**`,
-  bitwise operators, `? :`, other integer types.
+- Not yet: `console.log`, bitwise operators, other integer types, more string
+  and array methods.
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See
@@ -912,6 +961,14 @@ two runs:
 | `manyClosures(5000000)` | 17 ms [17-17] | 54 ms [54-55] | **Wasm 3.2x slower** |
 | `sumMixed(100000, 200)` | 44 ms [23-143] | 28 ms [28-28] | Wasm 1.6x faster (see below) |
 | `totalArea(1000, 20000)` | 56 ms [55-59] | 44 ms [34-55] | Wasm 1.3x faster (see below) |
+| `sumWaves(10000000)`: `sin` and `cos` | 148 ms [148-150] | 143 ms [142-147] | equal |
+| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 32 ms [31-32] | 20 ms [20-21] | Wasm 1.6x faster |
+| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 108 ms [107-110] | **Wasm 13x slower** |
+
+The last three were measured on 2026-11-30. `powers` shows the cost of `**`:
+JavaScript's engine replaces `x ** 0.5` with a cheaper operation, while tsrs calls
+`Math.pow` from Wasm each time. Write `Math.sqrt(x)` for square roots, and `x * x`
+for squares.
 
 `sumMixed` reads a list of `number | string`, and `totalArea` runs a `switch` over
 a list of shapes 20 million times. Both were added later and measured on their

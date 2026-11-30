@@ -43,6 +43,11 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::IsType { value: inner, .. }
         | ExprKind::IsNull { value: inner, .. } => vec![inner],
         ExprKind::Coalesce { left, right } => vec![left, right],
+        ExprKind::Conditional {
+            condition,
+            then_value,
+            else_value,
+        } => vec![condition, then_value, else_value],
         ExprKind::ObjectLiteral { fields, .. } => fields.iter().map(|(_, value)| value).collect(),
         ExprKind::MethodCall { object, args, .. } => {
             std::iter::once(&**object).chain(args).collect()
@@ -56,7 +61,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::New { args: parts, .. }
         | ExprKind::Concat(parts)
         | ExprKind::ArrayLiteral(parts)
-        | ExprKind::Dom { args: parts, .. } => parts.iter().collect(),
+        | ExprKind::Dom { args: parts, .. }
+        | ExprKind::Math { args: parts, .. } => parts.iter().collect(),
         ExprKind::Slice { object, start, end } => [Some(object), start.as_ref(), end.as_ref()]
             .into_iter()
             .flatten()

@@ -6,6 +6,8 @@
 //   stops:    the Wasm must stop with an error (where JS would carry on)
 //   messages: stops whose exact report is checked. `marker` names the source line
 //             ending in `// stop: <marker>`.
+//   close:    numbers that may differ in the last digit, because Rust's math
+//             library computes them: at most two representable numbers apart
 //   overflows: endless recursions, as [function, arguments]. Each is run many
 //             times, and the calls afterwards must still give correct results.
 //
@@ -23,7 +25,7 @@ const load = (path) => import(pathToFileURL(resolve(path)).href);
 const js = await load(sourcePath);
 const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
-const { calls, stops = {}, messages = [], overflows = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
+const { calls, close = {}, stops = {}, messages = [], overflows = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
 const sourceLines = readFileSync(sourcePath, "utf8").split("\n");
 
 // The Wasm reports why it stopped through `console.error`.
@@ -36,7 +38,8 @@ const decode = (args) => args.map((arg) => (arg?.num === undefined ? arg : Numbe
 
 const failures = [];
 for (const exported of Object.keys(js)) {
-  if (!(exported in calls)) failures.push(`no test cases for ${exported}`);
+  const overflowing = overflows.some(([fn]) => fn === exported);
+  if (!(exported in calls || exported in close || overflowing)) failures.push(`no test cases for ${exported}`);
 }
 
 /** Calls the Wasm expecting a stop. Returns its report. */
@@ -117,6 +120,25 @@ for (const [fn, argumentLists] of Object.entries(calls)) {
       );
     }
   }
+}
+
+for (const [fn, argumentLists] of Object.entries(close)) {
+  for (const args of argumentLists) {
+    callCount++;
+    const expected = js[fn](...decode(args));
+    const actual = wasm[fn](...decode(args));
+    if (!Object.is(expected, actual) && !(stepsApart(expected, actual) <= 2n)) {
+      failures.push(`${fn}(${show(args)}): JS returned ${format(expected)}, Wasm returned ${format(actual)}`);
+    }
+  }
+}
+
+/** How many representable numbers lie between two numbers of the same sign. */
+function stepsApart(a, b) {
+  const bits = (x) => new BigInt64Array(new Float64Array([x]).buffer)[0];
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.sign(a) !== Math.sign(b)) return undefined;
+  const difference = bits(a) - bits(b);
+  return difference < 0n ? -difference : difference;
 }
 
 function format(value) {

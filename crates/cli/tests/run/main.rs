@@ -6,6 +6,7 @@
 mod browser;
 mod loader;
 mod programs;
+mod warnings;
 
 use std::path::Path;
 use std::process::Command;

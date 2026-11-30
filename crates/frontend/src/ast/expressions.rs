@@ -4,6 +4,7 @@ use crate::ast::Arrow;
 use crate::ast::BinaryOp;
 use crate::ast::BindingId;
 use crate::ast::DomOp;
+use crate::ast::MathFn;
 use crate::ast::Pos;
 use crate::ast::TypeTag;
 use crate::ast::UnaryOp;
@@ -51,6 +52,17 @@ pub enum ExprKind {
     /// `document.getElementById(...)` or `document.createElement(...)`.
     Document {
         op: DomOp,
+        args: Vec<Expr>,
+    },
+    /// `condition ? then_value : else_value`
+    Conditional {
+        condition: Box<Expr>,
+        then_value: Box<Expr>,
+        else_value: Box<Expr>,
+    },
+    /// A function or constant of `Math`, or `**`.
+    Math {
+        func: MathFn,
         args: Vec<Expr>,
     },
     /// `this` inside a class.

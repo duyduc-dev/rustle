@@ -35,6 +35,7 @@ impl Lowerer {
             }
             Expression::BinaryExpression(node) => self.binary_expression(node)?,
             Expression::LogicalExpression(node) => self.logical(node)?,
+            Expression::ConditionalExpression(node) => self.conditional(node)?,
             Expression::CallExpression(node) => self.call(node)?,
             Expression::ArrayExpression(node) => self.array_literal(node)?,
             Expression::ObjectExpression(node) => self.object_literal(node)?,

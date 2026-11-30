@@ -14,7 +14,7 @@ impl Generator {
         value: &Expr,
     ) {
         let mutable = if mutable { "mut " } else { "" };
-        let mut value = self.expression(value);
+        let mut value = self.whole(value);
         let ty = if shared {
             let (ty, cell) = self.cell(ty);
             value = format!("Rc::new({cell}::new({value}))");

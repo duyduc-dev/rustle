@@ -1,5 +1,6 @@
 //! Checks one expression.
 
+use crate::expressions::Branches;
 use crate::expressions::number_literal;
 use crate::expressions::string_literal;
 use crate::state::Checker;
@@ -31,6 +32,19 @@ impl Checker {
                 "`null` can only be used where a `T | null` is expected",
             ),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
+            ExprKind::Conditional {
+                condition,
+                then_value,
+                else_value,
+            } => {
+                let branches = Branches {
+                    condition,
+                    then_value,
+                    else_value,
+                };
+                self.conditional(expr.pos, branches, expected)
+            }
+            ExprKind::Math { func, args } => self.math(expr.pos, *func, args, expected),
             ExprKind::TypeofIs {
                 value,
                 tag,

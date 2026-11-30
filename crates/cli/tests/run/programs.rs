@@ -68,13 +68,34 @@ fn strings_match_js_or_stop() {
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn quick_builds_match_js() {
-    for name in ["overflow", "float_division", "integers", "semantics"] {
+    for name in [
+        "overflow",
+        "float_division",
+        "integers",
+        "semantics",
+        "math",
+    ] {
         compare(
             &format!("tests/run/{name}.ts"),
             &format!("tests/run/{name}.cases.json"),
             &["--quick"],
         );
     }
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn conditionals_match_js() {
+    compare_with_js(
+        "tests/run/conditional.ts",
+        "tests/run/conditional.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn math_matches_js() {
+    compare_with_js("tests/run/math.ts", "tests/run/math.cases.json");
 }
 
 #[test]

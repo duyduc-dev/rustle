@@ -43,7 +43,7 @@ impl Generator {
                 ..
             }) if self.in_constructor && !self.in_closure => self.line("return this;"),
             Some(value) => {
-                let value = self.expression(value);
+                let value = self.whole(value);
                 self.line(&format!("return {value};"));
             }
             None => self.line("return;"),
