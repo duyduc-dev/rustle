@@ -27,7 +27,7 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `each_entry`, `sort` |
-| `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `nullable`, `unions` |
+| `conversions/` | Making a value fit the type that is wanted. Files: `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `timers` |
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `unary`, `value`, `variables` |
@@ -39,7 +39,7 @@ splitting a TS class across files.
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
 | `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject` |
 | `type_name.rs` | How a type is written in source. |
-| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expressions`, `lists`, `program`, `statements`, `strings` |
+| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expr`, `expressions`, `lists`, `program`, `statements`, `strings` |
 
 ## `crates/codegen/src`: write Rust
 
@@ -48,7 +48,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `each_entry`, `stored` |
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
-| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `groups`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
@@ -69,7 +69,7 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `args.rs` | Reading the command line. |
-| `compile/` | `tsrs build`: from a source file to a Wasm package. Files: `build`, `crate_files`, `manifest`, `options`, `page`, `paths`, `runtime`, `translate`, `wasm_pack` |
+| `compile/` | `tsrs build`: from a source file to a Wasm package. Files: `build`, `crate_files`, `manifest`, `options`, `page`, `paths`, `runtime/`, `translate`, `wasm_pack` |
 | `main.rs` | The `tsrs` command line tool. |
 | `rustc.rs` | Adds the source line to what `rustc` says about generated code. |
 | `serve/` | `tsrs serve`: watches, serves the build folder to the browser, and loads the page again after each build. Files: `files`, `request`, `respond`, `tests` |

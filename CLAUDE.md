@@ -97,7 +97,7 @@ source -> frontend (oxc, then our ast/) -> checker (typed/) -> codegen (String)
   own package name; the manifest has the release profile and a `quick` one.
 - The runtime libraries are copied file by file into generated crates, as `__rt/`
   and `__web/`. **A new file in them must be added to
-  `cli/src/compile/runtime.rs`** (a test checks), and their modules refer to each
+  a list in `cli/src/compile/runtime/`** (a test checks), and their modules refer to each
   other through `super`. A dependency added to one must also be added to the
   generated manifest, and the version constants in `cli/src/compile/manifest.rs`
   must match the workspace `Cargo.toml`.

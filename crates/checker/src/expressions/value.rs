@@ -28,10 +28,20 @@ impl Checker {
             other => other,
         };
         match &expr.kind {
-            ExprKind::Null => self.fail(
-                expr.pos,
-                "`null` can only be used where a `T | null` is expected",
-            ),
+            ExprKind::Null
+            | ExprKind::Number(_)
+            | ExprKind::Boolean(_)
+            | ExprKind::String(_)
+            | ExprKind::Template { .. }
+            | ExprKind::Array(_)
+            | ExprKind::Object(_)
+            | ExprKind::NewCollection { .. }
+            | ExprKind::Spread(_) => self.literal(expr, expected),
+            ExprKind::Console { .. }
+            | ExprKind::Apply { .. }
+            | ExprKind::Call { .. }
+            | ExprKind::Document { .. }
+            | ExprKind::MethodCall { .. } => self.used_call(expr),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
             ExprKind::Conditional {
                 condition,
@@ -47,13 +57,6 @@ impl Checker {
             }
             ExprKind::Math { func, args } => self.math(expr.pos, *func, args, expected),
             ExprKind::NumberOp { func, args } => self.number_call(expr.pos, *func, args),
-            ExprKind::Console { method, .. } => {
-                let name = method.name();
-                self.fail(
-                    expr.pos,
-                    format!("`console.{name}` does not return a value"),
-                )
-            }
             ExprKind::TypeofIs {
                 value,
                 tag,
@@ -61,41 +64,12 @@ impl Checker {
             } => self.typeof_is(expr.pos, value, *tag, *negated),
             ExprKind::Arrow(arrow) => self.arrow(arrow),
             ExprKind::FunctionValue(name) => self.function_value(name),
-            ExprKind::Apply { callee, args } => {
-                let call = self.apply(expr.pos, callee, args)?;
-                if call.ty == Type::Void {
-                    return self.fail(expr.pos, "this function does not return a value");
-                }
-                Some(call)
-            }
-            ExprKind::Number(value) => Some(number_literal(*value, expected)),
-            ExprKind::Boolean(value) => Some(typed::Expr {
-                ty: Type::Boolean,
-                kind: typed::ExprKind::Boolean(*value),
-            }),
             ExprKind::Variable { id, name } => Some(self.read(*id, name)),
             ExprKind::Unary { op, operand } => self.unary(expr, *op, operand, expected),
             ExprKind::Binary { op, left, right } => {
                 self.binary(expr.pos, *op, left, right, expected)
             }
-            ExprKind::Call { callee, .. } => {
-                let call = self.call(expr)?;
-                if call.ty == Type::Void {
-                    return self.fail(expr.pos, format!("`{callee}` does not return a value"));
-                }
-                Some(call)
-            }
-            ExprKind::String(units) => Some(string_literal(units.clone())),
-            ExprKind::Template { texts, values } => self.template(texts, values),
-            ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
             ExprKind::Member { object, property } => self.member(expr.pos, object, property),
-            ExprKind::Document { op, args } => {
-                let call = self.document_call(expr.pos, *op, args)?;
-                if call.ty == Type::Void {
-                    return self.fail(expr.pos, "this call does not return a value");
-                }
-                Some(call)
-            }
             ExprKind::Global(name) => Some(typed::Expr {
                 ty: self.globals[name].clone(),
                 kind: typed::ExprKind::Global(name.clone()),
@@ -114,15 +88,68 @@ impl Checker {
                 };
                 self.optional(expr.pos, chain, false)
             }
+            ExprKind::This => self.this(expr.pos),
+            ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
+            ExprKind::Index { object, index } => self.index(expr.pos, object, index),
+        }
+    }
+
+    /// A value written out in the source.
+    fn literal(&mut self, expr: &ast::Expr, expected: Option<&Type>) -> Option<typed::Expr> {
+        match &expr.kind {
+            ExprKind::Null => self.fail(
+                expr.pos,
+                "`null` can only be used where a `T | null` is expected",
+            ),
+            ExprKind::Number(value) => Some(number_literal(*value, expected)),
+            ExprKind::Boolean(value) => Some(typed::Expr {
+                ty: Type::Boolean,
+                kind: typed::ExprKind::Boolean(*value),
+            }),
+            ExprKind::String(units) => Some(string_literal(units.clone())),
+            ExprKind::Template { texts, values } => self.template(texts, values),
+            ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
+            ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::NewCollection { set, ty, args } => {
                 self.new_collection(expr.pos, *set, ty.as_ref(), args, expected)
             }
-            // The literals handle their own.
+            // The array and object literals handle their own.
             ExprKind::Spread(_) => self.fail(expr.pos, "`...` is not supported here"),
-            ExprKind::This => self.this(expr.pos),
-            ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
-            ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
-            ExprKind::Index { object, index } => self.index(expr.pos, object, index),
+            _ => unreachable!("only literals come here"),
+        }
+    }
+
+    /// A call whose result is used, so there must be one.
+    fn used_call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        match &expr.kind {
+            ExprKind::Console { method, .. } => {
+                let name = method.name();
+                self.fail(
+                    expr.pos,
+                    format!("`console.{name}` does not return a value"),
+                )
+            }
+            ExprKind::Apply { callee, args } => {
+                let call = self.apply(expr.pos, callee, args)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, "this function does not return a value");
+                }
+                Some(call)
+            }
+            ExprKind::Call { callee, .. } => {
+                let call = self.call(expr)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, format!("`{callee}` does not return a value"));
+                }
+                Some(call)
+            }
+            ExprKind::Document { op, args } => {
+                let call = self.document_call(expr.pos, *op, args)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, "this call does not return a value");
+                }
+                Some(call)
+            }
             ExprKind::MethodCall {
                 object,
                 method,
@@ -134,6 +161,7 @@ impl Checker {
                 }
                 Some(call)
             }
+            _ => unreachable!("only calls come here"),
         }
     }
 }

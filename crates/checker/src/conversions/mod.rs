@@ -4,6 +4,7 @@ mod coalesce;
 mod convert;
 mod elements;
 mod expect;
+mod fallback;
 mod nullable;
 mod unions;
 
