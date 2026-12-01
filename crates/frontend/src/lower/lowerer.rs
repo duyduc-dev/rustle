@@ -3,6 +3,7 @@
 use crate::ast::BindingId;
 use crate::ast::Function;
 use crate::ast::Pos;
+use crate::ast::Renamed;
 use crate::ast::Stmt;
 use crate::ast::Type;
 use crate::ast::TypeKind;
@@ -31,8 +32,10 @@ pub(crate) struct Lowerer {
     pub(crate) current: usize,
     /// The file being built.
     pub(crate) entry: usize,
-    /// Which file declares each name at the top level.
-    pub(crate) owners: HashMap<String, usize>,
+    /// The names at the top level that some file has declared, as written.
+    pub(crate) taken: HashSet<String>,
+    /// The declarations given another name, since their own was taken.
+    pub(crate) renamed: Renamed,
     /// The functions that some file imports under another name.
     pub(crate) aliased: HashSet<String>,
     pub(crate) function_names: HashSet<String>,

@@ -37,6 +37,10 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   without `import type`, and an error, for now, when two files declare the same
   name.
 
+- 2026-12-01: did not follow what M42 meant from its short description; after an
+  example with the same name in two files, approved it. Explain a next step with
+  an example when proposing it.
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

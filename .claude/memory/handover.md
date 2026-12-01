@@ -5,18 +5,17 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M41 are done. All checks were clean after
-M41 on Linux (WSL).
+State on 2026-12-01: milestones M1 to M42 are done. All checks were clean after
+M42 on Linux (WSL).
 
-**Recommended next:** M42, let two files declare the same name at the top level,
-as TypeScript does. Proposed to the user, not started.
+**Recommended next:** number arrays across the export boundary, with a demo that
+measures the speed against plain JavaScript.
 
-**Why this one:** in M41 the user chose an error for now, with this to follow
-(see [[history]]). It is a limit that real programs will meet.
+**Why this one:** speed in the browser is the user's first target (see
+[[history]]), and so far an export cannot take an array.
 
-**How to apply:** names must differ in the generated Rust, while what
-`console.log` prints and error messages keep the name written. Follow
-[[autonomous-milestones]].
+**How to apply:** it needs the user's choice first, since the arrays would be
+copied. Offered to the user as "demo", not started.
 
 Open questions that need the user:
 

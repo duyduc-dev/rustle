@@ -60,9 +60,9 @@ impl Lowerer {
             return Err(self.error(specifier.span, "write the name without quotes"));
         };
         let (imported, local) = (id.name.as_str(), specifier.local.name.as_str());
-        if self.owners.get(imported) != Some(&target) {
+        let Some(name) = self.files[target].own.get(imported).cloned() else {
             return Err(self.error(id.span, format!("{from} declares no `{imported}`")));
-        }
+        };
         let is_value = self.files[target].exported_values.contains(imported);
         let is_type = self.files[target].exported_types.contains(imported);
         if !is_value && !is_type {
@@ -96,17 +96,19 @@ impl Lowerer {
             let message = format!("`{local}` is a reserved type name");
             return Err(self.error(specifier.local.span, message));
         }
-        if local != imported && self.function_names.contains(imported) {
-            self.aliased.insert(imported.to_string());
+        // A local variable could have this name, and hide the function in the
+        // generated Rust. None can have a made-up one.
+        if local != imported && name == imported && self.function_names.contains(imported) {
+            self.aliased.insert(name.clone());
         }
         let file = self.file_mut();
         if !type_only {
-            file.values.insert(local.to_string(), imported.to_string());
+            file.values.insert(local.to_string(), name.clone());
         } else if is_value {
             file.type_only.insert(local.to_string());
         }
         if is_type {
-            file.types.insert(local.to_string(), imported.to_string());
+            file.types.insert(local.to_string(), name);
         }
         Ok(())
     }

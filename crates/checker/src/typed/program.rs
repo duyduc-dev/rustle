@@ -1,6 +1,7 @@
 //! A program: its types and functions.
 
 use crate::typed::Files;
+use crate::typed::Renamed;
 use crate::typed::Stmt;
 use crate::typed::Type;
 use std::collections::HashSet;
@@ -11,6 +12,8 @@ pub struct Program {
     pub files: Files,
     /// The functions that some file imports under another name.
     pub aliased: HashSet<String>,
+    /// The declarations that have another name here than in the source.
+    pub renamed: Renamed,
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub types: Vec<TypeDecl>,

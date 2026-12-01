@@ -6,7 +6,7 @@ use crate::state::Checker;
 use crate::typed;
 use std::collections::{HashMap, HashSet};
 use tsrs_frontend::Diagnostic;
-use tsrs_frontend::ast::{self, Files, Type};
+use tsrs_frontend::ast::{self, Type};
 
 /// Checks a whole program. On failure, returns every type error, file by file and
 /// in source order.
@@ -63,6 +63,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         Ok(typed::Program {
             files: program.files.clone(),
             aliased: program.aliased.clone(),
+            renamed: program.renamed.clone(),
             union_names: program.union_names.clone(),
             types,
             functions,
@@ -75,17 +76,18 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             uses_dom: program.uses_dom,
         })
     } else {
-        Err(placed(checker.errors, &program.files))
+        Err(placed(checker.errors, program))
     }
 }
 
 /// The errors in order, each with its file and its line within that file.
-fn placed(mut errors: Vec<Diagnostic>, files: &Files) -> Vec<Diagnostic> {
+fn placed(mut errors: Vec<Diagnostic>, program: &ast::Program) -> Vec<Diagnostic> {
     errors.sort_by_key(|error| (error.line, error.column));
     for error in &mut errors {
-        let (file, line) = files.place(error.line);
+        let (file, line) = program.files.place(error.line);
         error.file = file.path.clone();
         error.line = line;
+        program.renamed.restore(error);
     }
     errors
 }

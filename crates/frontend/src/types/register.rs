@@ -48,33 +48,33 @@ impl Lowerer {
                 .error(id.span, format!("`{name}` is a reserved type name"))
                 .with_help("the generated Rust already uses this name: pick another"));
         }
-        self.claim(name, id.span)?;
-        if kind == TypeKind::Class && self.function_names.contains(name) {
+        let program_name = self.claim(name);
+        if kind == TypeKind::Class && self.function_names.contains(&program_name) {
             return Err(self.error(id.span, format!("`{name}` is declared twice")));
         }
-        if self.types.contains_key(name) || self.pending_aliases.contains(name) {
+        if self.types.contains_key(&program_name) || self.pending_aliases.contains(&program_name) {
             return Err(self.error(id.span, format!("type `{name}` is declared twice")));
         }
         let file = self.file_mut();
-        file.types.insert(name.to_string(), name.to_string());
+        file.types.insert(name.to_string(), program_name.clone());
         if kind == TypeKind::Class {
-            file.values.insert(name.to_string(), name.to_string());
+            file.values.insert(name.to_string(), program_name.clone());
         }
         let members = match source {
             TypeSource::Alias(node) => match &node.type_annotation {
                 TSType::TSTypeLiteral(literal) => Some(&literal.members),
                 _ => {
-                    self.pending_aliases.insert(name.to_string());
+                    self.pending_aliases.insert(program_name);
                     return Ok(());
                 }
             },
             TypeSource::Interface(node) => Some(&node.body.body),
             TypeSource::Class(_) => None,
         };
-        self.types.insert(name.to_string(), kind);
+        self.types.insert(program_name.clone(), kind);
         // Needed before any union is looked at.
         if let Some(tag) = members.and_then(|members| members.iter().find_map(kind_tag)) {
-            self.tags.insert(name.to_string(), tag);
+            self.tags.insert(program_name, tag);
         }
         Ok(())
     }

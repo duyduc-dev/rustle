@@ -29,46 +29,73 @@ pub(crate) fn lower(files: Files, entry: usize, scripts: Vec<Script>) -> Lowered
         trees.push((script.program, script.targets, script.runs));
     }
     let mut lowerer = Lowerer::new(scopes, entry);
-
-    // First pass: collect the names that each file declares.
-    let mut found = Vec::new();
-    for (at, (program, _, _)) in trees.iter().enumerate() {
-        lowerer.current = at;
-        found.push(lowerer.declarations(program)?);
-    }
-    // Only now can each file take names from the others.
-    for (at, (program, targets, _)) in trees.iter().enumerate() {
-        lowerer.current = at;
-        lowerer.imports(program, targets)?;
-    }
-    let aliases: Vec<(usize, &TypeSource)> = found
-        .iter()
-        .enumerate()
-        .flat_map(|(at, file)| file.types.iter().map(move |source| (at, source)))
-        .collect();
-    lowerer.resolve_aliases(&aliases)?;
-
-    // Second pass: lower the members, initial values and bodies. The variables
-    // come first, since functions find all of them ready.
-    let runs: Vec<bool> = trees.iter().map(|&(_, _, runs)| runs).collect();
-    let (globals, initializer, unrun) = lowerer.variables(&found, &runs)?;
-    let (types, mut functions) = lowerer.declared(found)?;
-    functions.append(&mut lowerer.default_functions);
-
-    Ok(Program {
-        files,
-        types,
-        union_names: std::mem::take(&mut lowerer.union_names),
-        functions,
-        globals,
-        initializer,
-        unrun,
-        aliased: std::mem::take(&mut lowerer.aliased),
-        uses_dom: lowerer.uses_dom.get(),
-    })
+    let mut program = lowerer.join(files, &trees).map_err(|mut error| {
+        lowerer.renamed.restore(&mut error);
+        error
+    })?;
+    program.renamed = lowerer.renamed;
+    Ok(program)
 }
 
+/// One file's syntax tree, the files it imports, and whether it runs.
+type Tree<'a> = (js::Program<'a>, Vec<usize>, bool);
+
 impl Lowerer {
+    fn join(&mut self, files: Files, trees: &[Tree]) -> Lowered<Program> {
+        // First pass: collect the names that each file declares.
+        let found = self.all_declarations(trees)?;
+        // Only now can each file take names from the others.
+        for (at, (program, targets, _)) in trees.iter().enumerate() {
+            self.current = at;
+            self.imports(program, targets)?;
+        }
+        let aliases: Vec<(usize, &TypeSource)> = found
+            .iter()
+            .enumerate()
+            .flat_map(|(at, file)| file.types.iter().map(move |source| (at, source)))
+            .collect();
+        self.resolve_aliases(&aliases)?;
+
+        // Second pass: lower the members, initial values and bodies. The
+        // variables come first, since functions find all of them ready.
+        let runs: Vec<bool> = trees.iter().map(|&(_, _, runs)| runs).collect();
+        let (globals, initializer, unrun) = self.variables(&found, &runs)?;
+        let (types, mut functions) = self.declared(found)?;
+        functions.append(&mut self.default_functions);
+
+        Ok(Program {
+            files,
+            types,
+            union_names: std::mem::take(&mut self.union_names),
+            functions,
+            globals,
+            initializer,
+            unrun,
+            aliased: std::mem::take(&mut self.aliased),
+            // Filled in by the caller, which needs it for errors too.
+            renamed: Default::default(),
+            uses_dom: self.uses_dom.get(),
+        })
+    }
+
+    /// What each file declares. The file being built goes first, so that its
+    /// names stay as written: JavaScript calls its exports by them.
+    fn all_declarations<'a, 'b>(
+        &mut self,
+        trees: &'b [Tree<'a>],
+    ) -> Lowered<Vec<TopLevel<'a, 'b>>> {
+        let mut order: Vec<usize> = (0..trees.len()).collect();
+        // `false` sorts before `true`, and the rest keep their order.
+        order.sort_by_key(|&at| at != self.entry);
+        let mut found = Vec::new();
+        for at in order {
+            self.current = at;
+            found.push((at, self.declarations(&trees[at].0)?));
+        }
+        found.sort_by_key(|&(at, _)| at);
+        Ok(found.into_iter().map(|(_, file)| file).collect())
+    }
+
     /// The functions, types and variables of one file, with their names
     /// recorded.
     fn declarations<'a, 'b>(&mut self, program: &'b js::Program<'a>) -> Lowered<TopLevel<'a, 'b>> {

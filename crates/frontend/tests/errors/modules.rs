@@ -140,17 +140,63 @@ fn imports_have_rules() {
             "import { f } from \"./lib\";\nfunction g(p: P): void {}",
             "main.ts:2:15: error: cannot find type `P`",
         ),
+        // A name cannot be both imported and declared.
         (
-            "import { f } from \"./lib\";\nfunction hidden(): void {}",
-            "main.ts:2:10: error: `hidden` is already declared in `lib.ts`",
-        ),
-        (
-            "import { f } from \"./lib\";\ninterface Id { x: number }",
-            "main.ts:2:11: error: `Id` is already declared in `lib.ts`",
+            "import { f } from \"./lib\";\nfunction f(): void {}",
+            "main.ts:1:10: error: `f` is declared twice",
         ),
     ] {
         assert_eq!(error_with_lib(main), message, "source:\n{main}");
     }
+}
+
+#[test]
+fn files_may_declare_the_same_names() {
+    let main = "import { a } from \"./a\";
+interface Item { x: number }
+function helper(item: Item): number { return item.x; }
+export function run(): number { return helper({ x: a() }); }";
+    let a = "interface Item { y: number }
+const helper: number = 1;
+export function a(): number { const item: Item = { y: helper }; return item.y; }
+export function run(): number { return 0; }";
+    let program = read(&[("main.ts", main), ("a.ts", a)]).unwrap().program;
+    let names: Vec<&str> = program
+        .functions
+        .iter()
+        .map(|function| function.name.as_str())
+        .collect();
+    // The file being built keeps its names: JavaScript calls its exports.
+    assert_eq!(names, ["a", "__m1_run", "helper", "run"]);
+    let types: Vec<&str> = program.types.iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(types, ["__m1_Item", "Item"]);
+    assert_eq!(program.globals[0].name, "__m1_helper");
+    assert_eq!(program.renamed.written("__m1_helper"), "helper");
+}
+
+#[test]
+fn two_imports_of_one_name_need_another_for_one() {
+    let a = "export function f(): void {}";
+    let b = "export function f(): void {}";
+    let main = "import { f } from \"./a\";\nimport { f } from \"./b\";";
+    let error = read(&[("main.ts", main), ("a.ts", a), ("b.ts", b)]).unwrap_err();
+    assert_eq!(error, "main.ts:2:10: error: `f` is declared twice");
+    let main = "import { f } from \"./a\";\nimport { f as g } from \"./b\";";
+    read(&[("main.ts", main), ("a.ts", a), ("b.ts", b)]).unwrap();
+}
+
+#[test]
+fn errors_keep_the_names_as_written() {
+    let a = "export interface Shape { kind: \"s\" }";
+    // A mistake in `b.ts`, about its own `Shape`, which has another name inside.
+    let b = "interface Shape { x: number }\ninterface Other { kind: \"o\" }
+export type U = Shape | Other;";
+    let main = "import type { Shape } from \"./a\";\nimport type { U } from \"./b\";";
+    let error = read(&[("main.ts", main), ("a.ts", a), ("b.ts", b)]).unwrap_err();
+    assert_eq!(
+        error,
+        "b.ts:3:17: error: `Shape` cannot be in a union without a `kind`"
+    );
 }
 
 #[test]

@@ -18,6 +18,10 @@ impl Generator {
         // rustc rejects mistakes it can foresee, such as `x % 0`. They must
         // instead stop at run time, like any other `i32` error.
         self.line("#![allow(arithmetic_overflow, unconditional_panic)]");
+        if !self.renamed.is_empty() {
+            // A type whose name two files declare gets a name with `_` in it.
+            self.line("#![allow(non_camel_case_types)]");
+        }
     }
 
     /// The runtime types the file mentions, which is known only once the rest

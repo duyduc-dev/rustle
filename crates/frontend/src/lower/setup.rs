@@ -1,5 +1,6 @@
 //! The lowerer at the start of a program.
 
+use crate::ast::Renamed;
 use crate::lower::{BUILTINS, Lowerer};
 use crate::scope::FileScope;
 use std::collections::{HashMap, HashSet};
@@ -10,7 +11,8 @@ impl Lowerer {
             files,
             current: entry,
             entry,
-            owners: HashMap::new(),
+            taken: HashSet::new(),
+            renamed: Renamed::default(),
             aliased: HashSet::new(),
             function_names: BUILTINS.iter().map(|name| name.to_string()).collect(),
             globals: HashMap::new(),

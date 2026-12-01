@@ -51,15 +51,16 @@ Last updated 2026-12-01.
 | M39 `undefined` straight from `get`, `find`, `at` and `?.` | done |
 | M40 exports that take and return `null` and `undefined` | done |
 | M41 programs of more than one file | done |
+| M42 the same names in different files | done |
 | Native and server phase | not to be started until the author says so |
 
-After M41 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
-were clean, all 41 end-to-end tests passed, and the random-program tests of
+After M42 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
+were clean, all 42 end-to-end tests passed, and the random-program tests of
 `DOM=1 sh tools/fuzz/sweep.sh 1` found nothing. Those tests write programs of one
 file, so multi-file programs rest on the written tests. Benchmarks were not
 rerun: the Rust for single-file snapshots did not change. A probe of awkward
-programs found a crash older than M41 (a class field whose first value read a
-variable of the top level), now fixed.
+programs during M41 found an older crash (a class field whose first value read a
+variable of the top level), since fixed.
 
 The server test had failed on a busy machine: it gave a rebuild 5 seconds, and
 headless Chrome sometimes stayed on the page before when asked for a new one
@@ -73,14 +74,10 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Recommended next:
-
-1. **M42: let two files declare the same name**, as TypeScript does. Today it is
-   an error, which the author accepted for M41 only. The names need to differ in
-   the generated Rust, while `console.log` of an object and error messages keep
-   the name written.
-2. Number arrays across the export boundary, which needs the author's choice
-   since they would be copied, and a demo to measure.
+Recommended next: number arrays across the export boundary, and a demo to
+measure the speed against plain JavaScript, which is the author's first target.
+It needs the author's choice first, since the arrays would be copied, so a change
+made on one side would not show on the other.
 
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:
@@ -149,8 +146,10 @@ to surprise:
   `tools/fuzz/check_unicode.mjs`.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
-- No two files of a program may declare the same name at the top level, and files
-  cannot import each other in a circle unless a link of it is `import type`.
+- Files cannot import each other in a circle unless a link of it is
+  `import type`.
+- What `rustc` says about generated code (a bug in tsrs) uses the made-up names,
+  such as `__m2_helper`.
 - A quick build is not a debug build: there are no Wasm source maps or debugger
   support.
 - `__div` can be removed once `rustc` ships an LLVM with issue 246503 fixed.

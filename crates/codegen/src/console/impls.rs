@@ -51,9 +51,10 @@ impl Generator {
         let name = rust_name(&declaration.name);
         // A class shows its name, a plain object none.
         let class = match declaration.constructor {
-            Some(_) => declaration.name.as_str(),
+            Some(_) => self.renamed.written(&declaration.name),
             None => "",
-        };
+        }
+        .to_string();
         self.line("");
         self.line(&format!("impl __console::LogObject for {name} {{"));
         self.depth += 1;

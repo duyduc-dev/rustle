@@ -11,6 +11,12 @@ fn programs_of_many_files_match_js_or_stop() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn files_with_the_same_names_match_js_or_stop() {
+    compare_with_js("tests/run/same_names.ts", "tests/run/same_names.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn semantics_match_js() {
     compare_with_js("tests/run/semantics.ts", "tests/run/semantics.cases.json");
 }

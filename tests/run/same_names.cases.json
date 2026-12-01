@@ -1,0 +1,12 @@
+{
+  "calls": {
+    "labels": [[0], [1], [12]],
+    "items": [[2], [-5]],
+    "tags": [[]],
+    "marks": [[3, "big"], [-4, ""], [0, "s"]],
+    "mapped": [[1], [20]]
+  },
+  "messages": [
+    { "fn": "labels", "args": [-1], "file": "same_names/weight.ts", "marker": "weight", "reason": "Error: nothing weighs less than nothing" }
+  ]
+}

@@ -8,6 +8,7 @@ mod math;
 mod numbers;
 mod operators;
 mod program;
+mod renamed;
 mod statements;
 mod types;
 
@@ -19,5 +20,6 @@ pub use math::*;
 pub use numbers::*;
 pub use operators::*;
 pub use program::*;
+pub use renamed::*;
 pub use statements::*;
 pub use types::*;

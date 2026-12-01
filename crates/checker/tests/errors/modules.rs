@@ -55,3 +55,28 @@ fn files_that_never_run_are_checked_too() {
         ["a.ts:2:19: error: expected `number`, found `boolean`"]
     );
 }
+
+#[test]
+fn errors_tell_apart_two_types_of_one_name() {
+    let main = "import { make } from \"./a\";
+interface Item { x: number }
+export function run(): void { const item: Item = make(); }";
+    let a = "export interface Item { y: number }
+export function make(): Item { return { y: 1 }; }";
+    // `a.ts` comes first, but the file being built keeps the plain name.
+    assert_eq!(
+        errors(&[("main.ts", main), ("a.ts", a)]),
+        ["main.ts:3:50: error: expected `Item`, found `import(\"a.ts\").Item`"]
+    );
+}
+
+#[test]
+fn errors_use_the_name_written_when_it_means_one_thing() {
+    let main =
+        "import { a } from \"./a\";\nfunction helper(): void {}\nexport function run(): void {}";
+    let a = "function helper(): number {}\nexport function a(): void {}";
+    assert_eq!(
+        errors(&[("main.ts", main), ("a.ts", a)]),
+        ["a.ts:1:10: error: function `helper` does not return a value on every path"]
+    );
+}

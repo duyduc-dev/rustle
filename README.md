@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M41, programs of more than one file.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M42, files may use the same names.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -231,9 +231,36 @@ code does not need them: tsrs has already worked out what each name means.
 | imported `let` | read from its file each time; only that file may assign it |
 | the order files run in | the same: each file after the files it imports |
 
-Not supported yet:
+### The same name in two files
 
-- Two files declaring the same name at the top level, even if neither exports it.
+As in TypeScript, each file has its own names. With one `helper` in `price.ts` and
+another in `weight.ts`, the one Rust file needs two names:
+
+```rust
+// from price.ts:1
+fn helper(n: f64) -> Str {
+    return Str::concat(&[&Str::ascii("$"), &Str::from(n)]);
+}
+
+// from weight.ts:1
+fn __m2_helper(n: f64) -> Str {
+    return Str::concat(&[&Str::from(n), &Str::ascii(" kg")]);
+}
+```
+
+- A name stays as written unless another file already has it. Then it becomes
+  `__m2_helper`, where 2 is the number of the file. No name of yours can start
+  with `__`, so nothing clashes.
+- The file you build keeps all its names, since JavaScript calls its exports by
+  them.
+- `console.log` and error messages show your names. Where a message is about two
+  types of one name, the second is written `import("weight.ts").Item`, as
+  TypeScript does.
+- To import two things of one name into a file, rename one:
+  `import { format as formatPrice } from "./price.ts"`.
+
+### Not supported yet
+
 - Default imports, `import * as`, `import "./file"`, export lists
   (`export { a }`), `export ... from`, `export default`, `import()` and packages
   from `node_modules`.

@@ -12,6 +12,7 @@ impl Generator {
         Generator {
             files: program.files.clone(),
             aliased: program.aliased.clone(),
+            renamed: program.renamed.clone(),
             out: String::new(),
             depth: 0,
             last_comment_line: 0,

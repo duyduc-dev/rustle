@@ -234,3 +234,8 @@ fn empty_exports() {
 fn modules() {
     check("tests/run/modules.ts");
 }
+
+#[test]
+fn same_names() {
+    check("tests/run/same_names.ts");
+}

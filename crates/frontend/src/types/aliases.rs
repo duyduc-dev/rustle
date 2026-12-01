@@ -24,12 +24,13 @@ impl Lowerer {
                 let TypeSource::Alias(node) = source else {
                     continue;
                 };
-                let name = node.id.name.as_str();
-                if !self.pending_aliases.contains(name) {
-                    continue;
-                }
                 // Its names mean what they mean in its own file.
                 self.current = file;
+                let written = node.id.name.as_str();
+                let name = self.own_name(written);
+                if !self.pending_aliases.contains(&name) {
+                    continue;
+                }
                 if node.type_parameters.is_some() {
                     return Err(self.error(node.span, "generic types are not supported yet"));
                 }
@@ -37,23 +38,23 @@ impl Lowerer {
                 match self.value_type(&node.type_annotation) {
                     Ok(ty) => {
                         if matches!(without_null(&ty), Type::Tagged(_))
-                            && RESERVED_TYPES.contains(&name)
+                            && RESERVED_TYPES.contains(&written)
                         {
-                            let message = format!("`{name}` is a reserved type name");
+                            let message = format!("`{written}` is a reserved type name");
                             let help = "the generated Rust already uses this name: pick another";
                             return Err(self.error(node.id.span, message).with_help(help));
                         }
                         if let Type::Tagged(members) = without_null(&ty)
                             && !self.union_names.iter().any(|(_, known)| known == members)
                         {
-                            self.union_names.push((name.to_string(), members.clone()));
+                            self.union_names.push((name.clone(), members.clone()));
                         }
-                        self.pending_aliases.remove(name);
-                        self.aliases.insert(name.to_string(), ty);
+                        self.pending_aliases.remove(&name);
+                        self.aliases.insert(name, ty);
                         progressed = true;
                     }
                     // It uses a name that is not worked out yet.
-                    Err(_) if self.waiting.get() => stuck = Some((file, node.id.span, name)),
+                    Err(_) if self.waiting.get() => stuck = Some((file, node.id.span, written)),
                     Err(error) => return Err(error),
                 }
             }

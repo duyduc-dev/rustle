@@ -6,7 +6,7 @@ use crate::program::MARK_START;
 use crate::recursion;
 use crate::unions;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use tsrs_checker::typed::{Files, Stmt, Type};
+use tsrs_checker::typed::{Files, Renamed, Stmt, Type};
 
 /// How `break` and `continue` must be written inside one particular loop or
 /// `switch`.
@@ -22,6 +22,8 @@ pub(crate) struct Generator {
     pub(crate) files: Files,
     /// The functions that some file imports under another name.
     pub(crate) aliased: HashSet<String>,
+    /// The declarations that have another name here than in the source.
+    pub(crate) renamed: Renamed,
     pub(crate) out: String,
     /// Current indentation level.
     pub(crate) depth: usize,

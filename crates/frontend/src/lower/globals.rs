@@ -26,19 +26,19 @@ impl Lowerer {
             };
             let name = id.name.as_str();
             self.check_name(name, id.span)?;
-            self.claim(name, id.span)?;
-            if self.function_names.contains(name) {
+            let program_name = self.claim(name);
+            if self.function_names.contains(&program_name) {
                 return Err(self.error(id.span, format!("`{name}` is declared twice")));
             }
             let global = GlobalName {
                 constant,
                 ready: false,
             };
-            if self.globals.insert(name.to_string(), global).is_some() {
+            if self.globals.insert(program_name.clone(), global).is_some() {
                 return Err(self.error(id.span, format!("`{name}` is declared twice")));
             }
             let values = &mut self.file_mut().values;
-            values.insert(name.to_string(), name.to_string());
+            values.insert(name.to_string(), program_name);
         }
         Ok(())
     }
@@ -69,20 +69,21 @@ impl Lowerer {
             let BindingPattern::BindingIdentifier(id) = &declarator.id else {
                 unreachable!("`declare_globals` has rejected anything else");
             };
-            let name = id.name.to_string();
+            let written = id.name.as_str();
+            let name = self.own_name(written);
             // As in TS, a class takes the name for values too. An interface
             // does not. Which types are classes is known by now.
             if self.types.get(&name) == Some(&TypeKind::Class) {
-                return Err(self.error(id.span, format!("`{name}` is declared twice")));
+                return Err(self.error(id.span, format!("`{written}` is declared twice")));
             }
             let Some(annotation) = &declarator.type_annotation else {
-                let message = format!("variable `{name}` needs a type annotation");
+                let message = format!("variable `{written}` needs a type annotation");
                 return Err(self.error(id.span, message));
             };
             let ty = self.value_type(&annotation.type_annotation)?;
             self.global_types.insert(name.clone(), ty.clone());
             let Some(init) = &declarator.init else {
-                let message = format!("variable `{name}` needs an initial value");
+                let message = format!("variable `{written}` needs an initial value");
                 return Err(self.error(id.span, message));
             };
             let pos = self.position(init.span());

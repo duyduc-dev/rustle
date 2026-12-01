@@ -36,7 +36,7 @@ impl Lowerer {
             return Err(self.error(node.span, message));
         }
         let id = node.id.as_ref().expect("checked when registered");
-        let class_name = id.name.as_str();
+        let class_name = self.own_name(id.name.as_str());
 
         // The constructor is found first, because field initializers may not use
         // its parameter names.
@@ -96,7 +96,7 @@ impl Lowerer {
             }
         }
         Ok(TypeDecl {
-            name: class_name.to_string(),
+            name: class_name,
             kind: TypeKind::Class,
             tag: None,
             pos: self.position(id.span),

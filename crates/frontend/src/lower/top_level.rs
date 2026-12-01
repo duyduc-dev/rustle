@@ -86,8 +86,8 @@ impl Lowerer {
             // Only the file being built has exports that JavaScript calls.
             let to_javascript = exported && self.in_entry();
             let declared = self.declare_function(function, to_javascript)?;
-            if exported {
-                let name = declared.name.clone();
+            if exported && let Some(id) = &function.id {
+                let name = id.name.to_string();
                 self.file_mut().exported_values.insert(name);
             }
             found.functions.push(declared);
@@ -118,15 +118,15 @@ impl Lowerer {
                 format!("`{name}` is a reserved name and cannot be exported"),
             ));
         }
-        self.claim(name, id.span)?;
-        if !self.function_names.insert(name.to_string()) {
+        let program_name = self.claim(name);
+        if !self.function_names.insert(program_name.clone()) {
             return Err(self.error(id.span, format!("function `{name}` is declared twice")));
         }
         let values = &mut self.file_mut().values;
-        values.insert(name.to_string(), name.to_string());
+        values.insert(name.to_string(), program_name.clone());
         Ok(Declared {
             function,
-            name: name.to_string(),
+            name: program_name,
             exported,
         })
     }

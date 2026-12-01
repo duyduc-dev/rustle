@@ -5,8 +5,7 @@
 
 use crate::ast::TypeKind;
 use crate::diagnostic::LineIndex;
-use crate::lower::{BUILTINS, GlobalName, Lowered, Lowerer};
-use oxc_span::Span;
+use crate::lower::{BUILTINS, GlobalName, Lowerer};
 use std::collections::{HashMap, HashSet};
 
 /// What one file knows about the names at the top level. The maps are from the
@@ -15,6 +14,8 @@ pub(crate) struct FileScope {
     pub(crate) positions: LineIndex,
     /// The file, as messages name it.
     pub(crate) name: String,
+    /// What the file declares: the name written, then the name in the program.
+    pub(crate) own: HashMap<String, String>,
     /// Functions, variables, and classes where they are used as values.
     pub(crate) values: HashMap<String, String>,
     /// Interfaces, classes and `type` names.
@@ -31,6 +32,7 @@ impl FileScope {
         FileScope {
             positions,
             name,
+            own: HashMap::new(),
             values: HashMap::new(),
             types: HashMap::new(),
             exported_values: HashSet::new(),
@@ -55,22 +57,27 @@ impl Lowerer {
         self.current == self.entry
     }
 
-    /// Takes a name for a declaration of this file. For now no two files may
-    /// declare the same one.
-    pub(crate) fn claim(&mut self, name: &str, span: Span) -> Lowered<()> {
-        match self.owners.get(name) {
-            Some(&other) if other != self.current => {
-                let other = &self.files[other].name;
-                let message = format!("`{name}` is already declared in `{other}`");
-                Err(self.error(span, message).with_help(
-                    "two files cannot declare the same name at the top level yet: rename one",
-                ))
-            }
-            _ => {
-                self.owners.insert(name.to_string(), self.current);
-                Ok(())
-            }
+    /// Takes a name for a declaration of this file, and says what it is called
+    /// in the program: as written, unless another file has taken that name.
+    pub(crate) fn claim(&mut self, written: &str) -> String {
+        // An interface and a function may share a name within a file.
+        if let Some(name) = self.file().own.get(written) {
+            return name.clone();
         }
+        let name = if self.taken.insert(written.to_string()) {
+            written.to_string()
+        } else {
+            let file = self.files[self.current].name.as_str();
+            self.renamed.add(written, self.current + 1, file)
+        };
+        let own = &mut self.file_mut().own;
+        own.insert(written.to_string(), name.clone());
+        name
+    }
+
+    /// The name in the program of what this file declares as `written`.
+    pub(crate) fn own_name(&self, written: &str) -> String {
+        self.file().own[written].clone()
     }
 
     /// The function, declared or built in, that `written` means here.

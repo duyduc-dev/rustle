@@ -13,7 +13,7 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `files`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
+| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `files`, `math`, `numbers`, `operators`, `program`, `renamed`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
 | `modules/` | The files of a program: following `import`, and the order they run in. Files: `load`, `paths`, `requests`, `source` |
 | `expressions/` | Expressions. Files: `access`, `array_object`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `queries`, `unsupported` |

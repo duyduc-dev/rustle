@@ -2,6 +2,7 @@
 
 use crate::ast::Expr;
 use crate::ast::Files;
+use crate::ast::Renamed;
 use crate::ast::Stmt;
 use crate::ast::Type;
 use std::collections::HashSet;
@@ -37,6 +38,8 @@ pub struct Program {
     pub unrun: Option<Function>,
     /// The functions that some file imports under another name.
     pub aliased: HashSet<String>,
+    /// The declarations that have another name here than in the source.
+    pub renamed: Renamed,
     /// The file mentions the page, so it can only run in a browser.
     pub uses_dom: bool,
 }

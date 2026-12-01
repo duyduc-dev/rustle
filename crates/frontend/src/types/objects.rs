@@ -52,7 +52,8 @@ impl Lowerer {
                 if node.declare {
                     return Err(self.error(node.span, "`declare` is not supported"));
                 }
-                self.object_type(node.id.name.as_str(), node.id.span, &node.body.body)
+                let name = self.own_name(node.id.name.as_str());
+                self.object_type(&name, node.id.span, &node.body.body)
             }
             TypeSource::Alias(node) => {
                 if node.type_parameters.is_some() {
@@ -61,7 +62,8 @@ impl Lowerer {
                 let TSType::TSTypeLiteral(literal) = &node.type_annotation else {
                     return Ok(None);
                 };
-                self.object_type(node.id.name.as_str(), node.id.span, &literal.members)
+                let name = self.own_name(node.id.name.as_str());
+                self.object_type(&name, node.id.span, &literal.members)
             }
             TypeSource::Class(node) => self.class(node),
         };
