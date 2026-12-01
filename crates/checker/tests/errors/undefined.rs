@@ -75,3 +75,55 @@ fn checks_narrow_undefined() {
          if (p.x === v || typeof u === \"number\" || p.x === undefined) {}",
     ));
 }
+
+fn lookups(body: &str) -> String {
+    format!(
+        "interface I {{ id: i32; tag: string | null; }} \
+         function f(a: i32[], b: (i32 | null)[], m: Map<string, i32>, w: Map<string, i32 | null>, \
+         i: I | undefined, s: string, n: i32 | null): void {{ {body} }}"
+    )
+}
+
+#[test]
+fn lookups_give_undefined_where_they_stand() {
+    expect_accepted(&lookups(
+        "const x: i32 | undefined = a.at(0); const y: i32 | undefined = m.get(s); \
+         const z: i32 | undefined = a.find((v: i32): boolean => true); const c: string | undefined = s.at(0); \
+         const d: i32 | undefined = i?.id; console.log(a.at(0), m.get(s), i?.id); \
+         if (m.get(s) === undefined || a.at(1) === 2 || i?.id === m.get(s)) {}",
+    ));
+}
+
+#[test]
+fn null_or_undefined_needs_a_fallback() {
+    let either = "this may be `null` or `undefined`, which tsrs cannot tell apart";
+    for body in [
+        "const x: i32 | null = b.at(0);",
+        "const x: i32 | null = b.find((v: i32 | null): boolean => true);",
+        "const x: i32 | null = w.get(s);",
+        "const x: string | null = i?.tag;",
+        "console.log(w.get(s));",
+        "if (w.get(s) === null) {}",
+        "if (i?.tag === undefined) {}",
+        "const x: i32 | null = s === \"\" ? w.get(s) : null;",
+        "const x: i32 | null = n ?? w.get(s);",
+    ] {
+        let found: Vec<String> = errors(&lookups(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [either], "{body}");
+    }
+    let other = "one side may be `null` or `undefined`, so the other must be neither";
+    for body in ["if (w.get(s) === n) {}", "if (w.get(s) !== w.get(s)) {}"] {
+        let found: Vec<String> = errors(&lookups(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [other], "{body}");
+    }
+    expect_accepted(&lookups(
+        "const x: i32 | null = w.get(s) ?? null; const y: i32 = b.at(0) ?? 0; \
+         const z: string = i?.tag ?? \"-\"; if (w.get(s) === 1 || i?.tag !== \"x\") {}",
+    ));
+}

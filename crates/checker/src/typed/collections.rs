@@ -3,7 +3,6 @@
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum CollectionMethod {
     Size,
-    /// Only on the left of `??`.
     Get,
     Has,
     Set,

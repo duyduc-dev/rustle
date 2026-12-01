@@ -42,4 +42,16 @@ impl Checker {
             _ => self.value(expr, expected),
         }
     }
+
+    /// `raw`, where `null` and `undefined` are treated alike.
+    pub(crate) fn raw_either(
+        &mut self,
+        expr: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        match &expr.kind {
+            ExprKind::Variable { .. } => self.raw(expr, expected),
+            _ => self.either(expr, expected),
+        }
+    }
 }

@@ -2,7 +2,7 @@
 
 use crate::generator::Generator;
 use crate::types::is_copy;
-use tsrs_checker::typed::{Expr, Type};
+use tsrs_checker::typed::{Expr, ExprKind, Type};
 
 impl Generator {
     /// The value of something that is not null: the checker has proved it.
@@ -27,6 +27,10 @@ impl Generator {
             _ => "unwrap_or_else",
         };
         let left = self.expression(left);
+        // `x ?? null` only says which "nothing" is meant, and Rust has one.
+        if matches!(right.kind, ExprKind::Null) {
+            return left;
+        }
         format!("{left}.{method}(|| {})", self.expression(right))
     }
 }

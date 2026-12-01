@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M38, optional properties and `undefined`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M39, `undefined` straight from lookups and `?.`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -339,16 +339,18 @@ if let Some(__it4) = __web::get_element_by_id(&Str::ascii("banner")) {
 `Option::map` runs a closure on the value if there is one, and `and_then` does the
 same for a closure that may give nothing: both are the chain stopping early.
 
-JavaScript gives `undefined` when a chain stops early. For now `?.` works only
-in these places:
+The chain gives [`undefined`](#t--undefined) when it stops early, as in JS, so
+its result is a `T | undefined`:
 
-- before `??`, as in `a?.b ?? c`;
-- beside `===` or `!==`, compared with something that is never `null`;
-- as a statement, as in `a?.save();`.
+```ts
+const id: i32 | undefined = items.at(0)?.id;
+```
 
-`items.find(...)?.name ?? "-"` and `items.at(0)?.id ?? 0` work. A comparison such
-as `a?.ready === true` does not narrow `a`: write `a !== null && a.ready`. Calling
-a function that may be missing, `f?.()`, is not supported.
+One case is restricted: where what follows the `?.` may itself be `null`, as in
+`a?.tag` with `tag: string | null`. See
+[`null` or `undefined`](#null-or-undefined). A comparison such as
+`a?.ready === true` does not narrow `a`: write `a !== null && a.ready`. Calling a
+function that may be missing, `f?.()`, is not supported.
 
 ## `Map` and `Set`
 
@@ -369,7 +371,7 @@ for word in text.split(&Str::ascii(" ")).iter() {
 | TS | Rust | Notes |
 |---|---|---|
 | `new Map<K, V>()`, `new Set<T>(items)` | `Map::<K, V>::new()`, `Set::<T>::from_array(&items)` | the types may also come from the annotation or the items |
-| `get(k) ?? other` | `get(&k)` | gives `Option<V>`; only on the left of `??` |
+| `get(k)` | `get(&k)` | gives a `V \| undefined`, an `Option<V>`; see [`null` or `undefined`](#null-or-undefined) |
 | `set`, `add`, `has`, `delete`, `clear`, `size` | the same names, `size()` | |
 | `forEach(f)` | `for_each` | `f(value)` or `f(value, key)` |
 | `for (x of set)`, `of map.keys()`, `of map.values()` | `for x in set.iter()` | `keys` and `values` can only be looped over |
@@ -693,7 +695,7 @@ uses strings.
 |---|---|---|
 | `indexOf`, `lastIndexOf`, `includes`, `startsWith`, `endsWith` | `index_of`, `last_index_of`, `includes`, `starts_with`, `ends_with` | with the optional position |
 | `charAt(i)`, `substring(a, b)` | `char_at(i)`, `substring(a, b)` | |
-| `at(i) ?? other` | `at(i)` | a negative `i` counts from the end; only on the left of `??` |
+| `at(i)` | `at(i)` | gives a `string \| undefined`; a negative `i` counts from the end |
 | `slice` | `slice` | |
 | `split(separator)` | `split(&separator)` | no limit argument |
 | `trim`, `trimStart`, `trimEnd` | `trim`, `trim_start`, `trim_end` | JS's list of spaces, which differs from Rust's |
@@ -810,8 +812,8 @@ When no part calls a function, `a[i] += v` is simply
 | `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |
 | `Array.from(items)` | the same as `[...items]` | an array, a set, a string, or a map's `keys()` or `values()`; no mapping function |
 | `for (const [i, item] of a.entries())` | `for (i, item) in a.entries()` | |
-| `find(...) ?? null`, `findLast(...) ?? null` | `find`, `find_last` | or `?? undefined`; only in these forms |
-| `at(i) ?? other` | `at` | a negative `i` counts from the end; only on the left of `??` |
+| `find(f)`, `findLast(f)` | `find`, `find_last` | gives an item or `undefined` |
+| `at(i)` | `at` | gives an item or `undefined`; a negative `i` counts from the end |
 | `flat()` | `flat` | one level: an array of arrays into one array |
 | `sort(compare)` | `sort` | the comparison is required |
 | `indexOf`, `lastIndexOf`, `includes` | `index_of`, `last_index_of`, `includes` | numbers, booleans, strings, objects and elements, each also `\| null` |
@@ -836,10 +838,6 @@ let high: Option<f64> = best.find(|n: f64, _: i32| -> bool {
 });
 ```
 
-- `find` gives `undefined` in JS when nothing matches. So it is written
-  `items.find(...) ?? null` or `?? undefined`. For another fallback, store that
-  first: `const found: Item | null = items.find(...) ?? null;` and then
-  `found ?? other`. (TypeScript rejects `find(...) ?? null ?? other` on one line.)
 - Without a comparison, JS sorts numbers as text (`10` before `9`), so `sort`
   requires one.
 - A comparison must put the items in one consistent order. One that does not, such
@@ -1009,12 +1007,27 @@ let __1_size = __spread1.size.get().or(__0_size);
   `undefined`: `console.log` shows only the second, and in `{ ...a, ...b }` only
   the second replaces what came before. This is the second layer of `Option`.
   `flatten` is like reading a property in TS: both give `undefined`.
+- `find`, `findLast`, `at`, `map.get` and `?.` give a `T | undefined`:
+  `const user: User | undefined = users.get(id);`.
 - `console.log` lists properties in the order **declared**, also those added
   later, where JavaScript lists them in the order they came.
 - Not yet: `T | null | undefined` (and so `?` with `| null`), arrays, maps and
-  sets that hold `undefined`, exported functions with `?` parameters, and getting
-  a `T | undefined` straight from `find`, `get`, `at` or `?.`: add
-  `?? undefined`.
+  sets that hold `undefined`, and exported functions with `?` parameters.
+- `pop()`, `shift()` and `a[i]` still give the item, and stop where there is none.
+
+### `null` or `undefined`
+
+Where the items of an array, the values of a map or the end of a `?.` chain may be
+`null`, JavaScript may give `null` (an item) or `undefined` (nothing). Rust has
+one `None` for both, so such a value may only be used where that makes no
+difference: before `??`, compared with something that is never `null` or
+`undefined`, before another `?.`, or as a statement.
+
+```ts
+const tags: Map<string, string | null> = new Map<string, string | null>();
+const tag: string | null = tags.get(name) ?? null;    // accepted
+const wrong: string | null = tags.get(name);          // an error in tsrs
+```
 
 ## Unions
 

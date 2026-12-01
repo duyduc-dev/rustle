@@ -16,29 +16,6 @@ impl Checker {
         method: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        self.method_on(pos, object, method, args, false)
-    }
-
-    /// The call on the left of `??`, for the methods that may give nothing:
-    /// `find` and `at` exist only there.
-    pub(crate) fn method_before_fallback(
-        &mut self,
-        pos: Pos,
-        object: &ast::Expr,
-        method: &str,
-        args: &[ast::Expr],
-    ) -> Option<typed::Expr> {
-        self.method_on(pos, object, method, args, true)
-    }
-
-    fn method_on(
-        &mut self,
-        pos: Pos,
-        object: &ast::Expr,
-        method: &str,
-        args: &[ast::Expr],
-        before_fallback: bool,
-    ) -> Option<typed::Expr> {
         // `element.classList` and `element.style` exist only to be used at once.
         if let Some((owner, part)) = part_of(object) {
             let owner = self.value(owner, None)?;
@@ -66,9 +43,7 @@ impl Checker {
         }
         match (object.ty.clone(), method) {
             (Type::Element | Type::Input, _) => self.element_method(pos, object, method, args),
-            (Type::Map(..) | Type::Set(_), name) => {
-                self.collection_method(pos, object, name, args, before_fallback)
-            }
+            (Type::Map(..) | Type::Set(_), name) => self.collection_method(pos, object, name, args),
             (Type::KeyboardEvent | Type::SubmitEvent, "preventDefault") => {
                 self.prevent_default(pos, object, args)
             }
@@ -77,11 +52,9 @@ impl Checker {
                 self.plain_method(pos, object, name, args)
             }
             (Type::String, "slice") => self.slice(pos, object, args),
-            (Type::String, "at") => self.string_at(pos, object, args, before_fallback),
+            (Type::String, "at") => self.string_at(pos, object, args),
             (Type::String, name) => self.string_method(pos, object, name, args),
-            (Type::Array(element), name) => {
-                self.array_member(pos, object, *element, name, args, before_fallback)
-            }
+            (Type::Array(element), name) => self.array_member(pos, object, *element, name, args),
             _ => self.fail(pos, message),
         }
     }

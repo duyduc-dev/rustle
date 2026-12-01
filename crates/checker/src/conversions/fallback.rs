@@ -12,24 +12,9 @@ use crate::narrow::kinds_of;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Nothing, Type};
+use tsrs_frontend::ast::{self, Nothing, Type};
 
 impl Checker {
-    /// The right side of `??`. It may itself come to nothing, as in
-    /// `a.get(k) ?? b.get(k) ?? 0`, where TS too needs the second `??`.
-    pub(crate) fn fallback_side(&mut self, right: &ast::Expr, hint: &Type) -> Option<typed::Expr> {
-        match &right.kind {
-            ExprKind::MethodCall {
-                object,
-                method,
-                args,
-            } if matches!(method.as_str(), "at" | "get") => {
-                self.method_before_fallback(right.pos, object, method, args)
-            }
-            _ => self.value(right, Some(hint)),
-        }
-    }
-
     /// The right side of `??`, which must fit `target`.
     pub(crate) fn fallback(
         &mut self,
@@ -70,7 +55,7 @@ impl Checker {
         let (ty, right) = if let Some(written) = nothing_written(right) {
             (nullable(written), null(nullable(written)))
         } else {
-            let checked = self.fallback_side(right, &base)?;
+            let checked = self.value(right, Some(&base))?;
             let may_be = nullable(nothing_of(&checked.ty).unwrap_or(Nothing::Null));
             if fits(&checked.ty, &base) {
                 (base.clone(), converted(checked, &base))

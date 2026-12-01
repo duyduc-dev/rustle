@@ -48,9 +48,10 @@ Last updated 2026-12-01.
 | M36 faster strings to and from JavaScript | done |
 | M37 searching number arrays: looked at, nothing gained | done |
 | M38 `T \| undefined`, optional properties and parameters | done |
+| M39 `undefined` straight from `get`, `find`, `at` and `?.` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M38 all fast and end-to-end tests (including the ones in headless
+At the end of M39 all fast and end-to-end tests (including the ones in headless
 Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
 
 ## How the work goes on
@@ -64,8 +65,7 @@ is empty, until they say stop. The native and server phase still waits for them.
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:
 
-- `T | undefined` straight from `get`, `find`, `at` and `?.`, without
-  `?? undefined`; `T | null | undefined`; collections that hold `undefined`;
+- `T | null | undefined`; collections that hold `undefined`;
 - keeping the hash of a string, for word counting, which is still 1.8x slower
   than JavaScript;
 - `try`/`catch`, which needs errors to travel back through every function;

@@ -68,13 +68,6 @@ impl Lowerer {
                 ));
             }
         };
-        if matches!(op, BinaryOp::Equal | BinaryOp::NotEqual) {
-            return Ok(ExprKind::Binary {
-                op,
-                left: Box::new(self.maybe_chain(&node.left)?),
-                right: Box::new(self.maybe_chain(&node.right)?),
-            });
-        }
         self.binary(op, &node.left, &node.right)
     }
 
@@ -85,10 +78,8 @@ impl Lowerer {
             LogicalOperator::Or => BinaryOp::Or,
             LogicalOperator::Coalesce => {
                 return Ok(ExprKind::Coalesce {
-                    left: Box::new(self.maybe_chain(&node.left)?),
-                    // For `a ?? b?.c ?? d`. TS rejects a chain here unless
-                    // something follows.
-                    right: Box::new(self.maybe_chain(&node.right)?),
+                    left: Box::new(self.expression(&node.left)?),
+                    right: Box::new(self.expression(&node.right)?),
                 });
             }
         };

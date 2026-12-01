@@ -3,7 +3,7 @@
 use crate::diagnostics::describe;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, BinaryOp, BindingId, ExprKind, Nothing, Pos, Type};
+use tsrs_frontend::ast::{self, BindingId, Nothing, Pos, Type};
 
 /// The parts of `object?.rest`.
 pub(crate) struct Chain<'a> {
@@ -22,17 +22,7 @@ impl Checker {
         chain: Chain,
         statement: bool,
     ) -> Option<typed::Expr> {
-        // `items.find(...)?.name`: here too, "nothing" becomes `null`.
-        let object = match &chain.object.kind {
-            ExprKind::MethodCall {
-                object,
-                method,
-                args,
-            } if matches!(method.as_str(), "find" | "findLast" | "at" | "get") => {
-                self.method_before_fallback(chain.object.pos, object, method, args)?
-            }
-            _ => self.raw(chain.object, None)?,
-        };
+        let object = self.raw_either(chain.object, None)?;
         let Type::Nullable(inner, _) = &object.ty else {
             let subject = describe(chain.object);
             let message = format!("{subject} is never `null`: write `.` instead of `?.`");
@@ -42,7 +32,7 @@ impl Checker {
         let body = if statement {
             self.call_statement(chain.body)?
         } else {
-            self.chain_end(chain.body)?
+            self.either(chain.body, None)?
         };
         let ty = match &body.ty {
             // With a part that may be `null`, the chain may give either: it is
@@ -58,54 +48,5 @@ impl Checker {
                 body: Box::new(body),
             },
         })
-    }
-
-    /// What follows the `?.`. A chain may itself end in "nothing", so a method
-    /// that can give that is allowed here, as in `a?.get(k) ?? 0`.
-    fn chain_end(&mut self, body: &ast::Expr) -> Option<typed::Expr> {
-        match &body.kind {
-            ExprKind::MethodCall {
-                object,
-                method,
-                args,
-            } if matches!(method.as_str(), "find" | "findLast" | "at" | "get") => {
-                let call = self.method_before_fallback(body.pos, object, method, args)?;
-                if call.ty == Type::Void {
-                    let message = format!("`{method}` does not return a value");
-                    return self.fail(body.pos, message);
-                }
-                Some(call)
-            }
-            _ => self.exact(body, None),
-        }
-    }
-
-    /// JS gives `undefined` for a chain cut short, which is not `===` to `null`.
-    /// So a chain may only be compared with what is never `null`.
-    pub(crate) fn chain_comparison(
-        &mut self,
-        pos: Pos,
-        op: BinaryOp,
-        left: &ast::Expr,
-        right: &ast::Expr,
-    ) -> Option<()> {
-        let equality = matches!(op, BinaryOp::Equal | BinaryOp::NotEqual);
-        let is_chain = |expr: &ast::Expr| matches!(expr.kind, ExprKind::Optional { .. });
-        if !equality || !(is_chain(left) || is_chain(right)) {
-            return Some(());
-        }
-        if is_chain(left) && is_chain(right) {
-            return self.fail(pos, "two uses of `?.` cannot be compared");
-        }
-        let other = if is_chain(left) { right } else { left };
-        let may_be_null = matches!(other.kind, ExprKind::Null)
-            || matches!(&other.kind, ExprKind::Variable { id, .. }
-                if matches!(self.variables[id], Type::Nullable(_, Nothing::Null)));
-        if may_be_null {
-            let message = "`?.` can give `undefined`, so it cannot be compared with what may be \
-                           `null`";
-            return self.fail_with_help(pos, message, "give it a fallback with `??` first");
-        }
-        Some(())
     }
 }

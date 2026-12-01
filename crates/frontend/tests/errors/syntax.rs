@@ -103,10 +103,6 @@ fn rejects_unsupported_syntax() {
         "`??=` cannot be written in the update of a `for`",
     );
     expect_body_error(
-        "n = n?.length;",
-        "`?.` cannot be used here, since it may give `undefined`",
-    );
-    expect_body_error(
         "n = n++;",
         "assignments, `++` and `--` can only be used as statements",
     );
@@ -148,14 +144,6 @@ fn rejects_unsupported_array_syntax() {
     expect_body_error(
         "for (const x of [1]) { x = 2; }",
         "cannot assign to `x` because it is a constant",
-    );
-}
-
-#[test]
-fn rejects_unsupported_null_syntax() {
-    expect_body_error(
-        "n = n?.length;",
-        "`?.` cannot be used here, since it may give `undefined`",
     );
 }
 
@@ -217,21 +205,11 @@ fn rejects_unsupported_switch_syntax() {
 }
 
 #[test]
-fn optional_chains_have_places() {
-    let nowhere = "`?.` cannot be used here, since it may give `undefined`";
-    for (body, message) in [
-        ("console.log(a?.b);", nowhere),
-        ("const t: string = `${a?.b}`;", nowhere),
-        ("if (a?.b) {}", nowhere),
-        ("n = -a?.b;", nowhere),
-        ("f(a?.b);", nowhere),
-        (
-            "n?.toString?.();",
-            "optional calls `?.()` are not supported",
-        ),
-    ] {
-        expect_body_error(&format!("let a: number | null = 1; {body}"), message);
-    }
+fn optional_calls_are_not_supported() {
+    expect_body_error(
+        "let a: number | null = 1; n?.toString?.();",
+        "optional calls `?.()` are not supported",
+    );
 }
 
 #[test]

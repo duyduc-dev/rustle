@@ -565,7 +565,7 @@ fn fallbacks(pick: i32) -> Str {
     // from nullable.ts:170
     let d: Str = a.clone().or_else(|| choose(pick + 1)).unwrap_or_else(|| note(log.clone(), Str::ascii("d")));
     // from nullable.ts:171
-    let e: Option<Str> = a.clone().or_else(|| None);
+    let e: Option<Str> = a.clone();
     // from nullable.ts:172
     return Str::concat(&[&b, &Str::ascii("|"), &c.clone().unwrap_or_else(|| Str::ascii("-")), &Str::ascii("|"), &d, &Str::ascii("|"), &e.clone().unwrap_or_else(|| Str::ascii("-")), &Str::ascii("|"), &Str::from(log.length())]);
 }

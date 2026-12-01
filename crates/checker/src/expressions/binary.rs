@@ -1,7 +1,7 @@
 //! Binary operators: which questions come first, and what the result is.
 
 use crate::conversions::nothing_written;
-use crate::conversions::{as_element, is_element, to_number};
+use crate::conversions::{as_element, is_ambiguous, is_element, nothing_of, to_number};
 use crate::expressions::{as_text, concat, has_text, is_numeric};
 use crate::narrow::kind_test;
 use crate::state::Checker;
@@ -18,7 +18,6 @@ impl Checker {
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
-        self.chain_comparison(pos, op, left, right)?;
         if matches!(op, Equal | NotEqual)
             && let Some((object, tag)) = kind_test(left, right)
             && let Some(result) = self.kind_comparison(pos, op, object, &tag)
@@ -54,6 +53,14 @@ impl Checker {
 
         let either_nullable = matches!(a, Type::Nullable(..)) || matches!(b, Type::Nullable(..));
         if matches!(op, Equal | NotEqual) && either_nullable {
+            let unclear = |one: &typed::Expr, other: &typed::Expr| {
+                is_ambiguous(one) && nothing_of(&other.ty).is_some()
+            };
+            if unclear(&left, &right) || unclear(&right, &left) {
+                let message = "one side may be `null` or `undefined`, so the other must be \
+                               neither";
+                return self.fail_with_help(pos, message, "give it a fallback with `??` first");
+            }
             return self.nullable_comparison(pos, op, left, right);
         }
 

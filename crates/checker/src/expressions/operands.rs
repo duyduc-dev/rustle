@@ -1,5 +1,7 @@
 //! Checking the two sides of an operator.
 
+use crate::conversions::wants_text;
+use crate::conversions::widen_text;
 use crate::expressions::is_constant;
 use crate::narrow::both;
 use crate::state::Checker;
@@ -34,8 +36,27 @@ impl Checker {
             {
                 self.text_operands(left, right)
             }
-            _ => self.operands(left, right, hint),
+            _ => self.operands(left, right, hint, matches!(op, Equal | NotEqual)),
         }
+    }
+
+    /// One side of an operator. A comparison for equality may also take what is
+    /// `null` or `undefined`, and judges that itself.
+    fn side(
+        &mut self,
+        expr: &ast::Expr,
+        hint: Option<&Type>,
+        compared: bool,
+    ) -> Option<typed::Expr> {
+        if !compared {
+            return self.value(expr, hint);
+        }
+        let checked = self.either(expr, hint)?;
+        Some(if wants_text(hint) {
+            checked
+        } else {
+            widen_text(checked)
+        })
     }
 
     /// The right side of `&&` and `||` runs only when the left side allows it,
@@ -62,19 +83,23 @@ impl Checker {
         left: &ast::Expr,
         right: &ast::Expr,
         hint: Option<&Type>,
+        compared: bool,
     ) -> Sides {
         match (is_constant(left), is_constant(right)) {
             (true, false) => {
-                let right = self.value(right, hint);
+                let right = self.side(right, hint, compared);
                 let hint = right.as_ref().map(|r| r.ty.clone()).or(hint.cloned());
-                (self.value(left, hint.as_ref()), right)
+                (self.side(left, hint.as_ref(), compared), right)
             }
             (false, true) => {
-                let left = self.value(left, hint);
+                let left = self.side(left, hint, compared);
                 let hint = left.as_ref().map(|l| l.ty.clone()).or(hint.cloned());
-                (left, self.value(right, hint.as_ref()))
+                (left, self.side(right, hint.as_ref(), compared))
             }
-            _ => (self.value(left, hint), self.value(right, hint)),
+            _ => (
+                self.side(left, hint, compared),
+                self.side(right, hint, compared),
+            ),
         }
     }
 }

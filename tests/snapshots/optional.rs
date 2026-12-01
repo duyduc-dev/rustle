@@ -92,7 +92,7 @@ impl Counter {
     fn find(self: &Rc<Self>, id: i32) -> Option<Rc<Counter>> {
         __stack_check();
         // from optional.ts:22
-        return if id == 0 { Some(Rc::clone(self)) } else { self.child.get().and_then(|__it1: Rc<Counter>| __it1.find(id - 1)).or_else(|| None) };
+        return if id == 0 { Some(Rc::clone(self)) } else { self.child.get().and_then(|__it1: Rc<Counter>| __it1.find(id - 1)) };
     }
 }
 
@@ -148,7 +148,7 @@ fn read(length: i32) -> Str {
     // from optional.ts:41
     let second: Str = head.clone().and_then(|__it10: Rc<Item>| __it10.next.get()).map(|__it11: Rc<Item>| __it11.name.get()).unwrap_or_else(|| Str::literal(0, "no second"));
     // from optional.ts:42
-    let third: Option<Str> = head.clone().and_then(|__it12: Rc<Item>| __it12.next.get()).and_then(|__it13: Rc<Item>| __it13.next.get()).map(|__it14: Rc<Item>| __it14.name.get()).or_else(|| None);
+    let third: Option<Str> = head.clone().and_then(|__it12: Rc<Item>| __it12.next.get()).and_then(|__it13: Rc<Item>| __it13.next.get()).map(|__it14: Rc<Item>| __it14.name.get());
     // from optional.ts:43
     let rest: i32 = head.clone().and_then(|__it15: Rc<Item>| __it15.next.get()).map(|__it16: Rc<Item>| __it16.tags.get().length()).unwrap_or_else(|| 0);
     // from optional.ts:44

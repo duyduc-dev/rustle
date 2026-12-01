@@ -37,7 +37,6 @@ impl Checker {
         element: Type,
         name: &str,
         args: &[ast::Expr],
-        before_fallback: bool,
     ) -> Option<typed::Expr> {
         if let Some(method) = callback_method(name) {
             return self.array_call(pos, object, element, name, method, args);
@@ -50,24 +49,14 @@ impl Checker {
             "pop" | "shift" => self.take_end(pos, object, element, name, args),
             "unshift" => self.unshift(pos, object, &element, args),
             "sort" => self.sort(pos, object, element, args),
-            "at" if before_fallback => self.array_at(pos, object, element, args),
-            "at" => self.at_needs_fallback(pos),
-            "find" | "findLast" if before_fallback => {
+            "at" => self.array_at(pos, object, element, args),
+            "find" | "findLast" => {
                 let method = if name == "find" {
                     ArrayMethod::Find
                 } else {
                     ArrayMethod::FindLast
                 };
                 self.array_call(pos, object, element, name, method, args)
-            }
-            "find" | "findLast" => {
-                let help = format!(
-                    "write `const found: Item | null = items.{name}(...) ?? null;`, or use \
-                     `{name}Index`"
-                );
-                let message =
-                    format!("`{name}` can return `undefined`: give it a fallback with `??`");
-                self.fail_with_help(pos, message, help)
             }
             _ => {
                 let found = type_name(&object.ty);

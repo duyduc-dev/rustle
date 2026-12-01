@@ -1,8 +1,6 @@
 //! `?.`
 //!
-//! `a?.b.c` becomes "`a`, and if it is not `null`, `it.b.c`". It is allowed only
-//! where the `undefined` that JS gives cannot be told from `null`: before `??`,
-//! beside `===` and `!==`, and as a statement.
+//! `a?.b.c` becomes "`a`, and if it is not `null` or `undefined`, `it.b.c`".
 
 use crate::ast::{Expr, ExprKind, Pos};
 use crate::lower::{Lowered, Lowerer};
@@ -37,14 +35,6 @@ fn before_optional<'a, 'b>(
 }
 
 impl Lowerer {
-    /// An expression that may contain `?.`, in a place that allows it.
-    pub(crate) fn maybe_chain(&mut self, expression: &Expression) -> Lowered<Expr> {
-        match expression.without_parentheses() {
-            Expression::ChainExpression(node) => self.chain(node),
-            _ => self.expression(expression),
-        }
-    }
-
     pub(crate) fn chain(&mut self, node: &js::ChainExpression) -> Lowered<Expr> {
         let pos = self.position(node.span);
         match &node.expression {

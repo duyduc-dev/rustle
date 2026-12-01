@@ -219,15 +219,11 @@ fn optional_chains_are_checked() {
         ),
         (
             "if (item?.name === null) {}",
-            "`?.` can give `undefined`, so it cannot be compared with what may be `null`",
+            "this may be `null` or `undefined`, which tsrs cannot tell apart",
         ),
         (
             "if (item?.name !== m) {}",
-            "`?.` can give `undefined`, so it cannot be compared with what may be `null`",
-        ),
-        (
-            "if (item?.id === item?.id) {}",
-            "two uses of `?.` cannot be compared",
+            "one side may be `null` or `undefined`, so the other must be neither",
         ),
         ("n = item?.id ?? \"a\";", "expected `i32`, found `string`"),
         (
@@ -240,7 +236,7 @@ fn optional_chains_are_checked() {
         ),
         (
             "n = items.find((i: Item): boolean => true).id ?? 0;",
-            "`find` can return `undefined`: give it a fallback with `??`",
+            "this value may be `undefined`",
         ),
     ] {
         let found: Vec<String> = errors(&source(body))
@@ -253,6 +249,6 @@ fn optional_chains_are_checked() {
         "n = item?.id ?? 0; const t: string = item?.name ?? \"-\"; const u: string | null = item?.name ?? null; \
          item?.list.push(1); n = item?.list.length ?? 0; n = item?.list[0] ?? 0; \
          if (item?.id === 1 || item?.name !== \"x\") {} n = items.find((i: Item): boolean => true)?.id ?? 0; \
-         n = items.at(0)?.id ?? item?.id ?? 3;",
+         n = items.at(0)?.id ?? item?.id ?? 3; if (item?.id === item?.id) {}",
     ));
 }

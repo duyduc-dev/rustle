@@ -100,6 +100,11 @@ fn optional_properties() {
 }
 
 #[test]
+fn direct_undefined() {
+    check("tests/run/direct_undefined.ts");
+}
+
+#[test]
 fn walking() {
     check("tests/run/walking.ts");
 }

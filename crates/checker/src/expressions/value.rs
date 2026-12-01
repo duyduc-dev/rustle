@@ -1,5 +1,6 @@
 //! Checks one expression.
 
+use crate::conversions::is_ambiguous;
 use crate::conversions::wants_text;
 use crate::conversions::widen_text;
 use crate::expressions::Branches;
@@ -29,6 +30,22 @@ impl Checker {
 
     /// `value`, but literal texts stay what they are.
     pub(crate) fn exact(
+        &mut self,
+        expr: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        let checked = self.either(expr, expected)?;
+        if is_ambiguous(&checked) {
+            let message = "this may be `null` or `undefined`, which tsrs cannot tell apart";
+            let help = "give it a fallback first, such as `?? null`";
+            return self.fail_with_help(expr.pos, message, help);
+        }
+        Some(checked)
+    }
+
+    /// `exact`, but the value may also be one that is `null` or `undefined`: for
+    /// the places that treat both alike.
+    pub(crate) fn either(
         &mut self,
         expr: &ast::Expr,
         expected: Option<&Type>,

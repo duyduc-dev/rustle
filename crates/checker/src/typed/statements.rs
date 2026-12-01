@@ -15,10 +15,8 @@ pub enum ArrayMethod {
     Some,
     Every,
     FindIndex,
-    /// Only as `items.findLast(...) ?? null`.
     FindLast,
     FindLastIndex,
-    /// Only as `items.find(...) ?? null`.
     Find,
     /// Its callback compares two items.
     Sort,

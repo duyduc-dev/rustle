@@ -117,12 +117,12 @@ fn callback_result(
         Method::Filter => (boolean(), Type::Array(Box::new(element.clone()))),
         Method::Some | Method::Every => (boolean(), Type::Boolean),
         Method::FindIndex | Method::FindLastIndex => (boolean(), Type::I32),
-        // `null` stands for "not found", also where the items may be it.
+        // Where the items may be `null`, so may the result: see `is_ambiguous`.
         Method::Find | Method::FindLast => match element {
             Type::Nullable(..) => (boolean(), element.clone()),
             _ => (
                 boolean(),
-                Type::Nullable(Box::new(element.clone()), Nothing::Null),
+                Type::Nullable(Box::new(element.clone()), Nothing::Undefined),
             ),
         },
         Method::FlatMap => match returns {

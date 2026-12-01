@@ -102,7 +102,6 @@ impl Checker {
         object: typed::Expr,
         name: &str,
         args: &[ast::Expr],
-        before_fallback: bool,
     ) -> Option<typed::Expr> {
         let whole = object.ty.clone();
         let (key, value) = match &whole {
@@ -121,18 +120,14 @@ impl Checker {
             ("clear", _) => (Method::Clear, vec![], Type::Void),
             ("add", None) => (Method::Add, vec![key], whole),
             ("set", Some(value)) => (Method::Set, vec![key, value.clone()], whole),
-            ("get", Some(value)) if before_fallback => {
-                // `null` stands for "not there", also where the values may be it.
+            ("get", Some(value)) => {
+                // Where the values may be `null`, so may the result: see
+                // `is_ambiguous`.
                 let ty = match value {
                     Type::Nullable(..) => value.clone(),
-                    other => Type::Nullable(Box::new(other.clone()), Nothing::Null),
+                    other => Type::Nullable(Box::new(other.clone()), Nothing::Undefined),
                 };
                 (Method::Get, vec![key], ty)
-            }
-            ("get", Some(_)) => {
-                let message = "`get` can return `undefined`: give it a fallback with `??`";
-                let help = "give a fallback: `map.get(key) ?? null`, or another value";
-                return self.fail_with_help(pos, message, help);
             }
             ("keys" | "values", Some(_)) => {
                 let message = format!("`{name}` can only be looped over");

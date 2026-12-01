@@ -23,7 +23,6 @@ pub enum StringMethod {
     CharAt,
     Substring,
     LastIndexOf,
-    /// Only on the left of `??`.
     At,
     /// What `for ... of` and `...` find in a string. Not a method of JS.
     Characters,

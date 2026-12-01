@@ -359,7 +359,7 @@ fn chains(n: i32) -> Str {
         at = at.as_ref().unwrap().next.get().flatten();
     }
     // from optional_properties.ts:116
-    __console::call(__console::Method::Log, &[&__console::OrUndefined(head.clone().and_then(|__it7: Rc<Node_>| __it7.next.get().flatten()).and_then(|__it8: Rc<Node_>| __it8.next.get().flatten()).or_else(|| None))]);
+    __console::call(__console::Method::Log, &[&__console::OrUndefined(head.clone().and_then(|__it7: Rc<Node_>| __it7.next.get().flatten()).and_then(|__it8: Rc<Node_>| __it8.next.get().flatten()))]);
     // from optional_properties.ts:117
     return Str::concat(&[&out, &Str::ascii(" "), &Str::from(total), &Str::ascii(" "), &Str::from(head.clone().map(|__it9: Rc<Node_>| __it9.value.get()).unwrap_or_else(|| -1)), &Str::ascii(" "), &Str::from(head.clone().and_then(|__it10: Rc<Node_>| __it10.next.get().flatten()).map(|__it11: Rc<Node_>| __it11.value.get()).unwrap_or_else(|| -2))]);
 }

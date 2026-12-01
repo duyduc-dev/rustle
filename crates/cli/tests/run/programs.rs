@@ -189,6 +189,15 @@ fn optional_properties_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn direct_undefined_matches_js() {
+    compare_with_js(
+        "tests/run/direct_undefined.ts",
+        "tests/run/direct_undefined.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn walking_matches_js() {
     compare_with_js("tests/run/walking.ts", "tests/run/walking.cases.json");
 }

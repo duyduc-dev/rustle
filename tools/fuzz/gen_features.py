@@ -155,7 +155,14 @@ class Program:
     def extra(self, depth):
         """A value for the optional property."""
         return R.choice(["undefined", self.number(depth - 1), f"{self.item(depth - 1)}.extra",
-                         "maybe?.extra ?? undefined"])
+                         self.optional(depth - 1)])
+
+    def optional(self, depth):
+        """An `i32 | undefined`, straight from where it comes."""
+        d = depth - 1
+        return R.choice(["maybe?.extra", "maybe?.n", "maybe?.next?.n", f"map.get({self.string(d)})",
+                         f"nums.at({self.number(d)} - 3)", f"items.at({self.number(d)})?.n",
+                         "maybe?.list.at(-1)", "items.find((f: Item): boolean => f.n > k)?.extra"])
 
     def nullable(self, depth):
         return R.choice(["null", "maybe", "maybe?.next ?? null", "items.at(k) ?? null", self.item(depth - 1)])
@@ -207,6 +214,10 @@ class Program:
             "maybe !== null",
             f"{self.item(d)} === {self.item(d)}",
             f"{self.item(d)}.extra === undefined",
+            f"map.get({self.string(d)}) === {self.number(d)}",
+            f"maybe?.extra === {self.optional(d)}",
+            f"items.at({self.number(d)}) === undefined",
+            f"nums.at({self.number(d)} - 3) !== {self.number(d)}",
             f"{self.item(d)}.extra === {self.number(d)}",
         ])
 
@@ -220,7 +231,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs"]
         kind = R.choice(kinds)
@@ -230,6 +241,14 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "lookup":
+            n, c = self.name("o"), self.name("c")
+            found = R.choice([f"items.find(({n}f: Item): boolean => {n}f.n < {self.number(d)})",
+                              f"items.at({self.number(d)})", f"maybe?.next ?? undefined"])
+            return [f"{pad}{{", f"{pad}  const {n}: i32 | undefined = {self.optional(d)};",
+                    f"{pad}  const {c}: Item | undefined = {found};",
+                    f"{pad}  trace += `${{{n} ?? -1}}${{{c}?.tag ?? \"-\"}}${{{n} === {self.optional(d)}}}`;",
+                    f"{pad}  if ({c} !== undefined) {{", f"{pad}    bump({c});", f"{pad}  }}", f"{pad}}}"]
         if kind == "extra":
             if R.random() < 0.3:
                 return [f"{pad}{R.choice(['one', 'two'])}.extra ??= {self.number(d)};"]

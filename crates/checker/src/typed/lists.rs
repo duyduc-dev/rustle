@@ -13,6 +13,5 @@ pub enum ListMethod {
     LastIndexOf,
     /// An array of arrays made into one.
     Flat,
-    /// Only on the left of `??`.
     At,
 }

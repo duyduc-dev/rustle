@@ -13,10 +13,7 @@ fn source(body: &str) -> String {
 #[test]
 fn maps_and_sets_are_checked() {
     for (body, message) in [
-        (
-            "i = m.get(t);",
-            "`get` can return `undefined`: give it a fallback with `??`",
-        ),
+        ("i = m.get(t);", "expected `i32`, found `i32 | undefined`"),
         ("i = m.get(i) ?? 0;", "expected `string`, found `i32`"),
         ("t = m.get(t) ?? t;", "expected `i32`, found `string`"),
         ("m.set(t);", "`set` expects 2 arguments, found 1"),
@@ -219,7 +216,7 @@ fn finding_is_checked() {
     for (body, message) in [
         (
             "const n: i32 = a.findLast((v: i32): boolean => true);",
-            "`findLast` can return `undefined`: give it a fallback with `??`",
+            "expected `i32`, found `i32 | undefined`",
         ),
         (
             "e.parentElement = null;",

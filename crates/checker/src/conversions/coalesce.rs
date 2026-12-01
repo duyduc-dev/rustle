@@ -2,6 +2,7 @@
 
 use crate::conversions::as_element;
 use crate::conversions::involves_union;
+use crate::conversions::is_ambiguous;
 use crate::conversions::is_element;
 use crate::conversions::nothing_of;
 use crate::conversions::nothing_written;
@@ -14,7 +15,7 @@ use crate::conversions::without_null;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Type};
+use tsrs_frontend::ast::{self, Type};
 
 impl Checker {
     /// `left ?? right`
@@ -24,37 +25,19 @@ impl Checker {
         right: &ast::Expr,
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
-        // `find` and `at` exist only here, where "nothing" becomes `null`. `find`
-        // only where the fallback is `null` itself.
-        let may_be_nothing = match &left.kind {
-            ExprKind::MethodCall {
-                object,
-                method,
-                args,
-            } if matches!(method.as_str(), "at" | "get")
-                || (matches!(method.as_str(), "find" | "findLast")
-                    && nothing_written(right).is_some()) =>
-            {
-                Some((object, method, args))
-            }
-            _ => None,
-        };
-        let checked_left = match may_be_nothing {
-            Some((object, method, args)) => {
-                let call = self.method_before_fallback(left.pos, object, method, args)?;
-                // With `?? null` or `?? undefined`, the call alone is the result.
-                if let Some(written) = nothing_written(right)
-                    && is_search(&call)
-                {
-                    let found = without_null(&call.ty).clone();
-                    return Some(retyped(call, &Type::Nullable(Box::new(found), written)));
-                }
-                // Otherwise it is an ordinary value that may be `null`, also
-                // where the method is a class's own.
-                Some(call)
-            }
-            None => self.raw(left, wanted.filter(|ty| wants_text(Some(ty)))),
-        };
+        let hint = wanted.filter(|ty| wants_text(Some(ty)));
+        let checked_left = self.raw_either(left, hint);
+        // `find(...) ?? null` and the like: the search alone is the result, its
+        // "nothing" being what is asked for.
+        if let Some(written) = nothing_written(right)
+            && let Some(call) = &checked_left
+            && is_search(call)
+            && !is_ambiguous(call)
+        {
+            let found = without_null(&call.ty).clone();
+            let ty = Type::Nullable(Box::new(found), written);
+            return checked_left.map(|call| retyped(call, &ty));
+        }
         self.coalesce_checked(left, checked_left, right, wanted)
     }
 
@@ -71,14 +54,14 @@ impl Checker {
             Some(Type::Nullable(inner, _)) => (**inner).clone(),
             Some(other) => {
                 let found = type_name(other);
-                self.value(right, None);
+                self.look_inside(right);
                 return self.fail(
                     left.pos,
                     format!("the left side of `??` is a `{found}`, which is never `null`"),
                 );
             }
             None => {
-                self.value(right, None);
+                self.look_inside(right);
                 return None;
             }
         };
@@ -90,7 +73,7 @@ impl Checker {
             let ty = Type::Nullable(Box::new(inner.clone()), written);
             (ty.clone(), checked_left, null(ty))
         } else {
-            let checked = self.fallback_side(right, &inner)?;
+            let checked = self.value(right, Some(&inner))?;
             let gives_number = *without_null(&checked.ty) == Type::Number;
             if inner == Type::I32 && gives_number {
                 // An `i32` fallback to a `number` makes the whole thing a `number`.
@@ -125,6 +108,14 @@ impl Checker {
                 right: Box::new(checked_right),
             },
         })
+    }
+
+    /// Looks for mistakes in the right side where the left one has some. A
+    /// `null` on its own would only add a false one.
+    fn look_inside(&mut self, right: &ast::Expr) {
+        if nothing_written(right).is_none() {
+            self.value(right, None);
+        }
     }
 }
 

@@ -12,14 +12,6 @@ impl Lowerer {
             Expression::AssignmentExpression(_) | Expression::UpdateExpression(_) => {
                 "assignments, `++` and `--` can only be used as statements"
             }
-            Expression::ChainExpression(_) => {
-                return self
-                    .error(
-                        span,
-                        "`?.` cannot be used here, since it may give `undefined`",
-                    )
-                    .with_help("use it before `??`, beside `===`, or as a statement");
-            }
             Expression::TaggedTemplateExpression(_) => "tagged templates are not supported",
             Expression::BigIntLiteral(_) => "`bigint` is not supported",
             Expression::FunctionExpression(_) => {

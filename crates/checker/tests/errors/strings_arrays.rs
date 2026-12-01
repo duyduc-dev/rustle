@@ -134,11 +134,11 @@ fn arrays() {
         ("a.splice(s);", "expected `number`, found `string`"),
         (
             "n = a.at(0);",
-            "`at` can return `undefined`: give it a fallback with `??`",
+            "expected `number`, found `number | undefined`",
         ),
         (
             "s = s.at(0);",
-            "`at` can return `undefined`: give it a fallback with `??`",
+            "expected `string`, found `string | undefined`",
         ),
         ("n = a.at() ?? 0;", "`at` expects 1 argument, found 0"),
         ("n = a.at(s) ?? 0;", "expected `number`, found `string`"),
@@ -156,11 +156,7 @@ fn arrays() {
         ("i.unshift(n);", "expected `i32`, found `number`"),
         (
             "n = a.find((x: number): boolean => x > 0);",
-            "`find` can return `undefined`: give it a fallback with `??`",
-        ),
-        (
-            "n = a.find((x: number): boolean => x > 0) ?? 0;",
-            "`find` can return `undefined`: give it a fallback with `??`",
+            "expected `number`, found `number | undefined`",
         ),
         (
             "let m: number | null = a.find((x: number): number => x) ?? null;",

@@ -29,7 +29,7 @@ impl Checker {
         literal: &ast::Expr,
         units: &[u16],
     ) -> Option<typed::Expr> {
-        let checked = self.exact(value, None)?;
+        let checked = self.either(value, None)?;
         if let Type::Text(texts) = without_null(&checked.ty) {
             let text = String::from_utf16_lossy(units);
             if !texts.contains(&text) {

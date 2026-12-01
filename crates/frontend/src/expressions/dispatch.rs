@@ -49,6 +49,7 @@ impl Lowerer {
             Expression::NewExpression(node) => self.new_expression(node)?,
             Expression::StaticMemberExpression(node) => self.member(node)?,
             Expression::ComputedMemberExpression(node) => self.index(node)?,
+            Expression::ChainExpression(node) => return self.chain(node),
             other => return Err(self.unsupported(other)),
         };
         Ok(Expr {
