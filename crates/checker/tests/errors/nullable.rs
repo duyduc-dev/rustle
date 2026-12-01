@@ -148,7 +148,7 @@ fn null_where_it_cannot_go() {
     let found = errors("export function g(x: i32 | null): void {}");
     assert_eq!(
         found[0].message,
-        "exported function `g` cannot take or return an array, an object, a function, a union or `null`"
+        "exported function `g` cannot take or return an array, an object, a function, a union, `null` or `undefined`"
     );
 }
 
@@ -240,7 +240,7 @@ fn optional_chains_are_checked() {
         ),
         (
             "n = items.find((i: Item): boolean => true).id ?? 0;",
-            "`find` can return `undefined`, which tsrs does not have",
+            "`find` can return `undefined`: give it a fallback with `??`",
         ),
     ] {
         let found: Vec<String> = errors(&source(body))

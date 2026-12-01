@@ -55,7 +55,7 @@ impl Checker {
             type_name(a),
             type_name(b)
         );
-        if matches!(a, Type::Nullable(_)) || matches!(b, Type::Nullable(_)) {
+        if matches!(a, Type::Nullable(..)) || matches!(b, Type::Nullable(..)) {
             let help = "check for `null` first, or give a fallback with `??`";
             return self.fail_with_help(pos, message, help);
         }

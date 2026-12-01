@@ -23,7 +23,7 @@ impl Generator {
             Type::Union(_) | Type::Tagged(_) if !is_copy(ty) => {
                 format!("{}.clone()", rust_name(name))
             }
-            Type::Nullable(inner) if !is_copy(inner) => {
+            Type::Nullable(inner, _) if !is_copy(inner) => {
                 format!("{}.clone()", rust_name(name))
             }
             // Written this way so that a method named `clone` in your code

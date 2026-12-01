@@ -51,7 +51,7 @@ impl Checker {
         let object_ast = object;
         let object = self.value(object, None)?;
         match &object.ty {
-            Type::Nullable(_) => self.may_be_null(object_ast, &object.ty),
+            Type::Nullable(..) => self.may_be_null(object_ast, &object.ty),
             Type::Object(owner) if property == "kind" && self.tag_of(owner).is_some() => {
                 Some(kind_of(object))
             }

@@ -78,7 +78,7 @@ impl Checker {
         element: &Type,
     ) -> Option<()> {
         let inner = match element {
-            Type::Nullable(inner) => inner,
+            Type::Nullable(inner, _) => inner,
             other => other,
         };
         let plain = matches!(

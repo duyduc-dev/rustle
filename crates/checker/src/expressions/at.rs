@@ -2,6 +2,7 @@
 
 use crate::state::Checker;
 use crate::typed::{self, ListMethod, StringMethod};
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 impl Checker {
@@ -16,8 +17,8 @@ impl Checker {
         let index = self.at_index(pos, args)?;
         // `null` stands for "nothing there", also where the items may be it.
         let ty = match element {
-            Type::Nullable(_) => element,
-            _ => Type::Nullable(Box::new(element)),
+            Type::Nullable(..) => element,
+            _ => Type::Nullable(Box::new(element), Nothing::Null),
         };
         Some(typed::Expr {
             ty,
@@ -42,7 +43,7 @@ impl Checker {
         }
         let index = self.at_index(pos, args)?;
         Some(typed::Expr {
-            ty: Type::Nullable(Box::new(Type::String)),
+            ty: Type::Nullable(Box::new(Type::String), Nothing::Null),
             kind: typed::ExprKind::StringCall {
                 object: Box::new(object),
                 method: StringMethod::At,
@@ -52,7 +53,7 @@ impl Checker {
     }
 
     pub(crate) fn at_needs_fallback<T>(&mut self, pos: Pos) -> Option<T> {
-        let message = "`at` can return `undefined`, which tsrs does not have";
+        let message = "`at` can return `undefined`: give it a fallback with `??`";
         let help = "give a fallback: `items.at(i) ?? null`, or another value";
         self.fail_with_help(pos, message, help)
     }

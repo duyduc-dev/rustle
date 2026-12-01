@@ -8,7 +8,7 @@ pub fn type_name(ty: &Type) -> String {
         Type::Array(element) => {
             let element_name = type_name(element);
             return match **element {
-                Type::Nullable(_)
+                Type::Nullable(..)
                 | Type::Union(_)
                 | Type::Tagged(_)
                 | Type::Text(_)
@@ -18,11 +18,12 @@ pub fn type_name(ty: &Type) -> String {
                 _ => format!("{element_name}[]"),
             };
         }
-        Type::Nullable(inner) => {
+        Type::Nullable(inner, nothing) => {
             let inner_name = type_name(inner);
+            let word = nothing.word();
             return match **inner {
-                Type::Function { .. } => format!("({inner_name}) | null"),
-                _ => format!("{inner_name} | null"),
+                Type::Function { .. } => format!("({inner_name}) | {word}"),
+                _ => format!("{inner_name} | {word}"),
             };
         }
         Type::Union(members) => {

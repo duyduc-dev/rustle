@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M36, faster strings to and from JavaScript.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M38, optional properties and `undefined`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -148,6 +148,7 @@ fn sumTo(n: f64) -> f64 {
   classes, and [`const` and `let`](#top-level-variables).
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
+  [`T | undefined`](#t--undefined) with optional properties and parameters,
   unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
   `kind`, [literal texts](#texts-as-types) (`"on" | "off"`), and `void` as a
   return type. Annotations are required on parameters, return types
@@ -338,8 +339,8 @@ if let Some(__it4) = __web::get_element_by_id(&Str::ascii("banner")) {
 `Option::map` runs a closure on the value if there is one, and `and_then` does the
 same for a closure that may give nothing: both are the chain stopping early.
 
-JavaScript gives `undefined` when a chain stops early, which tsrs does not have.
-So `?.` works only where that cannot be told from `null`:
+JavaScript gives `undefined` when a chain stops early. For now `?.` works only
+in these places:
 
 - before `??`, as in `a?.b ?? c`;
 - beside `===` or `!==`, compared with something that is never `null`;
@@ -507,8 +508,8 @@ greet(__default0());  // a call inside the file that leaves the argument out
 - The parameters with values must come last.
 - A function used as a value takes every argument: its type says nothing of
   default values.
-- Not supported: `?` parameters (write `name: T | null = null`), defaults of
-  arrow functions, and rest parameters.
+- A [`?` parameter](#t--undefined) is one whose value is `undefined`.
+- Not supported: defaults of arrow functions, and rest parameters.
 
 ## `throw`
 
@@ -747,7 +748,8 @@ you open objects. Differences from JavaScript:
 - The copy shows the values at the time of the call. A browser console that you
   open later shows a JavaScript object as it is then.
 - Properties, and so the columns of a table, appear in the order the type declares
-  them, with `kind` first, not in the order an object literal wrote them.
+  them, with `kind` first, not in the order an object literal wrote them. This
+  includes an [optional property](#t--undefined) set later.
 - A function shows as an anonymous function, without its name.
 - An `i32` has no `-0`: where JavaScript prints `-0` for `-i`, tsrs prints `0`.
 - A keyboard event shows only its `key`.
@@ -808,7 +810,7 @@ When no part calls a function, `a[i] += v` is simply
 | `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |
 | `Array.from(items)` | the same as `[...items]` | an array, a set, a string, or a map's `keys()` or `values()`; no mapping function |
 | `for (const [i, item] of a.entries())` | `for (i, item) in a.entries()` | |
-| `find(...) ?? null`, `findLast(...) ?? null` | `find`, `find_last` | only in this form |
+| `find(...) ?? null`, `findLast(...) ?? null` | `find`, `find_last` | or `?? undefined`; only in these forms |
 | `at(i) ?? other` | `at` | a negative `i` counts from the end; only on the left of `??` |
 | `flat()` | `flat` | one level: an array of arrays into one array |
 | `sort(compare)` | `sort` | the comparison is required |
@@ -834,9 +836,9 @@ let high: Option<f64> = best.find(|n: f64, _: i32| -> bool {
 });
 ```
 
-- `find` gives `undefined` in JS when nothing matches, and tsrs has no
-  `undefined`. So it is written `items.find(...) ?? null`. For another fallback,
-  store that first: `const found: Item | null = items.find(...) ?? null;` and then
+- `find` gives `undefined` in JS when nothing matches. So it is written
+  `items.find(...) ?? null` or `?? undefined`. For another fallback, store that
+  first: `const found: Item | null = items.find(...) ?? null;` and then
   `found ?? other`. (TypeScript rejects `find(...) ?? null ?? other` on one line.)
 - Without a comparison, JS sorts numbers as text (`10` before `9`), so `sort`
   requires one.
@@ -969,8 +971,50 @@ if (next !== null) {
 }
 ```
 
-Not supported: `undefined`, `?.`, and nullable parameters or results on exported
-functions.
+Not supported: nullable parameters or results on exported functions.
+
+## `T | undefined`
+
+```ts
+interface Options {
+  name: string;
+  size?: i32;
+}
+
+const size: i32 | undefined = options.size;
+if (size !== undefined) { total += size; }
+const both: Options = { ...defaults, ...options };
+```
+
+```rust
+struct Options {
+    name: Field<Str>,
+    size: Cell<Option<Option<i32>>>,   // there at all? and if so, `undefined`?
+}
+
+let size: Option<i32> = options.size.get().flatten();
+if size.is_some() { total += size.unwrap(); }
+// in the spread: a property the later object lacks keeps the earlier value
+let __1_size = __spread1.size.get().or(__0_size);
+```
+
+- `?` after a property, a class field or a parameter makes its type
+  `T | undefined`. You can also write that type on variables, class fields,
+  parameters and results. On an interface property, write `?`.
+- It works like [`T | null`](#t--null): check with `!== undefined`, give a
+  fallback with `??`, or reach through with `?.`.
+- `null` and `undefined` are **kept apart**, as TypeScript keeps them. Comparing
+  a `T | undefined` with `null`, or with a `T | null`, is an error.
+- As in JavaScript, a property that is missing differs from one set to
+  `undefined`: `console.log` shows only the second, and in `{ ...a, ...b }` only
+  the second replaces what came before. This is the second layer of `Option`.
+  `flatten` is like reading a property in TS: both give `undefined`.
+- `console.log` lists properties in the order **declared**, also those added
+  later, where JavaScript lists them in the order they came.
+- Not yet: `T | null | undefined` (and so `?` with `| null`), arrays, maps and
+  sets that hold `undefined`, exported functions with `?` parameters, and getting
+  a `T | undefined` straight from `find`, `get`, `at` or `?.`: add
+  `?? undefined`.
 
 ## Unions
 
@@ -1178,7 +1222,7 @@ return values.map(|n: i32, _: i32| -> i32 {
   `this.onClick = (): void => { this.count++; }`, is never freed.
 - Exported functions cannot take or return functions.
 - Not yet: `function` expressions, nested function declarations, generic
-  functions and [`?` parameters](#default-values).
+  functions and `?` parameters of arrow functions.
 
 ## The page
 

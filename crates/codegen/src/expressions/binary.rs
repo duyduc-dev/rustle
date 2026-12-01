@@ -51,7 +51,7 @@ impl Generator {
     /// Objects are equal only if they are the very same one.
     fn identity_text(&mut self, op: BinaryOp, left: &Expr, right: &Expr) -> String {
         self.need(Need::Rc);
-        let compare = if matches!(left.ty, Type::Nullable(_)) {
+        let compare = if matches!(left.ty, Type::Nullable(..)) {
             self.need(Need::Same);
             "__same"
         } else {

@@ -8,7 +8,7 @@ use crate::types::TypeSource;
 
 pub(crate) fn without_null(ty: &Type) -> &Type {
     match ty {
-        Type::Nullable(inner) => inner,
+        Type::Nullable(inner, _) => inner,
         other => other,
     }
 }

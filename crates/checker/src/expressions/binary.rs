@@ -1,5 +1,6 @@
 //! Binary operators: which questions come first, and what the result is.
 
+use crate::conversions::nothing_written;
 use crate::conversions::{as_element, is_element, to_number};
 use crate::expressions::{as_text, concat, has_text, is_numeric};
 use crate::narrow::kind_test;
@@ -25,7 +26,9 @@ impl Checker {
             return result;
         }
         if matches!(op, Equal | NotEqual)
-            && (matches!(left.kind, ExprKind::Null) || matches!(right.kind, ExprKind::Null))
+            && (nothing_written(left).is_some()
+                || nothing_written(right).is_some()
+                || matches!(right.kind, ExprKind::NullOrUndefined))
         {
             return self.null_comparison(pos, op, left, right);
         }
@@ -49,7 +52,7 @@ impl Checker {
         }
         let (a, b) = (left.ty.clone(), right.ty.clone());
 
-        let either_nullable = matches!(a, Type::Nullable(_)) || matches!(b, Type::Nullable(_));
+        let either_nullable = matches!(a, Type::Nullable(..)) || matches!(b, Type::Nullable(..));
         if matches!(op, Equal | NotEqual) && either_nullable {
             return self.nullable_comparison(pos, op, left, right);
         }

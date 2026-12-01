@@ -95,6 +95,11 @@ pub enum ExprKind {
         ty: Option<Type>,
         args: Vec<Expr>,
     },
+    /// `undefined`
+    Undefined,
+    /// Whichever of the two the value compared with it may be: for `??=`, which
+    /// asks for either.
+    NullOrUndefined,
     /// `...value`, as an item of an array literal, or as the value of a property
     /// named `...` in an object literal.
     Spread(Box<Expr>),

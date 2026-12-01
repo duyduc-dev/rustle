@@ -100,6 +100,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::This
         | ExprKind::ObjectLiteral { .. }
         | ExprKind::SpreadObject { .. }
+        | ExprKind::Absent
         | ExprKind::Spread(_)
         | ExprKind::Field { .. }
         | ExprKind::New { .. }

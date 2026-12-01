@@ -1,9 +1,10 @@
 //! `console.log` and the other methods of `console`.
 
+use crate::conversions::nothing_written;
 use crate::conversions::null;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, ConsoleMethod, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, ConsoleMethod, Pos, Type};
 
 impl Checker {
     pub(crate) fn console(
@@ -43,8 +44,8 @@ impl Checker {
             (Time | TimeLog | TimeEnd | Count | CountReset, 0) => self.expect(arg, &Type::String),
             // Any value can be printed. `null` is printed as such, whatever type
             // it is said to be.
-            _ if matches!(arg.kind, ExprKind::Null) => {
-                Some(null(Type::Nullable(Box::new(Type::Number))))
+            _ if let Some(written) = nothing_written(arg) => {
+                Some(null(Type::Nullable(Box::new(Type::Number), written)))
             }
             _ => self.value(arg, None),
         }

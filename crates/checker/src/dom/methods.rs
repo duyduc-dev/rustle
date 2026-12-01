@@ -7,6 +7,7 @@ use crate::state::Checker;
 use crate::typed;
 use crate::typed::DomOp;
 use crate::typed::EventKind;
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 const EVENTS: &str = "write the name here: \"click\", \"dblclick\", \"input\", \"change\", \
@@ -37,7 +38,7 @@ impl Checker {
         method: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        let text_or_null = Type::Nullable(Box::new(Type::String));
+        let text_or_null = Type::Nullable(Box::new(Type::String), Nothing::Null);
         // What the method takes besides the element, and what it gives.
         let (op, params, result) = match method {
             // JS returns the child. Nothing is returned here.

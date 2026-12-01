@@ -3,7 +3,10 @@
 use crate::conversions::as_element;
 use crate::conversions::involves_union;
 use crate::conversions::is_element;
+use crate::conversions::nothing_of;
+use crate::conversions::nothing_written;
 use crate::conversions::null;
+use crate::conversions::retyped;
 use crate::conversions::text_for;
 use crate::conversions::wants_text;
 use crate::conversions::widen_nullable;
@@ -30,7 +33,7 @@ impl Checker {
                 args,
             } if matches!(method.as_str(), "at" | "get")
                 || (matches!(method.as_str(), "find" | "findLast")
-                    && matches!(right.kind, ExprKind::Null)) =>
+                    && nothing_written(right).is_some()) =>
             {
                 Some((object, method, args))
             }
@@ -39,9 +42,12 @@ impl Checker {
         let checked_left = match may_be_nothing {
             Some((object, method, args)) => {
                 let call = self.method_before_fallback(left.pos, object, method, args)?;
-                // With `?? null`, the call alone is the result.
-                if matches!(right.kind, ExprKind::Null) && is_search(&call) {
-                    return Some(call);
+                // With `?? null` or `?? undefined`, the call alone is the result.
+                if let Some(written) = nothing_written(right)
+                    && is_search(&call)
+                {
+                    let found = without_null(&call.ty).clone();
+                    return Some(retyped(call, &Type::Nullable(Box::new(found), written)));
                 }
                 // Otherwise it is an ordinary value that may be `null`, also
                 // where the method is a class's own.
@@ -62,7 +68,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let checked_left = checked_left.map(|left| text_for(left, wanted));
         let inner = match checked_left.as_ref().map(|checked| &checked.ty) {
-            Some(Type::Nullable(inner)) => (**inner).clone(),
+            Some(Type::Nullable(inner, _)) => (**inner).clone(),
             Some(other) => {
                 let found = type_name(other);
                 self.value(right, None);
@@ -80,9 +86,8 @@ impl Checker {
         if wanted.is_some() || involves_union(&inner) {
             return self.union_coalesce(checked_left, right, &inner, wanted);
         }
-        let nullable = |ty: &Type| Type::Nullable(Box::new(ty.clone()));
-        let (ty, checked_left, checked_right) = if matches!(right.kind, ExprKind::Null) {
-            let ty = nullable(&inner);
+        let (ty, checked_left, checked_right) = if let Some(written) = nothing_written(right) {
+            let ty = Type::Nullable(Box::new(inner.clone()), written);
             (ty.clone(), checked_left, null(ty))
         } else {
             let checked = self.fallback_side(right, &inner)?;
@@ -100,9 +105,12 @@ impl Checker {
                 // the result is an element.
                 let checked = as_element(checked);
                 (checked.ty.clone(), checked_left.map(as_element), checked)
-            } else if checked.ty == nullable(&inner) {
+            } else if nothing_of(&checked.ty).is_some() && *without_null(&checked.ty) == inner {
                 (checked.ty.clone(), checked_left, checked)
-            } else if inner == Type::Number && checked.ty == nullable(&Type::I32) {
+            } else if inner == Type::Number
+                && nothing_of(&checked.ty).is_some()
+                && *without_null(&checked.ty) == Type::I32
+            {
                 let checked = widen_nullable(checked, &inner);
                 (checked.ty.clone(), checked_left, checked)
             } else {

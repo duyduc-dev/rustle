@@ -6,6 +6,7 @@ use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
 use crate::typed::DomOp;
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 impl Checker {
@@ -53,7 +54,7 @@ impl Checker {
         let ty = if all {
             Type::Array(found)
         } else {
-            Type::Nullable(found)
+            Type::Nullable(found, Nothing::Null)
         };
         let within = element.is_some();
         let values = element.into_iter().chain([selector]).collect();
@@ -107,7 +108,11 @@ impl Checker {
         let selector = self.expect(selector, &Type::String)?;
         let found = Box::new(if input { Type::Input } else { Type::Element });
         let op = DomOp::Closest { input };
-        Some(dom(op, Type::Nullable(found), vec![element, selector]))
+        Some(dom(
+            op,
+            Type::Nullable(found, Nothing::Null),
+            vec![element, selector],
+        ))
     }
 
     /// `closest` with a type argument, where the element comes first.

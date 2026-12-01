@@ -5,6 +5,7 @@ use crate::dom::literal;
 use crate::state::Checker;
 use crate::typed;
 use crate::typed::DomOp;
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 impl Checker {
@@ -27,7 +28,10 @@ impl Checker {
             _ => {}
         }
         let (name, ty) = match op {
-            DomOp::GetElementById => ("getElementById", Type::Nullable(Box::new(Type::Element))),
+            DomOp::GetElementById => (
+                "getElementById",
+                Type::Nullable(Box::new(Type::Element), Nothing::Null),
+            ),
             // As in TS, the type follows from the tag when it is written here.
             _ if args.first().and_then(literal).as_deref() == Some("input") => {
                 ("createElement", Type::Input)
@@ -59,7 +63,11 @@ pub(crate) fn as_input_query(found: typed::Expr, wanted: &Type) -> typed::Expr {
                 input: true,
                 all: false,
             };
-            dom(op, Type::Nullable(Box::new(Type::Input)), args)
+            dom(
+                op,
+                Type::Nullable(Box::new(Type::Input), Nothing::Null),
+                args,
+            )
         }
         kind => typed::Expr { ty: found.ty, kind },
     }

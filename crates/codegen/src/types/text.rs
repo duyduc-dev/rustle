@@ -29,7 +29,7 @@ impl Generator {
                 self.need(Need::Set);
                 return format!("Set<{}>", self.type_text(item));
             }
-            Type::Nullable(inner) => return format!("Option<{}>", self.type_text(inner)),
+            Type::Nullable(inner, _) => return format!("Option<{}>", self.type_text(inner)),
             // An object is shared through an `Rc`, like a JS reference.
             Type::Object(name) => {
                 self.need(Need::Rc);

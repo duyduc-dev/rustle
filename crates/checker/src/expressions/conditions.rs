@@ -44,7 +44,7 @@ impl Checker {
             return self.needs_narrowing(expr.pos, expr, message, None);
         }
         let comparison = match checked.ty {
-            Type::Nullable(_) => format!("{subject} !== null"),
+            Type::Nullable(_, nothing) => format!("{subject} !== {}", nothing.word()),
             Type::String => format!("{subject} !== \"\""),
             Type::Array(_) => format!("{subject}.length > 0"),
             _ => format!("{subject} !== 0"),
@@ -68,7 +68,8 @@ impl Checker {
         negated: bool,
     ) -> Option<typed::Expr> {
         let checked = self.raw(value, None)?;
-        let (members, nullable) = members_of(&checked.ty);
+        let (members, nothing) = members_of(&checked.ty);
+        let nullable = nothing.is_some();
         let found = members
             .iter()
             .find(|member| kinds_of(member).contains(&tag_kind(tag)));

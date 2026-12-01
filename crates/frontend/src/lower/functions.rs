@@ -106,12 +106,9 @@ impl Lowerer {
             return Err(self.error(param.span, "destructuring is not supported yet"));
         };
         let name = id.name.as_str();
-        if param.optional {
-            let message = "optional parameters `?` are not supported";
-            let help = format!("give it a default value instead: `{name}: T | null = null`");
-            return Err(self.error(param.span, message).with_help(help));
-        }
-        let unsupported = if param.initializer.is_some() && default.is_none() {
+        let unsupported = if param.optional && default.is_none() {
+            Some("`?` parameters are only supported on functions, methods and constructors")
+        } else if param.initializer.is_some() && default.is_none() {
             Some("default values are only supported on functions, methods and constructors")
         } else if !param.decorators.is_empty() {
             Some("decorators are not supported")
@@ -132,7 +129,11 @@ impl Lowerer {
                 format!("parameter `{name}` needs a type annotation"),
             ));
         };
-        let ty = self.value_type(&annotation.type_annotation)?;
+        let ty = if param.optional {
+            self.optional_type(&annotation.type_annotation)?
+        } else {
+            self.value_type(&annotation.type_annotation)?
+        };
         let id = self.declare(name, false, id.span)?;
         self.mark_initialized(name);
         Ok(Param {

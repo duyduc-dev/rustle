@@ -134,11 +134,11 @@ fn arrays() {
         ("a.splice(s);", "expected `number`, found `string`"),
         (
             "n = a.at(0);",
-            "`at` can return `undefined`, which tsrs does not have",
+            "`at` can return `undefined`: give it a fallback with `??`",
         ),
         (
             "s = s.at(0);",
-            "`at` can return `undefined`, which tsrs does not have",
+            "`at` can return `undefined`: give it a fallback with `??`",
         ),
         ("n = a.at() ?? 0;", "`at` expects 1 argument, found 0"),
         ("n = a.at(s) ?? 0;", "expected `number`, found `string`"),
@@ -156,11 +156,11 @@ fn arrays() {
         ("i.unshift(n);", "expected `i32`, found `number`"),
         (
             "n = a.find((x: number): boolean => x > 0);",
-            "`find` can return `undefined`, which tsrs does not have",
+            "`find` can return `undefined`: give it a fallback with `??`",
         ),
         (
             "n = a.find((x: number): boolean => x > 0) ?? 0;",
-            "`find` can return `undefined`, which tsrs does not have",
+            "`find` can return `undefined`: give it a fallback with `??`",
         ),
         (
             "let m: number | null = a.find((x: number): number => x) ?? null;",
@@ -267,7 +267,7 @@ fn exports_cannot_pass_arrays() {
         let found = errors(&format!("export function g{signature}"));
         assert_eq!(
             found[0].message,
-            "exported function `g` cannot take or return an array, an object, a function, a union or `null`"
+            "exported function `g` cannot take or return an array, an object, a function, a union, `null` or `undefined`"
         );
     }
     expect_accepted("function g(a: number[]): number[] { return a; }");

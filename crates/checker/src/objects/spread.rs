@@ -25,8 +25,13 @@ impl Checker {
         for property in properties {
             let part = match &property.value.kind {
                 ExprKind::Spread(source) => {
-                    // As TS does: what stands before would be lost.
-                    if let Some(lost) = written.first() {
+                    // As TS does: what stands before would be lost. An optional
+                    // property may be missing from the source, and then stays.
+                    let lost = written.iter().find(|name| {
+                        let field = fields.iter().find(|field| field.name == **name);
+                        field.is_some_and(|field| !field.ty.is_undefinable())
+                    });
+                    if let Some(lost) = lost {
                         let message =
                             format!("`{lost}` is overwritten by the `...` that follows it");
                         self.fail(property.pos, message)

@@ -8,9 +8,10 @@ use tsrs_frontend::ast::Type;
 pub(crate) fn is_input_for(from: &Type, target: &Type) -> bool {
     match target {
         Type::Element => *from == Type::Input,
-        Type::Nullable(inner) => {
+        Type::Nullable(inner, nothing) => {
             **inner == Type::Element
-                && matches!(from, Type::Nullable(held) if **held == Type::Input)
+                && matches!(from, Type::Nullable(held, other)
+                    if **held == Type::Input && other == nothing)
         }
         _ => false,
     }
@@ -24,7 +25,7 @@ pub(crate) fn is_element(ty: &Type) -> bool {
 /// The same value, seen as an element and not as an input.
 pub(crate) fn as_element(expr: typed::Expr) -> typed::Expr {
     let ty = match &expr.ty {
-        Type::Nullable(_) => Type::Nullable(Box::new(Type::Element)),
+        Type::Nullable(_, nothing) => Type::Nullable(Box::new(Type::Element), *nothing),
         _ => Type::Element,
     };
     typed::Expr { ty, ..expr }

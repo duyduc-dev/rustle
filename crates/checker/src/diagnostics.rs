@@ -1,9 +1,10 @@
 //! Error messages, with help, for a value used before a check.
 
+use crate::conversions::nothing_of;
 use crate::conversions::without_null;
 use crate::state::Checker;
 use crate::type_name::type_name;
-use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, ExprKind, Nothing, Pos, Type};
 
 /// How an error message refers to an expression.
 pub(crate) fn describe(expr: &ast::Expr) -> String {
@@ -26,11 +27,12 @@ pub(crate) fn describe_kind(object: &ast::Expr) -> String {
     }
 }
 
-/// How to deal with a value that may be null.
-pub(crate) fn null_help(expr: &ast::Expr) -> String {
+/// How to deal with a value of type `ty`, which may be nothing.
+pub(crate) fn null_help(expr: &ast::Expr, ty: &Type) -> String {
+    let word = nothing_of(ty).map_or("null", Nothing::word);
     match &expr.kind {
         ExprKind::Variable { name, .. } => format!(
-            "check it first, `if ({name} !== null) {{ ... }}`, or give a fallback with `??`"
+            "check it first, `if ({name} !== {word}) {{ ... }}`, or give a fallback with `??`"
         ),
         ExprKind::Member { .. } => "only variables are narrowed by a check: copy it into a \
                                     variable first, or give a fallback with `??`"
@@ -39,7 +41,7 @@ pub(crate) fn null_help(expr: &ast::Expr) -> String {
             "any call could change `{name}`: copy it into a `const` and check that, or give a \
              fallback with `??`"
         ),
-        _ => "check for `null` first, or give a fallback with `??`".to_string(),
+        _ => format!("check for `{word}` first, or give a fallback with `??`"),
     }
 }
 
@@ -86,16 +88,20 @@ impl Checker {
         self.fail_with_help(pos, message, help)
     }
 
-    /// Reports a use of something that has not been checked for `null`.
+    /// Reports a use of something that has not been checked for `null` or
+    /// `undefined`, whichever `ty` allows.
     pub(crate) fn may_be_null<T>(&mut self, expr: &ast::Expr, ty: &Type) -> Option<T> {
-        let message = format!("{} may be `null`", describe(expr));
+        let word = nothing_of(ty).map_or("null", Nothing::word);
+        let message = format!("{} may be `{word}`", describe(expr));
         let help = match &expr.kind {
             ExprKind::Member { property, .. } => format!(
                 "only variables are narrowed by a check: copy it into one first, \
                  `const {property}: {} = ...;`",
                 type_name(ty)
             ),
-            _ => self.closure_help(expr).unwrap_or_else(|| null_help(expr)),
+            _ => self
+                .closure_help(expr)
+                .unwrap_or_else(|| null_help(expr, ty)),
         };
         self.fail_with_help(expr.pos, message, help)
     }

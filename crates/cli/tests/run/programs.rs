@@ -180,6 +180,15 @@ fn sorting_words_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn optional_properties_match_js() {
+    compare_with_js(
+        "tests/run/optional_properties.ts",
+        "tests/run/optional_properties.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn walking_matches_js() {
     compare_with_js("tests/run/walking.ts", "tests/run/walking.cases.json");
 }

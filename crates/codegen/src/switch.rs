@@ -28,7 +28,7 @@ impl Generator {
             return self.text_switch(subject, cases, exhaustive);
         }
         let (inner, nullable) = match &subject.ty {
-            Type::Nullable(inner) => (&**inner, true),
+            Type::Nullable(inner, _) => (&**inner, true),
             other => (other, false),
         };
         let members = members_of(inner).expect("the checker switches on unions");

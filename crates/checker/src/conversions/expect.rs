@@ -6,15 +6,19 @@ use crate::conversions::fits;
 use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
 use crate::conversions::is_wider_text;
+use crate::conversions::nothing_of;
+use crate::conversions::nothing_written;
 use crate::conversions::null;
 use crate::conversions::retyped;
+use crate::conversions::widen_nullable;
+use crate::conversions::without_null;
 use crate::conversions::wrap;
 use crate::dom::as_input_query;
 use crate::expressions::Branches;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, ExprKind, Nothing, Pos, Type};
 
 impl Checker {
     /// An expression that must have type `target`, converting `i32` to `number`
@@ -37,23 +41,25 @@ impl Checker {
         if involves_union(target) || self.is_union_variable(expr) {
             return self.expect_union(expr, target);
         }
-        if let Type::Nullable(inner) = target {
+        if let Type::Nullable(inner, _) = target {
             return self.expect_nullable(expr, inner, target);
         }
-        if matches!(expr.kind, ExprKind::Null) {
-            return self.cannot_be_null(expr.pos, target);
+        if let Some(written) = nothing_written(expr) {
+            return self.cannot_be(expr.pos, target, written);
         }
         let checked = self.value(expr, Some(target))?;
         self.convert(expr, checked, target)
     }
 
-    pub(crate) fn cannot_be_null<T>(&mut self, pos: Pos, target: &Type) -> Option<T> {
+    pub(crate) fn cannot_be<T>(&mut self, pos: Pos, target: &Type, written: Nothing) -> Option<T> {
         let wanted = type_name(target);
-        self.fail_with_help(
-            pos,
-            format!("`{wanted}` cannot be `null`"),
-            format!("declare it as `{wanted} | null`"),
-        )
+        let word = written.word();
+        let message = format!("`{wanted}` cannot be `{word}`");
+        let help = match nothing_of(target) {
+            Some(other) => format!("write `{}`", other.word()),
+            None => format!("declare it as `{wanted} | {word}`"),
+        };
+        self.fail_with_help(pos, message, help)
     }
 
     pub(crate) fn is_union_variable(&self, expr: &ast::Expr) -> bool {
@@ -62,16 +68,17 @@ impl Checker {
 
     /// `expect`, where the value or the place it goes is a union.
     pub(crate) fn expect_union(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
-        match &expr.kind {
-            ExprKind::Null if matches!(target, Type::Nullable(_)) => {
+        if let Some(written) = nothing_written(expr) {
+            if nothing_of(target) == Some(written) {
                 return Some(null(target.clone()));
             }
-            ExprKind::Null => return self.cannot_be_null(expr.pos, target),
-            // A variable of exactly this type is handed over as it is.
-            ExprKind::Variable { id, .. } if self.variables[id] == *target => {
-                return self.raw(expr, None);
-            }
-            _ => {}
+            return self.cannot_be(expr.pos, target, written);
+        }
+        // A variable of exactly this type is handed over as it is.
+        if let ExprKind::Variable { id, .. } = &expr.kind
+            && self.variables[id] == *target
+        {
+            return self.raw(expr, None);
         }
         let checked = self.value(expr, Some(target))?;
         if fits(&checked.ty, target) {
@@ -80,33 +87,45 @@ impl Checker {
         self.convert(expr, checked, target)
     }
 
-    /// A value for a place of type `T | null`.
+    /// A value for a place of type `T | null` or `T | undefined`.
     pub(crate) fn expect_nullable(
         &mut self,
         expr: &ast::Expr,
         inner: &Type,
         target: &Type,
     ) -> Option<typed::Expr> {
-        if matches!(expr.kind, ExprKind::Null) {
-            return Some(null(target.clone()));
+        let nothing = nothing_of(target).expect("the caller has seen it");
+        if let Some(written) = nothing_written(expr) {
+            if written == nothing {
+                return Some(null(target.clone()));
+            }
+            return self.cannot_be(expr.pos, target, written);
         }
         let checked = as_input_query(self.raw(expr, Some(inner))?, inner);
         if checked.ty == *target {
             return Some(checked);
         }
-        if matches!(checked.ty, Type::Nullable(_)) && is_wider_text(&checked.ty, target) {
-            return Some(retyped(checked, target));
-        }
-        if matches!(checked.ty, Type::Nullable(_)) && is_input_for(&checked.ty, target) {
-            return Some(as_element(checked));
-        }
-        if *inner == Type::Number && checked.ty == Type::Nullable(Box::new(Type::I32)) {
-            return Some(typed::Expr {
-                ty: target.clone(),
-                kind: typed::ExprKind::WidenNullable(Box::new(checked)),
-            });
+        if let Some(other) = nothing_of(&checked.ty) {
+            if other != nothing {
+                let message = format!(
+                    "expected `{}`, found `{}`",
+                    type_name(target),
+                    type_name(&checked.ty)
+                );
+                let help = format!("give it a fallback: `?? {}`", nothing.word());
+                return self.fail_with_help(expr.pos, message, help);
+            }
+            if is_wider_text(&checked.ty, target) {
+                return Some(retyped(checked, target));
+            }
+            if is_input_for(&checked.ty, target) {
+                return Some(as_element(checked));
+            }
+            if *inner == Type::Number && without_null(&checked.ty) == &Type::I32 {
+                return Some(widen_nullable(checked, inner));
+            }
         }
         let converted = self.convert(expr, checked, inner)?;
-        Some(wrap(converted))
+        Some(wrap(converted, nothing))
     }
 }

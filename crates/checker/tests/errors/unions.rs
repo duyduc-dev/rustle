@@ -133,6 +133,6 @@ fn exports_cannot_pass_unions() {
     let found = errors("export function g(u: number | string): void {}");
     assert_eq!(
         found[0].message,
-        "exported function `g` cannot take or return an array, an object, a function, a union or `null`"
+        "exported function `g` cannot take or return an array, an object, a function, a union, `null` or `undefined`"
     );
 }

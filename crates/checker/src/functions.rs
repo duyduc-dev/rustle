@@ -17,7 +17,7 @@ impl Checker {
                     | Type::Map(..)
                     | Type::Set(_)
                     | Type::Object(_)
-                    | Type::Nullable(_)
+                    | Type::Nullable(..)
                     | Type::Union(_)
                     | Type::Tagged(_)
                     | Type::Function { .. }
@@ -32,7 +32,7 @@ impl Checker {
                 function.pos,
                 format!(
                     "exported function `{}` cannot take or return an array, an object, a \
-                     function, a union or `null`",
+                     function, a union, `null` or `undefined`",
                     function.name
                 ),
                 "exports pass numbers, booleans and strings only: remove `export`",

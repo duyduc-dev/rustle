@@ -59,7 +59,7 @@ fn unions_are_the_same_however_written() {
         types,
         [
             "Union([Number, String])",
-            "Nullable(Union([Number, String]))",
+            "Nullable(Union([Number, String]), Null)",
             "Number"
         ]
     );
@@ -113,7 +113,7 @@ fn type_names_are_followed() {
     assert_eq!(
         types,
         [
-            "Nullable(Tagged([\"A\", \"B\", \"C\"]))",
+            "Nullable(Tagged([\"A\", \"B\", \"C\"]), Null)",
             "Union([Number, String])"
         ]
     );
@@ -137,7 +137,7 @@ fn texts_are_the_same_however_written() {
         types,
         [
             "Text([\"a\", \"b\"])",
-            "Nullable(Text([\"a\", \"b\", \"c\"]))",
+            "Nullable(Text([\"a\", \"b\", \"c\"]), Null)",
             "String"
         ]
     );

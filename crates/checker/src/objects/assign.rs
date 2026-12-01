@@ -67,7 +67,7 @@ impl Checker {
             self.value(value, None);
             return None;
         };
-        if matches!(object.ty, Type::Nullable(_)) {
+        if matches!(object.ty, Type::Nullable(..)) {
             return self.may_be_null(object_ast, &object.ty);
         }
         if field == "kind" {

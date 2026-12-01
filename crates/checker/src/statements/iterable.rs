@@ -40,7 +40,7 @@ impl Checker {
         }
         let item = match &iterable.ty {
             Type::Array(item) | Type::Set(item) => (**item).clone(),
-            Type::Nullable(_) => return self.may_be_null(expr, &iterable.ty),
+            Type::Nullable(..) => return self.may_be_null(expr, &iterable.ty),
             Type::Map(..) => {
                 let message = "a `Map` cannot be looped over directly";
                 let help = "write `for (const [key, value] of map)`, or loop over `map.keys()` \
@@ -81,7 +81,7 @@ impl Checker {
                 let item = (**item).clone();
                 Some((checked, Type::I32, item))
             }
-            Type::Nullable(_) => self.may_be_null(source, &checked.ty),
+            Type::Nullable(..) => self.may_be_null(source, &checked.ty),
             other => {
                 let found = type_name(other);
                 let message = format!("only a map or `entries()` gives pairs, found `{found}`");

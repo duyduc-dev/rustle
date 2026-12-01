@@ -96,7 +96,14 @@ impl Generator {
             }
             for (field, ty) in &union.shared {
                 let returns = self.type_text(ty);
-                let read = format!("object.{}.get()", rust_name(field));
+                // Only plain objects are in unions, so an optional property is
+                // kept in two layers.
+                let flat = if ty.is_undefinable() {
+                    ".flatten()"
+                } else {
+                    ""
+                };
+                let read = format!("object.{}.get(){flat}", rust_name(field));
                 let arms = arms(name, &union.members, |_| ("object", read.clone()));
                 methods.push(format!(
                     "    // Every member has this property.\n    \

@@ -15,7 +15,7 @@ fn maps_and_sets_are_checked() {
     for (body, message) in [
         (
             "i = m.get(t);",
-            "`get` can return `undefined`, which tsrs does not have",
+            "`get` can return `undefined`: give it a fallback with `??`",
         ),
         ("i = m.get(i) ?? 0;", "expected `string`, found `i32`"),
         ("t = m.get(t) ?? t;", "expected `i32`, found `string`"),
@@ -219,7 +219,7 @@ fn finding_is_checked() {
     for (body, message) in [
         (
             "const n: i32 = a.findLast((v: i32): boolean => true);",
-            "`findLast` can return `undefined`, which tsrs does not have",
+            "`findLast` can return `undefined`: give it a fallback with `??`",
         ),
         (
             "e.parentElement = null;",

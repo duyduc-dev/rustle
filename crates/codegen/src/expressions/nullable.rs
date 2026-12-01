@@ -23,7 +23,7 @@ impl Generator {
     /// `left ?? right`. The closure `|| ...` runs only if `left` is `None`.
     pub(crate) fn coalesce_text(&mut self, left: &Expr, right: &Expr) -> String {
         let method = match right.ty {
-            Type::Nullable(_) => "or_else",
+            Type::Nullable(..) => "or_else",
             _ => "unwrap_or_else",
         };
         let left = self.expression(left);

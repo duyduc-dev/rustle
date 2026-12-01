@@ -58,6 +58,10 @@ impl Checker {
                 element
             }
         };
+        if element.is_undefinable() {
+            let message = "`undefined` cannot be held in a collection yet";
+            return self.fail_with_help(pos, message, "use `T | null` here");
+        }
         // Check every element before giving up on any of them.
         for item in &elements[items.len()..] {
             items.push(match &item.kind {
@@ -102,7 +106,7 @@ impl Checker {
         let object = self.value(object, None);
         let index = self.index_value(index);
         let (object, index) = (object?, index?);
-        if matches!(object.ty, Type::Nullable(_)) {
+        if matches!(object.ty, Type::Nullable(..)) {
             return self.may_be_null(object_ast, &object.ty);
         }
         let (object, index) = (Box::new(object), Box::new(index));

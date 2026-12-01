@@ -25,7 +25,7 @@ impl Generator {
         // The values of a map may be `null` themselves: then `None` stands for
         // both that and a key that is not there.
         let flatten = matches!(&object.ty, Type::Map(_, value)
-            if matches!(**value, Type::Nullable(_)));
+            if matches!(**value, Type::Nullable(..)));
         let object = self.borrowed(object);
         let call = match (method, args) {
             (Method::Size, _) => "size()".to_string(),

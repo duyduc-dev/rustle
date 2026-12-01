@@ -33,7 +33,13 @@ impl Generator {
             .iter()
             .map(|arg| match arg.kind {
                 // `None` alone would not say what it is an `Option` of.
+                ExprKind::Null if arg.ty.is_undefinable() => "&__console::Undefined".to_string(),
                 ExprKind::Null => "&__console::Null".to_string(),
+                // Nor would it say whether it is `null` or `undefined`.
+                _ if arg.ty.is_undefinable() => {
+                    self.note_logged(&arg.ty);
+                    format!("&__console::OrUndefined({})", self.whole(arg))
+                }
                 _ => {
                     self.note_logged(&arg.ty);
                     if matches!(
@@ -60,7 +66,7 @@ impl Generator {
                 let text = self.type_text(ty);
                 self.logged_functions.insert(text);
             }
-            Type::Array(inner) | Type::Nullable(inner) | Type::Set(inner) => {
+            Type::Array(inner) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.note_logged(inner);
             }
             Type::Map(_, value) => self.note_logged(value),

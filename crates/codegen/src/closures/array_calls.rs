@@ -66,7 +66,7 @@ impl Generator {
         // `find` in an array of `T | null` gives `null` for both a `null` item and
         // none at all.
         let finds = matches!(method, ArrayMethod::Find | ArrayMethod::FindLast);
-        let flatten = finds && matches!(params[0], Type::Nullable(_));
+        let flatten = finds && matches!(params[0], Type::Nullable(..));
         let suffix = if flatten { ".flatten()" } else { "" };
         let held = direct.is_none() && !matches!(callback.kind, ExprKind::Arrow(_));
         if !held {

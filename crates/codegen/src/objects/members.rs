@@ -6,8 +6,9 @@ use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
+use crate::types::is_optional_property;
 use crate::walk::has_effects;
-use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Function};
+use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Function, Type};
 
 impl Generator {
     pub(crate) fn member(
@@ -42,8 +43,9 @@ impl Generator {
         let fields: Vec<String> = fields
             .iter()
             .map(|(field, value)| {
-                let cell = self.field_cell(name, &value.ty);
-                let value = self.expression(value);
+                let stored = self.stored_type(name, field);
+                let cell = self.field_cell(name, &stored);
+                let value = self.stored_value(&stored, value);
                 format!("{}: {cell}::new({value})", rust_name(field))
             })
             .collect();
@@ -52,6 +54,25 @@ impl Generator {
             format!("Rc::new({name} {{}})")
         } else {
             format!("Rc::new({name} {{ {} }})", fields.join(", "))
+        }
+    }
+
+    /// How a property is kept in its struct.
+    pub(crate) fn stored_type(&self, owner: &str, field: &str) -> Type {
+        self.field_types[&(owner.to_string(), field.to_string())].clone()
+    }
+
+    /// `value` as it is put into a property kept as `stored`.
+    fn stored_value(&mut self, stored: &Type, value: &Expr) -> String {
+        if matches!(value.kind, ExprKind::Absent) {
+            return "None".to_string();
+        }
+        let text = self.expression(value);
+        // Writing an optional property, even `undefined`, makes it be there.
+        if is_optional_property(stored) && !is_optional_property(&value.ty) {
+            format!("Some({text})")
+        } else {
+            text
         }
     }
 
@@ -64,8 +85,12 @@ impl Generator {
     ) {
         let target = rust_name(field);
         let Some(op) = binary_op(op) else {
+            let Type::Object(owner) = &object.ty else {
+                unreachable!("only objects have properties to assign");
+            };
+            let stored = self.stored_type(owner, field);
             let object = self.borrowed(object);
-            let value = self.expression(value);
+            let value = self.stored_value(&stored, value);
             self.line(&format!("{object}.{target}.set({value});"));
             return;
         };

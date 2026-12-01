@@ -66,6 +66,7 @@ impl Generator {
 
             // Values that may be null, and unions.
             ExprKind::Null
+            | ExprKind::Absent
             | ExprKind::Wrap(_)
             | ExprKind::Unwrap(_)
             | ExprKind::WidenNullable(_)

@@ -3,7 +3,7 @@
 use crate::diagnostics::describe;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, BinaryOp, BindingId, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, BinaryOp, BindingId, ExprKind, Nothing, Pos, Type};
 
 /// The parts of `object?.rest`.
 pub(crate) struct Chain<'a> {
@@ -33,7 +33,7 @@ impl Checker {
             }
             _ => self.raw(chain.object, None)?,
         };
-        let Type::Nullable(inner) = &object.ty else {
+        let Type::Nullable(inner, _) = &object.ty else {
             let subject = describe(chain.object);
             let message = format!("{subject} is never `null`: write `.` instead of `?.`");
             return self.fail(pos, message);
@@ -45,8 +45,10 @@ impl Checker {
             self.chain_end(chain.body)?
         };
         let ty = match &body.ty {
-            Type::Void | Type::Nullable(_) => body.ty.clone(),
-            other => Type::Nullable(Box::new(other.clone())),
+            // With a part that may be `null`, the chain may give either: it is
+            // typed as that part, and may be used only where both do the same.
+            Type::Void | Type::Nullable(..) => body.ty.clone(),
+            other => Type::Nullable(Box::new(other.clone()), Nothing::Undefined),
         };
         Some(typed::Expr {
             ty,
@@ -98,7 +100,7 @@ impl Checker {
         let other = if is_chain(left) { right } else { left };
         let may_be_null = matches!(other.kind, ExprKind::Null)
             || matches!(&other.kind, ExprKind::Variable { id, .. }
-                if matches!(self.variables[id], Type::Nullable(_)));
+                if matches!(self.variables[id], Type::Nullable(_, Nothing::Null)));
         if may_be_null {
             let message = "`?.` can give `undefined`, so it cannot be compared with what may be \
                            `null`";

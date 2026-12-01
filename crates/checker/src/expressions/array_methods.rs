@@ -65,7 +65,8 @@ impl Checker {
                     "write `const found: Item | null = items.{name}(...) ?? null;`, or use \
                      `{name}Index`"
                 );
-                let message = format!("`{name}` can return `undefined`, which tsrs does not have");
+                let message =
+                    format!("`{name}` can return `undefined`: give it a fallback with `??`");
                 self.fail_with_help(pos, message, help)
             }
             _ => {

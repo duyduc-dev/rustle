@@ -21,7 +21,10 @@ impl Checker {
         } else {
             // `x += v` is `x = x + v`. Any call might have changed `x`, so no
             // earlier check says what it holds.
-            if matches!(target, Type::Nullable(_) | Type::Union(_) | Type::Tagged(_)) {
+            if matches!(
+                target,
+                Type::Nullable(..) | Type::Union(_) | Type::Tagged(_)
+            ) {
                 let message = format!("`{name}` is a `{}`", type_name(&target));
                 let help = "copy it into a `const`, check that, and assign the result";
                 return self.fail_with_help(pos, message, help);

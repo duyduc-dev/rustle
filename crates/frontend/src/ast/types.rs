@@ -8,6 +8,23 @@ pub enum TypeTag {
     Boolean,
 }
 
+/// What a value may be instead of one of its type.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Nothing {
+    Null,
+    Undefined,
+}
+
+impl Nothing {
+    /// How it is written in source.
+    pub fn word(self) -> &'static str {
+        match self {
+            Nothing::Null => "null",
+            Nothing::Undefined => "undefined",
+        }
+    }
+}
+
 // Not `Copy`: an array type holds its element type, so copying one is an explicit
 // `.clone()`.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,8 +42,9 @@ pub enum Type {
     Array(Box<Type>),
     /// An interface or class, by name.
     Object(String),
-    /// `T | null`, holding `T`.
-    Nullable(Box<Type>),
+    /// `T | null` or `T | undefined`, holding `T`. Both are an `Option` in Rust,
+    /// and the checker keeps them apart.
+    Nullable(Box<Type>, Nothing),
     /// `A | B`: two or more of `number`, `i32`, `string` and `boolean`, always
     /// in that order, and never both number types.
     Union(Vec<Type>),
@@ -58,5 +76,12 @@ impl Type {
     /// A `string`, or one of a few strings.
     pub fn is_string(&self) -> bool {
         matches!(self, Type::String | Type::Text(_))
+    }
+}
+
+impl Type {
+    /// A `T | undefined`.
+    pub fn is_undefinable(&self) -> bool {
+        matches!(self, Type::Nullable(_, Nothing::Undefined))
     }
 }

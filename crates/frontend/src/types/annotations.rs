@@ -1,5 +1,6 @@
 //! Type annotations.
 
+use crate::ast::Nothing;
 use crate::ast::Type;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
@@ -40,7 +41,7 @@ impl Lowerer {
             TSType::TSStringKeyword(_) => Ok(Type::String),
             TSType::TSTypeReference(reference) if is_i32(reference) => Ok(Type::I32),
             TSType::TSArrayType(array) => {
-                let element = self.value_type(&array.element_type)?;
+                let element = self.held_type(&array.element_type)?;
                 Ok(Type::Array(Box::new(element)))
             }
             // `Array<T>` is the same as `T[]`.
@@ -52,7 +53,7 @@ impl Lowerer {
                         .is_some_and(|arguments| arguments.params.len() == 1) =>
             {
                 let arguments = reference.type_arguments.as_ref().expect("just checked");
-                let element = self.value_type(&arguments.params[0])?;
+                let element = self.held_type(&arguments.params[0])?;
                 Ok(Type::Array(Box::new(element)))
             }
             TSType::TSTypeReference(reference)
@@ -102,6 +103,30 @@ impl Lowerer {
                 "the types supported so far are `number`, `i32`, `boolean`, `string`, \
                  interfaces, classes and arrays of these",
             )),
+        }
+    }
+
+    /// The type of what an array, a map or a set holds.
+    pub(crate) fn held_type(&self, ty: &TSType) -> Lowered<Type> {
+        let held = self.value_type(ty)?;
+        if held.is_undefinable() {
+            return Err(self
+                .error(ty.span(), "`undefined` cannot be held in a collection yet")
+                .with_help("use `T | null` here"));
+        }
+        Ok(held)
+    }
+
+    /// `T | undefined`, for a `?` after a name of type `ty`.
+    pub(crate) fn optional_type(&self, ty: &TSType) -> Lowered<Type> {
+        match self.value_type(ty)? {
+            Type::Nullable(inner, Nothing::Undefined) => {
+                Ok(Type::Nullable(inner, Nothing::Undefined))
+            }
+            Type::Nullable(..) => {
+                Err(self.error(ty.span(), "`?` together with `| null` is not supported yet"))
+            }
+            other => Ok(Type::Nullable(Box::new(other), Nothing::Undefined)),
         }
     }
 

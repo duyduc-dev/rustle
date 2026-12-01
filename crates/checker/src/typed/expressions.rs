@@ -168,6 +168,8 @@ pub enum ExprKind {
         method: CollectionMethod,
         args: Vec<Expr>,
     },
+    /// An optional property that an object literal leaves out.
+    Absent,
     /// `...value` among the items of an array literal.
     Spread(Box<Expr>),
     /// An object literal with a `...` in it.

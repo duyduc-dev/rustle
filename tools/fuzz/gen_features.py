@@ -1,4 +1,5 @@
-"""Random programs using spread, default values, `?.` and `??`, destructuring,
+"""Random programs using spread, optional properties, default values, `?.` and
+`??`, destructuring,
 literal texts, `switch` on strings, and loops over strings and positions, all
 around shared objects that change meanwhile. What matters most is the order in
 which things are read and written. Wasm must agree with JS.
@@ -23,6 +24,7 @@ interface Item {
   list: i32[];
   next: Item | null;
   mode: Mode;
+  extra?: i32;
 }
 
 let counter: i32 = 0;
@@ -48,6 +50,10 @@ function bump(item: Item): i32 {
   return item.n;
 }
 
+function maybeGiven(n?: i32, m?: i32): string {
+  return `[${n ?? -7},${m === undefined}]`;
+}
+
 function given(a: i32 = tick("A"), b: string = `${tick("B")}`, c: i32[] = [counter, tick("C")]): string {
   return `(${a},${b},${c.join()})`;
 }
@@ -67,7 +73,7 @@ function cut(list: i32[]): i32[] {
 }
 
 function show(item: Item): string {
-  return `{${item.n} ${item.tag} ${item.list.join()} ${item.mode} ${item.next?.n ?? -1}}`;
+  return `{${item.n} ${item.tag} ${item.list.join()} ${item.mode} ${item.next?.n ?? -1} ${item.extra ?? -7}}`;
 }
 """
 
@@ -98,6 +104,8 @@ class Program:
             f"(0 + nums.findLastIndex(({v}: i32): boolean => {v} < {self.number(d)}))",
             f"((items.findLast(({v}: Item): boolean => {v}.n < {self.number(d)}) ?? null)?.n ?? {R.randint(0, 9)})",
             f"({self.item(d)}.n)",
+            f"({self.item(d)}.extra ?? {self.number(d)})",
+            f"(maybe?.extra ?? {self.number(d)})",
         ])
 
     def item(self, depth):
@@ -116,10 +124,14 @@ class Program:
         d = depth - 1
         fields = [f"n: {self.number(d)}", f"tag: {self.string(d)}.slice(0, 12)", f"list: {self.array(d)}",
                   f"next: {self.nullable(d)}", f"mode: {self.mode(d)}"]
+        if R.random() < 0.5:
+            fields.append(f"extra: {self.extra(d)}")
         R.shuffle(fields)
         if R.random() < 0.15:
             return "{ " + ", ".join(fields) + " }"
-        parts = []
+        optional = [field for field in fields if field.startswith("extra:")]
+        # An optional property may stand before a `...` that keeps it.
+        parts = optional if R.random() < 0.3 else []
         for _ in range(R.randint(1, 3)):
             parts.append(f"...{self.item(d)}")
             parts += R.sample(fields, R.randint(0, 2))
@@ -136,8 +148,14 @@ class Program:
         kept.reverse()
         # As in TS, nothing written may stand before a `...`.
         last = max(i for i, part in enumerate(kept) if part.startswith("..."))
-        kept = [part for i, part in enumerate(kept) if part.startswith("...") or i > last]
+        kept = [part for i, part in enumerate(kept)
+                if part.startswith("...") or part.startswith("extra:") or i > last]
         return "{ " + ", ".join(kept) + " }"
+
+    def extra(self, depth):
+        """A value for the optional property."""
+        return R.choice(["undefined", self.number(depth - 1), f"{self.item(depth - 1)}.extra",
+                         "maybe?.extra ?? undefined"])
 
     def nullable(self, depth):
         return R.choice(["null", "maybe", "maybe?.next ?? null", "items.at(k) ?? null", self.item(depth - 1)])
@@ -166,7 +184,8 @@ class Program:
             f"(text.at({self.number(d)} - 3) ?? {self.string(d)})",
             f"(Array.from({self.string(d)}).at(-1) ?? \"?\")",
             f"({self.string(d)} + {self.string(d)}).slice(0, 20)",
-            f"show({self.item(d)}).slice(0, 30)",
+            f"show({self.item(d)}).slice(0, 40)",
+            f"maybeGiven({R.choice(['', self.extra(d), f'{self.extra(d)}, {self.extra(d)}'])})",
         ])
 
     def mode(self, depth):
@@ -187,6 +206,8 @@ class Program:
             f"set.has({self.number(d)})",
             "maybe !== null",
             f"{self.item(d)} === {self.item(d)}",
+            f"{self.item(d)}.extra === undefined",
+            f"{self.item(d)}.extra === {self.number(d)}",
         ])
 
     def block(self, depth, indent, most=3):
@@ -199,7 +220,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs"]
         kind = R.choice(kinds)
@@ -209,6 +230,10 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "extra":
+            if R.random() < 0.3:
+                return [f"{pad}{R.choice(['one', 'two'])}.extra ??= {self.number(d)};"]
+            return [f"{pad}{R.choice(['one', 'two', 'holder.held'])}.extra = {self.extra(d)};"]
         if kind == "literal":
             target = R.choice(["one", "two", "holder.held", "items[k % 3]"])
             return [f"{pad}{target} = {self.literal(d)};"]

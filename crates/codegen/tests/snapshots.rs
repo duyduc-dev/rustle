@@ -95,6 +95,11 @@ fn sorting_words() {
 }
 
 #[test]
+fn optional_properties() {
+    check("tests/run/optional_properties.ts");
+}
+
+#[test]
 fn walking() {
     check("tests/run/walking.ts");
 }

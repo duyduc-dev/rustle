@@ -48,7 +48,7 @@ impl Checker {
         }
         let object_ast = object;
         let object = self.value(object, None)?;
-        if matches!(object.ty, Type::Nullable(_)) {
+        if matches!(object.ty, Type::Nullable(..)) {
             return self.may_be_null(object_ast, &object.ty);
         }
         let found = type_name(&object.ty);

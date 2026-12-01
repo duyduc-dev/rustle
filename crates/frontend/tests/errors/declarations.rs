@@ -14,10 +14,6 @@ fn rejects_unsupported_type_declarations() {
             "`extends` is not supported yet",
         ),
         (
-            "interface A { x?: number; }",
-            "optional properties are not supported yet",
-        ),
-        (
             "interface A { f(): void; }",
             "interfaces can only declare properties so far",
         ),
@@ -52,10 +48,6 @@ fn rejects_unsupported_type_declarations() {
         (
             "class A { static x: i32 = 0; }",
             "static members are not supported yet",
-        ),
-        (
-            "class A { x?: i32; }",
-            "optional fields are not supported yet",
         ),
         ("class A { x = 0; }", "field `x` needs a type annotation"),
         (

@@ -4,13 +4,15 @@ use crate::conversions::PRIMITIVES;
 use crate::conversions::converted;
 use crate::conversions::fits;
 use crate::conversions::members_of;
+use crate::conversions::nothing_of;
+use crate::conversions::nothing_written;
 use crate::conversions::null;
 use crate::conversions::without_null;
 use crate::narrow::kinds_of;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Type};
+use tsrs_frontend::ast::{self, ExprKind, Nothing, Type};
 
 impl Checker {
     /// The right side of `??`. It may itself come to nothing, as in
@@ -64,23 +66,29 @@ impl Checker {
             Some(wanted) if fits(inner, wanted) => wanted.clone(),
             _ => inner.clone(),
         };
-        let nullable = Type::Nullable(Box::new(base.clone()));
-        let (ty, right) = if matches!(right.kind, ExprKind::Null) {
-            (nullable.clone(), null(nullable.clone()))
+        let nullable = |nothing| Type::Nullable(Box::new(base.clone()), nothing);
+        let (ty, right) = if let Some(written) = nothing_written(right) {
+            (nullable(written), null(nullable(written)))
         } else {
             let checked = self.fallback_side(right, &base)?;
+            let may_be = nullable(nothing_of(&checked.ty).unwrap_or(Nothing::Null));
             if fits(&checked.ty, &base) {
                 (base.clone(), converted(checked, &base))
-            } else if fits(&checked.ty, &nullable) {
-                (nullable.clone(), converted(checked, &nullable))
+            } else if fits(&checked.ty, &may_be) {
+                (may_be.clone(), converted(checked, &may_be))
             } else {
                 (base.clone(), self.fallback(right, checked, &base)?)
             }
         };
+        let left = left?;
+        // What the left side may be instead of a value is what leads to the
+        // right side, so only the result decides which it is.
+        let kind = nothing_of(&ty).or_else(|| nothing_of(&left.ty));
+        let left_type = nullable(kind.unwrap_or(Nothing::Null));
         Some(typed::Expr {
             ty,
             kind: typed::ExprKind::Coalesce {
-                left: Box::new(converted(left?, &nullable)),
+                left: Box::new(converted(left, &left_type)),
                 right: Box::new(right),
             },
         })

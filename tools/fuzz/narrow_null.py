@@ -3,7 +3,7 @@ assignments, loops and jumps, using nullable variables without much care. Those
 the checker accepts must behave exactly like JS: an unsound narrowing would make
 the Wasm stop on `unwrap`.
 
-usage: python3 -I narrow_null.py <seed> <work dir> <tsrs binary>
+usage: python3 -I narrow_null.py <seed> <work dir> <tsrs binary> [undefined]
 """
 import json
 import random
@@ -151,7 +151,12 @@ def write():
     for name, text in functions.items():
         lines += text
         owner += [name] * len(text)
-    open(f"{work}/narrow.ts", "w").write("\n".join(lines))
+    text = "\n".join(lines)
+    if sys.argv[4:] == ["undefined"]:
+        # The same programs with `undefined` in place of `null`.
+        text = re.sub(r"next: (\w+) \| null", r"next?: \1", text)
+        text = re.sub(r"\bnull\b", "undefined", text)
+    open(f"{work}/narrow.ts", "w").write(text)
     return owner
 
 

@@ -47,6 +47,27 @@ impl Log for Str {
 /// `null`, written by itself.
 pub struct Null;
 
+/// `undefined`, written in the source.
+pub struct Undefined;
+
+impl Log for Undefined {
+    fn copy(&self, _: &mut Copier) -> JsValue {
+        JsValue::UNDEFINED
+    }
+}
+
+/// A `T | undefined`. An `Option` by itself shows as a `T | null`.
+pub struct OrUndefined<T>(pub Option<T>);
+
+impl<T: Log> Log for OrUndefined<T> {
+    fn copy(&self, copier: &mut Copier) -> JsValue {
+        match &self.0 {
+            Some(value) => value.copy(copier),
+            None => JsValue::UNDEFINED,
+        }
+    }
+}
+
 impl Log for Null {
     fn copy(&self, _: &mut Copier) -> JsValue {
         JsValue::NULL

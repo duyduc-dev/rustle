@@ -32,7 +32,7 @@ pub(crate) fn kinds_of(ty: &Type) -> Kinds {
         Type::Object(name) => Kind::Object(name.clone()),
         Type::Union(members) => return members.iter().flat_map(kinds_of).collect(),
         Type::Tagged(names) => return names.iter().cloned().map(Kind::Object).collect(),
-        Type::Nullable(inner) => {
+        Type::Nullable(inner, _) => {
             let mut kinds = kinds_of(inner);
             kinds.insert(Kind::Null);
             return kinds;
@@ -52,14 +52,14 @@ pub(crate) fn tag_kind(tag: TypeTag) -> Kind {
 
 /// Can a check tell us more about a variable of this type?
 pub(crate) fn can_narrow(ty: &Type) -> bool {
-    matches!(ty, Type::Nullable(_) | Type::Union(_) | Type::Tagged(_))
+    matches!(ty, Type::Nullable(..) | Type::Union(_) | Type::Tagged(_))
 }
 
 /// The type of a variable declared as `declared` that can only hold `kinds`.
 pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
     let (inner, nullable) = match declared {
-        Type::Nullable(inner) => (&**inner, true),
-        other => (other, false),
+        Type::Nullable(inner, nothing) => (&**inner, Some(*nothing)),
+        other => (other, None),
     };
     let possible = |ty: &Type| !kinds_of(ty).is_disjoint(kinds);
     let narrowed = match inner {
@@ -87,9 +87,9 @@ pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
         single if possible(single) => single.clone(),
         _ => return declared.clone(),
     };
-    if nullable && kinds.contains(&Kind::Null) {
-        Type::Nullable(Box::new(narrowed))
-    } else {
-        narrowed
+    match nullable {
+        // `Kind::Null` stands for `undefined` too: a type has only one of them.
+        Some(nothing) if kinds.contains(&Kind::Null) => Type::Nullable(Box::new(narrowed), nothing),
+        _ => narrowed,
     }
 }

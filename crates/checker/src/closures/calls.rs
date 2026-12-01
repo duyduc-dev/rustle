@@ -31,7 +31,7 @@ impl Checker {
             _ => "function".to_string(),
         };
         let checked = self.value(callee, None)?;
-        if matches!(checked.ty, Type::Nullable(_)) {
+        if matches!(checked.ty, Type::Nullable(..)) {
             return self.may_be_null(callee, &checked.ty);
         }
         if !matches!(checked.ty, Type::Function { .. }) {
@@ -54,7 +54,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let (params, returns) = match &callee.ty {
             Type::Function { params, returns } => (params.clone(), (**returns).clone()),
-            Type::Nullable(_) => {
+            Type::Nullable(..) => {
                 let message = format!("`{name}` may be `null`");
                 let help = "copy it into a variable and check that first";
                 return self.fail_with_help(pos, message, help);

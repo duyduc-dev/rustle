@@ -36,7 +36,7 @@ impl Checker {
         let wanted = expected;
         // A literal that could also be `null` takes the other type.
         let expected = match expected {
-            Some(Type::Nullable(inner)) => Some(&**inner),
+            Some(Type::Nullable(inner, _)) => Some(&**inner),
             other => other,
         };
         // In a union, a literal is an `i32` only if the union has that.
@@ -46,6 +46,8 @@ impl Checker {
         };
         match &expr.kind {
             ExprKind::Null
+            | ExprKind::Undefined
+            | ExprKind::NullOrUndefined
             | ExprKind::Number(_)
             | ExprKind::Boolean(_)
             | ExprKind::String(_)
@@ -117,6 +119,11 @@ impl Checker {
             ExprKind::Null => self.fail(
                 expr.pos,
                 "`null` can only be used where a `T | null` is expected",
+            ),
+            ExprKind::NullOrUndefined => unreachable!("only compared with"),
+            ExprKind::Undefined => self.fail(
+                expr.pos,
+                "`undefined` can only be used where a `T | undefined` is expected",
             ),
             ExprKind::Number(value) => Some(number_literal(*value, expected)),
             ExprKind::Boolean(value) => Some(typed::Expr {

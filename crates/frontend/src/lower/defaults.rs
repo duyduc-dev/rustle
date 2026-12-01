@@ -1,6 +1,6 @@
 //! Default values of parameters.
 
-use crate::ast::{Function, Stmt, StmtKind};
+use crate::ast::{Expr, ExprKind, Function, Stmt, StmtKind};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern};
 use oxc_span::GetSpan;
@@ -17,9 +17,11 @@ impl Lowerer {
         let mut names: Vec<Option<String>> = Vec::new();
         for param in &params.items {
             let name = match &param.initializer {
-                Some(value) => Some(self.default_function(params, param, value)?),
-                // To leave out the one before, a call would have to pass
-                // `undefined`.
+                Some(value) => Some(self.default_function(params, param, Some(value))?),
+                // Left out, a `?` parameter is `undefined`.
+                None if param.optional => Some(self.default_function(params, param, None)?),
+                // To leave out the one before, a call would have to leave out
+                // this one.
                 None if names.iter().any(Option::is_some) => {
                     let message = "a parameter without a default value cannot follow one with it";
                     return Err(self.error(param.span, message));
@@ -35,14 +37,18 @@ impl Lowerer {
         &mut self,
         params: &js::FormalParameters,
         param: &js::FormalParameter,
-        value: &js::Expression,
+        value: Option<&js::Expression>,
     ) -> Lowered<String> {
         let Some(annotation) = &param.type_annotation else {
             let message = "a parameter with a default value needs a type annotation";
             return Err(self.error(param.span, message));
         };
-        let return_type = self.value_type(&annotation.type_annotation)?;
-        let pos = self.position(value.span());
+        let return_type = if param.optional {
+            self.optional_type(&annotation.type_annotation)?
+        } else {
+            self.value_type(&annotation.type_annotation)?
+        };
+        let pos = self.position(value.map_or(param.span, GetSpan::span));
         self.begin_function();
         self.scopes.push(HashMap::new());
         // The parameters hide other things of the same name, as in TS, but
@@ -52,11 +58,17 @@ impl Lowerer {
                 self.declare(id.name.as_str(), false, id.span)?;
             }
         }
-        let value = self.expression(value).map_err(|error| {
-            error.with_help(
-                "a default value is worked out on its own: it cannot use parameters or `this`",
-            )
-        })?;
+        let value = match value {
+            Some(value) => self.expression(value).map_err(|error| {
+                error.with_help(
+                    "a default value is worked out on its own: it cannot use parameters or `this`",
+                )
+            })?,
+            None => Expr {
+                pos,
+                kind: ExprKind::Undefined,
+            },
+        };
         self.scopes.pop();
         let mut body = std::mem::take(&mut self.copies);
         body.push(Stmt {

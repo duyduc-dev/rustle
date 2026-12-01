@@ -38,7 +38,8 @@ python3 -I "$FUZZ/gen_closures.py" 1 closures
 (cd closures && "$TSRS" build fuzz.ts) && node "$FUZZ/check_same.mjs" closures
 ```
 
-`gen_features.py` mixes spread, default values, `?.`, destructuring, literal
+`gen_features.py` mixes spread, optional properties, default values, `?.`,
+destructuring, literal
 texts, `switch` on strings and loops over strings and `entries()`, and is checked
 like the closures.
 
@@ -61,6 +62,9 @@ checker rejects most. Every accepted one must run identically in JS and Wasm.
 | `narrow_closures.py` | the same with closures |
 | `narrow_unions.py` | `typeof` on unions |
 | `narrow_tagged.py` | `kind` checks and `switch` |
+
+Add `undefined` as a last argument of `narrow_null.py` or `narrow_closures.py`
+for the same programs with `undefined` in place of `null`.
 
 ```sh
 cd "$WORK" && mkdir -p tagged

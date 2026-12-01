@@ -3,6 +3,7 @@
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, CollectionMethod as Method};
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 const MAP_METHODS: &str = "a `Map` supports `get`, `set`, `has`, `delete`, `clear`, \
@@ -123,13 +124,13 @@ impl Checker {
             ("get", Some(value)) if before_fallback => {
                 // `null` stands for "not there", also where the values may be it.
                 let ty = match value {
-                    Type::Nullable(_) => value.clone(),
-                    other => Type::Nullable(Box::new(other.clone())),
+                    Type::Nullable(..) => value.clone(),
+                    other => Type::Nullable(Box::new(other.clone()), Nothing::Null),
                 };
                 (Method::Get, vec![key], ty)
             }
             ("get", Some(_)) => {
-                let message = "`get` can return `undefined`, which tsrs does not have";
+                let message = "`get` can return `undefined`: give it a fallback with `??`";
                 let help = "give a fallback: `map.get(key) ?? null`, or another value";
                 return self.fail_with_help(pos, message, help);
             }

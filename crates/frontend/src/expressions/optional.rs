@@ -54,12 +54,14 @@ impl Lowerer {
                 } else {
                     before_optional(self, &member.object)
                 };
-                let base = base.expect("a chain has a `?.`");
+                let Some(base) = base else {
+                    return self.optional_call(member.span);
+                };
                 self.optional(pos, base, &|lowerer| lowerer.member(member))
             }
             ChainElement::CallExpression(call) => {
                 let Some(base) = before_optional(self, &call.callee) else {
-                    return Err(self.error(call.span, "optional calls `?.()` are not supported"));
+                    return self.optional_call(call.span);
                 };
                 self.optional(pos, base, &|lowerer| lowerer.call(call))
             }
@@ -69,11 +71,18 @@ impl Lowerer {
                 } else {
                     before_optional(self, &member.object)
                 };
-                let base = base.expect("a chain has a `?.`");
+                let Some(base) = base else {
+                    return self.optional_call(member.span);
+                };
                 self.optional(pos, base, &|lowerer| lowerer.index(member))
             }
             other => Err(self.error(other.span(), "this cannot follow `?.`")),
         }
+    }
+
+    /// For a chain whose only `?.` stands before a call.
+    fn optional_call<T>(&self, span: Span) -> Lowered<T> {
+        Err(self.error(span, "optional calls `?.()` are not supported"))
     }
 
     /// `base?.rest`, where `rest` lowers the whole chain with `base` replaced.

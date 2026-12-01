@@ -3,6 +3,7 @@
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
+use crate::types::is_optional_property;
 use crate::unions;
 use tsrs_checker::typed::{Program, TypeDecl};
 
@@ -60,28 +61,59 @@ impl Generator {
         self.line("");
         self.line("fn fields(&self) -> Vec<__console::Field> {");
         self.depth += 1;
-        self.line("vec![");
-        self.depth += 1;
+        self.logged_fields(declaration);
+        self.depth -= 1;
+        self.line("}");
+        self.depth -= 1;
+        self.line("}");
+    }
+
+    /// The list of an object's properties, in the order declared.
+    fn logged_fields(&mut self, declaration: &TypeDecl) {
+        let mut entries = Vec::new();
         // `kind` is not stored in the struct.
         if let Some(tag) = &declaration.tag {
             self.need(Need::Str);
             let tag: Vec<u16> = tag.encode_utf16().collect();
             let tag = self.string_literal(&tag);
-            self.line(&format!("__console::field(\"kind\", {tag}),"));
+            entries.push((format!("__console::field(\"kind\", {tag})"), None));
         }
         for field in &declaration.fields {
-            self.line(&format!(
-                "__console::field({:?}, self.{}.get()),",
-                field.name,
-                rust_name(&field.name)
-            ));
+            let name = &field.name;
+            let read = format!("self.{}.get()", rust_name(name));
+            entries.push(if is_optional_property(&field.ty) {
+                let entry = format!("__console::field({name:?}, __console::OrUndefined(value))");
+                (entry, Some(read))
+            } else if field.ty.is_undefinable() {
+                let value = format!("__console::OrUndefined({read})");
+                (format!("__console::field({name:?}, {value})"), None)
+            } else {
+                (format!("__console::field({name:?}, {read})"), None)
+            });
         }
-        self.depth -= 1;
-        self.line("]");
-        self.depth -= 1;
-        self.line("}");
-        self.depth -= 1;
-        self.line("}");
+        if entries.iter().all(|(_, read)| read.is_none()) {
+            self.line("vec![");
+            self.depth += 1;
+            for (entry, _) in entries {
+                self.line(&format!("{entry},"));
+            }
+            self.depth -= 1;
+            self.line("]");
+            return;
+        }
+        // A property that is not there is not shown.
+        self.line("let mut fields = Vec::new();");
+        for (entry, read) in entries {
+            match read {
+                Some(read) => {
+                    self.line(&format!("if let Some(value) = {read} {{"));
+                    self.line(&format!("    fields.push({entry});"));
+                    self.line("}");
+                }
+                None => self.line(&format!("fields.push({entry});")),
+            }
+        }
+        self.line("fields");
     }
 
     fn union_log(&mut self, name: &str, variants: &[String]) {

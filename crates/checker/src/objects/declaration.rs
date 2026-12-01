@@ -2,7 +2,7 @@
 
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, TypeKind};
+use tsrs_frontend::ast::{self, Nothing, Type, TypeKind};
 
 impl Checker {
     pub(crate) fn type_declaration(&mut self, declaration: &ast::TypeDecl) -> typed::TypeDecl {
@@ -24,7 +24,14 @@ impl Checker {
                 .iter()
                 .map(|field| typed::Field {
                     name: field.name.clone(),
-                    ty: field.ty.clone(),
+                    // An optional property of a plain object may also not be
+                    // there at all, which `console.log` and `...` tell from
+                    // `undefined`: it takes a second layer.
+                    ty: if !is_class && field.ty.is_undefinable() {
+                        Type::Nullable(Box::new(field.ty.clone()), Nothing::Undefined)
+                    } else {
+                        field.ty.clone()
+                    },
                     line: field.pos.line,
                 })
                 .collect(),

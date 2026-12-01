@@ -41,7 +41,7 @@ impl Checker {
         let current = self.read(id, name);
         let held = current.ty.clone();
         let by_closure = self.assigned_by_closures.contains(&id);
-        if matches!(held, Type::Nullable(_)) {
+        if matches!(held, Type::Nullable(..)) {
             let help = if by_closure {
                 format!("an arrow function assigns `{name}`, so a check cannot narrow it")
             } else {
@@ -136,7 +136,7 @@ impl Checker {
         let object = self.value(object, None);
         let index = self.index_value(index);
         if let Some(checked) = &object
-            && matches!(checked.ty, Type::Nullable(_))
+            && matches!(checked.ty, Type::Nullable(..))
         {
             return self.may_be_null(object_ast, &checked.ty);
         }

@@ -3,7 +3,8 @@
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
-use tsrs_checker::typed::{Expr, ExprKind};
+use crate::types::is_optional_property;
+use tsrs_checker::typed::{Expr, ExprKind, Type};
 
 impl Generator {
     /// A string or array expression.
@@ -63,7 +64,7 @@ impl Generator {
     pub(crate) fn choice(&mut self, expr: &Expr) -> String {
         match &expr.kind {
             // Values that may be null.
-            ExprKind::Null => "None".to_string(),
+            ExprKind::Null | ExprKind::Absent => "None".to_string(),
             ExprKind::Wrap(inner) => format!("Some({})", self.expression(inner)),
             ExprKind::Unwrap(inner) => self.unwrap_text(inner, &expr.ty),
             ExprKind::WidenNullable(inner) => {
@@ -124,8 +125,11 @@ impl Generator {
             } => self.spread_object_text(name, parts, fields),
             ExprKind::Spread(_) => unreachable!("written with the array around it"),
             ExprKind::Field { object, field } => {
+                let optional = matches!(&object.ty, Type::Object(owner)
+                    if is_optional_property(&self.stored_type(owner, field)));
+                let flat = if optional { ".flatten()" } else { "" };
                 let object = self.borrowed(object);
-                format!("{object}.{}.get()", rust_name(field))
+                format!("{object}.{}.get(){flat}", rust_name(field))
             }
             _ => unreachable!("every other kind is written by `expression`"),
         }

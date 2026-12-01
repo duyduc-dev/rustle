@@ -83,9 +83,6 @@ impl Lowerer {
                     "interfaces can only declare properties so far",
                 ));
             };
-            if property.optional {
-                return Err(self.error(property.span, "optional properties are not supported yet"));
-            }
             let field_name = self.member_name(&property.key, &mut names)?;
             let Some(annotation) = &property.type_annotation else {
                 return Err(self.error(
@@ -97,7 +94,18 @@ impl Lowerer {
                 // Recorded when the type was registered.
                 continue;
             }
-            let ty = self.value_type(&annotation.type_annotation)?;
+            let ty = if property.optional {
+                self.optional_type(&annotation.type_annotation)?
+            } else {
+                let ty = self.value_type(&annotation.type_annotation)?;
+                if ty.is_undefinable() {
+                    // It could be there or not, which only `?` says.
+                    let message =
+                        format!("write `{field_name}?: T` for a property that may be `undefined`");
+                    return Err(self.error(annotation.type_annotation.span(), message));
+                }
+                ty
+            };
             if field_name == "kind" && matches!(without_null(&ty), Type::Text(_)) {
                 return Err(self
                     .error(

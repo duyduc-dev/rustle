@@ -7,6 +7,7 @@ use crate::typed;
 use crate::typed::DomOp;
 use crate::typed::ElementProperty;
 use crate::typed::KeyFlag;
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `classList`, `style`, \
@@ -25,7 +26,7 @@ pub(crate) fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)
         "value" => (ElementProperty::Value, Type::String, true),
         "checked" => (ElementProperty::Checked, Type::Boolean, true),
         "parentElement" => {
-            let parent = Type::Nullable(Box::new(Type::Element));
+            let parent = Type::Nullable(Box::new(Type::Element), Nothing::Null);
             (ElementProperty::Parent, parent, false)
         }
         _ => return None,

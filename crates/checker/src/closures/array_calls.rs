@@ -4,6 +4,7 @@ use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
 use crate::typed::ArrayMethod as Method;
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 impl Checker {
@@ -107,6 +108,10 @@ fn callback_result(
     let boolean = || (*returns != Type::Boolean).then(|| "a `boolean`".to_string());
     match method {
         Method::Map if *returns == Type::Void => (Some("a value".to_string()), Type::Void),
+        Method::Map if returns.is_undefinable() => (
+            Some("a value: an array cannot hold `undefined` yet".to_string()),
+            Type::Void,
+        ),
         Method::Map => (None, Type::Array(Box::new(returns.clone()))),
         Method::ForEach => (None, Type::Void),
         Method::Filter => (boolean(), Type::Array(Box::new(element.clone()))),
@@ -114,8 +119,11 @@ fn callback_result(
         Method::FindIndex | Method::FindLastIndex => (boolean(), Type::I32),
         // `null` stands for "not found", also where the items may be it.
         Method::Find | Method::FindLast => match element {
-            Type::Nullable(_) => (boolean(), element.clone()),
-            _ => (boolean(), Type::Nullable(Box::new(element.clone()))),
+            Type::Nullable(..) => (boolean(), element.clone()),
+            _ => (
+                boolean(),
+                Type::Nullable(Box::new(element.clone()), Nothing::Null),
+            ),
         },
         Method::FlatMap => match returns {
             Type::Array(_) => (None, returns.clone()),

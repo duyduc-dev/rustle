@@ -14,7 +14,7 @@ impl Lowerer {
     ) -> Lowered<ExprKind> {
         let span = node.span;
         if node.name == "undefined" && self.find("undefined").is_none() {
-            return Err(self.error(span, "`undefined` is not supported: use `null`"));
+            return Ok(ExprKind::Undefined);
         }
         let name = node.name.as_str();
         if self.is_document(expression) {

@@ -1,5 +1,7 @@
 //! Classes.
 
+use crate::ast::Expr;
+use crate::ast::ExprKind;
 use crate::ast::Field;
 use crate::ast::Function;
 use crate::ast::Method;
@@ -136,8 +138,6 @@ impl Lowerer {
             Some("`declare` is not supported")
         } else if property.definite {
             Some("`!` declarations are not supported")
-        } else if property.optional {
-            Some("optional fields are not supported yet")
         } else if property.r#override {
             Some("`override` is not supported")
         } else if !property.decorators.is_empty() {
@@ -162,7 +162,11 @@ impl Lowerer {
                 "only interfaces and object types can have a literal `kind`",
             ));
         }
-        let ty = self.value_type(&annotation.type_annotation)?;
+        let ty = if property.optional {
+            self.optional_type(&annotation.type_annotation)?
+        } else {
+            self.value_type(&annotation.type_annotation)?
+        };
         let initializer = match &property.value {
             Some(value) => {
                 // TS forbids an initializer to use a constructor parameter's name.
@@ -178,6 +182,11 @@ impl Lowerer {
                 self.scopes.pop();
                 Some(value)
             }
+            // As JS does, an optional field starts out as `undefined`.
+            None if property.optional => Some(Expr {
+                pos: self.position(property.key.span()),
+                kind: ExprKind::Undefined,
+            }),
             None => None,
         };
         Ok(Field {

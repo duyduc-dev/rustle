@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::needs::Need;
+use crate::types::read_type;
 use crate::unions::accessor;
 use crate::unions::members_of;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
@@ -14,7 +15,7 @@ impl Generator {
             return None;
         };
         let (inner, nullable) = match &value.ty {
-            Type::Nullable(inner) => (&**inner, true),
+            Type::Nullable(inner, _) => (&**inner, true),
             other => (other, false),
         };
         let members = members_of(inner)?;
@@ -43,7 +44,8 @@ impl Generator {
         };
         let everywhere = field.is_none_or(|(field, ty)| {
             all.iter().all(|member| {
-                self.field_types.get(&(member.clone(), field.to_string())) == Some(ty)
+                let stored = self.field_types.get(&(member.clone(), field.to_string()));
+                stored.map(read_type) == Some(ty)
             })
         });
         if everywhere { whole } else { object }

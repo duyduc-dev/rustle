@@ -11,6 +11,7 @@ mod operators;
 mod page;
 mod strings_arrays;
 mod texts;
+mod undefined;
 mod unions;
 
 use tsrs_checker::check;

@@ -55,7 +55,7 @@ impl Checker {
         let texts = match &value.ty {
             Type::Text(texts) => Some(texts.iter().cloned().collect()),
             Type::String => None,
-            Type::Nullable(_) => return self.may_be_null(subject, &value.ty),
+            Type::Nullable(..) => return self.may_be_null(subject, &value.ty),
             Type::Tagged(_) => {
                 let message = format!("to `switch` on a union, write `switch ({name}.kind)`");
                 return self.fail(pos, message);

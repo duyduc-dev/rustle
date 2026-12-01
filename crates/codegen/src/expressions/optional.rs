@@ -5,7 +5,7 @@ use tsrs_checker::typed::{Expr, Type};
 
 impl Generator {
     pub(crate) fn optional_text(&mut self, object: &Expr, name: &str, body: &Expr) -> String {
-        let Type::Nullable(inner) = &object.ty else {
+        let Type::Nullable(inner, _) = &object.ty else {
             unreachable!("the checker requires a value that may be null");
         };
         let object = self.expression(object);
@@ -17,7 +17,7 @@ impl Generator {
         // `map` runs the closure only on a value. `and_then` also does, for a
         // closure that may itself give `None`.
         let method = match body.ty {
-            Type::Nullable(_) => "and_then",
+            Type::Nullable(..) => "and_then",
             _ => "map",
         };
         let inner = self.type_text(inner);

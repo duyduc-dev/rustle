@@ -1,5 +1,7 @@
 //! Comparisons with `null` and with a `kind`.
 
+use crate::conversions::nothing_of;
+use crate::conversions::nothing_written;
 use crate::conversions::to_number;
 use crate::conversions::without_null;
 use crate::conversions::wrap;
@@ -8,7 +10,7 @@ use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, BinaryOp, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, BinaryOp, ExprKind, Nothing, Pos, Type};
 
 impl Checker {
     /// `object.kind === "..."` where `object` is declared as a union: a question
@@ -31,10 +33,10 @@ impl Checker {
         // It must be known not to be `null` here.
         if let ExprKind::Variable { id, name } = &object.kind {
             let current = self.read(*id, name).ty;
-            if matches!(current, Type::Nullable(_)) {
+            if matches!(current, Type::Nullable(..)) {
                 return Some(self.may_be_null(object, &current));
             }
-        } else if matches!(whole.ty, Type::Nullable(_)) {
+        } else if matches!(whole.ty, Type::Nullable(..)) {
             return Some(self.may_be_null(object, &whole.ty));
         }
         let Some(member) = self.member_with_tag(&members, tag) else {
@@ -51,7 +53,7 @@ impl Checker {
         }))
     }
 
-    /// `value === null` and `value !== null`
+    /// `value === null` and `value === undefined`, or `!==`.
     pub(crate) fn null_comparison(
         &mut self,
         pos: Pos,
@@ -59,17 +61,34 @@ impl Checker {
         left: &ast::Expr,
         right: &ast::Expr,
     ) -> Option<typed::Expr> {
-        let other = match (&left.kind, &right.kind) {
-            (ExprKind::Null, ExprKind::Null) => {
-                return self.fail(pos, "comparing `null` with `null` is always the same");
+        let (written, other) = match (nothing_written(left), nothing_written(right)) {
+            // `??=`, which takes whichever the target may be.
+            _ if matches!(right.kind, ExprKind::NullOrUndefined) => (None, left),
+            (Some(a), Some(b)) => {
+                let message = format!(
+                    "comparing `{}` with `{}` is always the same",
+                    a.word(),
+                    b.word()
+                );
+                return self.fail(pos, message);
             }
-            (ExprKind::Null, _) => right,
-            _ => left,
+            (Some(written), None) => (Some(written), right),
+            (None, Some(written)) => (Some(written), left),
+            (None, None) => unreachable!("one side is `null` or `undefined`"),
         };
         let checked = self.raw(other, None)?;
-        if !matches!(checked.ty, Type::Nullable(_)) {
+        let may_be = nothing_of(&checked.ty);
+        if may_be.is_none() || written.is_some_and(|written| may_be != Some(written)) {
             let found = type_name(&checked.ty);
-            return self.fail(pos, format!("a `{found}` is never `null`"));
+            let word = written.map_or("null", Nothing::word);
+            let message = format!("a `{found}` is never `{word}`");
+            return match nothing_of(&checked.ty) {
+                Some(is) => {
+                    let help = format!("compare it with `{}`", is.word());
+                    self.fail_with_help(pos, message, help)
+                }
+                None => self.fail(pos, message),
+            };
         }
         Some(typed::Expr {
             ty: Type::Boolean,
@@ -95,6 +114,17 @@ impl Checker {
             a,
             Type::Boolean | Type::String | Type::Object(_) | Type::Element | Type::Input
         );
+        let (one, other) = (nothing_of(&left.ty), nothing_of(&right.ty));
+        if one.is_some() && other.is_some() && one != other {
+            let message = format!(
+                "cannot compare `{}` with `{}`",
+                type_name(&left.ty),
+                type_name(&right.ty)
+            );
+            let help = "`null` and `undefined` are not equal: give one side a fallback with `??`";
+            return self.fail_with_help(pos, message, help);
+        }
+        let nothing = one.or(other).expect("one side may be nothing");
         if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
             return self.fail(pos, "comparing arrays is not supported yet");
         }
@@ -108,21 +138,21 @@ impl Checker {
                 ),
             );
         }
-        // Both sides become `T | null` with the same `T`.
+        // Both sides become the same: `T | null`, or `T | undefined`.
         let inner = if a == b { a } else { Type::Number };
         let adapt = |side: typed::Expr| {
-            let target = Type::Nullable(Box::new(inner.clone()));
+            let target = Type::Nullable(Box::new(inner.clone()), nothing);
             if side.ty == target {
                 side
-            } else if matches!(side.ty, Type::Nullable(_)) {
+            } else if matches!(side.ty, Type::Nullable(..)) {
                 typed::Expr {
                     ty: target,
                     kind: typed::ExprKind::WidenNullable(Box::new(side)),
                 }
             } else if inner == Type::Number {
-                wrap(to_number(side))
+                wrap(to_number(side), nothing)
             } else {
-                wrap(side)
+                wrap(side, nothing)
             }
         };
         Some(typed::Expr {

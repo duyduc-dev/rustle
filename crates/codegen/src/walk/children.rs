@@ -16,7 +16,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Arrow(_)
         | ExprKind::FunctionRef(_)
         | ExprKind::This
-        | ExprKind::Null => Vec::new(),
+        | ExprKind::Null
+        | ExprKind::Absent => Vec::new(),
         ExprKind::Apply { callee, args } => std::iter::once(&**callee).chain(args).collect(),
         ExprKind::ArrayCall {
             object,

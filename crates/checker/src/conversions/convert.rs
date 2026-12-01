@@ -20,7 +20,7 @@ use tsrs_frontend::ast::{self, ExprKind, Type};
 pub(crate) fn fits(from: &Type, to: &Type) -> bool {
     let (from_members, from_null) = members_of(from);
     let (to_members, to_null) = members_of(to);
-    (to_null || !from_null)
+    (from_null.is_none() || from_null == to_null)
         && from_members.iter().all(|member| {
             to_members.contains(member)
                 || to_members.iter().any(|to| is_wider_text(member, to))
@@ -40,12 +40,14 @@ pub(crate) fn converted(expr: typed::Expr, to: &Type) -> typed::Expr {
         expr
     } else if is_wider_text(&expr.ty, to) {
         retyped(expr, to)
-    } else if matches!(to, Type::Nullable(inner) if **inner == expr.ty) {
-        wrap(expr)
-    } else if let Type::Nullable(inner) = to
+    } else if let Type::Nullable(inner, nothing) = to
+        && **inner == expr.ty
+    {
+        wrap(expr, *nothing)
+    } else if let Type::Nullable(inner, nothing) = to
         && is_wider_text(&expr.ty, inner)
     {
-        wrap(retyped(expr, inner))
+        wrap(retyped(expr, inner), *nothing)
     } else {
         typed::Expr {
             ty: to.clone(),
@@ -131,8 +133,10 @@ impl Checker {
         if involves_union(&checked.ty) && !kinds_of(&checked.ty).is_disjoint(&kinds_of(target)) {
             return self.needs_narrowing(expr.pos, expr, message, Some(target));
         }
-        if matches!(&checked.ty, Type::Nullable(inner) if **inner == *target) {
-            let help = self.closure_help(expr).unwrap_or_else(|| null_help(expr));
+        if matches!(&checked.ty, Type::Nullable(inner, _) if **inner == *target) {
+            let help = self
+                .closure_help(expr)
+                .unwrap_or_else(|| null_help(expr, &checked.ty));
             return self.fail_with_help(expr.pos, message, help);
         }
         if *target == Type::String {

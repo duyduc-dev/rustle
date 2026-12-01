@@ -25,7 +25,7 @@ impl Lowerer {
             let message = format!("`{name}` needs to say what it holds, as in `{example}`");
             return Err(self.error(span, message));
         }
-        let key = self.value_type(&params[0])?;
+        let key = self.held_type(&params[0])?;
         let usable = matches!(
             key,
             Type::Number
@@ -47,7 +47,7 @@ impl Lowerer {
         if set {
             return Ok(Type::Set(Box::new(key)));
         }
-        let value = self.value_type(&params[1])?;
+        let value = self.held_type(&params[1])?;
         Ok(Type::Map(Box::new(key), Box::new(value)))
     }
 

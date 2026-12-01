@@ -30,12 +30,12 @@ impl Checker {
         };
         let variable = *variable;
         let current = self.read(variable, name);
-        if matches!(current.ty, Type::Nullable(_)) {
+        if matches!(current.ty, Type::Nullable(..)) {
             return self.may_be_null(subject, &current.ty);
         }
         let declared = self.variables[&variable].clone();
         let all = match &declared {
-            Type::Nullable(inner) => &**inner,
+            Type::Nullable(inner, _) => &**inner,
             other => other,
         };
         let Type::Tagged(all) = all else {

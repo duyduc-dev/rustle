@@ -15,7 +15,7 @@ impl Generator {
     pub(crate) fn conversion(&mut self, value: &Expr, to: &Type) -> String {
         let from = &value.ty;
         match (from, to) {
-            (Type::Nullable(from), Type::Nullable(to)) => {
+            (Type::Nullable(from, _), Type::Nullable(to, _)) => {
                 let value = self.expression(value);
                 if from == to {
                     return value;
@@ -24,7 +24,7 @@ impl Generator {
                 format!("{value}.map(|value| {body})")
             }
             // The checker has proved that the value is there.
-            (Type::Nullable(inner), to) => {
+            (Type::Nullable(inner, _), to) => {
                 let present = if members_of(to).is_some() {
                     format!("{}.unwrap()", self.expression(value))
                 } else if is_copy(from) {
@@ -34,7 +34,7 @@ impl Generator {
                 };
                 self.converted_text(present, inner, to)
             }
-            (from, Type::Nullable(to)) => {
+            (from, Type::Nullable(to, _)) => {
                 let value = self.expression(value);
                 format!("Some({})", self.converted_text(value, from, to))
             }
@@ -110,7 +110,7 @@ impl Generator {
     /// `typeof value === ...` or `value.kind === ...` on a union.
     pub(crate) fn type_check(&mut self, value: &Expr, member: &Type, negated: bool) -> String {
         let (inner, nullable) = match &value.ty {
-            Type::Nullable(inner) => (&**inner, true),
+            Type::Nullable(inner, _) => (&**inner, true),
             other => (other, false),
         };
         let members = members_of(inner).expect("the checker only asks this of a union");

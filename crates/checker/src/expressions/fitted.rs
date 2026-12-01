@@ -11,10 +11,10 @@ pub(crate) fn fitted(value: typed::Expr, target: &Type) -> typed::Expr {
         return value;
     }
     match target {
-        Type::Nullable(inner) => match &value.ty {
-            Type::Nullable(held) if **held == Type::I32 => widen_nullable(value, inner),
-            Type::Nullable(_) => as_element(value),
-            _ => wrap(fitted(value, inner)),
+        Type::Nullable(inner, nothing) => match &value.ty {
+            Type::Nullable(held, _) if **held == Type::I32 => widen_nullable(value, inner),
+            Type::Nullable(..) => as_element(value),
+            _ => wrap(fitted(value, inner), *nothing),
         },
         Type::Number => to_number(value),
         Type::Element => as_element(value),

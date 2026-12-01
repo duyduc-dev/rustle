@@ -1,12 +1,12 @@
 //! `condition ? a : b`. What the condition proves holds in the side it chooses.
 
-use crate::conversions::{is_element, null, without_null};
+use crate::conversions::{is_element, nothing_of, nothing_written, null, without_null};
 use crate::expressions::{fitted, is_constant, is_numeric};
 use crate::narrow::{self, Narrowed};
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, Pos, Type};
 
 /// The parts of a conditional.
 #[derive(Clone, Copy)]
@@ -45,11 +45,13 @@ impl Checker {
         hint: Option<&Type>,
     ) -> Option<typed::Expr> {
         let (condition, then_known, else_known) = self.choose(branches.condition);
-        let then_null = matches!(branches.then_value.kind, ExprKind::Null);
-        let else_null = matches!(branches.else_value.kind, ExprKind::Null);
-        if then_null && else_null {
-            return self.fail(pos, "both sides of `? :` are `null`");
+        let then_nothing = nothing_written(branches.then_value);
+        let else_nothing = nothing_written(branches.else_value);
+        if let (Some(then), Some(_)) = (then_nothing, else_nothing) {
+            let message = format!("both sides of `? :` are `{}`", then.word());
+            return self.fail(pos, message);
         }
+        let then_null = then_nothing.is_some();
         // `null` and number literals take the type of the other side, so that
         // side is checked first.
         let then_waits =
@@ -67,9 +69,10 @@ impl Checker {
         let first_value = self.value(first, hint);
         self.narrowed = second_known;
         let second_value = match &first_value {
-            Some(found) if matches!(second.kind, ExprKind::Null) => {
+            Some(found) if nothing_written(second).is_some() => {
                 let inner = without_null(&found.ty).clone();
-                Some(null(Type::Nullable(Box::new(inner))))
+                let nothing = nothing_written(second).expect("just checked");
+                Some(null(Type::Nullable(Box::new(inner), nothing)))
             }
             Some(found) => {
                 let hint = without_null(&found.ty).clone();
@@ -139,10 +142,12 @@ fn common_type(a: &Type, b: &Type) -> Option<Type> {
     } else {
         return None;
     };
-    let nullable = matches!(a, Type::Nullable(_)) || matches!(b, Type::Nullable(_));
-    Some(if nullable {
-        Type::Nullable(Box::new(inner))
-    } else {
-        inner
-    })
+    // One side may be `null`, or `undefined`, but not each its own.
+    match (nothing_of(a), nothing_of(b)) {
+        (Some(one), Some(other)) if one != other => None,
+        (one, other) => Some(match one.or(other) {
+            Some(nothing) => Type::Nullable(Box::new(inner), nothing),
+            None => inner,
+        }),
+    }
 }

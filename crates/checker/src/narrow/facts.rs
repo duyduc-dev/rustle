@@ -53,8 +53,11 @@ impl Checker {
             } => {
                 // `x === null` or `x.kind === "..."`, either way around.
                 let facts = match (&left.kind, &right.kind) {
-                    (ExprKind::Variable { id, .. }, ExprKind::Null)
-                    | (ExprKind::Null, ExprKind::Variable { id, .. }) => {
+                    (
+                        ExprKind::Variable { id, .. },
+                        ExprKind::Null | ExprKind::Undefined | ExprKind::NullOrUndefined,
+                    )
+                    | (ExprKind::Null | ExprKind::Undefined, ExprKind::Variable { id, .. }) => {
                         self.check_of(*id, Kinds::from([Kind::Null]))
                     }
                     _ => match kind_test(left, right) {
@@ -118,7 +121,7 @@ impl Checker {
             return Facts::default();
         };
         let declared = match self.variables.get(&id) {
-            Some(Type::Nullable(inner)) => &**inner,
+            Some(Type::Nullable(inner, _)) => &**inner,
             Some(other) => other,
             None => return Facts::default(),
         };

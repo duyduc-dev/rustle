@@ -11,7 +11,7 @@ use oxc_syntax::operator::AssignmentOperator;
 pub(crate) enum Compound {
     /// `target = target op value`
     With(BinaryOp),
-    /// `target ??= value`: assigned only if the target is `null`.
+    /// `target ??= value`: assigned only if the target is `null` or `undefined`.
     IfNull,
 }
 
@@ -109,7 +109,7 @@ impl Lowerer {
         };
         let null = Expr {
             pos,
-            kind: ExprKind::Null,
+            kind: ExprKind::NullOrUndefined,
         };
         let condition = Expr {
             pos,

@@ -1,6 +1,7 @@
 //! Types made of literal texts, which are strings in Rust. So using one as a
 //! `string` changes only what the checker calls it.
 
+use crate::conversions::nothing_of;
 use crate::conversions::without_null;
 use crate::typed;
 use tsrs_frontend::ast::Type;
@@ -10,7 +11,9 @@ pub(crate) fn is_wider_text(from: &Type, to: &Type) -> bool {
     match (from, to) {
         (Type::Text(_), Type::String) => true,
         (Type::Text(few), Type::Text(more)) => few.iter().all(|text| more.contains(text)),
-        (Type::Nullable(from), Type::Nullable(to)) => is_wider_text(from, to),
+        (Type::Nullable(from, one), Type::Nullable(to, other)) => {
+            one == other && is_wider_text(from, to)
+        }
         _ => false,
     }
 }
@@ -25,8 +28,9 @@ pub(crate) fn retyped(mut expr: typed::Expr, ty: &Type) -> typed::Expr {
 pub(crate) fn widen_text(expr: typed::Expr) -> typed::Expr {
     match &expr.ty {
         Type::Text(_) => retyped(expr, &Type::String),
-        Type::Nullable(inner) if matches!(**inner, Type::Text(_)) => {
-            retyped(expr, &Type::Nullable(Box::new(Type::String)))
+        Type::Nullable(inner, nothing) if matches!(**inner, Type::Text(_)) => {
+            let ty = Type::Nullable(Box::new(Type::String), *nothing);
+            retyped(expr, &ty)
         }
         _ => expr,
     }
@@ -44,7 +48,10 @@ pub(crate) fn text_for(left: typed::Expr, wanted: Option<&Type>) -> typed::Expr 
     let Some(wanted) = wanted.filter(|ty| wants_text(Some(ty))) else {
         return widen_text(left);
     };
-    let nullable = Type::Nullable(Box::new(without_null(wanted).clone()));
+    let Some(nothing) = nothing_of(&left.ty) else {
+        return left;
+    };
+    let nullable = Type::Nullable(Box::new(without_null(wanted).clone()), nothing);
     if is_wider_text(&left.ty, &nullable) {
         retyped(left, &nullable)
     } else {

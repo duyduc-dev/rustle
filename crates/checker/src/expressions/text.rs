@@ -76,7 +76,7 @@ impl Checker {
 
     pub(crate) fn no_text<T>(&mut self, pos: Pos, ty: &Type) -> Option<T> {
         let message = format!("cannot turn `{}` into text", type_name(ty));
-        if matches!(ty, Type::Nullable(_)) {
+        if matches!(ty, Type::Nullable(..)) {
             return self.fail_with_help(pos, message, "give a fallback, such as `value ?? \"\"`");
         }
         if matches!(ty, Type::Union(_)) {

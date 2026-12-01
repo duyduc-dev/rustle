@@ -1,5 +1,6 @@
 //! Object literals.
 
+use crate::objects::FieldInfo;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
@@ -89,9 +90,10 @@ impl Checker {
             let value = self.expect(&property.value, &field.ty);
             checked.push(value.map(|value| (property_name.clone(), value)));
         }
+        checked.extend(left_out(&fields, &given));
         let mut missing: Vec<String> = fields
             .iter()
-            .filter(|field| !given.contains(&field.name))
+            .filter(|field| !field.ty.is_undefinable() && !given.contains(&field.name))
             .map(|field| format!("`{}`", field.name))
             .collect();
         if tag.is_some() && !tag_given {
@@ -148,4 +150,20 @@ impl Checker {
             }
         }
     }
+}
+
+/// The optional properties that a literal does not give: they are not there.
+fn left_out(fields: &[FieldInfo], given: &HashSet<String>) -> Vec<Option<(String, typed::Expr)>> {
+    let absent = fields
+        .iter()
+        .filter(|field| field.ty.is_undefinable() && !given.contains(&field.name));
+    absent
+        .map(|field| {
+            let value = typed::Expr {
+                ty: field.ty.clone(),
+                kind: typed::ExprKind::Absent,
+            };
+            Some((field.name.clone(), value))
+        })
+        .collect()
 }

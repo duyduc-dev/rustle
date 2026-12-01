@@ -1,5 +1,6 @@
 //! Union types.
 
+use crate::ast::Nothing;
 use crate::ast::Type;
 use crate::ast::TypeKind;
 use crate::lower::Lowered;
@@ -8,36 +9,34 @@ use oxc_ast::ast::{self as js, TSType};
 use oxc_span::Span;
 use std::collections::HashMap;
 
-fn nullable_if(has_null: bool, ty: Type) -> Type {
-    if has_null {
-        Type::Nullable(Box::new(ty))
-    } else {
-        ty
+fn nullable_if(nothing: Option<Nothing>, ty: Type) -> Type {
+    match nothing {
+        Some(nothing) => Type::Nullable(Box::new(ty), nothing),
+        None => ty,
     }
 }
 
 impl Lowerer {
-    /// `A | B`, `T | null`, or both together.
+    /// `A | B`, `T | null` or `T | undefined`, or a union with either.
     pub(crate) fn union_type(&self, union: &js::TSUnionType) -> Lowered<Type> {
         let mut members = Vec::new();
-        let mut has_null = false;
+        let mut found: Vec<Nothing> = Vec::new();
         for ty in &union.types {
             let lowered = match ty {
                 TSType::TSNullKeyword(_) => {
-                    has_null = true;
+                    found.push(Nothing::Null);
                     continue;
                 }
-                TSType::TSUndefinedKeyword(keyword) => {
-                    return Err(
-                        self.error(keyword.span, "`undefined` is not supported: use `null`")
-                    );
+                TSType::TSUndefinedKeyword(_) => {
+                    found.push(Nothing::Undefined);
+                    continue;
                 }
                 other => self.value_type(other)?,
             };
             // A union in parentheses, or named with `type`, joins this one.
             let lowered = match lowered {
-                Type::Nullable(inner) => {
-                    has_null = true;
+                Type::Nullable(inner, nothing) => {
+                    found.push(nothing);
                     *inner
                 }
                 other => other,
@@ -48,9 +47,18 @@ impl Lowerer {
                 other => members.push(other),
             }
         }
+        found.dedup();
+        let nothing = match found.as_slice() {
+            [] => None,
+            [first, rest @ ..] if rest.iter().all(|other| other == first) => Some(*first),
+            _ => {
+                let message = "a type cannot be both `| null` and `| undefined` yet";
+                return Err(self.error(union.span, message));
+            }
+        };
         if members.iter().any(|member| matches!(member, Type::Text(_))) {
             let ty = self.text_union(union.span, members)?;
-            return Ok(nullable_if(has_null, ty));
+            return Ok(nullable_if(nothing, ty));
         }
         // The same order however it was written, so that equal unions are equal.
         let order = |ty: &Type| match ty {
@@ -64,7 +72,10 @@ impl Lowerer {
         members.sort_by_key(order);
         members.dedup();
         let ty = match members.len() {
-            0 => return Err(self.error(union.span, "a type cannot be only `null`")),
+            0 => {
+                let word = nothing.map_or("null", Nothing::word);
+                return Err(self.error(union.span, format!("a type cannot be only `{word}`")));
+            }
             1 => members.remove(0),
             _ if members.iter().all(|m| matches!(m, Type::Object(_))) => {
                 self.tagged_union(union.span, members)?
@@ -77,7 +88,7 @@ impl Lowerer {
                             "a union can combine either `number`, `i32`, `string` and `boolean`, \
                              or object types with a `kind`",
                         )
-                        .with_help("`T | null` works with any type"));
+                        .with_help("`T | null` and `T | undefined` work with any type"));
                 }
                 if members.contains(&Type::Number) && members.contains(&Type::I32) {
                     return Err(self
@@ -91,7 +102,7 @@ impl Lowerer {
                 Type::Union(members)
             }
         };
-        Ok(nullable_if(has_null, ty))
+        Ok(nullable_if(nothing, ty))
     }
 
     /// A union with literal texts in it: of these texts only, unless any

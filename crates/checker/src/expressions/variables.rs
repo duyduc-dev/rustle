@@ -20,7 +20,7 @@ impl Checker {
         if ty == declared {
             return variable;
         }
-        let proved_present = matches!(&declared, Type::Nullable(inner) if **inner == ty);
+        let proved_present = matches!(&declared, Type::Nullable(inner, _) if **inner == ty);
         let variable = Box::new(variable);
         typed::Expr {
             ty,
