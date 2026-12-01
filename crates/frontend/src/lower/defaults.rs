@@ -2,7 +2,8 @@
 
 use crate::ast::{Expr, ExprKind, Function, Stmt, StmtKind};
 use crate::lower::{Lowered, Lowerer};
-use oxc_ast::ast::{self as js, BindingPattern};
+use crate::statements::bound_names;
+use oxc_ast::ast as js;
 use oxc_span::GetSpan;
 use std::collections::HashMap;
 
@@ -54,7 +55,7 @@ impl Lowerer {
         // The parameters hide other things of the same name, as in TS, but
         // none of them has a value here.
         for param in &params.items {
-            if let BindingPattern::BindingIdentifier(id) = &param.pattern {
+            for id in bound_names(&param.pattern) {
                 self.declare(id.name.as_str(), false, id.span)?;
             }
         }

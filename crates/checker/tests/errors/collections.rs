@@ -119,6 +119,41 @@ fn destructuring_is_checked() {
 }
 
 #[test]
+fn destructured_parameters_are_checked() {
+    let types = "interface P { x: i32; } class C { private hidden: i32 = 0; }\n";
+    for (source, message) in [
+        (
+            "function f({ y }: P): void {}",
+            "property `y` does not exist on `P`",
+        ),
+        (
+            "function f({ x }: P): string { return x; }",
+            "expected `string`, found `i32`",
+        ),
+        (
+            "export function f({ x }: P): void {}",
+            "exported function `f` cannot take or return an object, a function, a union, or an array of anything but numbers, booleans and strings",
+        ),
+    ] {
+        let found: Vec<String> = errors(&format!("{types}{source}"))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{source}");
+    }
+    for source in [
+        "function f({ x }: P | null): void {}",
+        "function f({ hidden }: C): void {}",
+    ] {
+        assert_eq!(errors(&format!("{types}{source}")).len(), 1, "{source}");
+    }
+    expect_accepted(&format!(
+        "{types}function f({{ x: a }}: P, p: P = {{ x: 2 }}): i32 {{ a += p.x; return a; }}\n\
+         const g: (p: P) => i32 = ({{ x }}: P): i32 => x;"
+    ));
+}
+
+#[test]
 fn spread_is_checked() {
     let source = |body: &str| {
         format!(

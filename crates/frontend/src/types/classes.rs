@@ -10,6 +10,7 @@ use crate::ast::TypeKind;
 use crate::lower::FunctionKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
+use crate::statements::bound_names;
 use crate::types::literal_string;
 use oxc_ast::ast::{self as js, ClassElement, TSAccessibility};
 use oxc_span::GetSpan;
@@ -174,7 +175,7 @@ impl Lowerer {
                 self.next_id = 0;
                 self.scopes.push(HashMap::new());
                 for param in constructor_params.into_iter().flat_map(|p| &p.items) {
-                    if let js::BindingPattern::BindingIdentifier(id) = &param.pattern {
+                    for id in bound_names(&param.pattern) {
                         self.declare(id.name.as_str(), false, id.span)?;
                     }
                 }

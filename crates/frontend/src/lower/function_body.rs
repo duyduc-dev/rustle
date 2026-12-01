@@ -52,12 +52,12 @@ impl Lowerer {
             return Err(self.error(rest.span, "rest parameters are not supported"));
         }
         let mut params = Vec::new();
+        let mut statements = Vec::new();
         for (param, default) in written.items.iter().zip(defaults) {
-            params.push(self.param(param, default)?);
+            params.push(self.param(param, default, &mut statements)?);
         }
 
         // Parameters and the body's top-level variables share one scope.
-        let mut statements = Vec::new();
         self.function_body(body, &head.return_type, &mut statements)?;
         self.scopes.pop();
         statements.splice(0..0, std::mem::take(&mut self.copies));

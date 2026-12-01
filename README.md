@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M48, `readonly` arrays.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M49, destructured parameters.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -552,13 +552,38 @@ let height: i32 = __source7.y.get();
 for (word, count) in counts.entries() { ... }
 ```
 
-- An object can be taken apart into plain names, in a declaration with a type
-  annotation, or as the variable of `for ... of`.
+- An object can be taken apart into plain names: in a declaration with a type
+  annotation, as the variable of `for ... of`, or as a parameter.
 - A map's pairs can be looped over, as `of map` or `of map.entries()`, and an
   array's positions with their items, as `of items.entries()`. The position is an
   `i32`.
-- Not supported: defaults, `...`, nested patterns, arrays (JavaScript gives
-  `undefined` past the end) and patterns in parameters or at the top level.
+- Not supported: defaults inside a pattern, `...`, nested patterns, arrays
+  (JavaScript gives `undefined` past the end) and patterns at the top level.
+
+### Destructured parameters
+
+```ts
+function area({ width, height }: Size): number {
+  return width * height;
+}
+
+const names = items.map(({ name }: Item): string => name);
+```
+
+```rust
+fn area(__param2: Rc<Size>) -> f64 {
+    let width: f64 = __param2.width.get();
+    let height: f64 = __param2.height.get();
+    return width * height;
+}
+```
+
+The argument gets a name of tsrs's own, and each name of the pattern takes its
+property as the function starts. This works for functions, arrow functions,
+methods and constructors, and the whole parameter may have a default value:
+`({ width }: Size = unit)`. The names are variables of the function: assigning
+one does not change the object. An exported function cannot take an object yet,
+so it cannot destructure a parameter.
 
 ## Spread
 

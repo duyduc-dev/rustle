@@ -68,6 +68,19 @@ class Holder {
   }
 }
 
+// Takes its arguments apart, then changes the objects they came from.
+function taken({ n, tag: t, list, mode }: Item, other: Item, { n: m, extra }: Item = make(tick("T"))): string {
+  const before = `${n}${t}${list.length}${mode}`;
+  bump(other);
+  const grown = (): void => {
+    n += m;
+    t += "'";
+  };
+  grown();
+  list.push(n);
+  return `${before}|${n}${t}${other.n}${other.tag}${list.join()}${extra ?? -1}`;
+}
+
 function look(list: readonly i32[], rows: readonly (readonly i32[])[]): string {
   const more: i32[] = list.concat([counter], list);
   more.reverse();
@@ -270,7 +283,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted"]
         kind = R.choice(kinds)
@@ -280,6 +293,12 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "taken":
+            first = self.item(d)
+            second = R.choice([first, self.item(d)])
+            third = R.choice(["", f", {self.item(d)}", f", {first}"])
+            return [f"{pad}trace += taken({first}, {second}{third});", f"{pad}if (one.list.length > 8) {{",
+                    f"{pad}  one.list = [counter];", f"{pad}}}"]
         if kind == "view":
             v = self.name("r")
             return [f"{pad}{{", f"{pad}  const {v}: readonly i32[] = {R.choice(['nums', 'one.list', self.array(d)])};",

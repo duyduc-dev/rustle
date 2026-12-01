@@ -60,7 +60,7 @@ Work began on 2026-11-29 from a project brief the user pasted (now
 
 - 2026-12-01: back on the Mac, said "continue"; M46, faster loop counters.
 - 2026-12-01: said "continue" to M47, `export const` functions (their "B"), and
-  again to M48, `readonly` arrays.
+  again to M48, `readonly` arrays, and to M49, destructured parameters.
 
 **Why:** a new machine has none of the earlier conversations.
 

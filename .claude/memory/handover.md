@@ -5,15 +5,15 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M48 are done. All checks were clean after
-M48 on macOS (Apple silicon).
+State on 2026-12-01: milestones M1 to M49 are done. All checks were clean after
+M49 on macOS (Apple silicon).
 
-**Recommended next:** M49, destructured parameters, such as
-`function area({ width, height }: Size): number`.
+**Recommended next:** M50, `static` methods and fields of classes.
 
-**Why this one:** a common way to write TypeScript, and it needs no design choice.
+**Why this one:** common TypeScript, no design choice, and Node can run it, so it
+can be compared. (`enum` cannot: Node 26 refuses it.)
 
-**How to apply:** offered after M48, with an example (see [[history]]); do it on
+**How to apply:** offered after M49, with an example (see [[history]]); do it on
 "ok" or "continue", following [[autonomous-milestones]].
 
 Open questions that need the user:

@@ -2,6 +2,7 @@
 //! `for ... of`.
 
 use crate::ast::Annotation;
+use crate::ast::BindingId;
 use crate::ast::{Expr, ExprKind, Stmt, StmtKind, Type};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern, PropertyKey};
@@ -71,6 +72,35 @@ impl Lowerer {
             kind: ExprKind::Variable { id, name: source },
         };
         self.parts(object, &source, out)
+    }
+
+    /// `({ a, b: c }: T)`: the argument is held under a name of its own, and
+    /// each name takes its property as the function starts, which `first` does.
+    /// Returns the id and name of what holds the argument.
+    pub(crate) fn destructured_param(
+        &mut self,
+        param: &js::FormalParameter,
+        first: &mut Vec<Stmt>,
+    ) -> Lowered<(BindingId, String)> {
+        let BindingPattern::ObjectPattern(object) = &param.pattern else {
+            unreachable!("the caller has seen it");
+        };
+        for id in bound_names(&param.pattern) {
+            self.declare(id.name.as_str(), false, id.span)?;
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        // Source names may not start with `__`.
+        let name = format!("__param{id}");
+        let source = Expr {
+            pos: self.position(param.span),
+            kind: ExprKind::Variable {
+                id,
+                name: name.clone(),
+            },
+        };
+        self.parts(object, &source, first)?;
+        Ok((id, name))
     }
 
     /// Gives each name of the pattern its property of `source`.

@@ -2,6 +2,7 @@
 
 use crate::ast::Function;
 use crate::ast::Param;
+use crate::ast::Stmt;
 use crate::ast::Type;
 use crate::lower::Body;
 use crate::lower::Head;
@@ -70,15 +71,22 @@ impl Lowerer {
         function
     }
 
+    /// One parameter. A destructured one adds to `first` what the function
+    /// does before anything else.
     pub(crate) fn param(
         &mut self,
         param: &js::FormalParameter,
         default: Option<String>,
+        first: &mut Vec<Stmt>,
     ) -> Lowered<Param> {
-        let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-            return Err(self.error(param.span, "destructuring is not supported yet"));
+        let plain = match &param.pattern {
+            BindingPattern::BindingIdentifier(id) => Some(id),
+            BindingPattern::ObjectPattern(_) => None,
+            _ => {
+                let message = "only an object can be taken apart in a parameter";
+                return Err(self.error(param.span, message));
+            }
         };
-        let name = id.name.as_str();
         let unsupported = if param.optional && default.is_none() {
             Some("`?` parameters are only supported on functions, methods and constructors")
         } else if param.initializer.is_some() && default.is_none() {
@@ -97,21 +105,29 @@ impl Lowerer {
             return Err(self.error(param.span, message));
         }
         let Some(annotation) = &param.type_annotation else {
-            return Err(self.error(
-                param.span,
-                format!("parameter `{name}` needs a type annotation"),
-            ));
+            let message = match plain {
+                Some(id) => format!("parameter `{}` needs a type annotation", id.name),
+                None => "a destructured parameter needs a type annotation, as in `{ a }: T`".into(),
+            };
+            return Err(self.error(param.span, message));
         };
         let ty = if param.optional {
             self.optional_type(&annotation.type_annotation)?
         } else {
             self.value_type(&annotation.type_annotation)?
         };
-        let id = self.declare(name, false, id.span)?;
-        self.mark_initialized(name);
+        let (id, name) = match plain {
+            Some(id) => {
+                let name = id.name.as_str();
+                let binding = self.declare(name, false, id.span)?;
+                self.mark_initialized(name);
+                (binding, name.to_string())
+            }
+            None => self.destructured_param(param, first)?,
+        };
         Ok(Param {
             id,
-            name: name.to_string(),
+            name,
             ty,
             default,
         })

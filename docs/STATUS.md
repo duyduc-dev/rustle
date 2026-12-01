@@ -58,6 +58,7 @@ Last updated 2026-12-01.
 | M46 faster loop counters | done |
 | M47 `export const` functions | done |
 | M48 `readonly` arrays | done |
+| M49 destructured parameters | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -78,9 +79,9 @@ machine, down from 19: the end-to-end tests about 130 s (279 s before) and
 warnings, which had compiled the libraries from nothing for each program. A first
 run of the end-to-end tests, with nothing compiled, takes longer.
 
-After M48 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
+After M49 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
 `clippy` and `tsc` were clean, and the random-program tests of
-`DOM=1 sh tools/fuzz/sweep.sh 3` found nothing. M46 was also the first full run
+`DOM=1 sh tools/fuzz/sweep.sh 4` found nothing. M46 was also the first full run
 of M40 to M45 on that machine, which passed before it was begun.
 
 ## How the work goes on
@@ -94,14 +95,18 @@ is empty, until they say stop. The native and server phase still waits for them.
 The author chose to keep arrays as they are and turn to something else.
 `Float64Array`, copied or shared, was put aside (see the decisions table).
 
-Recommended next: **destructured parameters**, which TypeScript developers write
-for functions that take an object:
+Recommended next: **`static` methods and fields** of classes:
 
 ```ts
-function area({ width, height }: Size): number {
-  return width * height;
+class Point {
+  static readonly origin: string = "0,0";
+  static parse(text: string): Point { ... }
 }
 ```
+
+`enum` is common too, but Node 26 runs no file with one (its type stripping
+refuses it, and the flag that translated it is gone), so tests could only compare
+with a build by `tsc`.
 
 Also rejected today, from a check of common TypeScript: generics, `try`/`catch`,
 `async`, `extends`, methods in interfaces, `enum`, getters, `static`, `Record`,

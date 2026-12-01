@@ -77,10 +77,10 @@ impl Lowerer {
         return_type: &Type,
     ) -> Lowered<(Vec<Param>, Vec<Stmt>)> {
         let mut params = Vec::new();
-        for param in &node.params.items {
-            params.push(self.param(param, None)?);
-        }
         let mut body = Vec::new();
+        for param in &node.params.items {
+            params.push(self.param(param, None, &mut body)?);
+        }
         self.function_body(Body::of(&node.body), return_type, &mut body)?;
         Ok((params, body))
     }

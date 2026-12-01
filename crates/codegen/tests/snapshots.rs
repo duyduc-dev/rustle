@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn param_patterns() {
+    check("tests/run/param_patterns.ts");
+}
+
+#[test]
 fn readonly_arrays() {
     check("tests/run/readonly_arrays.ts");
 }
