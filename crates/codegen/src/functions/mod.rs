@@ -1,5 +1,6 @@
 //! Rust functions and their first and last lines.
 
+mod arrays;
 mod cells;
 mod function;
 mod nothing;

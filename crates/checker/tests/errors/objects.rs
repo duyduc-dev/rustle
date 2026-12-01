@@ -165,6 +165,6 @@ fn exports_cannot_pass_objects() {
     let found = errors("interface P { x: i32; }\nexport function g(p: P): void {}");
     assert_eq!(
         found[0].message,
-        "exported function `g` cannot take or return an array, an object, a function or a union"
+        "exported function `g` cannot take or return an object, a function, a union, or an array of anything but numbers, booleans and strings"
     );
 }

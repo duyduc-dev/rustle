@@ -38,8 +38,9 @@
         const readers = params.map((param) => {
           const label = document.createElement("label");
           const input = document.createElement("input");
-          input.type = param.kind === "boolean" ? "checkbox" : "text";
-          if (param.kind !== "boolean") input.value = param.first;
+          const tick = param.kind === "boolean" && !param.list;
+          input.type = tick ? "checkbox" : "text";
+          if (!tick) input.value = param.first;
           label.append(`${param.name}: ${param.type} `, input);
           form.append(label);
           // Ticked, `null` or `undefined` is passed instead of the value.
@@ -50,10 +51,16 @@
             choice.append(empty, param.empty);
             form.append(choice);
           }
+          const one = (written) => {
+            if (param.kind === "string") return written;
+            return param.kind === "boolean" ? written === "true" : Number(written);
+          };
           return () => {
             if (empty.checked) return param.empty === "null" ? null : undefined;
-            if (param.kind === "boolean") return input.checked;
-            return param.kind === "string" ? input.value : Number(input.value);
+            if (tick) return input.checked;
+            if (!param.list) return one(input.value);
+            if (input.value.trim() === "") return [];
+            return input.value.split(",").map((item) => one(item.trim()));
           };
         });
         const button = document.createElement("button");
@@ -66,13 +73,20 @@
           const args = readers.map((read) => read());
           stopMessage = "";
           try {
+            const before = args.map((arg) => JSON.stringify(arg));
             const start = performance.now();
             const result = wasm[name](...args);
             const ms = (performance.now() - start).toFixed(1);
             let shown = result;
             if (returns === "void") shown = "done";
-            if (typeof result === "string") shown = JSON.stringify(result);
-            output.textContent = `= ${shown} (${ms} ms)`;
+            if (typeof result === "string" || Array.isArray(result)) shown = JSON.stringify(result);
+            // A function may change an array it is given.
+            const changed = params
+              .map((param, i) => [param.name, JSON.stringify(args[i]), before[i]])
+              .filter(([, now, was]) => now !== was)
+              .map(([name, now]) => `, ${name} is now ${now}`)
+              .join("");
+            output.textContent = `= ${shown}${changed} (${ms} ms)`;
           } catch (error) {
             output.textContent =
               error instanceof WebAssembly.RuntimeError && stopMessage

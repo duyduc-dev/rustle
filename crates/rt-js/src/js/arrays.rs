@@ -1,0 +1,108 @@
+//! Arrays that JavaScript passes to an export, or gets from one.
+//!
+//! The call works on a copy, and what it changes is written back, so that to the
+//! caller it is one array, as in JavaScript. That cannot go on after the call, so
+//! an array that the program keeps stops it.
+
+use super::Item;
+use crate::__rt::Array;
+use wasm_bindgen::prelude::*;
+
+/// An array that JavaScript has lent to a call.
+pub struct Lent<T> {
+    /// The caller's array.
+    source: JsValue,
+    /// The copy.
+    array: Array<T>,
+    /// The items on arrival. `None` where an earlier `Lent` already looks after
+    /// this JavaScript array.
+    before: Option<Vec<T>>,
+}
+
+impl<T: Item> Lent<T> {
+    #[track_caller]
+    pub fn new(value: JsValue) -> Lent<T> {
+        if !js_sys::Array::is_array(&value) {
+            panic!("expected an array");
+        }
+        // `unchecked_ref` reads the value as an array, which was just checked.
+        let items = match T::read(value.unchecked_ref()) {
+            Ok(items) => items,
+            Err(wrong) => panic!("{wrong}"),
+        };
+        Lent {
+            source: value,
+            before: Some(items.clone()),
+            array: Array::from_vec(items),
+        }
+    }
+
+    /// For another parameter of the same call, which may be given the same
+    /// array: then both mean one copy, too.
+    #[track_caller]
+    pub fn beside(value: JsValue, earlier: &[&Lent<T>]) -> Lent<T> {
+        // `==` between JavaScript values is `===`.
+        match earlier.iter().find(|lent| lent.source == value) {
+            Some(lent) => Lent {
+                source: lent.source.clone(),
+                array: lent.array.clone(),
+                before: None,
+            },
+            None => Lent::new(value),
+        }
+    }
+
+    /// Stops if this is also the array of a parameter with another kind of item:
+    /// one copy cannot be both. TypeScript allows it for `number[]` beside
+    /// `i32[]`, and for an empty array.
+    #[track_caller]
+    pub fn apart_from<U>(self, other: &Lent<U>) -> Lent<T> {
+        if self.source == other.source {
+            panic!("one array cannot be passed for two parameters of different types");
+        }
+        self
+    }
+
+    /// A handle for the function to work with.
+    pub fn array(&self) -> Array<T> {
+        self.array.clone()
+    }
+
+    /// Writes what the call changed into the caller's array.
+    // Taking `self`, not `&self`, uses the `Lent` up: it cannot be used again.
+    #[track_caller]
+    pub fn give_back(self) {
+        let Some(before) = self.before else {
+            return;
+        };
+        // The function's own handles are gone now. Another one is kept.
+        if self.array.handles() > 1 {
+            panic!(
+                "the program keeps an array from JavaScript after the call: keep a copy, such as \
+                 `values.slice()`"
+            );
+        }
+        let now = self.array.to_vec();
+        let unchanged = now.len() == before.len()
+            && now.iter().zip(&before).all(|(now, was)| now.unchanged(was));
+        if !unchanged && !T::write(self.source.unchecked_ref(), &now) {
+            panic!("the array from JavaScript cannot be changed");
+        }
+    }
+}
+
+/// What JavaScript receives for an array that a function returns: its own array
+/// back, if the function returns one that was lent, and otherwise a new one.
+#[track_caller]
+pub fn returned<T: Item>(result: Array<T>, lent: &[&Lent<T>]) -> JsValue {
+    if let Some(lent) = lent.iter().find(|lent| lent.array.shares_with(&result)) {
+        return lent.source.clone();
+    }
+    if result.handles() > 1 {
+        panic!(
+            "the program keeps the array it returns, so JavaScript cannot share it: return a \
+             copy, such as `.slice()`"
+        );
+    }
+    T::new_array(&result.to_vec()).into()
+}

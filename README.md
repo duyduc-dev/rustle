@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M42, files may use the same names.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M43, exports that take and return arrays.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -478,7 +478,7 @@ for word in text.split(&Str::ascii(" ")).iter() {
   there.
 - Pairs are looped over [by destructuring](#destructuring). A `Map` cannot be
   started with entries yet.
-- Like arrays, maps cannot cross to or from JavaScript, and one that holds itself
+- Maps cannot cross to or from JavaScript, and one that holds itself
   is never freed. Long chains of maps are freed without running out of stack.
 
 ## Destructuring
@@ -1162,7 +1162,67 @@ give back `undefined`.
 - Left out or `undefined`, a parameter with a default value gets it. A
   `T | null` one can still be given `null`.
 - The generated `.d.ts` declares these types, so TypeScript checks callers.
-- Not supported: arrays, objects, functions and unions.
+- [Arrays](#arrays-that-cross-to-javascript) cross too. Not supported: objects,
+  functions and unions.
+
+## Arrays that cross to JavaScript
+
+```ts
+export function negate(values: number[]): void {
+  for (let i: i32 = 0; i < values.length; i++) values[i] = -values[i];
+}
+```
+
+```rust
+pub fn __export_negate(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
+    __stops::enter();
+    let __lent_values = __js::Lent::<f64>::new(values);
+    negate(__lent_values.array());
+    __lent_values.give_back();
+    __stops::leave();
+}
+```
+
+Wasm cannot work on a JavaScript array, so the call works on a **copy**, and
+what it changes is written back into the caller's array. To the caller it behaves
+as in JavaScript:
+
+```js
+const values = [1, 2];
+negate(values); // values is now [-1, -2]
+```
+
+| Rust | Meaning | TS comparison |
+|---|---|---|
+| `Lent::<f64>::new(values)` | a runtime type that holds the copy and the caller's array; `::<f64>` says what the items are | `new Lent<number>(values)` |
+| `give_back(self)` | writes the changes back and uses the `Lent` up, so it cannot be used again | no match |
+| `trait Item` | what each kind of item must be able to do | an `interface` that each type implements |
+
+- `number[]`, `i32[]`, `boolean[]` and `string[]` can be taken and returned.
+- A function that returns an array it was given returns the caller's own array.
+  Any other is a new one. One array passed for two parameters is one array.
+- An array that is not changed is not written to, so a frozen one can be read.
+- Every item is checked on the way in: a wrong one stops the program.
+- The generated `.d.ts` says `number[]` and so on, so TypeScript checks callers.
+
+A copy cannot stay linked after the call, so these **stop** the program, where
+JavaScript would carry on:
+
+- keeping a parameter's array, for example in a top-level variable or in a
+  closure that outlives the call: keep `values.slice()`;
+- returning an array that the program keeps: return `saved.slice()`;
+- passing one array as both a `number[]` and an `i32[]` parameter;
+- changing a frozen array.
+
+Also different from JavaScript: after a stop the arrays are unchanged; the
+caller's array changes only when the call ends, which code that JavaScript runs
+during the call could see; and a `-0` in an `i32[]` becomes `0` if the array is
+written back.
+
+Not yet: arrays of arrays, of objects or of values that may be empty,
+`T[] | null`, default values for array parameters, and `readonly number[]`.
+
+**Copying costs time**: see [the measurements](#arrays-at-the-boundary).
 
 ## Unions
 
@@ -1770,6 +1830,29 @@ recursive function.
 
 These numbers are from Node. Other browsers' engines will differ.
 
+### Arrays at the boundary
+
+Exports that take arrays, plain JS against Wasm, **including the copies**. Another
+machine from the table above: Intel i7-1185G7, Linux (WSL), Node 24.14.0. Two
+runs of `node bench/exports.mjs`, which differed a lot, so each result is the
+range of both.
+
+| What the function does | 100 items | 100,000 items |
+|---|---|---|
+| adds the numbers up | Wasm 4-7x **slower** | 5-7x **slower** |
+| changes every item, in place | 9-12x **slower** | 12-40x **slower** |
+| returns a new array of squares | 1-3x **slower** | 1.2-2.2x faster |
+| 200 steps of arithmetic for each item | between 1.3x slower and 1.5x faster | between 1.5x slower and 1.1x faster |
+| adds up the lengths of strings | about 170-210x **slower** | 220-260x **slower** |
+
+Only the large array of squares was faster in both runs. Even the heavy
+arithmetic came out about equal, since plain JavaScript is fast at it. Strings are
+by far the worst: each one is a trip into JavaScript. Where speed matters, make
+the data in Wasm and pass numbers back.
+
+The plain JS loops count items with an index. With `for ... of` it was about ten
+times slower in this Node.
+
 ### DOM
 
 Headless Chrome on the same machine, measured 2026-12-01. Median of 7 runs after 2
@@ -1866,7 +1949,7 @@ crates/codegen/     typed tree -> Rust source
 crates/rt-core/     runtime library used by generated code
 crates/rt-web/      browser runtime: elements, listeners
 crates/rt-console/  the runtime behind console
-crates/rt-js/       strings to and from JavaScript
+crates/rt-js/       strings and arrays to and from JavaScript
 crates/cli/         the `tsrs` command
 examples/           .ts programs, and m1-fib/ (hand-written Rust from M1)
 tests/              snapshots, run tests and browser tests

@@ -118,7 +118,7 @@ source -> frontend (oxc, then our ast/) -> checker (typed/) -> codegen (String)
   crate. All crates under `build/` share one Cargo target folder, so each has its
   own package name; the manifest has the release profile and a `quick` one.
 - The runtime libraries are copied file by file into generated crates, as
-  `__rt/`, `__web/` and `__js/` (strings to and from JavaScript). **A new file in them must be added to
+  `__rt/`, `__web/` and `__js/` (strings and arrays to and from JavaScript). **A new file in them must be added to
   a list in `cli/src/compile/runtime/`** (a test checks), and their modules refer to each
   other through `super`. A dependency added to one must also be added to the
   generated manifest, and the version constants in `cli/src/compile/manifest.rs`

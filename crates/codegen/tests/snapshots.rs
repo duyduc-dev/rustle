@@ -239,3 +239,8 @@ fn modules() {
 fn same_names() {
     check("tests/run/same_names.ts");
 }
+
+#[test]
+fn array_exports() {
+    check("tests/run/array_exports.ts");
+}

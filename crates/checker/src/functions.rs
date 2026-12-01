@@ -46,12 +46,27 @@ impl Checker {
             self.fail_with_help::<()>(
                 function.pos,
                 format!(
-                    "exported function `{}` cannot take or return an array, an object, \
-                     a function or a union",
+                    "exported function `{}` cannot take or return an object, a function, a \
+                     union, or an array of anything but numbers, booleans and strings",
                     function.name
                 ),
-                "exports pass numbers, booleans and strings, which may also be `null` or \
-                 `undefined`: remove `export`",
+                "exports pass numbers, booleans, strings and arrays of these, and one value may \
+                 also be `null` or `undefined`: remove `export`",
+            );
+        }
+        let array = |param: &ast::Param| matches!(param.ty, Type::Array(_));
+        if function.exported
+            && function
+                .params
+                .iter()
+                .any(|param| param.default.is_some() && array(param))
+        {
+            self.fail::<()>(
+                function.pos,
+                format!(
+                    "exported function `{}` cannot give an array a default value yet",
+                    function.name
+                ),
             );
         }
     }
@@ -90,12 +105,10 @@ impl Checker {
 
 /// Can a value of this type pass between JavaScript and Rust?
 fn crosses(ty: &Type) -> bool {
-    let ty = match ty {
-        Type::Nullable(inner, _) => inner,
-        other => other,
-    };
-    matches!(
-        ty,
-        Type::Number | Type::I32 | Type::Boolean | Type::String | Type::Text(_)
-    )
+    let simple = |ty: &Type| matches!(ty, Type::Number | Type::I32 | Type::Boolean | Type::String);
+    match ty {
+        Type::Array(item) => simple(item),
+        Type::Nullable(inner, _) => simple(inner) || matches!(**inner, Type::Text(_)),
+        other => simple(other) || matches!(other, Type::Text(_)),
+    }
 }

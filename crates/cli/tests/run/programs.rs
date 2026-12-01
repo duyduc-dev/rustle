@@ -17,6 +17,15 @@ fn files_with_the_same_names_match_js_or_stop() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_exports_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/array_exports.ts",
+        "tests/run/array_exports.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn semantics_match_js() {
     compare_with_js("tests/run/semantics.ts", "tests/run/semantics.cases.json");
 }
@@ -88,6 +97,8 @@ fn quick_builds_match_js() {
         "math",
         "operators",
         "maps",
+        // Whether the program keeps an array is told by counting its handles.
+        "array_exports",
     ] {
         compare(
             &format!("tests/run/{name}.ts"),

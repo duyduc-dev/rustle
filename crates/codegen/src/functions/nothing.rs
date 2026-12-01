@@ -13,7 +13,7 @@ impl Generator {
     /// that it would otherwise declare as `any`.
     pub(crate) fn export_attribute(&mut self, function: &Function) {
         let returns = match &function.return_type {
-            ty @ Type::Nullable(..) => {
+            ty @ (Type::Nullable(..) | Type::Array(_)) => {
                 format!(", unchecked_return_type = \"{}\"", typescript(ty))
             }
             _ => String::new(),
@@ -115,8 +115,9 @@ pub(crate) fn optional_attribute(ty: &Type) -> String {
 }
 
 /// The TypeScript type that wasm-bindgen's declarations give the value.
-fn typescript(ty: &Type) -> String {
+pub(crate) fn typescript(ty: &Type) -> String {
     match ty {
+        Type::Array(item) => format!("{}[]", typescript(item)),
         Type::Nullable(inner, nothing) => format!("{} | {}", typescript(inner), nothing.word()),
         Type::Number | Type::I32 => "number".to_string(),
         Type::Boolean => "boolean".to_string(),

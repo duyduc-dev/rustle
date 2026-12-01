@@ -25,6 +25,11 @@ fn loader_names_cannot_be_exported() {
              export function g(s: string | null): string | undefined { return undefined; }\n",
         ),
         (
+            "arrays",
+            "export function f(n: number[], i: i32[], b: boolean[], s: string[]): string[] {\n\
+             n.push(0); i.push(0); b.push(true); return s.slice();\n}\n",
+        ),
+        (
             "page",
             "export function f(s: string): string {\n\
              const e: HTMLElement = document.createElement(s);\n\

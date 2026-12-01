@@ -50,7 +50,7 @@ splitting a TS class across files.
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
 | `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `groups`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
-| `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `nothing`, `path`, `wrapper`, `wrapper_params` |
+| `functions/` | Rust functions and their first and last lines. Files: `arrays`, `cells`, `function`, `nothing`, `path`, `wrapper`, `wrapper_params` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
 | `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |
@@ -87,6 +87,7 @@ splitting a TS class across files.
 | `array_copy.rs` | New arrays from old ones, `slice` and `concat`, and `reverse`. |
 | `array_iter.rs` | `for ... of` over an array. |
 | `array_join.rs` | `join`. |
+| `array_lend.rs` | What passing an array to JavaScript needs to know about it. |
 | `array_methods.rs` | Array methods that take a callback. |
 | `array_search.rs` | Looking for a value in an array: `indexOf` and `includes`. |
 | `array_sort.rs` | `sort`. |
@@ -125,11 +126,11 @@ splitting a TS class across files.
 |---|---|
 | `web/` | The browser runtime: DOM elements, listeners, and what happens to them when the program stops. Files: `attributes`, `calls`, `classes`, `document`, `element`, `events`, `focus`, `inputs`, `pending`, `query`, `relations`, `shim`, `style`, `text`, `timers`, `tree` |
 
-## `crates/rt-js/src`: strings for JavaScript, copied into crates that pass them
+## `crates/rt-js/src`: what passes to JavaScript, copied into crates that need it
 
 | Where | What |
 |---|---|
-| `js/` | `Str` to and from a JavaScript string, for exports, the page and `localeCompare`. Files: `strings` |
+| `js/` | Strings and arrays to and from JavaScript, for exports, the page and `localeCompare`. Files: `arrays`, `items`, `strings` |
 
 ## `crates/rt-console/src`: `console`, copied into crates that print
 

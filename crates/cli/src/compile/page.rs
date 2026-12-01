@@ -47,6 +47,11 @@ fn param(param: &Param) -> String {
         Type::Nullable(inner, nothing) => (&**inner, text(nothing.word())),
         other => (other, "null".to_string()),
     };
+    // An array is typed in as its items, with commas between them.
+    let (ty, list) = match ty {
+        Type::Array(item) => (&**item, true),
+        other => (other, false),
+    };
     let kind = match ty {
         Type::Boolean => "boolean",
         Type::Number | Type::I32 => "number",
@@ -58,8 +63,14 @@ fn param(param: &Param) -> String {
         _ if kind == "string" => "hello".to_string(),
         _ => "10".to_string(),
     };
+    let first = match kind {
+        "string" if list => "b, a".to_string(),
+        "number" if list => "3, 1, 2".to_string(),
+        "boolean" if list => "true, false".to_string(),
+        _ => first,
+    };
     format!(
-        "{{ name: {}, type: {}, kind: {}, first: {}, empty: {empty} }}",
+        "{{ name: {}, type: {}, kind: {}, list: {list}, first: {}, empty: {empty} }}",
         text(&param.name),
         text(&type_name(&param.ty)),
         text(kind),

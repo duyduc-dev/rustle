@@ -52,15 +52,16 @@ Last updated 2026-12-01.
 | M40 exports that take and return `null` and `undefined` | done |
 | M41 programs of more than one file | done |
 | M42 the same names in different files | done |
+| M43 exports that take and return arrays | done |
 | Native and server phase | not to be started until the author says so |
 
-After M42 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
-were clean, all 42 end-to-end tests passed, and the random-program tests of
+After M43 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
+were clean, all 43 end-to-end tests passed, and the random-program tests of
 `DOM=1 sh tools/fuzz/sweep.sh 1` found nothing. Those tests write programs of one
-file, so multi-file programs rest on the written tests. Benchmarks were not
-rerun: the Rust for single-file snapshots did not change. A probe of awkward
-programs during M41 found an older crash (a class field whose first value read a
-variable of the top level), since fixed.
+file with no array exports, so M41 to M43 rest on the written tests. Only
+`bench/exports.mjs` was run: the other benchmarks' Rust did not change. A probe of
+awkward programs during M41 found an older crash (a class field whose first value
+read a variable of the top level), since fixed.
 
 The server test had failed on a busy machine: it gave a rebuild 5 seconds, and
 headless Chrome sometimes stayed on the page before when asked for a new one
@@ -74,10 +75,11 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Recommended next: number arrays across the export boundary, and a demo to
-measure the speed against plain JavaScript, which is the author's first target.
-It needs the author's choice first, since the arrays would be copied, so a change
-made on one side would not show on the other.
+Recommended next: make arrays cross faster, which the measurements of M43 call
+for. Strings first: each takes a trip into JavaScript, and one trip for the whole
+array should do. Then skip the second copy and the comparison for a function that
+cannot change its array, and perhaps `Float64Array`, whose items need no check.
+Measure each with `bench/exports.mjs`.
 
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:
@@ -117,8 +119,9 @@ to surprise:
 - Classes cannot be union members, union values cannot be compared with `===`, and
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
-- Exports pass only numbers, booleans and strings, which may also be `null` or
-  `undefined`. `null` for a plain parameter with a default value gets the
+- Exports pass only numbers, booleans and strings, which one at a time may also
+  be `null` or `undefined`, and arrays of these. Passing arrays is usually slower
+  than plain JavaScript, and string arrays by far (see the README). `null` for a plain parameter with a default value gets the
   default.
 - An error just short of the engine's limit on nested calls may lose its report,
   and so may an error in the next call (see

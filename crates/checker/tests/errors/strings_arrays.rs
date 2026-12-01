@@ -258,15 +258,35 @@ fn arrays() {
 }
 
 #[test]
-fn exports_cannot_pass_arrays() {
-    for signature in ["(a: number[]): void {}", "(): string[] { return []; }"] {
+fn exports_pass_arrays_of_simple_values() {
+    for signature in [
+        "(a: number[], b: i32[]): void {}",
+        "(a: boolean[]): string[] { return []; }",
+    ] {
+        expect_accepted(&format!("export function g{signature}"));
+    }
+    for signature in [
+        "(a: number[][]): void {}",
+        "(a: (number | null)[]): void {}",
+        "(a: (\"on\" | \"off\")[]): void {}",
+        "(a: string[] | null): void {}",
+        "(a?: i32[]): void {}",
+        "(): number[][] { return []; }",
+    ] {
         let found = errors(&format!("export function g{signature}"));
         assert_eq!(
             found[0].message,
-            "exported function `g` cannot take or return an array, an object, a function or a union"
+            "exported function `g` cannot take or return an object, a function, a union, or an \
+             array of anything but numbers, booleans and strings",
+            "{signature}"
         );
     }
-    expect_accepted("function g(a: number[]): number[] { return a; }");
+    let found = errors("export function g(a: number[] = [1]): void {}");
+    assert_eq!(
+        found[0].message,
+        "exported function `g` cannot give an array a default value yet"
+    );
+    expect_accepted("function g(a: number[][] = [[1]]): number[][] { return a; }");
 }
 
 #[test]

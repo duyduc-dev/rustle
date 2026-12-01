@@ -11,10 +11,16 @@ impl Generator {
     /// `i32`, and `Str` is not a type it knows.
     pub(crate) fn entry_wrapper(&mut self, function: &Function) {
         let nullable = |ty: &Type| matches!(ty, Type::Nullable(..));
+        let array = |ty: &Type| matches!(ty, Type::Array(_));
         let converted = function.return_type.is_string()
             || nullable(&function.return_type)
+            || array(&function.return_type)
             || function.params.iter().any(|p| {
-                p.ty == Type::I32 || p.ty.is_string() || nullable(&p.ty) || p.default.is_some()
+                p.ty == Type::I32
+                    || p.ty.is_string()
+                    || nullable(&p.ty)
+                    || array(&p.ty)
+                    || p.default.is_some()
             });
         self.line(if converted {
             "// Called from JavaScript: checks and converts the values."
@@ -38,7 +44,7 @@ impl Generator {
         let wrapper = format!("__export_{}", function.name);
         let returns = match &function.return_type {
             ty if ty.is_string() => "js_sys::JsString".to_string(),
-            ty if nullable(ty) => "JsValue".to_string(),
+            ty if nullable(ty) || array(ty) => "JsValue".to_string(),
             ty => self.type_text(ty),
         };
         self.signature(true, &wrapper, &params, &function.return_type, &returns);
@@ -54,6 +60,10 @@ impl Generator {
         if let Type::Nullable(inner, nothing) = &function.return_type {
             call = self.empty_result(call, inner, *nothing);
         }
+        let lending = self.lending(function);
+        if let Type::Array(item) = &function.return_type {
+            call = self.array_result(&call, item, &lending);
+        }
         // In a page, calls can overlap, so each one says which call it is.
         let (enter, leave) = if self.uses_dom {
             ("let __call = __web::enter();", "__web::leave(__call);")
@@ -62,12 +72,20 @@ impl Generator {
         };
         self.depth += 1;
         self.line(enter);
-        if function.return_type == Type::Void {
-            self.line(&format!("{call};"));
-            self.line(leave);
-        } else {
+        for line in &lending.borrow {
+            self.line(line);
+        }
+        let returns = function.return_type != Type::Void;
+        if returns {
             self.line(&format!("let __result = {call};"));
-            self.line(leave);
+        } else {
+            self.line(&format!("{call};"));
+        }
+        for line in lending.give_back() {
+            self.line(&line);
+        }
+        self.line(leave);
+        if returns {
             self.line("__result");
         }
         self.depth -= 1;

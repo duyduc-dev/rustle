@@ -168,7 +168,7 @@ fn exports_pass_simple_values_that_may_be_empty() {
         ));
         assert_eq!(
             found[0].message,
-            "exported function `g` cannot take or return an array, an object, a function or a union",
+            "exported function `g` cannot take or return an object, a function, a union, or an array of anything but numbers, booleans and strings",
             "{signature}"
         );
     }

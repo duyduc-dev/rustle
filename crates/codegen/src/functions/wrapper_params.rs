@@ -16,6 +16,9 @@ impl Generator {
         if let Type::Nullable(inner, nothing) = &param.ty {
             return self.empty_param(param, inner, *nothing);
         }
+        if let Type::Array(_) = &param.ty {
+            return self.array_param(&param.name, &param.ty);
+        }
         let name = rust_name(&param.name);
         // With a default value, JS may leave it out: it is then `None`.
         let value = match param.default {

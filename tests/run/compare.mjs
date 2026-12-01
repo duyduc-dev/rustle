@@ -1,6 +1,7 @@
 // Calls each exported function in plain JS (Node strips the TS types) and in the
-// Wasm that tsrs built from the same file. Results, and the calls of `console`
-// with what each was given, must both be the same.
+// Wasm that tsrs built from the same file. Results, the calls of `console` with
+// what each was given, and what the arrays passed in hold afterwards must all be
+// the same. So must which of those arrays, if any, is the one returned.
 //
 // The cases file has up to three parts:
 //   calls:    both must return identical results
@@ -53,12 +54,26 @@ for (const method of methods) {
 }
 
 // JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"},
-// and `undefined` as {"undefined": true}.
-const decode = (args) =>
-  args.map((arg) => {
-    if (arg?.undefined) return undefined;
-    return arg?.num === undefined ? arg : Number(arg.num);
-  });
+// and `undefined` as {"undefined": true}. {"frozen": [...]} is an array that
+// cannot be changed, and {"arg": 0} the very value of the first argument.
+const value = (written) => {
+  if (Array.isArray(written)) return written.map(value);
+  if (written?.undefined) return undefined;
+  if (written?.frozen) return Object.freeze(value(written.frozen));
+  return written?.num === undefined ? written : Number(written.num);
+};
+/** The arguments of one call, made afresh, since a call may change them. */
+const decode = (args) => {
+  const made = [];
+  for (const arg of args) made.push(arg?.arg === undefined ? value(arg) : made[arg.arg]);
+  return made;
+};
+
+/** The same by `Object.is`, and arrays item by item. */
+const equal = (a, b) =>
+  Array.isArray(a)
+    ? Array.isArray(b) && a.length === b.length && a.every((item, i) => equal(item, b[i]))
+    : Object.is(a, b);
 
 const failures = [];
 for (const exported of Object.keys(js)) {
@@ -131,12 +146,14 @@ for (const [fn, argumentLists] of Object.entries(calls)) {
   for (const args of argumentLists) {
     callCount++;
     logged = [];
-    const expected = js[fn](...decode(args));
+    const jsArgs = decode(args);
+    const expected = js[fn](...jsArgs);
     const expectedLog = logged;
     logged = [];
+    const wasmArgs = decode(args);
     let actual;
     try {
-      actual = wasm[fn](...decode(args));
+      actual = wasm[fn](...wasmArgs);
       if (expectedLog.join("\n") !== logged.join("\n")) {
         failures.push(`${fn}(${show(args)}): JS printed ${show(expectedLog)}, Wasm printed ${show(logged)}`);
       }
@@ -145,10 +162,14 @@ for (const [fn, argumentLists] of Object.entries(calls)) {
       continue;
     }
     // Object.is tells -0 from 0 and treats NaN as equal to NaN.
-    if (!Object.is(expected, actual)) {
+    if (!equal(expected, actual)) {
       failures.push(
         `${fn}(${show(args)}): JS returned ${format(expected)}, Wasm returned ${format(actual)}`,
       );
+    } else if (!equal(jsArgs, wasmArgs)) {
+      failures.push(`${fn}(${show(args)}): JS left the arguments ${show(jsArgs)}, Wasm ${show(wasmArgs)}`);
+    } else if (Array.isArray(expected) && jsArgs.indexOf(expected) !== wasmArgs.indexOf(actual)) {
+      failures.push(`${fn}(${show(args)}): only one of JS and Wasm returned an array that was passed in`);
     }
   }
 }
@@ -173,7 +194,7 @@ function stepsApart(a, b) {
 }
 
 function format(value) {
-  if (typeof value === "string") return show(value);
+  if (typeof value === "string" || Array.isArray(value)) return show(value);
   return Object.is(value, -0) ? "-0" : String(value);
 }
 

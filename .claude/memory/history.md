@@ -41,6 +41,11 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   example with the same name in two files, approved it. Explain a next step with
   an example when proposing it.
 
+- 2026-12-01: for arrays across the export boundary, said to base it on how
+  JavaScript and TypeScript basically handle them, and approved (M43): changes are
+  copied back, and the program stops where a copy cannot behave like JavaScript.
+- 2026-12-01: during M43, "remember that should support ts also".
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

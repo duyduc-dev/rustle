@@ -5,22 +5,25 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M42 are done. All checks were clean after
-M42 on Linux (WSL).
+State on 2026-12-01: milestones M1 to M43 are done. All checks were clean after
+M43 on Linux (WSL).
 
-**Recommended next:** number arrays across the export boundary, with a demo that
-measures the speed against plain JavaScript.
+**Recommended next:** make arrays cross between JavaScript and Wasm faster,
+starting with string arrays.
 
 **Why this one:** speed in the browser is the user's first target (see
-[[history]]), and so far an export cannot take an array.
+[[history]]), and M43 measured passing arrays as usually slower than plain
+JavaScript, strings by far the most.
 
-**How to apply:** it needs the user's choice first, since the arrays would be
-copied. Offered to the user as "demo", not started.
+**How to apply:** proposed to the user, not started. Measure with
+`bench/exports.mjs` before and after. Details in `docs/STATUS.md`.
 
 Open questions that need the user:
 
-- Arrays and objects across the export boundary: they would be
-  copied, not shared, which behaves unlike JavaScript.
+- Objects across the export boundary: arrays cross since M43, as copies written
+  back. Objects would need more, since they can refer to each other.
+- Whether to support `readonly number[]` in source, which TypeScript developers
+  write for arrays a function does not change.
 - Whether `null` for a plain parameter with a default value (`a: number = 5`)
   should stop, as it does for the types of M40. Today it gets the default.
 - `try`/`catch`: changes how all generated code looks. Recommended to wait.

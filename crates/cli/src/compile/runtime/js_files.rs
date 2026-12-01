@@ -1,6 +1,14 @@
-//! The files of the strings for JavaScript, `__js`.
+//! The files of what passes to JavaScript, `__js`.
 
 pub const JS: &[(&str, &str)] = &[
+    (
+        "__js/arrays.rs",
+        include_str!("../../../../rt-js/src/js/arrays.rs"),
+    ),
+    (
+        "__js/items.rs",
+        include_str!("../../../../rt-js/src/js/items.rs"),
+    ),
     (
         "__js/mod.rs",
         include_str!("../../../../rt-js/src/js/mod.rs"),
