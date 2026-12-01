@@ -18,10 +18,6 @@ fn object_unions_are_checked() {
             "if (a === b) {}",
             "cannot compare `C | S | T` with `C | S | T`",
         ),
-        (
-            "if (a) {}",
-            "a condition must be a `boolean`, found `C | S | T`",
-        ),
         ("word = `${a}`;", "cannot turn `C | S | T` into text"),
         ("if (m.kind === \"c\") {}", "`m` may be `null`"),
         (

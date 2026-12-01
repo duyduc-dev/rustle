@@ -23,10 +23,7 @@ fn unions_must_be_narrowed_before_use() {
             "method `slice` is not supported on `number | string`",
         ),
         ("s = u[0];", "`number | string` cannot be indexed"),
-        (
-            "if (u) {}",
-            "a condition must be a `boolean`, found `number | string`",
-        ),
+        ("if (u) {}", "a condition cannot be a `number | string`"),
         (
             "if (u === 1) {}",
             "cannot compare `number | string` with `number`",

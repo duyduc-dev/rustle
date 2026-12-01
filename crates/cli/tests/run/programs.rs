@@ -38,6 +38,12 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn conditions_of_any_type_match_js() {
+    compare_with_js("tests/run/truthy.ts", "tests/run/truthy.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn callbacks_without_types_match_js() {
     compare_with_js("tests/run/callbacks.ts", "tests/run/callbacks.cases.json");
 }
@@ -175,6 +181,8 @@ fn quick_builds_match_js() {
         "math",
         "operators",
         "maps",
+        // `-0` and `NaN` as conditions.
+        "truthy",
         // `match` on a `f64`.
         "number_switch",
         // Whether the program keeps an array is told by counting its handles.

@@ -9,10 +9,6 @@ fn strings() {
         format!("function g(s: string, n: number, i: i32, b: boolean): void {{ {body} }}")
     };
     let cases = [
-        (
-            "if (s) {}",
-            "a condition must be a `boolean`, found `string`",
-        ),
         ("n = s;", "expected `number`, found `string`"),
         ("s = n;", "expected `string`, found `number`"),
         ("n += s;", "expected `number`, found `string`"),
@@ -96,10 +92,6 @@ fn string_help_texts() {
             .clone()
             .unwrap()
     };
-    assert_eq!(
-        help("if (s) {}"),
-        "compare explicitly, for example `s !== \"\"`"
-    );
     assert_eq!(help("s = n;"), "use a template literal: `${...}`");
 }
 
@@ -205,10 +197,6 @@ fn arrays() {
         ),
         ("s[0] = s;", "strings cannot be changed"),
         ("n[0] = 1;", "`number` cannot be indexed"),
-        (
-            "if (a) {}",
-            "a condition must be a `boolean`, found `number[]`",
-        ),
         ("b = a === a;", "comparing arrays is not supported yet"),
         ("b = a === i;", "comparing arrays is not supported yet"),
         ("s = s + a;", "cannot turn `number[]` into text"),

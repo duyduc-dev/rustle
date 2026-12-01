@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn truthy() {
+    check("tests/run/truthy.ts");
+}
+
+#[test]
 fn callbacks() {
     check("tests/run/callbacks.ts");
 }

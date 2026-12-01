@@ -25,6 +25,8 @@ pub enum ExprKind {
     Variable(String),
     /// A `for` counter kept as an integer. As a value it is a `number`.
     Counter(String),
+    /// Does a value that is no `boolean` count as true, as JavaScript has it?
+    Truthy(Box<Expr>),
     Unary {
         op: UnaryOp,
         operand: Box<Expr>,

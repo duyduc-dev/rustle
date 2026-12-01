@@ -2,61 +2,69 @@
 
 use crate::conversions::members_of;
 use crate::diagnostics::describe;
+use crate::narrow;
 use crate::narrow::kinds_of;
 use crate::narrow::tag_kind;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Pos, Type, TypeTag};
+use tsrs_frontend::ast::{self, BinaryOp, ExprKind, Pos, Type, TypeTag};
 
 impl Checker {
-    /// The condition of an `if` or a loop. TS accepts any value here; tsrs does
-    /// not.
+    /// The condition of an `if` or a loop, or what `!` is given. As in
+    /// JavaScript, any value can be one.
     pub(crate) fn condition(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
-        let checked = self.value(expr, Some(&Type::Boolean))?;
+        // The sides of `&&` and `||` are conditions too, of any types.
+        if let ExprKind::Binary {
+            op: op @ (BinaryOp::And | BinaryOp::Or),
+            left,
+            right,
+        } = &expr.kind
+        {
+            return self.logical_condition(*op, left, right);
+        }
+        // `null` and `undefined` are both false.
+        let checked = self.either(expr, None)?;
         if checked.ty == Type::Boolean {
             return Some(checked);
         }
-        let subject = match &expr.kind {
-            ExprKind::Variable { name, .. } => name.as_str(),
-            _ => "...",
-        };
-        if matches!(
-            checked.ty,
-            Type::Object(_)
-                | Type::Function { .. }
-                | Type::Element
-                | Type::Input
-                | Type::KeyboardEvent
-                | Type::SubmitEvent
-        ) {
+        if !can_be_condition(&checked.ty) {
             let found = type_name(&checked.ty);
-            return self.fail(
-                expr.pos,
-                format!("a condition must be a `boolean`, found `{found}`"),
-            );
-        }
-        if matches!(checked.ty, Type::Union(_) | Type::Tagged(_)) {
-            let message = format!(
-                "a condition must be a `boolean`, found `{}`",
-                type_name(&checked.ty)
-            );
+            let message = format!("a condition cannot be a `{found}`");
             return self.needs_narrowing(expr.pos, expr, message, None);
         }
-        let comparison = match checked.ty {
-            Type::Nullable(_, nothing) => format!("{subject} !== {}", nothing.word()),
-            Type::String => format!("{subject} !== \"\""),
-            Type::Array(..) => format!("{subject}.length > 0"),
-            _ => format!("{subject} !== 0"),
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::Truthy(Box::new(checked)),
+        })
+    }
+
+    fn logical_condition(
+        &mut self,
+        op: BinaryOp,
+        left: &ast::Expr,
+        right: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        let facts = self.facts(left);
+        let checked_left = self.condition(left);
+        let before = self.narrowed.clone();
+        let proved = if op == BinaryOp::And {
+            facts.when_true
+        } else {
+            facts.when_false
         };
-        self.fail_with_help(
-            expr.pos,
-            format!(
-                "a condition must be a `boolean`, found `{}`",
-                type_name(&checked.ty)
-            ),
-            format!("compare explicitly, for example `{comparison}`"),
-        )
+        // The right side runs only when the left one allows it.
+        self.narrowed = narrow::both(&before, &proved);
+        let checked_right = self.condition(right);
+        self.narrowed = before;
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::Binary {
+                op,
+                left: Box::new(checked_left?),
+                right: Box::new(checked_right?),
+            },
+        })
     }
 
     /// `typeof value === "tag"`
@@ -104,5 +112,15 @@ impl Checker {
                 }
             },
         })
+    }
+}
+
+/// Whether tsrs can tell if a value of this type counts as true. A union of
+/// kinds, such as `number | string`, it cannot yet.
+fn can_be_condition(ty: &Type) -> bool {
+    match ty {
+        Type::Union(_) | Type::Void => false,
+        Type::Nullable(inner, _) => can_be_condition(inner),
+        _ => true,
     }
 }

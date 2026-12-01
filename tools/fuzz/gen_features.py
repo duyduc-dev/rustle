@@ -317,7 +317,7 @@ class Program:
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
                  "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter"]
         if depth > 0:
-            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped"]
+            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy"]
         kind = R.choice(kinds)
         if kind == "trace":
             return [f"{pad}trace += `${{{R.choice([self.number(d), self.string(d)])}}};`;"]
@@ -397,6 +397,20 @@ class Program:
             i = self.name("i")
             return [f"{pad}for (let {i}: i32 = 0; {i} < {R.randint(1, 3)}; {i}++) {{"] \
                 + self.block(depth - 1, indent + 1) + [f"{pad}}}"]
+        if kind == "truthy":
+            n = self.name("y")
+            one = lambda: R.choice([self.number(1), self.string(1), "maybe", "maybe?.n", "maybe?.tag", "maybe?.extra",
+                                    "nums", "one.next", f"({self.number(1)} % 3)", f"({self.number(1)} / 2 - 1)",
+                                    "map.get(\"a\")", "holder.held", "text.slice(1)", "maybe?.list.length"])
+            condition = lambda: R.choice([one(), f"!{one()}", f"!!{one()} && {one()}", f"{one()} || {one()}",
+                                          f"Boolean({one()}) === Boolean({one()})", self.boolean(1)])
+            # From a property, so that nothing is known about it yet.
+            return [f"{pad}{{", f"{pad}  const {n}: Item | null = holder.held;",
+                    f"{pad}  if ({n} && {condition()}) {{", f"{pad}    trace += {n}.tag;", f"{pad}  }}",
+                    f"{pad}  if (!{n} || {condition()}) {{", f"{pad}    trace += \"0\";", f"{pad}  }} else {{",
+                    f"{pad}    trace += {n}.n;", f"{pad}  }}",
+                    f"{pad}  trace += `${{{condition()} ? 1 : 0}}${{!{one()}}}`;",
+                    f"{pad}  if ({condition()}) {{"] + self.block(depth - 1, indent + 2, 2) + [f"{pad}  }}", f"{pad}}}"]
         if kind == "untyped":
             # Arrow functions that leave out their types.
             n = self.name("u")

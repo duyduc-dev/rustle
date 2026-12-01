@@ -17,6 +17,7 @@ mod page;
 mod readonly;
 mod strings_arrays;
 mod texts;
+mod truthy;
 mod undefined;
 mod unions;
 

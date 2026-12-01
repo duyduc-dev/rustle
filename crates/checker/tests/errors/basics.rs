@@ -3,15 +3,6 @@
 use super::expect_error;
 
 #[test]
-fn conditions_must_be_boolean() {
-    let message = "a condition must be a `boolean`, found `number`";
-    expect_error("if (n) {}", message);
-    expect_error("while (n) {}", message);
-    expect_error("for (; n; ) {}", message);
-    expect_error("if (i) {}", "a condition must be a `boolean`, found `i32`");
-}
-
-#[test]
 fn operators_check_their_operands() {
     expect_error(
         "n = n + b;",
@@ -26,7 +17,6 @@ fn operators_check_their_operands() {
         "operator `&&` needs `boolean` operands, found `number` and `boolean`",
     );
     expect_error("b = n === b;", "cannot compare `number` with `boolean`");
-    expect_error("b = !n;", "operator `!` needs a `boolean`, found `number`");
     expect_error("n = -b;", "operator `-` needs a number, found `boolean`");
 }
 

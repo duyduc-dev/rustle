@@ -28,10 +28,6 @@ fn nullable_values_must_be_checked() {
         "let t: string = \"a\" + s;",
         "cannot turn `string | null` into text",
     );
-    expect_null_error(
-        "if (a) {}",
-        "a condition must be a `boolean`, found `Node | null`",
-    );
 }
 
 /// Each of these uses a variable where a check no longer, or never, applies.

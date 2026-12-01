@@ -4,6 +4,7 @@ use crate::ast::DomOp;
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::TypeKind;
+use crate::ast::UnaryOp;
 use crate::expressions::query_method;
 use crate::lower::DOCUMENT_HELP;
 use crate::lower::Lowered;
@@ -114,6 +115,11 @@ impl Lowerer {
         callee: &js::IdentifierReference,
     ) -> Lowered<ExprKind> {
         let name = callee.name.as_str();
+        // `Boolean(x)` is `!!x`.
+        let own = self.has_value(name) || self.has_type(name);
+        if name == "Boolean" && !own {
+            return self.boolean_of(node);
+        }
         if let Some(func) = self.number_function(name) {
             return Ok(ExprKind::NumberOp {
                 func,
@@ -141,6 +147,23 @@ impl Lowerer {
             callee: function,
             args: self.arguments(&node.arguments)?,
         })
+    }
+
+    fn boolean_of(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
+        let mut args = self.arguments(&node.arguments)?;
+        let (Some(value), true) = (args.pop(), args.is_empty()) else {
+            return Err(self.error(node.span, "`Boolean` expects 1 argument"));
+        };
+        let pos = value.pos;
+        let not = |operand| ExprKind::Unary {
+            op: UnaryOp::Not,
+            operand: Box::new(operand),
+        };
+        let once = Expr {
+            pos,
+            kind: not(value),
+        };
+        Ok(not(once))
     }
 
     pub(crate) fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {

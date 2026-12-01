@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M53, callbacks without types.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M54, any value as a condition.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -882,15 +882,47 @@ fn __throw(error: &str, message: &Str) -> ! { /* panics: see below */ }
   is reported on the console), and the program starts again from the beginning,
   so top-level variables lose their values.
 
+## Conditions
+
+```ts
+if (!user) return;
+if (user.name && count) { ... }
+```
+
+```rust
+if !(user).is_some() {
+    return;
+}
+if ((user.as_ref().unwrap().name.get()).length() != 0) && ((count) != 0) { ... }
+```
+
+As in JavaScript, any value can be a condition, in `if`, loops, `? :`, `!`,
+`Boolean(x)`, `console.assert`, and on both sides of `&&` and `||` there:
+
+| Type | False when | In Rust |
+|---|---|---|
+| `number` | `0`, `-0` or `NaN` | `f64::abs(x) > 0.0`, which none of the three passes |
+| `i32` | `0` | `x != 0` |
+| `string` | `""` | `x.length() != 0` |
+| an object, array, `Map`, function or element | never | `true` |
+| `T \| null`, `T \| undefined` | there is no value, or the value is false | `x.is_some_and(..)`: is there a value, and does it pass |
+
+A check narrows as `!== null` does: after `if (!user) return;`, `user` is there.
+A false condition proves `null` only for what is always true when present: after
+`if (count)` fails, `count` may still be `0`.
+
+Not yet: `a || b` and `a && b` giving one of their sides outside a condition
+(use `??` or `? :`), a union of kinds as a condition, and a `filter` or `find`
+callback returning anything but a `boolean`.
+
 ## Type errors
 
 All type errors are reported in one run:
 
 ```
-app.ts:2:7: error: a condition must be a `boolean`, found `number`
-  2 |   if (n) {
+app.ts:2:7: error: cannot compare `number` with `string`
+  2 |   if (n === "") {
     |       ^
-    = help: compare explicitly, for example `n !== 0`
 
 app.ts:3:9: error: expected `number`, found `boolean`
   3 |     n = true;
@@ -906,7 +938,8 @@ app.ts:5:21: error: expected `i32`, found `number`
 
 Checks that are stricter than TypeScript:
 
-- A condition must be a `boolean`. There is no truthiness.
+- A union of kinds, such as `number | string`, cannot be a
+  [condition](#conditions) until `typeof` has narrowed it.
 - `===` needs two numbers or two booleans.
 - A function that returns a value must do so on every path.
 

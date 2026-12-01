@@ -85,6 +85,7 @@ impl Checker {
                 op: UnaryOp::Not,
                 operand,
             } => self.facts(operand).negated(),
+            ExprKind::Variable { id, .. } => self.truthy_facts(*id),
             ExprKind::Binary {
                 op: BinaryOp::And,
                 left,
@@ -132,6 +133,32 @@ impl Checker {
             Some(member) => self.check_of(id, Kinds::from([Kind::Object(member)])),
             None => Facts::default(),
         }
+    }
+
+    /// What `if (x)` proves. True, `x` is there. False, it is `null` only if
+    /// what it may hold otherwise always counts as true: `0` and `""` do not.
+    fn truthy_facts(&self, id: BindingId) -> Facts {
+        let Some(Type::Nullable(inner, _)) = self.variables.get(&id) else {
+            return Facts::default();
+        };
+        let counts_always = matches!(
+            **inner,
+            Type::Object(_)
+                | Type::Tagged(_)
+                | Type::Array(..)
+                | Type::Map(..)
+                | Type::Set(_)
+                | Type::Function { .. }
+                | Type::Element
+                | Type::Input
+                | Type::KeyboardEvent
+                | Type::SubmitEvent
+        );
+        let mut facts = self.check_of(id, Kinds::from([Kind::Null])).negated();
+        if !counts_always {
+            facts.when_false = Narrowed::default();
+        }
+        facts
     }
 
     /// The facts from a check that is true when a variable holds one of `kinds`.

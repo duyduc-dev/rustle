@@ -24,21 +24,17 @@ impl Checker {
         {
             return Some(number_literal(value, expected));
         }
-        let hint = match op {
-            UnaryOp::Negate => expected,
-            UnaryOp::Not | UnaryOp::BitNot => None,
+        let (checked, symbol) = match op {
+            // Any value is true or false.
+            UnaryOp::Not => (self.condition(operand)?, "!"),
+            UnaryOp::Negate => (self.value(operand, expected)?, "-"),
+            UnaryOp::BitNot => (self.value(operand, None)?, "~"),
         };
-        let checked = self.value(operand, hint)?;
-        let (accepted, symbol, needs) = match op {
-            UnaryOp::Negate => (is_numeric(&checked.ty), "-", "a number"),
-            UnaryOp::Not => (checked.ty == Type::Boolean, "!", "a `boolean`"),
-            UnaryOp::BitNot => (is_numeric(&checked.ty), "~", "a number"),
-        };
-        if !accepted {
+        if op != UnaryOp::Not && !is_numeric(&checked.ty) {
             let found = type_name(&checked.ty);
             return self.fail(
                 expr.pos,
-                format!("operator `{symbol}` needs {needs}, found `{found}`"),
+                format!("operator `{symbol}` needs a number, found `{found}`"),
             );
         }
         // The bits of a number make an `i32`.

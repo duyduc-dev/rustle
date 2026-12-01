@@ -64,10 +64,6 @@ fn members_are_checked() {
         "o.id /= 2;",
         "`/=` produces a `number`, which cannot be stored in the `i32` field `id`",
     );
-    expect_object_error(
-        "if (p) {}",
-        "a condition must be a `boolean`, found `Point`",
-    );
     expect_object_error("let s: string = `${p}`;", "cannot turn `Point` into text");
 }
 

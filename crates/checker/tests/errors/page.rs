@@ -50,10 +50,6 @@ fn only_part_of_an_element_is_supported() {
         "property `title` cannot be assigned on `HTMLElement`",
     );
     expect_page_error(
-        "if (e) {}",
-        "a condition must be a `boolean`, found `HTMLElement`",
-    );
-    expect_page_error(
         "const t: string = `${e}`;",
         "cannot turn `HTMLElement` into text",
     );

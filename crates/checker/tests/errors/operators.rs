@@ -4,10 +4,6 @@ use super::{expect_accepted, expect_error};
 
 #[test]
 fn conditionals_check_their_parts() {
-    expect_error(
-        "n = n ? 1 : 2;",
-        "a condition must be a `boolean`, found `number`",
-    );
     expect_error("n = b ? 1 : true;", "expected `number`, found `boolean`");
     expect_error("i = b ? i : n;", "expected `i32`, found `number`");
     expect_error(
@@ -67,10 +63,6 @@ fn console_methods_check_their_arguments() {
         (
             "console.assert();",
             "`console.assert` expects at least 1 argument, found 0",
-        ),
-        (
-            "console.assert(n);",
-            "a condition must be a `boolean`, found `number`",
         ),
         (
             "console.table();",
