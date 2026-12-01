@@ -317,7 +317,7 @@ class Program:
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
                  "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter"]
         if depth > 0:
-            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy"]
+            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy", "taken_apart"]
         kind = R.choice(kinds)
         if kind == "trace":
             return [f"{pad}trace += `${{{R.choice([self.number(d), self.string(d)])}}};`;"]
@@ -414,6 +414,15 @@ class Program:
                     f"{pad}    trace += {n}.n;", f"{pad}  }}",
                     f"{pad}  trace += `${{{condition()} ? 1 : 0}}${{!{one()}}}`;",
                     f"{pad}  if ({condition()}) {{"] + self.block(depth - 1, indent + 2, 2) + [f"{pad}  }}", f"{pad}}}"]
+        if kind == "taken_apart":
+            n = self.name("z")
+            return [f"{pad}{{", f"{pad}  const {n}list: i32[] = {self.array(d)};",
+                    f"{pad}  const [{n}a = {self.number(1)} % 9, , {n}b = tick(\"z\"), ...{n}rest] = {n}list;",
+                    f"{pad}  const {{ extra: {n}e = tick(\"e\") + {n}a % 7, tag: {n}t }} = {self.item(d)};",
+                    f"{pad}  const {{ n: {n}n, list: [] = [] = [] }} = one;" if False else f"{pad}  const {{ n: {n}n }} = one;",
+                    f"{pad}  {n}rest.push({n}n);",
+                    f"{pad}  trace += `${{{n}a}}${{{n}b}}${{{n}rest.join()}}${{{n}e}}${{{n}t}}${{{n}list.length}}`;",
+                    f"{pad}}}"]
         if kind == "untyped":
             # Arrow functions that leave out their types.
             n = self.name("u")

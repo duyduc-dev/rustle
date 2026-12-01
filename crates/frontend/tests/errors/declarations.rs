@@ -102,39 +102,32 @@ fn rejects_unsupported_type_declarations() {
 
 #[test]
 fn destructured_parameters_have_rules() {
-    let only = "only an object can be taken apart in a parameter";
-    let plain = "defaults and nested patterns are not supported in a destructuring";
+    let plain = "nested patterns are not supported in a destructuring";
     for (source, message) in [
-        ("function f([a]: number[]): void {}", only),
         ("function f({ a: { b } }: P): void {}", plain),
-        ("function f({ a = 1 }: P): void {}", plain),
+        ("function f([[a]]: number[][]): void {}", plain),
         (
             "function f({ a, ...rest }: P): void {}",
-            "`...` is not supported in a destructuring",
+            "`...` is not supported in an object pattern",
         ),
         (
             "function f({ a }): void {}",
             "a destructured parameter needs a type annotation, as in `{ a }: T`",
         ),
         (
-            "interface P { a: number } function f({ a }: P, a: number): void {}",
+            "function f({ a }: P, a: number): void {}",
             "`a` is already declared in this scope",
         ),
         (
-            "interface P { a: number } function f({ a }: P): void { const a: number = 1; }",
+            "function f({ a }: P): void { const a: number = 1; }",
             "`a` is already declared in this scope",
         ),
         (
-            "interface P { a: number } function f({ a }: P, b: number = a): void {}",
+            "function f({ a }: P, b: number = a): void {}",
             "`a` is used before its declaration",
         ),
     ] {
-        let source = format!("interface Q {{ x: number }}\n{source}");
-        let source = if source.contains("interface P") {
-            source
-        } else {
-            source.replacen('\n', "\ninterface P { a: number }\n", 1)
-        };
+        let source = format!("interface P {{ a: number }}\n{source}");
         match tsrs_frontend::parse("t.ts", &source) {
             Ok(_) => panic!("expected an error for: {source}"),
             Err(error) => assert_eq!(error.message, message, "{source}"),

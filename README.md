@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M55, `||` values, `_` and `String(x)`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M56, destructuring arrays and defaults.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -544,23 +544,36 @@ for word in text.split(&Str::ascii(" ")).iter() {
 
 ```ts
 const { x, y: height }: Point = point;
+const [first, , third = 0, ...others] = items;
 for (const [word, count] of counts) { ... }
 ```
 
 ```rust
-let __source7: Rc<Point> = Rc::clone(&point);
-let x: i32 = __source7.x.get();
-let height: i32 = __source7.y.get();
+let __source0: Rc<Point> = Rc::clone(&point);
+let x: i32 = __source0.x.get();
+let height: i32 = __source0.y.get();
+let __source3: Array<i32> = items.clone(); // another handle, not a copy
+let first: i32 = __source3.get(0);
+let third: i32 = __source3.at(2.0).unwrap_or_else(|| 0);
+let others: Array<i32> = __source3.slice_from(3.0);
 for (word, count) in counts.entries() { ... }
 ```
 
-- An object can be taken apart into plain names: in a declaration with a type
-  annotation, as the variable of `for ... of`, or as a parameter.
+- Objects and arrays can be taken apart into plain names: in a declaration, with
+  or without a type, as a parameter, and (objects) as the variable of
+  `for ... of`.
+- An item that is not there **stops** the program, as `items[5]` does, where
+  JavaScript gives `undefined`. With a default, the default is used.
+- A **default** applies where the value is `undefined`, as in JavaScript, and is
+  worked out only then. So it needs a property that may be `undefined` (`a?: T`)
+  or an array item; elsewhere it is an error, as it would never be used. An item
+  that may itself be `null` cannot have one.
+- `...rest` works in an array pattern: it is a new array of the items left.
 - A map's pairs can be looped over, as `of map` or `of map.entries()`, and an
   array's positions with their items, as `of items.entries()`. The position is an
   `i32`.
-- Not supported: defaults inside a pattern, `...`, nested patterns, arrays
-  (JavaScript gives `undefined` past the end) and patterns at the top level.
+- Not supported: `...` in an object pattern, nested patterns, patterns at the top
+  level, and assigning to a pattern, as in `[a, b] = [b, a]`.
 
 ### Destructured parameters
 

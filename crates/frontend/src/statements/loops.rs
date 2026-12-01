@@ -1,8 +1,6 @@
 //! Loops.
 
 use crate::ast::BindingId;
-use crate::ast::Expr;
-use crate::ast::ExprKind;
 use crate::ast::Stmt;
 use crate::ast::StmtKind;
 use crate::lower::Lowered;
@@ -123,18 +121,11 @@ impl Lowerer {
             BindingPattern::ObjectPattern(pattern) => {
                 // The item gets a name of its own, and the body begins by taking
                 // it apart.
-                let id = self.next_id;
-                self.next_id += 1;
+                let pos = self.position(pattern.span);
+                let (source, id) = self.held_value("__source", pos);
                 let name = format!("__source{id}");
-                let source = Expr {
-                    pos: self.position(pattern.span),
-                    kind: ExprKind::Variable {
-                        id,
-                        name: name.clone(),
-                    },
-                };
                 let mut body = Vec::new();
-                self.parts(pattern, &source, &mut body)?;
+                self.parts(&declarator.id, &source, &mut body)?;
                 body.extend(self.loop_body(&node.body)?);
                 (id, name, None, body)
             }

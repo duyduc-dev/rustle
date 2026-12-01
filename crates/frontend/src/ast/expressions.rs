@@ -111,6 +111,13 @@ pub enum ExprKind {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// What the name `name` of a destructuring takes: `value`, or `fallback`
+    /// where that is `undefined`.
+    Defaulted {
+        value: Box<Expr>,
+        fallback: Box<Expr>,
+        name: String,
+    },
     /// `{ name: value, ... }`
     Object(Vec<Property>),
     /// `new Class(args)`

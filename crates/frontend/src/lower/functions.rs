@@ -88,11 +88,7 @@ impl Lowerer {
     ) -> Lowered<Param> {
         let plain = match &param.pattern {
             BindingPattern::BindingIdentifier(id) => Some(id),
-            BindingPattern::ObjectPattern(_) => None,
-            _ => {
-                let message = "only an object can be taken apart in a parameter";
-                return Err(self.error(param.span, message));
-            }
+            _ => None,
         };
         let unsupported = if param.optional && default.is_none() {
             Some("`?` parameters are only supported on functions, methods and constructors")

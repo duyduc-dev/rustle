@@ -240,20 +240,16 @@ fn maps_and_sets_say_what_they_hold() {
 fn only_some_destructuring_is_supported() {
     for (body, message) in [
         (
-            "const [x]: number[] = a;",
-            "only objects can be destructured here",
-        ),
-        (
-            "const { x } = a;",
-            "a destructuring needs a type annotation, as in `const { a }: T = value`",
+            "const [[x]]: number[][] = [];",
+            "nested patterns are not supported in a destructuring",
         ),
         (
             "const { ...rest }: number = n;",
-            "`...` is not supported in a destructuring",
+            "`...` is not supported in an object pattern",
         ),
         (
-            "let p: number = 1; const { x = 1 }: number = p;",
-            "defaults and nested patterns are not supported in a destructuring",
+            "const { x: { y } }: number = n;",
+            "nested patterns are not supported in a destructuring",
         ),
         (
             "for (const [a] of n) {}",

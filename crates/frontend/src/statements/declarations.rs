@@ -27,13 +27,9 @@ impl Lowerer {
             return Err(self.error(declaration.span, "`declare` is not supported"));
         }
         for declarator in &declaration.declarations {
-            if let BindingPattern::ObjectPattern(object) = &declarator.id {
-                self.destructured(declarator, object, out)?;
-                continue;
-            }
             let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-                let message = "only objects can be destructured here";
-                return Err(self.error(declarator.span, message));
+                self.destructured(declarator, out)?;
+                continue;
             };
             let name = id.name.as_str();
             if declarator.definite {

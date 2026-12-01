@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn patterns() {
+    check("tests/run/patterns.ts");
+}
+
+#[test]
 fn or_values() {
     check("tests/run/or_values.ts");
 }

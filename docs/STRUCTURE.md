@@ -20,7 +20,7 @@ splitting a TS class across files.
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `const_functions`, `defaults`, `early_calls`, `exports`, `function_body`, `functions`, `globals`, `imports`, `initializer`, `lowerer`, `program`, `reserved`, `setup`, `statics`, `top_level` |
 | `parse.rs` | Parses the files with oxc and lowers them into one program. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup`, `visible` |
-| `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `switch`, `throw` |
+| `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `pattern_parts`, `switch`, `throw` |
 | `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `accessors`, `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
 
 ## `crates/checker/src`: check types
@@ -28,7 +28,7 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `callback_types`, `calls`, `context`, `each_entry`, `returns`, `sort` |
-| `conversions/` | Making a value fit the type that is wanted. Files: `ambiguous`, `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `readonly`, `texts`, `unions` |
+| `conversions/` | Making a value fit the type that is wanted. Files: `ambiguous`, `coalesce`, `convert`, `defaulted`, `elements`, `expect`, `fallback`, `nullable`, `readonly`, `texts`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `queries`, `timers` |
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `or_value`, `string_methods`, `text`, `text_comparisons`, `unary`, `value`, `variables` |

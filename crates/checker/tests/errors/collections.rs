@@ -167,6 +167,47 @@ fn a_name_taken_from_nothing_can_still_be_used() {
 }
 
 #[test]
+fn arrays_and_defaults_in_patterns_are_checked() {
+    let source = |body: &str| {
+        format!(
+            "interface P {{ x?: i32; y: i32; n: i32 | null; }}\n\
+             function f(p: P, a: i32[], m: (i32 | null)[], i: i32): void {{ {body} }}"
+        )
+    };
+    for (body, message) in [
+        (
+            "const { y = 1 } = p;",
+            "`y` is a `i32`, never `undefined`, so its default is never used",
+        ),
+        (
+            "const { n = 1 } = p;",
+            "`n` is a `i32 | null`, never `undefined`, so its default is never used",
+        ),
+        (
+            "const [v = 1] = m;",
+            "`v` may get `null` or `undefined`, which tsrs cannot tell apart, so it cannot have a default",
+        ),
+        ("const { x = \"a\" } = p;", "expected `i32`, found `string`"),
+        (
+            "const [v]: string[] = a;",
+            "expected `string[]`, found `i32[]`",
+        ),
+        ("const [v] = i;", "`number` cannot be indexed"),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "const { x = 1, y } = p; const t: i32 = x + y; const [b, c = 2, ...rest] = a; \
+         const s: i32 = b + c + rest.length; const [, d] = m; const e: i32 | null = d; const [x2, y2] = [i, 2]; \
+         const g = ([h]: i32[]): i32 => h; const { y: renamed }: P = p; const u: i32 = renamed;",
+    ));
+}
+
+#[test]
 fn spread_is_checked() {
     let source = |body: &str| {
         format!(

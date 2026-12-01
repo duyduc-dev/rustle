@@ -1,0 +1,12 @@
+{
+  "calls": {
+    "objects": [[0], [1], [2], [3]],
+    "arrays": [[0], [5]],
+    "defaults": [[0], [1], [2]],
+    "parameters": [[0], [2], [3]],
+    "short": [[2]]
+  },
+  "messages": [
+    { "fn": "short", "args": [1], "file": "patterns.ts", "marker": "short", "reason": "index 1 is out of range for length 1" }
+  ]
+}

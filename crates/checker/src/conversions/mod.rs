@@ -3,6 +3,7 @@
 mod ambiguous;
 mod coalesce;
 mod convert;
+mod defaulted;
 mod elements;
 mod expect;
 mod fallback;
