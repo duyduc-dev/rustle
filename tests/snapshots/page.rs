@@ -1305,7 +1305,33 @@ fn counting(r#box: HTMLElement) {
     });
 }
 
-// from page.ts:595
+// from page.ts:596
+fn asserting(r#box: HTMLElement, log: Rc<Log>) {
+    // from page.ts:597
+    let field: HTMLElement = __web::create_element(&Str::ascii("input"));
+    // from page.ts:598
+    field.set_attribute(&Str::ascii("id"), Str::literal(39, "asserted"));
+    // from page.ts:599
+    r#box.append_child(&field);
+    // from page.ts:600
+    let input: HTMLInputElement = __web::as_input(__web::get_element_by_id(&Str::literal(39, "asserted")).expect("a value is missing where `!` or `as` says there is one"));
+    // from page.ts:601
+    input.set_value(Str::ascii("typed"));
+    // from page.ts:602
+    let again: HTMLInputElement = __web::query_input(&Str::literal(40, "#asserted")).expect("a value is missing where `!` or `as` says there is one");
+    // from page.ts:603
+    let gone: Option<HTMLInputElement> = match __web::get_element_by_id(&Str::ascii("nothing")) { Some(__found) => Some(__web::as_input(__found)), None => None };
+    // from page.ts:604
+    let found: HTMLInputElement = r#box.query_input(&Str::ascii("input")).expect("a value is missing where `!` or `as` says there is one");
+    // from page.ts:605
+    let shown: Str = __web::as_input(field.clone()).value();
+    // from page.ts:606
+    __web::get_element_by_id(&Str::literal(39, "asserted")).expect("a value is missing where `!` or `as` says there is one").set_attribute(&Str::ascii("name"), Str::ascii("seen"));
+    // from page.ts:607
+    log.line(Str::concat(&[&input.value(), &Str::ascii(" "), &again.value(), &Str::ascii(" "), &Str::from(gone.is_none()), &Str::ascii(" "), &found.get_attribute(&Str::ascii("name")).unwrap_or_else(|| Str::ascii("-")), &Str::ascii(" "), &shown]));
+}
+
+// from page.ts:610
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "main")]
 pub fn __export_main() {
@@ -1314,54 +1340,56 @@ pub fn __export_main() {
     __web::leave(__call);
 }
 
-// from page.ts:595
+// from page.ts:610
 fn main() {
-    // from page.ts:596
+    // from page.ts:611
     let app: Option<HTMLElement> = __web::get_element_by_id(&Str::ascii("app"));
-    // from page.ts:597
+    // from page.ts:612
     if app.is_none() {
-        // from page.ts:598
+        // from page.ts:613
         return;
     }
-    // from page.ts:600
-    let log: Rc<Log> = Log::new(make(Str::ascii("ul"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:601
-    reading(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:602
-    handles(Rc::clone(&log));
-    // from page.ts:603
-    order(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:604
-    moving(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:605
-    finding(Rc::clone(&log));
-    // from page.ts:606
-    text(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:607
-    clicking(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:608
-    attributes(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:609
-    removing(app.clone().unwrap(), Rc::clone(&log));
-    // from page.ts:610
-    inputs(make(Str::ascii("section"), Str::ascii(""), app.clone().unwrap()), Rc::clone(&log));
-    // from page.ts:611
-    printing(make(Str::ascii("article"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:612
-    styling(make(Str::ascii("aside"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:613
-    listing(make(Str::ascii("header"), Str::ascii(""), app.clone().unwrap()));
-    // from page.ts:614
-    around(make(Str::ascii("main"), Str::ascii(""), app.clone().unwrap()));
     // from page.ts:615
-    watching(make(Str::ascii("figure"), Str::ascii(""), app.clone().unwrap()));
+    let log: Rc<Log> = Log::new(make(Str::ascii("ul"), Str::ascii(""), app.clone().unwrap()));
     // from page.ts:616
-    timing(make(Str::ascii("footer"), Str::ascii(""), app.clone().unwrap()));
+    reading(app.clone().unwrap(), Rc::clone(&log));
     // from page.ts:617
+    handles(Rc::clone(&log));
+    // from page.ts:618
+    order(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:619
+    moving(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:620
+    finding(Rc::clone(&log));
+    // from page.ts:621
+    text(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:622
+    clicking(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:623
+    attributes(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:624
+    removing(app.clone().unwrap(), Rc::clone(&log));
+    // from page.ts:625
+    inputs(make(Str::ascii("section"), Str::ascii(""), app.clone().unwrap()), Rc::clone(&log));
+    // from page.ts:626
+    printing(make(Str::ascii("article"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:627
+    styling(make(Str::ascii("aside"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:628
+    listing(make(Str::ascii("header"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:629
+    around(make(Str::ascii("main"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:630
+    watching(make(Str::ascii("figure"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:631
+    timing(make(Str::ascii("footer"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:632
     counting(make(Str::ascii("nav"), Str::ascii(""), app.clone().unwrap()));
+    // from page.ts:633
+    asserting(make(Str::ascii("address"), Str::ascii(""), app.clone().unwrap()), Rc::clone(&log));
 }
 
-// from page.ts:621
+// from page.ts:637
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "read")]
 pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
@@ -1371,13 +1399,13 @@ pub fn __export_read(id: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from page.ts:621
+// from page.ts:637
 fn read(id: Str) -> Str {
-    // from page.ts:622
+    // from page.ts:638
     return find(id.clone()).text_content();
 }
 
-// from page.ts:625
+// from page.ts:641
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "write")]
 pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64) {
@@ -1386,17 +1414,17 @@ pub fn __export_write(id: js_sys::JsString, value: js_sys::JsString, times: f64)
     __web::leave(__call);
 }
 
-// from page.ts:625
+// from page.ts:641
 fn write(id: Str, value: Str, times: i32) {
-    // from page.ts:626
+    // from page.ts:642
     let element: HTMLElement = find(id.clone());
-    // from page.ts:627
+    // from page.ts:643
     {
         let mut i: i32 = 0;
         while i < times {
-            // from page.ts:628
+            // from page.ts:644
             element.set_text_content(Str::concat(&[&value, &Str::from(i)]));
-            // from page.ts:627
+            // from page.ts:643
             i += 1;
         }
     }

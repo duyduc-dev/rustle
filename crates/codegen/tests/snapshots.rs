@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn assertions() {
+    check("tests/run/assertions.ts");
+}
+
+#[test]
 fn patterns() {
     check("tests/run/patterns.ts");
 }

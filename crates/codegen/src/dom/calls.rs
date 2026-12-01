@@ -5,7 +5,7 @@ use crate::dom::flag_name;
 use crate::dom::methods;
 use crate::generator::Generator;
 use crate::needs::Need;
-use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind};
+use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind, Type};
 
 impl Generator {
     pub(crate) fn dom(&mut self, op: DomOp, args: &[Expr]) -> String {
@@ -21,6 +21,17 @@ impl Generator {
                 let name = if input { "closest_input" } else { "closest" };
                 let element = self.borrowed(element);
                 format!("{element}.{name}({})", self.lent(selector))
+            }
+            (DomOp::AsInput, [element]) => {
+                let value = self.expression(element);
+                match element.ty {
+                    // A `match`, not `map`, keeps the line for a stop.
+                    Type::Nullable(..) => format!(
+                        "match {value} {{ Some(__found) => Some(__web::as_input(__found)), \
+                         None => None }}"
+                    ),
+                    _ => format!("__web::as_input({value})"),
+                }
             }
             (DomOp::Matches, [element, selector]) => {
                 let element = self.borrowed(element);

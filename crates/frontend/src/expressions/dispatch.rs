@@ -50,6 +50,10 @@ impl Lowerer {
             Expression::StaticMemberExpression(node) => self.member(node)?,
             Expression::ComputedMemberExpression(node) => self.index(node)?,
             Expression::ChainExpression(node) => return self.chain(node),
+            Expression::TSNonNullExpression(node) => {
+                ExprKind::Present(Box::new(self.expression(&node.expression)?))
+            }
+            Expression::TSAsExpression(node) => self.assertion(node)?,
             other => return Err(self.unsupported(other)),
         };
         Ok(Expr {

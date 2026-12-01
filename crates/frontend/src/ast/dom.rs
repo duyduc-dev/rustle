@@ -19,6 +19,8 @@ pub enum DomOp {
     Closest {
         input: bool,
     },
+    /// `element as HTMLInputElement`, which stops if it is none.
+    AsInput,
     /// `element.matches(selector)`
     Matches,
     /// `element.focus()`

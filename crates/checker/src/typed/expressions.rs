@@ -27,6 +27,8 @@ pub enum ExprKind {
     Counter(String),
     /// Does a value that is no `boolean` count as true, as JavaScript has it?
     Truthy(Box<Expr>),
+    /// `value!`: what is inside, or the program stops.
+    Present(Box<Expr>),
     /// `left || right` as a value. If `left` counts as true, the value is
     /// `kept`, which reads it as the variable `__left`.
     Or {

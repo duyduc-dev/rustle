@@ -166,6 +166,14 @@ export function notInput(): void {
   const found: HTMLInputElement | null = document.querySelector("#app"); // stop: kind
 }
 
+export function missing(): void {
+  document.getElementById("nowhere")!.remove(); // stop: missing
+}
+
+export function notAnInput(): void {
+  const found = document.getElementById("app") as HTMLInputElement; // stop: as
+}
+
 export function badSelectorAll(): void {
   for (const found of document.querySelectorAll("p[")) { // stop: every
     found.remove();

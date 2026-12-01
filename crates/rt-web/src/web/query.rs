@@ -45,6 +45,12 @@ pub fn query_input(selector: &Str) -> Option<HTMLElement> {
     Some(input(query_selector(selector)?))
 }
 
+/// `element as HTMLInputElement`
+#[track_caller]
+pub fn as_input(element: HTMLElement) -> HTMLElement {
+    input(element)
+}
+
 /// `document.querySelectorAll(selector)`
 #[track_caller]
 pub fn query_selector_all(selector: &Str) -> Array<HTMLElement> {

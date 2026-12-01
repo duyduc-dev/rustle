@@ -118,6 +118,15 @@ pub enum ExprKind {
         fallback: Box<Expr>,
         name: String,
     },
+    /// `value!`
+    Present(Box<Expr>),
+    /// `value as T`
+    As {
+        value: Box<Expr>,
+        ty: Type,
+    },
+    /// `value as const`
+    AsConst(Box<Expr>),
     /// `{ name: value, ... }`
     Object(Vec<Property>),
     /// `new Class(args)`

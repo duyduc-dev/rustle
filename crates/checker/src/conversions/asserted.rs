@@ -1,0 +1,112 @@
+//! `value!`, `value as T` and `value as const`. TypeScript only believes them.
+//! tsrs looks, and stops the program where one is wrong.
+
+use crate::conversions::{converted, fits, without_null, wrap};
+use crate::dom::{as_input_query, dom};
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed::{self, DomOp};
+use tsrs_frontend::ast::{self, ExprKind, Type};
+
+impl Checker {
+    /// `value!`: it is there.
+    pub(crate) fn present(
+        &mut self,
+        value: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        let mut found = self.either(value, expected)?;
+        if let Some(wanted @ Type::Input) = expected {
+            found = as_input_query(found, wanted);
+        }
+        Some(taken_out(found))
+    }
+
+    /// `value as T`
+    pub(crate) fn asserted(&mut self, value: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        if without_null(target) == &Type::Input {
+            return self.as_input(value, target);
+        }
+        // A literal takes the type, as after a declaration.
+        if matches!(
+            value.kind,
+            ExprKind::Null | ExprKind::Undefined | ExprKind::Number(_) | ExprKind::Array(_)
+        ) {
+            return self.expect(value, target);
+        }
+        let mut found = self.either(value, Some(target))?;
+        // `x as T` of a `T | null` says that it is there.
+        if matches!(found.ty, Type::Nullable(..)) && !matches!(target, Type::Nullable(..)) {
+            found = taken_out(found);
+        }
+        if fits(&found.ty, target) {
+            return Some(converted(found, target));
+        }
+        self.convert(value, found, target)
+    }
+
+    /// `element as HTMLInputElement`, which the page is asked about.
+    fn as_input(&mut self, value: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        let wanted = without_null(target);
+        let found = self.either(value, Some(wanted))?;
+        let mut found = as_input_query(found, wanted);
+        // Said to be there: look for that first.
+        if !matches!(target, Type::Nullable(..)) {
+            found = taken_out(found);
+        }
+        let checked = match without_null(&found.ty) {
+            Type::Input => found,
+            Type::Element => {
+                let ty = match &found.ty {
+                    Type::Nullable(_, nothing) => Type::Nullable(Box::new(Type::Input), *nothing),
+                    _ => Type::Input,
+                };
+                dom(DomOp::AsInput, ty, vec![found])
+            }
+            _ => {
+                let message = format!(
+                    "a `{}` cannot be an `HTMLInputElement`",
+                    type_name(&found.ty)
+                );
+                return self.fail(value.pos, message);
+            }
+        };
+        match target {
+            Type::Nullable(_, nothing) if !matches!(checked.ty, Type::Nullable(..)) => {
+                Some(wrap(checked, *nothing))
+            }
+            _ => Some(checked),
+        }
+    }
+
+    /// `value as const`: a text stays the text it is.
+    pub(crate) fn as_const(
+        &mut self,
+        value: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        match &value.kind {
+            ExprKind::String(units) => match String::from_utf16(units) {
+                Ok(text) => self.expect(value, &Type::Text(vec![text])),
+                Err(_) => self.value(value, expected),
+            },
+            ExprKind::Number(_) | ExprKind::Boolean(_) => self.value(value, expected),
+            _ => self.fail(
+                value.pos,
+                "`as const` is only supported on a text, a number or a boolean",
+            ),
+        }
+    }
+}
+
+/// What is inside a value that may be missing, which the program stops without.
+/// Anything else is given back as it is.
+fn taken_out(value: typed::Expr) -> typed::Expr {
+    match &value.ty {
+        Type::Nullable(inner, _) => typed::Expr {
+            ty: (**inner).clone(),
+            kind: typed::ExprKind::Present(Box::new(value)),
+        },
+        _ => value,
+    }
+}

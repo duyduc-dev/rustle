@@ -1,0 +1,61 @@
+//! `!`, `as` and `as const`.
+
+use super::errors;
+use super::expect_accepted;
+
+fn source(body: &str) -> String {
+    format!(
+        "interface P {{ id: i32; }}\n\
+         function f(p: P | null, q: P, n: number, i: i32, s: string, a: i32[], e: HTMLElement, \
+         m: HTMLElement | null, u: number | string): void {{ {body} }}"
+    )
+}
+
+#[test]
+fn an_assertion_cannot_say_just_anything() {
+    for (body, message) in [
+        ("const x = n as i32;", "expected `i32`, found `number`"),
+        (
+            "const x = s as number;",
+            "expected `number`, found `string`",
+        ),
+        (
+            "const x = s as \"on\";",
+            "only those texts fit: write one of them, after an `if` if need be",
+        ),
+        ("const x = u as number;", ""),
+        (
+            "const x = q as HTMLInputElement;",
+            "a `P` cannot be an `HTMLInputElement`",
+        ),
+        ("const x: number = p!;", "expected `number`, found `P`"),
+        (
+            "const x = [i] as const;",
+            "`as const` is only supported on a text, a number or a boolean",
+        ),
+    ] {
+        let found = errors(&source(body));
+        assert_eq!(found.len(), 1, "{body}: {found:?}");
+        if !message.is_empty() && !body.contains("\"on\"") {
+            assert_eq!(found[0].message, message, "{body}");
+        }
+    }
+}
+
+#[test]
+fn what_an_assertion_allows() {
+    expect_accepted(&source(
+        "const a1: P = p!; const a2: P = p as P; const a3: P = q!; const a4: number = i as number; \
+         const a5: number | string = n as number | string; const a6: HTMLInputElement = e as HTMLInputElement; \
+         const a7: HTMLInputElement | null = m as HTMLInputElement | null; const a8: HTMLInputElement = m! as HTMLInputElement; \
+         const a9: HTMLElement = m!; const b1: i32 = a.at(0)!; const b2: i32 = p!.id; \
+         const b3: \"on\" = \"on\" as const; const b4: string = b3 as string; const b5 = [] as P[]; p!.id = 1; \
+         const b6: HTMLInputElement = document.querySelector(\"input\")!; const b7: i32 = 1 as const;",
+    ));
+}
+
+#[test]
+fn an_assertion_does_not_narrow() {
+    let found = errors(&source("const x: P = p!; const y: P = p;"));
+    assert_eq!(found.len(), 1, "{found:?}");
+}

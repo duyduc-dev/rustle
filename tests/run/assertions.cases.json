@@ -1,0 +1,12 @@
+{
+  "calls": {
+    "present": [[0], [3]],
+    "asserted": [[0], [5]],
+    "none": [[2]],
+    "asNone": [[1]]
+  },
+  "messages": [
+    { "fn": "none", "args": [0], "file": "assertions.ts", "marker": "none", "reason": "a value is missing where `!` or `as` says there is one" },
+    { "fn": "asNone", "args": [0], "file": "assertions.ts", "marker": "as", "reason": "a value is missing where `!` or `as` says there is one" }
+  ]
+}

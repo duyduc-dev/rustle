@@ -1,6 +1,7 @@
 //! Making a value fit the type that is wanted.
 
 mod ambiguous;
+mod asserted;
 mod coalesce;
 mod convert;
 mod defaulted;

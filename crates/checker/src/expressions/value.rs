@@ -83,6 +83,9 @@ impl Checker {
             | ExprKind::Document { .. }
             | ExprKind::MethodCall { .. } => self.used_call(expr, expected),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
+            ExprKind::Present(value) => self.present(value, expected),
+            ExprKind::As { value, ty } => self.asserted(value, ty),
+            ExprKind::AsConst(value) => self.as_const(value, expected),
             ExprKind::Defaulted {
                 value,
                 fallback,

@@ -110,6 +110,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Field { .. }
         | ExprKind::New { .. }
         | ExprKind::MethodCall { .. }
+        | ExprKind::Present(_)
         | ExprKind::Null
         | ExprKind::Wrap(_)
         | ExprKind::Unwrap(_)

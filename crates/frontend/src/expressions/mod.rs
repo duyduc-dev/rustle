@@ -3,6 +3,7 @@
 mod access;
 mod array_object;
 mod arrows;
+mod assertions;
 mod calls;
 mod conditional;
 mod console;

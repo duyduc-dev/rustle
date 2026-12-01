@@ -592,6 +592,21 @@ function counting(box: HTMLElement): void {
   });
 }
 
+// `!` and `as`, which TypeScript only believes and tsrs looks at.
+function asserting(box: HTMLElement, log: Log): void {
+  const field: HTMLElement = document.createElement("input");
+  field.setAttribute("id", "asserted");
+  box.appendChild(field);
+  const input = document.getElementById("asserted") as HTMLInputElement;
+  input.value = "typed";
+  const again = document.querySelector("#asserted")! as HTMLInputElement;
+  const gone = document.getElementById("nothing") as HTMLInputElement | null;
+  const found = box.querySelector("input")!;
+  const shown = (field as HTMLInputElement).value;
+  document.getElementById("asserted")!.setAttribute("name", "seen");
+  log.line(`${input.value} ${again.value} ${gone === null} ${found.getAttribute("name") ?? "-"} ${shown}`);
+}
+
 export function main(): void {
   const app: HTMLElement | null = document.getElementById("app");
   if (app === null) {
@@ -615,6 +630,7 @@ export function main(): void {
   watching(make("figure", "", app));
   timing(make("footer", "", app));
   counting(make("nav", "", app));
+  asserting(make("address", "", app), log);
 }
 
 // Exports see what earlier calls wrote.

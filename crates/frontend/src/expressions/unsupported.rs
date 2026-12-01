@@ -17,10 +17,7 @@ impl Lowerer {
             Expression::FunctionExpression(_) => {
                 "`function` expressions are not supported: use an arrow function"
             }
-            Expression::TSAsExpression(_) | Expression::TSTypeAssertion(_) => {
-                "type assertions are not supported"
-            }
-            Expression::TSNonNullExpression(_) => "the `!` operator is not supported yet",
+            Expression::TSTypeAssertion(_) => "write a type assertion as `value as T`",
             _ => "this expression is not supported",
         };
         self.error(span, message)

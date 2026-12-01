@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M56, destructuring arrays and defaults.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M57, `!` and `as`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -946,6 +946,35 @@ anything but a `boolean`.
 
 `_` can be used as a name, for a parameter that is not needed:
 `items.map((_, at) => at)`.
+
+## `!` and `as`
+
+```ts
+const box = document.getElementById("box")!;
+const input = document.getElementById("name") as HTMLInputElement;
+const count: i32 = counts.get("a")!;
+```
+
+```rust
+let r#box: HTMLElement = __web::get_element_by_id(&Str::ascii("box")).expect("a value is missing where `!` or `as` says there is one");
+let input: HTMLInputElement = __web::as_input(__web::get_element_by_id(&Str::ascii("name")).expect("..."));
+let count: i32 = counts.get(&Str::ascii("a")).expect("...");
+```
+
+TypeScript only believes these. tsrs **looks**, and `expect` stops the program,
+naming the line, where the claim is wrong: a missing value, or an element that is
+no `<input>`. JavaScript would carry on until something used it, if anything did.
+
+| Written | What it may say |
+|---|---|
+| `value!` | a `T \| null` or `T \| undefined` is there |
+| `value as T` | the same; or anything a variable of type `T` could be given, such as an `i32` as a `number` |
+| `element as HTMLInputElement` | the element is an `<input>`; also `as HTMLInputElement \| null` |
+| `"on" as const` | the text stays `"on"` |
+
+Other assertions, such as `as` from a `number | string` to a `number`, are
+errors: narrow with `typeof` or a check instead. Not yet: `<T>value`,
+`satisfies`, `as const` on arrays and objects, and `!` after a `?.` chain.
 
 ## Type errors
 
@@ -1958,7 +1987,8 @@ uses the page.
   input written in your own HTML is reached:
   `const name: HTMLInputElement | null = document.querySelector("#name");`. If
   what is found is not an `<input>`, the program **stops**. An input can be used
-  wherever an element is wanted.
+  wherever an element is wanted. [`as HTMLInputElement`](#-and-as) works too, as
+  in `document.getElementById("name") as HTMLInputElement`.
 - JavaScript's `querySelectorAll` does not give an array, so it can only be used
   in `Array.from(...)`, `[...]` or `for ... of`. TypeScript calls what it finds
   `Element`: write `querySelectorAll<HTMLElement>(s)` to satisfy it, or

@@ -102,6 +102,8 @@ async function domErrors({ open, call, click, text, seen }) {
     ["badClosest", "around", /selector/],
     ["badMatch", "match", /selector/],
     ["notInputs", "kinds", /not an <input>/],
+    ["missing", "missing", /value is missing where `!` or `as`/],
+    ["notAnInput", "as", /not an <input>/],
   ]) {
     await open("stops", "wasm");
     await call("main");

@@ -1,6 +1,7 @@
 //! Writes one expression, handing each kind to its own method.
 
 use crate::expressions::number;
+use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use crate::names::{global_name, rust_name};
 use crate::needs::Need;
@@ -20,6 +21,11 @@ impl Generator {
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::Counter(name) => self.counter_value(name),
             ExprKind::Truthy(value) => self.truthy(value),
+            ExprKind::Present(value) => {
+                let value = self.wrap(value, precedence(value) < UNARY);
+                let message = "a value is missing where `!` or `as` says there is one";
+                format!("{value}.expect(\"{message}\")")
+            }
             ExprKind::Or { left, kept, right } => self.or_text(left, kept, right),
             ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),
             ExprKind::Global(name) if self.once.contains(name) => {

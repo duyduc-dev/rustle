@@ -1,6 +1,7 @@
 //! Type errors that must be reported, and programs that must be accepted.
 
 mod accessors;
+mod assertions;
 mod basics;
 mod callbacks;
 mod closures;
