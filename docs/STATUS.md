@@ -106,6 +106,10 @@ to surprise:
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings.
+- An error just short of the engine's limit on nested calls may lose its report,
+  and so may an error in the next call (see
+  [stops](../README.md#running-out-of-stack-or-memory)). The stack check itself
+  no longer causes the second.
 - A top-level `let` cannot be narrowed by a check, and after a stop the top-level
   variables start again.
 - `console` shows properties in declaration order and functions without names,

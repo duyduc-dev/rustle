@@ -308,6 +308,10 @@ fn __exact_i32(value: f64) -> i32 {
 fn __stack_check() {
     let here = 0u8;
     if (std::hint::black_box(&here) as *const u8 as usize) < 64 * 1024 {
+        // The engine's own stack may run out while the panic is being reported,
+        // and Rust could then report nothing more in this instance. So ask for a
+        // fresh one first.
+        wasm_bindgen::handler::schedule_reinit();
         panic!("recursion is too deep");
     }
 }

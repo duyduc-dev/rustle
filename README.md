@@ -1430,7 +1430,12 @@ used to break the module for good, so those functions start with
 `__stack_check()`. Functions of the first kind are spared its cost, which was
 about 1.5x on `fib`.
 
-JS engines allow only some thousands of nested calls, here as in plain JS.
+JS engines allow only some thousands of nested calls, here as in plain JS. Their
+limit may cut off a call while it is reporting why it stopped, and Rust can then
+report nothing more in that instance. So `__stack_check()` asks for a fresh
+instance before it stops. Other errors do not: if one happens just short of the
+engine's limit, the next call may stop with a bare `unreachable` if it fails too.
+The call after that has a fresh instance.
 
 **Calls that are cut off.** When the engine ends a call with `RangeError`, or
 memory runs out inside Wasm, Rust gets no chance to clean up, and the memory the
