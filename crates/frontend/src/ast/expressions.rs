@@ -12,13 +12,13 @@ use crate::ast::Type;
 use crate::ast::TypeTag;
 use crate::ast::UnaryOp;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Expr {
     pub pos: Pos,
     pub kind: ExprKind,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum ExprKind {
     /// A numeric literal. Whether it is an `i32` or a `number` depends on where
     /// it is used, which the checker decides.
@@ -149,7 +149,7 @@ pub enum ExprKind {
 }
 
 /// One entry of an object literal.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Property {
     pub name: String,
     pub pos: Pos,

@@ -42,7 +42,7 @@ fn static_members_have_rules() {
         ),
         (
             "class D { static get d(): i32 { return 1; } }",
-            "getters and setters are not supported yet",
+            "`static` getters and setters are not supported yet",
         ),
         (
             "class D { static d = 1; static d(): void {} }",

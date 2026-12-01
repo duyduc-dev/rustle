@@ -1,5 +1,6 @@
 //! Interfaces, classes and objects.
 
+mod accessors;
 mod assign;
 mod construction;
 mod constructor;
@@ -10,6 +11,7 @@ mod members;
 mod spread;
 mod tagged;
 
+pub(crate) use accessors::*;
 pub(crate) use construction::*;
 pub(crate) use info::*;
 pub(crate) use literal::literal_text;

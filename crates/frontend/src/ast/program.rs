@@ -21,7 +21,7 @@ pub struct Pos {
     pub column: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Program {
     pub files: Files,
     /// Interfaces and classes.
@@ -53,7 +53,7 @@ pub enum TypeKind {
     Class,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct TypeDecl {
     pub name: String,
     pub kind: TypeKind,
@@ -68,7 +68,7 @@ pub struct TypeDecl {
     pub methods: Vec<Method>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Field {
     pub name: String,
     pub ty: Type,
@@ -79,20 +79,29 @@ pub struct Field {
     pub initializer: Option<Expr>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Method {
     pub private: bool,
+    /// For a `get` or a `set`: what is read or written by calling it.
+    pub accessor: Option<Accessor>,
     pub function: Function,
 }
 
+#[derive(Debug, Clone)]
+pub struct Accessor {
+    pub property: String,
+    /// `set`, not `get`.
+    pub setter: bool,
+}
+
 /// `const` or `let` at the top of the file.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Global {
     pub name: String,
     pub ty: Annotation,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Function {
     pub name: String,
     pub exported: bool,
@@ -113,7 +122,7 @@ pub struct Function {
 }
 
 /// An arrow function.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Arrow {
     /// Different for every arrow function in the file.
     pub id: usize,
@@ -126,7 +135,7 @@ pub struct Arrow {
     pub pos: Pos,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Param {
     pub id: BindingId,
     pub name: String,

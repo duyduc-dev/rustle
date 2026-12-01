@@ -16,13 +16,13 @@ pub enum Annotation {
     FromValue { constant: bool },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Stmt {
     pub pos: Pos,
     pub kind: StmtKind,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum StmtKind {
     /// `let` or `const`.
     Let {
@@ -113,7 +113,7 @@ pub enum StmtKind {
 }
 
 /// The cases that share one body, such as `case "a": case "b": ...`.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Case {
     pub tags: Vec<(String, Pos)>,
     /// `default:` is one of the labels. Only the last case can have it.

@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn accessors() {
+    check("tests/run/accessors.ts");
+}
+
+#[test]
 fn static_members() {
     check("tests/run/static_members.ts");
 }

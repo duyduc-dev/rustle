@@ -21,7 +21,7 @@ splitting a TS class across files.
 | `parse.rs` | Parses the files with oxc and lowers them into one program. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup`, `visible` |
 | `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `switch`, `throw` |
-| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
+| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `accessors`, `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
 
 ## `crates/checker/src`: check types
 
@@ -35,7 +35,7 @@ splitting a TS class across files.
 | `functions.rs` | Functions and methods. |
 | `inference.rs` | The type of a variable that writes none. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
-| `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
+| `objects/` | Interfaces, classes and objects. Files: `accessors`, `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
 | `statements/` | Statements. Files: `assign`, `branches`, `counters`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |

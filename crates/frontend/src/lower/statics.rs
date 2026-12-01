@@ -52,7 +52,7 @@ impl Lowerer {
                 ClassElement::MethodDefinition(node) if node.r#static => {
                     self.check_member_modifiers(node)?;
                     if node.kind != js::MethodDefinitionKind::Method {
-                        let message = "getters and setters are not supported yet";
+                        let message = "`static` getters and setters are not supported yet";
                         return Err(self.error(node.span, message));
                     }
                     (&node.key, false, false, node.accessibility)

@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M50, `static` members.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M51, getters and setters.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1162,10 +1162,54 @@ An interface becomes the same kind of struct, without the functions.
 - **Memory leak:** objects that refer to each other in a cycle are never freed.
 - Exported functions cannot take or return objects, and classes cannot be
   exported.
-- Not yet: inheritance, `implements`, getters and setters, parameter properties
+- Not yet: inheritance, `implements`, parameter properties
   (`constructor(private x: i32)`), methods in interfaces and object literals,
   generics.
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
+
+### Getters and setters
+
+```ts
+class Size {
+  private stored: number = 0;
+
+  get value(): number {
+    return this.stored;
+  }
+  set value(next: number) {
+    this.stored = next < 0 ? 0 : next;
+  }
+}
+
+size.value += 1;
+```
+
+```rust
+impl Size {
+    fn value(self: &Rc<Self>) -> f64 {
+        return self.stored.get();
+    }
+
+    fn __set_value(self: &Rc<Self>, next: f64) {
+        self.stored.set((if next < 0.0 { 0.0 } else { next }));
+    }
+}
+
+size.__set_value(size.value() + 1.0);
+```
+
+Rust has no properties that run code, so both are methods and each use is a call.
+The checker, which knows the type of `size`, decides which.
+
+- A getter writes its return type. A property may have a getter, a setter or both;
+  using the missing one is an error, where JavaScript would give `undefined` or
+  fail.
+- `private` can be written on either, and works for each by itself.
+- `+=`, `++` and the like call the getter, then the setter. For that, what is
+  before the dot must be a variable or `this`.
+- As with a method, `this.value` cannot be used in a constructor before every
+  field has a value.
+- Not yet: `static` getters and setters.
 
 ### `static` members
 

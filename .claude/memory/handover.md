@@ -5,14 +5,14 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M50 are done. All checks were clean after
-M50 on macOS (Apple silicon).
+State on 2026-12-01: milestones M1 to M51 are done. All checks were clean after
+M51 on macOS (Apple silicon).
 
-**Recommended next:** M51, getters (`get area(): number`), perhaps with setters.
+**Recommended next:** M52, `switch` on a number.
 
-**Why this one:** common in TypeScript classes and Node can run it.
+**Why this one:** common, small, and Node can run it.
 
-**How to apply:** offered after M50, with an example (see [[history]]); do it on
+**How to apply:** offered after M51, with an example (see [[history]]); do it on
 "ok" or "continue", following [[autonomous-milestones]].
 
 Open questions that need the user:

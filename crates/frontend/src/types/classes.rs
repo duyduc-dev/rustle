@@ -3,8 +3,6 @@
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::Field;
-use crate::ast::Function;
-use crate::ast::Method;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
 use crate::lower::FunctionKind;
@@ -57,6 +55,8 @@ impl Lowerer {
         let mut methods = Vec::new();
         let mut constructor = None;
         let mut names = HashSet::new();
+        // The names with a getter or a setter, which may have one of each.
+        let mut accessors = HashSet::new();
         for element in &node.body.body {
             match element {
                 // Dealt with apart: see `declare_statics`.
@@ -80,16 +80,12 @@ impl Lowerer {
                     js::MethodDefinitionKind::Method => {
                         self.check_member_modifiers(method)?;
                         let name = self.member_name(&method.key, &mut names)?;
-                        let private = method.accessibility == Some(TSAccessibility::Private);
-                        let mut function: Function =
-                            self.function(&method.value, name, false, FunctionKind::Method)?;
-                        function.pos = self.position(method.key.span());
-                        methods.push(Method { private, function });
+                        methods.push(self.method(method, name, FunctionKind::Method)?);
                     }
-                    _ => {
-                        return Err(
-                            self.error(method.span, "getters and setters are not supported yet")
-                        );
+                    js::MethodDefinitionKind::Get | js::MethodDefinitionKind::Set => {
+                        self.check_member_modifiers(method)?;
+                        let accessor = self.accessor(method, &mut names, &mut accessors)?;
+                        methods.push(accessor);
                     }
                 },
                 other => {

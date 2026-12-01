@@ -15,6 +15,8 @@ use oxc_ast::ast::{self as js, BindingPattern};
 pub(crate) enum FunctionKind {
     Plain,
     Method,
+    /// `set name(value)`, which writes no return type.
+    Setter,
     Constructor,
 }
 
@@ -48,7 +50,8 @@ impl Lowerer {
             return Err(self.error(node.span, format!("function `{name}` needs a body")));
         };
         let return_type = match &node.return_type {
-            // TS does not allow an annotation on a constructor.
+            // TS does not allow an annotation on a setter or a constructor.
+            None if kind == FunctionKind::Setter => Type::Void,
             _ if kind == FunctionKind::Constructor => Type::Void,
             Some(annotation) => self.return_type(&annotation.type_annotation)?,
             None => {

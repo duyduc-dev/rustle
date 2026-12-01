@@ -60,6 +60,7 @@ Last updated 2026-12-01.
 | M48 `readonly` arrays | done |
 | M49 destructured parameters | done |
 | M50 `static` members of classes | done |
+| M51 getters and setters | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -80,9 +81,9 @@ machine, down from 19: the end-to-end tests about 130 s (279 s before) and
 warnings, which had compiled the libraries from nothing for each program. A first
 run of the end-to-end tests, with nothing compiled, takes longer.
 
-After M50 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
+After M51 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
 `clippy` and `tsc` were clean, and the random-program tests of
-`DOM=1 sh tools/fuzz/sweep.sh 5` found nothing. M46 was also the first full run
+`DOM=1 sh tools/fuzz/sweep.sh 6` found nothing. M46 was also the first full run
 of M40 to M45 on that machine, which passed before it was begun.
 
 ## How the work goes on
@@ -96,20 +97,25 @@ is empty, until they say stop. The native and server phase still waits for them.
 The author chose to keep arrays as they are and turn to something else.
 `Float64Array`, copied or shared, was put aside (see the decisions table).
 
-Recommended next: **getters** (`get`), perhaps with setters:
+Recommended next: **`switch` on a number**, rejected today ("each `case` must be
+a string"):
 
 ```ts
-class Size {
-  get area(): number { return this.width * this.height; }
+switch (code) {
+  case 200: return "ok";
+  default: return "other";
 }
 ```
+
+Parameter properties (`constructor(private x: i32)`) are common too, but like
+`enum`, Node's type stripping refuses them.
 
 `enum` is common too, but Node 26 runs no file with one (its type stripping
 refuses it, and the flag that translated it is gone), so tests could only compare
 with a build by `tsc`.
 
 Also rejected today, from a check of common TypeScript: generics, `try`/`catch`,
-`async`, `extends`, methods in interfaces, `enum`, getters, `Record`,
+`async`, `extends`, methods in interfaces, `enum`, `Record`,
 tuples, `JSON`, regular expressions, `Date`, `for ... in` and `Object.keys`.
 
 Smaller gains still open: strings still cost one allocation each; a function with

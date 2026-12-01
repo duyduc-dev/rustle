@@ -83,6 +83,23 @@ class Tally {
   }
 }
 
+class Meter {
+  stored: i32 = 0;
+  log: string = "";
+
+  get value(): i32 {
+    this.log = (this.log + "g").slice(-10);
+    return this.stored;
+  }
+  set value(next: i32) {
+    this.log = (this.log + "s").slice(-10);
+    this.stored = next % 101;
+  }
+  get double(): i32 {
+    return this.value * 2;
+  }
+}
+
 // Takes its arguments apart, then changes the objects they came from.
 function taken({ n, tag: t, list, mode }: Item, other: Item, { n: m, extra }: Item = make(tick("T"))): string {
   const before = `${n}${t}${list.length}${mode}`;
@@ -298,7 +315,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted"]
         kind = R.choice(kinds)
@@ -308,6 +325,12 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "meter":
+            bumped = f"((): i32 => {{ meter.value = {self.number(1)} % 11; return {self.number(1)} % 7; }})()"
+            return [f"{pad}" + R.choice([f"meter.value = {self.number(d)} % 101;", f"meter.value += {bumped};",
+                                        f"meter.value -= meter.double % 13;", "meter.value++;", f"meter = new Meter();",
+                                        f"meter.value = meter.value * 3 + {bumped};"]),
+                    f"{pad}trace += `[${{meter.value}},${{meter.double}},${{meter.log}}]`;"]
         if kind == "tally":
             return [f"{pad}" + R.choice([f"Tally.count = {self.number(d)} % 101;", f"Tally.count += Tally.add({self.string(d)});",
                                         f"Tally.held = {self.nullable(d)};", f"Tally.marks += Tally.marks.length > 9 ? \"\" : \"m\";",
@@ -413,7 +436,7 @@ program = Program()
 text = HEADER.split("\n")
 calls = {}
 for index in range(80):
-    body = ["  counter = 0;", '  trace = "";', "  Tally.count = k % 5;", '  Tally.marks = "";', "  Tally.held = null;", "  let one: Item = make(k);", "  let two: Item = make(5);",
+    body = ["  counter = 0;", '  trace = "";', "  let meter: Meter = new Meter();", "  Tally.count = k % 5;", '  Tally.marks = "";', "  Tally.held = null;", "  let one: Item = make(k);", "  let two: Item = make(5);",
             "  const items: Item[] = [one, two, make(9)];", "  let maybe: Item | null = k % 2 === 0 ? two : null;",
             "  let nums: i32[] = [k, 4];", f"  let text: string = {R.choice(TEXTS)};",
             f"  let mode: Mode = {R.choice(MODES)};", "  const set: Set<i32> = new Set<i32>([k]);",

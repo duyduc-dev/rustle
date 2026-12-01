@@ -1,5 +1,6 @@
 //! What is known about each object type.
 
+use crate::objects::AccessorInfo;
 use crate::state::Checker;
 use crate::state::Signature;
 use std::collections::HashMap;
@@ -11,6 +12,8 @@ pub(crate) struct TypeInfo {
     pub(crate) tag: Option<String>,
     pub(crate) fields: Vec<FieldInfo>,
     pub(crate) methods: HashMap<String, MethodInfo>,
+    /// The properties with a getter or a setter, by name.
+    pub(crate) accessors: HashMap<String, AccessorInfo>,
     pub(crate) constructor: Signature,
 }
 
@@ -48,15 +51,10 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                 methods: declaration
                     .methods
                     .iter()
-                    .map(|method| {
-                        let function = &method.function;
-                        let info = MethodInfo {
-                            private: method.private,
-                            signature: signature_of(function),
-                        };
-                        (function.name.clone(), info)
-                    })
+                    .filter(|method| method.accessor.is_none())
+                    .map(|method| (method.function.name.clone(), info_of(method)))
                     .collect(),
+                accessors: accessors_of(declaration),
                 constructor: declaration.constructor.as_ref().map_or_else(
                     || Signature {
                         params: Vec::new(),
@@ -69,6 +67,29 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
             (declaration.name.clone(), info)
         })
         .collect()
+}
+
+fn info_of(method: &ast::Method) -> MethodInfo {
+    MethodInfo {
+        private: method.private,
+        signature: signature_of(&method.function),
+    }
+}
+
+fn accessors_of(declaration: &ast::TypeDecl) -> HashMap<String, AccessorInfo> {
+    let mut found: HashMap<String, AccessorInfo> = HashMap::new();
+    for method in &declaration.methods {
+        let Some(accessor) = &method.accessor else {
+            continue;
+        };
+        let entry = found.entry(accessor.property.clone()).or_default();
+        if accessor.setter {
+            entry.set = Some((method.function.name.clone(), info_of(method)));
+        } else {
+            entry.get = Some(info_of(method));
+        }
+    }
+    found
 }
 
 /// What a call of the function needs to know.

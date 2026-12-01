@@ -1,5 +1,6 @@
 //! Types: annotations, and the interfaces, classes and `type` names of a file.
 
+mod accessors;
 mod aliases;
 mod annotations;
 mod classes;

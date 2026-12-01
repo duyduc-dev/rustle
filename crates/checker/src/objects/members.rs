@@ -30,6 +30,10 @@ impl Checker {
         // Before `this` exists, `this.field` reads the stand-in local.
         if matches!(object.kind, ExprKind::This) && self.building() {
             let class = self.class.clone().expect("in a constructor");
+            if self.accessor(&class, property).is_some() {
+                // Its getter would see an object that is not there yet.
+                return self.this(pos);
+            }
             let field = self.find_field(pos, &class, property)?;
             if self.is_unset(property) {
                 return self.fail(
@@ -74,6 +78,10 @@ impl Checker {
                 ty: Type::I32,
                 kind: typed::ExprKind::Length(Box::new(object)),
             }),
+            Type::Object(owner) if self.accessor(owner, property).is_some() => {
+                let owner = owner.clone();
+                self.get_property(pos, object, &owner, property)
+            }
             Type::Object(owner) => {
                 let field = self.find_field(pos, &owner.clone(), property)?;
                 Some(typed::Expr {
@@ -128,6 +136,11 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let info = &self.types[owner];
         let Some(found) = info.methods.get(method).cloned() else {
+            if info.accessors.contains_key(method) {
+                // A getter may give a function.
+                let value = self.get_property(pos, object, owner, method)?;
+                return self.apply_value(pos, method, value, args);
+            }
             if info.fields.iter().any(|field| field.name == method) {
                 // A field that holds a function can be called like a method.
                 let field = self.find_field(pos, owner, method)?;

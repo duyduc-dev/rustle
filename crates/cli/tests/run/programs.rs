@@ -38,6 +38,12 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn accessors_match_js() {
+    compare_with_js("tests/run/accessors.ts", "tests/run/accessors.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn static_members_match_js() {
     compare_with_js(
         "tests/run/static_members.ts",

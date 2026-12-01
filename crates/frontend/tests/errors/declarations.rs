@@ -57,10 +57,6 @@ fn rejects_unsupported_type_declarations() {
             "`protected` is not supported: there is no inheritance",
         ),
         (
-            "class A { get x(): i32 { return 0; } }",
-            "getters and setters are not supported yet",
-        ),
-        (
             "class A { x: i32 = 0; x(): void {} }",
             "`x` is declared twice",
         ),
@@ -140,6 +136,41 @@ fn destructured_parameters_have_rules() {
             source.replacen('\n', "\ninterface P { a: number }\n", 1)
         };
         match tsrs_frontend::parse("t.ts", &source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}
+
+#[test]
+fn getters_and_setters_have_rules() {
+    for (source, message) in [
+        (
+            "class D { set a(v: i32) {} set a(v: i32) {} }",
+            "`a` is declared twice",
+        ),
+        (
+            "class D { get a(): i32 { return 1; } get a(): i32 { return 1; } }",
+            "`a` is declared twice",
+        ),
+        (
+            "class D { a: i32 = 0; get a(): i32 { return 1; } }",
+            "`a` is declared twice",
+        ),
+        (
+            "class D { get a(): i32 { return 1; } a(): void {} }",
+            "`a` is declared twice",
+        ),
+        (
+            "class D { static get a(): i32 { return 1; } }",
+            "`static` getters and setters are not supported yet",
+        ),
+        (
+            "class D { get a() { return 1; } }",
+            "function `a` needs a return type annotation",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
             Ok(_) => panic!("expected an error for: {source}"),
             Err(error) => assert_eq!(error.message, message, "{source}"),
         }

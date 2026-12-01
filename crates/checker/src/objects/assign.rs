@@ -21,6 +21,9 @@ impl Checker {
         let on_this = matches!(object.kind, ExprKind::This);
         if on_this && self.building() {
             let class = self.class.clone().expect("in a constructor");
+            if self.accessor(&class, field).is_some() {
+                self.this(pos)?;
+            }
             let info = self.find_field(pos, &class, field)?;
             if self.is_unset(field) {
                 if op != AssignOp::Set {
@@ -96,6 +99,10 @@ impl Checker {
             };
             return self.fail(pos, message);
         };
+        if self.accessor(&owner, field).is_some() {
+            let target = (object_ast, object);
+            return self.set_property(pos, target, &owner, field, (op, value));
+        }
         let info = self.find_field(pos, &owner, field)?;
         // A constructor may still set its own `readonly` fields.
         if info.readonly && !(on_this && self.constructor.is_some()) {
