@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M54, any value as a condition.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M55, `||` values, `_` and `String(x)`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -333,6 +333,7 @@ Speed, 10 million calls in Node (a small test of each way to compute them):
 | `parseInt(text, radix)`, `parseFloat(text)` | `text.parse_int(radix)`, `text.parse_float()` | the number the text starts with; also as `Number.parseInt` |
 | `x.toFixed(digits)` | `Str::to_fixed(x, digits)` | stops if `digits` is not between 0 and 100 |
 | `x.toString()` | `Str::from(x)` | also on booleans; no radix |
+| `String(x)` | what `` `${x}` `` becomes | numbers, booleans and strings |
 | `isNaN`, `isFinite`, `Number.isNaN`, `Number.isFinite` | `f64::is_nan(x)` and so on | numbers only |
 | `Number.isInteger`, `Number.isSafeInteger` | `__is_integer(x)`, `__is_safe_integer(x)` | |
 | `Number.MAX_SAFE_INTEGER`, `MIN_SAFE_INTEGER`, `EPSILON` | the numbers themselves | |
@@ -911,9 +912,27 @@ A check narrows as `!== null` does: after `if (!user) return;`, `user` is there.
 A false condition proves `null` only for what is always true when present: after
 `if (count)` fails, `count` may still be `0`.
 
-Not yet: `a || b` and `a && b` giving one of their sides outside a condition
-(use `??` or `? :`), a union of kinds as a condition, and a `filter` or `find`
-callback returning anything but a `boolean`.
+`a || b` also gives a value, as in JavaScript: `a` if it counts as true, else
+`b`.
+
+```ts
+const name: string = user.name || "anonymous";
+```
+
+```rust
+let name: Str = { let __left = user.name.get(); if ((__left).length() != 0) { __left.clone() } else { Str::ascii("anonymous") } };
+```
+
+The two sides need one type, as those of `? :` do. What is kept of the left side
+is never `null`, so `v || 0` is an `i32` where `v` is `i32 | null`. Unlike `??`,
+it also replaces `0` and `""`.
+
+Not yet: `a && b` giving one of its sides outside a condition (use `? :`), a
+union of kinds as a condition, and a `filter` or `find` callback returning
+anything but a `boolean`.
+
+`_` can be used as a name, for a parameter that is not needed:
+`items.map((_, at) => at)`.
 
 ## Type errors
 

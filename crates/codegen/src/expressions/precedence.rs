@@ -78,6 +78,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Counter(_)
         // Written in parentheses wherever it might need them.
         | ExprKind::Truthy(_)
+        // A block.
+        | ExprKind::Or { .. }
         | ExprKind::SharedVariable(_)
         | ExprKind::Global(_)
         | ExprKind::Arrow(_)

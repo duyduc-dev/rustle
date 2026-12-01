@@ -13,6 +13,7 @@ mod number_switch;
 mod object_unions;
 mod objects;
 mod operators;
+mod or_values;
 mod page;
 mod readonly;
 mod strings_arrays;

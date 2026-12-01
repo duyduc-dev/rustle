@@ -57,6 +57,6 @@ fn some_things_still_have_rules() {
         messages("if (u) {}"),
         ["a condition cannot be a `number | string`"]
     );
-    // Outside a condition, `&&` and `||` give one of their sides in JS.
-    assert_eq!(messages("const x = s || \"none\";").len(), 1);
+    // Outside a condition, `&&` gives one of its sides in JS.
+    assert_eq!(messages("const x = s && \"none\";").len(), 1);
 }

@@ -20,6 +20,7 @@ impl Generator {
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::Counter(name) => self.counter_value(name),
             ExprKind::Truthy(value) => self.truthy(value),
+            ExprKind::Or { left, kept, right } => self.or_text(left, kept, right),
             ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),
             ExprKind::Global(name) if self.once.contains(name) => {
                 self.variable_value(&once_name(name), &expr.ty)

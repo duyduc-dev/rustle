@@ -49,6 +49,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::IsType { value: inner, .. }
         | ExprKind::IsNull { value: inner, .. } => vec![inner],
         ExprKind::Coalesce { left, right } => vec![left, right],
+        ExprKind::Or { left, kept, right } => vec![left, kept, right],
         ExprKind::Optional { object, body, .. } => vec![object, body],
         ExprKind::Conditional {
             condition,

@@ -31,6 +31,9 @@ impl Checker {
         {
             return self.null_comparison(pos, op, left, right);
         }
+        if op == Or {
+            return self.or_value(pos, left, right, expected);
+        }
         let (left, right) = self.operands_of(op, left, right, expected);
         self.apply_operator(pos, op, left?, right?)
     }

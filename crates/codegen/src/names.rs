@@ -14,7 +14,7 @@ const KEYWORDS: &[&str] = &[
 /// read as a pattern instead of a new variable (the rest). They are renamed.
 /// Source names may not start with `__`, so the new name cannot collide.
 const RENAMED: &[&str] = &[
-    "crate", "self", "Self", "super", "Err", "None", "Ok", "Some",
+    "crate", "self", "Self", "super", "Err", "None", "Ok", "Some", "_",
 ];
 
 /// The Rust spelling of a source name.

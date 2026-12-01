@@ -120,6 +120,9 @@ impl Lowerer {
         if name == "Boolean" && !own {
             return self.boolean_of(node);
         }
+        if name == "String" && !own {
+            return self.string_of(node);
+        }
         if let Some(func) = self.number_function(name) {
             return Ok(ExprKind::NumberOp {
                 func,
@@ -146,6 +149,21 @@ impl Lowerer {
         Ok(ExprKind::Call {
             callee: function,
             args: self.arguments(&node.arguments)?,
+        })
+    }
+
+    /// `String(x)` is `` `${x}` ``.
+    fn string_of(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
+        let mut args = self.arguments(&node.arguments)?;
+        if args.len() > 1 {
+            return Err(self.error(node.span, "`String` expects at most 1 argument"));
+        }
+        Ok(match args.pop() {
+            Some(value) => ExprKind::Template {
+                texts: vec![Vec::new(), Vec::new()],
+                values: vec![value],
+            },
+            None => ExprKind::String(Vec::new()),
         })
     }
 

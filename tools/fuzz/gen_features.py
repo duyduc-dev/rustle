@@ -405,7 +405,10 @@ class Program:
             condition = lambda: R.choice([one(), f"!{one()}", f"!!{one()} && {one()}", f"{one()} || {one()}",
                                           f"Boolean({one()}) === Boolean({one()})", self.boolean(1)])
             # From a property, so that nothing is known about it yet.
-            return [f"{pad}{{", f"{pad}  const {n}: Item | null = holder.held;",
+            either = R.choice([f"{self.string(1)} || {self.string(1)}", f"maybe?.tag || {self.string(1)}",
+                               f"({self.number(1)} % 3) || {self.number(1)}", f"maybe?.extra || {self.number(1)} % 2 || tick(\"o\")",
+                               "maybe?.tag || (tick(\"p\") > 5 ? one.tag : \"\") || String(nums.length)"])
+            return [f"{pad}{{", f"{pad}  trace += `{{${{{either}}}}}`;", f"{pad}  const {n}: Item | null = holder.held;",
                     f"{pad}  if ({n} && {condition()}) {{", f"{pad}    trace += {n}.tag;", f"{pad}  }}",
                     f"{pad}  if (!{n} || {condition()}) {{", f"{pad}    trace += \"0\";", f"{pad}  }} else {{",
                     f"{pad}    trace += {n}.n;", f"{pad}  }}",

@@ -131,7 +131,7 @@ fn conditional(
 }
 
 /// The type that holds values of both types, if there is an obvious one.
-fn common_type(a: &Type, b: &Type) -> Option<Type> {
+pub(crate) fn common_type(a: &Type, b: &Type) -> Option<Type> {
     let (x, y) = (without_null(a), without_null(b));
     let inner = if x == y {
         x.clone()

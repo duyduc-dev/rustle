@@ -136,7 +136,7 @@ impl Lowerer {
                 format!("`{name}`: names may only use ASCII letters, digits and `_`"),
             ));
         }
-        if name == "_" || name.starts_with("__") {
+        if name.starts_with("__") {
             return Err(self.error(span, format!("`{name}` is a reserved name")));
         }
         if BUILTINS.contains(&name) {
