@@ -37,10 +37,11 @@ impl Checker {
         element: Type,
         name: &str,
         args: &[ast::Expr],
+        wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
         self.allows_method(pos, &object.ty, name)?;
         if let Some(method) = callback_method(name) {
-            return self.array_call(pos, object, element, name, method, args);
+            return self.array_call(pos, object, element, (name, method), args, wanted);
         }
         if let Some(method) = list_method(name) {
             return self.list_call(pos, object, element, name, method, args);
@@ -57,7 +58,7 @@ impl Checker {
                 } else {
                     ArrayMethod::FindLast
                 };
-                self.array_call(pos, object, element, name, method, args)
+                self.array_call(pos, object, element, (name, method), args, wanted)
             }
             _ => {
                 let found = type_name(&object.ty);

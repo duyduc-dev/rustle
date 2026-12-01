@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn callbacks() {
+    check("tests/run/callbacks.ts");
+}
+
+#[test]
 fn number_switch() {
     check("tests/run/number_switch.ts");
 }

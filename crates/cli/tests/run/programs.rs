@@ -38,6 +38,12 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn callbacks_without_types_match_js() {
+    compare_with_js("tests/run/callbacks.ts", "tests/run/callbacks.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn number_switch_matches_js() {
     compare_with_js(
         "tests/run/number_switch.ts",

@@ -1,5 +1,6 @@
 //! `sort`, whose callback compares two items.
 
+use crate::closures::Context;
 use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -26,7 +27,11 @@ impl Checker {
             self.wrong_argument_count(pos, "sort", 1, args.len());
             return None;
         };
-        let callback = self.value(arg, None)?;
+        let context = Context {
+            params: vec![element.clone(), element.clone()],
+            returns: None,
+        };
+        let callback = self.callback(arg, context)?;
         let fits = matches!(&callback.ty, Type::Function { params, returns }
             if *params == [element.clone(), element.clone()] && is_numeric(returns));
         if !fits {

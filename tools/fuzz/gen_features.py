@@ -317,7 +317,7 @@ class Program:
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
                  "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter"]
         if depth > 0:
-            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes"]
+            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped"]
         kind = R.choice(kinds)
         if kind == "trace":
             return [f"{pad}trace += `${{{R.choice([self.number(d), self.string(d)])}}};`;"]
@@ -397,6 +397,19 @@ class Program:
             i = self.name("i")
             return [f"{pad}for (let {i}: i32 = 0; {i} < {R.randint(1, 3)}; {i}++) {{"] \
                 + self.block(depth - 1, indent + 1) + [f"{pad}}}"]
+        if kind == "untyped":
+            # Arrow functions that leave out their types.
+            n = self.name("u")
+            wanted = R.choice(["number[]", "i32[]"])
+            return [f"{pad}{{",
+                    f"{pad}  const {n}: {wanted} = nums.map((v) => v + {self.number(1)} % 9);",
+                    f"{pad}  const {n}sum = {n}.reduce((s, v, at) => s + v * at, {R.randint(0, 3)});",
+                    f"{pad}  const {n}text = items.map(({{ tag, n }}) => `${{tag}}${{n}}`);",
+                    f"{pad}  {n}.sort((a, b) => b - a);",
+                    f"{pad}  items.forEach((item, at) => (trace += at % 2 === 0 ? item.tag : `${{tick(\"u\")}}`));",
+                    f"{pad}  const {n}big = (limit: i32) => {n}.filter((v) => v > limit).length;",
+                    f"{pad}  trace += `${{{n}.join()}}${{{n}sum}}${{{n}text.join()}}${{{n}big(2)}}${{nums.some((v) => v > k)}}`;",
+                    f"{pad}}}"]
         if kind == "codes":
             n = self.name("q")
             ty, value = R.choice([("i32", f"{self.number(d)} % 5 - 1"), ("number", f"({self.number(d)} % 7) / 2 - 1")])

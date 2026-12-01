@@ -37,6 +37,8 @@ pub(crate) struct Checker {
     // The fields below describe the function being checked.
     pub(crate) function_name: String,
     pub(crate) return_type: Type,
+    /// Set while the return type of an arrow function is still to be found.
+    pub(crate) inferring: bool,
     pub(crate) variables: HashMap<BindingId, Type>,
     /// Variables whose value was wrong, so that their type is unknown: using them
     /// reports nothing more.
@@ -99,6 +101,7 @@ impl Checker {
     pub(crate) fn enter(&mut self, function: &ast::Function) {
         self.function_name = format!("function `{}`", function.name);
         self.return_type = function.return_type.clone();
+        self.inferring = false;
         self.reassigned = function.reassigned.clone();
         self.shared = &function.captured & &function.reassigned;
         self.assigned_by_closures = function.assigned_by_closures.clone();

@@ -1,5 +1,6 @@
 //! Array methods with callbacks.
 
+use crate::closures::{context_of, total_is_unwritten, written_total};
 use crate::conversions::changeable;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -16,9 +17,9 @@ impl Checker {
         pos: Pos,
         object: typed::Expr,
         element: Type,
-        name: &str,
-        method: typed::ArrayMethod,
+        (name, method): (&str, typed::ArrayMethod),
         args: &[ast::Expr],
+        wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
         let reduce = matches!(method, Method::Reduce | Method::ReduceRight);
         let expected_args = if reduce { 2 } else { 1 };
@@ -30,7 +31,22 @@ impl Checker {
             return None;
         }
         let callback_ast = &args[0];
-        let callback = self.value(callback_ast, None)?;
+        // The running total of `reduce` may take its type from the first value,
+        // which then is checked before the callback.
+        let started = match args.get(1) {
+            Some(initial) if total_is_unwritten(callback_ast) => {
+                Some(self.starting_total(initial, wanted)?)
+            }
+            _ => None,
+        };
+        let total = started.as_ref().map(|started| started.ty.clone());
+        let context = context_of(
+            method,
+            &element,
+            total.or_else(|| written_total(callback_ast)),
+            wanted,
+        );
+        let callback = self.callback(callback_ast, context)?;
         let Type::Function { params, returns } = callback.ty.clone() else {
             let found = type_name(&callback.ty);
             return self.fail(
@@ -82,9 +98,10 @@ impl Checker {
                 format!("the callback of `{name}` must return {needs}"),
             );
         }
-        let initial = match args.get(1) {
-            Some(initial) => Some(Box::new(self.expect(initial, &returns)?)),
-            None => None,
+        let initial = match (started, args.get(1)) {
+            (Some(started), _) => Some(Box::new(started)),
+            (None, Some(initial)) => Some(Box::new(self.expect(initial, &returns)?)),
+            (None, None) => None,
         };
         Some(typed::Expr {
             ty,

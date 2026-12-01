@@ -53,7 +53,15 @@ impl Lowerer {
         exported: bool,
         at: Span,
     ) -> Lowered<Function> {
-        let return_type = self.arrow_return_type(node)?;
+        // Others may call it before it is looked at, so it says what it gives.
+        let Some(return_type) = self.arrow_return_type(node)? else {
+            return Err(self
+                .error(
+                    node.span,
+                    "this arrow function needs a return type annotation",
+                )
+                .with_help("write the type after the parameters: `(x: number): number => ...`"));
+        };
         let head = Head {
             name,
             exported,

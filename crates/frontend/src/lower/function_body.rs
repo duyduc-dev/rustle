@@ -54,11 +54,11 @@ impl Lowerer {
         let mut params = Vec::new();
         let mut statements = Vec::new();
         for (param, default) in written.items.iter().zip(defaults) {
-            params.push(self.param(param, default, &mut statements)?);
+            params.push(self.param(param, default, &mut statements, None)?);
         }
 
         // Parameters and the body's top-level variables share one scope.
-        self.function_body(body, &head.return_type, &mut statements)?;
+        self.function_body(body, Some(&head.return_type), &mut statements)?;
         self.scopes.pop();
         statements.splice(0..0, std::mem::take(&mut self.copies));
 
@@ -75,11 +75,12 @@ impl Lowerer {
         })
     }
 
-    /// What a function or an arrow function does.
+    /// What a function or an arrow function does. An arrow function may write
+    /// no return type.
     pub(crate) fn function_body(
         &mut self,
         body: Body,
-        return_type: &Type,
+        return_type: Option<&Type>,
         statements: &mut Vec<Stmt>,
     ) -> Lowered<()> {
         match body {
@@ -93,7 +94,10 @@ impl Lowerer {
                 }
             }
             // `=> expression` returns it, or just does it if nothing is returned.
-            Body::Value(expression) if *return_type == Type::Void => {
+            Body::Value(expression)
+                if return_type == Some(&Type::Void)
+                    || (return_type.is_none() && is_assignment(expression)) =>
+            {
                 statements.push(self.effect(expression)?);
             }
             Body::Value(expression) => {
@@ -106,4 +110,12 @@ impl Lowerer {
         }
         Ok(())
     }
+}
+
+/// `=`, `+=`, `++` and the like, which tsrs has only as statements.
+fn is_assignment(expression: &js::Expression) -> bool {
+    matches!(
+        expression.without_parentheses(),
+        js::Expression::AssignmentExpression(_) | js::Expression::UpdateExpression(_)
+    )
 }

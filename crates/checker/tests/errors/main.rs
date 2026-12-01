@@ -2,6 +2,7 @@
 
 mod accessors;
 mod basics;
+mod callbacks;
 mod closures;
 mod collections;
 mod functions;

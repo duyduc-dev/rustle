@@ -1,5 +1,6 @@
 //! Functions, methods and their parameters.
 
+use crate::ast::BindingId;
 use crate::ast::Function;
 use crate::ast::Param;
 use crate::ast::Stmt;
@@ -9,6 +10,7 @@ use crate::lower::Head;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, BindingPattern};
+use std::collections::HashSet;
 
 /// What kind of function is being lowered.
 #[derive(Clone, Copy, PartialEq)]
@@ -75,12 +77,14 @@ impl Lowerer {
     }
 
     /// One parameter. A destructured one adds to `first` what the function
-    /// does before anything else.
+    /// does before anything else. Only an arrow function, which has `untyped`,
+    /// may leave out its type.
     pub(crate) fn param(
         &mut self,
         param: &js::FormalParameter,
         default: Option<String>,
         first: &mut Vec<Stmt>,
+        untyped: Option<&mut HashSet<BindingId>>,
     ) -> Lowered<Param> {
         let plain = match &param.pattern {
             BindingPattern::BindingIdentifier(id) => Some(id),
@@ -107,17 +111,22 @@ impl Lowerer {
         if let Some(message) = unsupported {
             return Err(self.error(param.span, message));
         }
-        let Some(annotation) = &param.type_annotation else {
-            let message = match plain {
-                Some(id) => format!("parameter `{}` needs a type annotation", id.name),
-                None => "a destructured parameter needs a type annotation, as in `{ a }: T`".into(),
-            };
-            return Err(self.error(param.span, message));
-        };
-        let ty = if param.optional {
-            self.optional_type(&annotation.type_annotation)?
-        } else {
-            self.value_type(&annotation.type_annotation)?
+        let ty = match &param.type_annotation {
+            Some(annotation) if param.optional => {
+                self.optional_type(&annotation.type_annotation)?
+            }
+            Some(annotation) => self.value_type(&annotation.type_annotation)?,
+            // The checker gives it one.
+            None if untyped.is_some() => Type::Void,
+            None => {
+                let message = match plain {
+                    Some(id) => format!("parameter `{}` needs a type annotation", id.name),
+                    None => {
+                        "a destructured parameter needs a type annotation, as in `{ a }: T`".into()
+                    }
+                };
+                return Err(self.error(param.span, message));
+            }
         };
         let (id, name) = match plain {
             Some(id) => {
@@ -128,6 +137,9 @@ impl Lowerer {
             }
             None => self.destructured_param(param, first)?,
         };
+        if let Some(untyped) = untyped.filter(|_| param.type_annotation.is_none()) {
+            untyped.insert(id);
+        }
         Ok(Param {
             id,
             name,

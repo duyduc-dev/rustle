@@ -59,6 +59,9 @@ impl Checker {
         pos: Pos,
         value: Option<&ast::Expr>,
     ) -> Option<Option<typed::Expr>> {
+        if self.inferring {
+            return self.first_return(value);
+        }
         let expected = self.return_type.clone();
         match value {
             None if expected == Type::Void => Some(None),

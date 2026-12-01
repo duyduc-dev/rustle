@@ -154,6 +154,19 @@ fn destructured_parameters_are_checked() {
 }
 
 #[test]
+fn a_name_taken_from_nothing_can_still_be_used() {
+    for body in [
+        "const { y }: P = p; return y;",
+        "const { y }: P = p; const g = (): i32 => y; return g();",
+        "const { y }: P = p; y.z = 1; return 1;",
+    ] {
+        let source = format!("interface P {{ x: i32; }}\nfunction f(p: P): i32 {{ {body} }}");
+        let found: Vec<String> = errors(&source).into_iter().map(|e| e.message).collect();
+        assert_eq!(found, ["property `y` does not exist on `P`"], "{body}");
+    }
+}
+
+#[test]
 fn spread_is_checked() {
     let source = |body: &str| {
         format!(

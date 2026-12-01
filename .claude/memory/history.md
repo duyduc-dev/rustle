@@ -62,6 +62,10 @@ Work began on 2026-11-29 from a project brief the user pasted (now
 - 2026-12-01: said "continue" to M47, `export const` functions (their "B"), and
   again to M48, `readonly` arrays, to M49, destructured parameters, to M50, `static` members, to M51, getters and setters, and to M52, `switch` on a number.
 
+- 2026-12-02: asked for milestones to follow each other without approval, with the
+  design choices left to the assistant, toward phase 1 (see
+  [[autonomous-milestones]]).
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

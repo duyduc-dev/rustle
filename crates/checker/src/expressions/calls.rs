@@ -16,7 +16,7 @@ impl Checker {
                 object,
                 method,
                 args,
-            } => self.method_call(expr.pos, object, method, args),
+            } => self.method_call(expr.pos, object, method, args, None),
             ExprKind::Console { method, args } => self.console(expr.pos, *method, args),
             ExprKind::Optional {
                 object,

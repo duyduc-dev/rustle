@@ -1,24 +1,22 @@
 ---
 name: handover
-description: "Where the work stood on 2026-12-01, the recommended next step and the open questions"
+description: "Where the work stands, what to do next and the open questions"
 metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M52 are done. All checks were clean after
-M52 on macOS (Apple silicon).
+State on 2026-12-02: milestones M1 to M53 are done. All checks were clean after
+M53 on macOS (Apple silicon).
 
-**Recommended next:** M53, arrow functions in callbacks without types, such as
-`items.map((x) => x * 2)`: parameter types from the method called, the return
-type from the body, whole numbers giving `number` as in M45.
+**Recommended next:** the candidates in `docs/STATUS.md`, starting with what
+everyday TypeScript meets first.
 
-**Why this one:** most TypeScript writes callbacks this way, so it removes the
-rejection a user is likeliest to meet.
+**Why this one:** the goal is phase 1, TypeScript running in the browser as Wasm.
 
-**How to apply:** offered after M52, with an example (see [[history]]); do it on
-"ok" or "continue", following [[autonomous-milestones]].
+**How to apply:** do not wait for approval; follow [[autonomous-milestones]].
 
-Open questions that need the user:
+Questions that were waiting for the user, now to be decided and recorded (see
+[[autonomous-milestones]]), except the server phase:
 
 - Objects across the export boundary: arrays cross since M43, as copies written
   back. Objects would need more, since they can refer to each other.

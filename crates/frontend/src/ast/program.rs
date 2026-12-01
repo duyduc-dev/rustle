@@ -126,8 +126,15 @@ pub struct Function {
 pub struct Arrow {
     /// Different for every arrow function in the file.
     pub id: usize,
+    /// The type of one in `untyped` means nothing.
     pub params: Vec<Param>,
-    pub return_type: Type,
+    /// The parameters that write no type.
+    pub untyped: HashSet<BindingId>,
+    /// As written.
+    pub return_type: Option<Type>,
+    /// Written `=> expression`: `body` returns it, unless it is an assignment or
+    /// the return type is written as `void`.
+    pub concise: bool,
     pub body: Vec<Stmt>,
     /// The outer variables it uses, in the order first used.
     pub captures: Vec<(BindingId, String)>,

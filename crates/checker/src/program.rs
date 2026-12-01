@@ -31,6 +31,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         errors: Vec::new(),
         function_name: String::new(),
         return_type: Type::Void,
+        inferring: false,
         variables: HashMap::new(),
         reassigned: HashSet::new(),
         class: None,

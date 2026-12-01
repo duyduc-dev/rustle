@@ -152,14 +152,6 @@ fn rejects_unsupported_array_syntax() {
 #[test]
 fn rejects_unsupported_closure_syntax() {
     expect_body_error(
-        "let g: () => void = () => {};",
-        "this arrow function needs a return type annotation",
-    );
-    expect_body_error(
-        "let g: (x: number) => void = (x): void => {};",
-        "parameter `x` needs a type annotation",
-    );
-    expect_body_error(
         "let g: () => void = function (): void {};",
         "`function` expressions are not supported: use an arrow function",
     );

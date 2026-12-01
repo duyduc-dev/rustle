@@ -60,16 +60,20 @@ impl Checker {
         name: &str,
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
-        let value = self.exact(value, None)?;
-        let ty = value.ty.clone();
+        let value = self.exact(value, None);
+        let ty = value.as_ref().map_or(Type::Void, |value| value.ty.clone());
         self.variables.insert(id, ty.clone());
+        if value.is_none() {
+            // Later uses of the name then say nothing more.
+            self.failed.insert(id);
+        }
         let shared = self.shared.contains(&id);
         Some(typed::StmtKind::Let {
             name: name.to_string(),
             ty,
             mutable: self.reassigned.contains(&id) && !shared,
             shared,
-            value,
+            value: value?,
         })
     }
 }

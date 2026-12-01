@@ -15,6 +15,8 @@ impl Checker {
         object: &ast::Expr,
         method: &str,
         args: &[ast::Expr],
+        // What the result is wanted as, which a callback may learn from.
+        wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
         // `element.classList` and `element.style` exist only to be used at once.
         if let Some((owner, part)) = part_of(object) {
@@ -54,7 +56,9 @@ impl Checker {
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::String, "at") => self.string_at(pos, object, args),
             (Type::String, name) => self.string_method(pos, object, name, args),
-            (Type::Array(element, _), name) => self.array_member(pos, object, *element, name, args),
+            (Type::Array(element, _), name) => {
+                self.array_member(pos, object, *element, name, args, wanted)
+            }
             _ => self.fail(pos, message),
         }
     }

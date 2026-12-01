@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M52, `switch` on a number.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M53, callbacks without types.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -154,8 +154,9 @@ fn sumTo(n: f64) -> f64 {
   [`T | undefined`](#t--undefined) with optional properties and parameters,
   unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
   `kind`, [literal texts](#texts-as-types) (`"on" | "off"`), and `void` as a
-  return type. Annotations are required on parameters and return types (of arrow
-  functions too); [variables](#variables-without-a-type) may leave them out.
+  return type. Annotations are required on parameters and return types of
+  declared functions and methods; [variables](#variables-without-a-type) and
+  [arrow functions](#arrow-functions-without-types) may leave them out.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`,
   and the [others](#bit-operators-do-while-and-short-assignments)),
   `++`/`--`, `if`/`else`, `switch` on a `kind`, a string or a [number](#switch-on-a-number), `while`, `do ... while`, `for`,
@@ -688,9 +689,46 @@ declared: in a function, at the top of a file, or in a `for` loop.
   array of `i32` stays one: `const copy = [...integers]`.
 - `null`, `undefined`, `[]` and `{ ... }` do not say which type is meant: write
   it.
-- A destructuring, parameters, return types and fields still need a type.
+- A destructuring, the parameters and return types of declared functions, and
+  fields still need a type. [Arrow functions](#arrow-functions-without-types) may
+  leave theirs out.
 - A loop counter written `let i = 0` is usually as fast as one with `: i32`:
   see [loop counters](#loop-counters).
+
+### Arrow functions without types
+
+```ts
+const names = items.map((item) => item.name);
+const total: i32 = items.reduce((sum, item) => sum + item.id, 0);
+const twice = (n: number) => n * 2;
+```
+
+```rust
+let names: Array<Str> = items.map(|item: Rc<Item>, _: i32| -> Str {
+    return item.name.get();
+});
+let total: i32 = items.reduce(|sum: i32, item: Rc<Item>, _: i32| -> i32 {
+    return sum + item.id.get();
+}, 0);
+```
+
+**Parameters** take their types from where the function stands: the items of the
+array, map or set whose method is called, or the function type that is expected (a
+parameter, a variable, a field or a listener). Where nothing says them, write
+them.
+
+**The result** is, in this order: what the function writes; what the place
+expects; or what the first `return` gives, by the rule for variables above.
+
+- So a whole number is a `number` unless an `i32` is wanted. `items.map((x) =>
+  x.id)` is a `number[]`; with `const ids: i32[] = ...` it is an `i32[]`.
+- A position that writes no type, as in `map((item, at) => ...)`, is a `number`.
+- The running total of `reduce` has the type the result is wanted as, or else that
+  of the first value.
+- `items.forEach((x) => out.push(x))` drops the result, as JavaScript does.
+- `return null` first says too little: write the return type.
+- Declared functions, `export const` functions and methods still write their
+  types.
 
 ### Loop counters
 

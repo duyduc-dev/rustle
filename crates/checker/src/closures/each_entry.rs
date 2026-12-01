@@ -1,5 +1,6 @@
 //! `forEach` of maps and sets.
 
+use crate::closures::Context;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, ArrayMethod};
@@ -17,8 +18,12 @@ impl Checker {
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
         self.argument_range(pos, "forEach", args.len(), 1, 1)?;
-        let callback = self.value(&args[0], None)?;
         let both = [value.clone(), key.clone()];
+        let context = Context {
+            params: both.to_vec(),
+            returns: Some(Type::Void),
+        };
+        let callback = self.callback(&args[0], context)?;
         let fits = matches!(&callback.ty, Type::Function { params, .. }
             if !params.is_empty() && params.len() <= 2 && params[..] == both[..params.len()]);
         if !fits {

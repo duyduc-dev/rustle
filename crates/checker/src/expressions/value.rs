@@ -1,5 +1,6 @@
 //! Checks one expression.
 
+use crate::closures::Context;
 use crate::conversions::is_ambiguous;
 use crate::conversions::wants_text;
 use crate::conversions::widen_text;
@@ -80,7 +81,7 @@ impl Checker {
             | ExprKind::Apply { .. }
             | ExprKind::Call { .. }
             | ExprKind::Document { .. }
-            | ExprKind::MethodCall { .. } => self.used_call(expr),
+            | ExprKind::MethodCall { .. } => self.used_call(expr, expected),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
             ExprKind::Conditional {
                 condition,
@@ -101,7 +102,7 @@ impl Checker {
                 tag,
                 negated,
             } => self.typeof_is(expr.pos, value, *tag, *negated),
-            ExprKind::Arrow(arrow) => self.arrow(arrow),
+            ExprKind::Arrow(arrow) => self.arrow(arrow, Context::of(expected)),
             ExprKind::FunctionValue(name) => self.function_value(name),
             ExprKind::Variable { id, name } => Some(self.read(*id, name)),
             ExprKind::Unary { op, operand } => self.unary(expr, *op, operand, expected),
@@ -169,7 +170,7 @@ impl Checker {
     }
 
     /// A call whose result is used, so there must be one.
-    fn used_call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+    fn used_call(&mut self, expr: &ast::Expr, wanted: Option<&Type>) -> Option<typed::Expr> {
         match &expr.kind {
             ExprKind::Console { method, .. } => {
                 let name = method.name();
@@ -204,7 +205,7 @@ impl Checker {
                 method,
                 args,
             } => {
-                let call = self.method_call(expr.pos, object, method, args)?;
+                let call = self.method_call(expr.pos, object, method, args, wanted)?;
                 if call.ty == Type::Void {
                     return self.fail(expr.pos, format!("`{method}` does not return a value"));
                 }
