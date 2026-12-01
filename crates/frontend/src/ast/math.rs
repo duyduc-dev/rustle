@@ -24,6 +24,10 @@ pub enum MathFn {
     Tan,
     Atan2,
     Random,
+    /// `Date.now()`
+    DateNow,
+    /// `performance.now()`
+    PerformanceNow,
     /// The constant `Math.PI`.
     Pi,
     /// The constant `Math.E`.
@@ -89,6 +93,8 @@ impl MathFn {
             Tan => "Math.tan",
             Atan2 => "Math.atan2",
             Random => "Math.random",
+            DateNow => "Date.now",
+            PerformanceNow => "performance.now",
             Pi => "Math.PI",
             E => "Math.E",
         }

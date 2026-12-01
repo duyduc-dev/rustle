@@ -1,7 +1,7 @@
 //! `&=`, `<<=`, `??=` and the others that are written out as an operator and a
 //! plain assignment.
 
-use crate::ast::{AssignOp, BinaryOp, Expr, ExprKind, Stmt, StmtKind};
+use crate::ast::{AssignOp, BinaryOp, Expr, ExprKind, MathFn, Stmt, StmtKind};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, AssignmentTarget, Expression};
 use oxc_span::GetSpan;
@@ -13,6 +13,8 @@ pub(crate) enum Compound {
     With(BinaryOp),
     /// `target ??= value`: assigned only if the target is `null` or `undefined`.
     IfNull,
+    /// `target **= value`
+    Power,
 }
 
 pub(crate) fn compound(operator: AssignmentOperator) -> Option<Compound> {
@@ -30,6 +32,7 @@ pub(crate) fn compound(operator: AssignmentOperator) -> Option<Compound> {
         Written::LogicalAnd => And,
         Written::LogicalOr => Or,
         Written::LogicalNullish => return Some(Compound::IfNull),
+        Written::Exponential => return Some(Compound::Power),
         _ => return None,
     }))
 }
@@ -80,6 +83,13 @@ impl Lowerer {
                 },
             },
             Compound::IfNull => value,
+            Compound::Power => Expr {
+                pos,
+                kind: ExprKind::Math {
+                    func: MathFn::Power,
+                    args: vec![current, value],
+                },
+            },
         };
         let assign = match &node.left {
             AssignmentTarget::AssignmentTargetIdentifier(target) => {

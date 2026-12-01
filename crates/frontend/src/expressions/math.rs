@@ -19,6 +19,20 @@ impl Lowerer {
                 && !self.has_type("Math"))
     }
 
+    /// Which clock `object.property()` reads, if it is one of the two.
+    pub(crate) fn clock(&self, object: &Expression, property: &str) -> Option<MathFn> {
+        let Expression::Identifier(id) = object else {
+            return None;
+        };
+        let name = id.name.as_str();
+        let own = self.find(name).is_some() || self.has_value(name) || self.has_type(name);
+        match (name, property) {
+            ("Date", "now") if !own => Some(MathFn::DateNow),
+            ("performance", "now") if !own => Some(MathFn::PerformanceNow),
+            _ => None,
+        }
+    }
+
     /// `Math.name(arguments)`
     pub(crate) fn math_call(
         &mut self,

@@ -34,6 +34,16 @@ fn __round(x: f64) -> f64 {
 }
 ";
 
+/// `performance.now`
+pub(crate) const PERFORMANCE_NOW: &str = "
+// `performance.now()` of the browser, or of Node.
+#[wasm_bindgen::prelude::wasm_bindgen]
+extern \"C\" {
+    #[wasm_bindgen::prelude::wasm_bindgen(js_namespace = performance, js_name = now)]
+    fn __performance_now() -> f64;
+}
+";
+
 /// `Math.sign`
 pub(crate) const SIGN: &str = "
 /// `Math.sign`: `0`, `-0` and `NaN` are returned as they are.

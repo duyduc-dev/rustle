@@ -270,3 +270,25 @@ fn optional_chains_are_checked() {
          n = items.at(0)?.id ?? item?.id ?? 3; if (item?.id === item?.id) {}",
     ));
 }
+
+#[test]
+fn an_optional_call_needs_what_may_be_missing() {
+    let source = |body: &str| {
+        format!(
+            "interface W {{ on?: (v: i32) => void; get: () => i32; }} \
+             function f(w: W, g: (() => i32) | null, h: () => void, n: i32 | null): void {{ {body} }}"
+        )
+    };
+    expect_accepted(&source(
+        "g?.(); w.on?.(1); const a: i32 = g?.() ?? 0; const b: i32 | null = g?.() ?? null;",
+    ));
+    for body in [
+        "h?.();",
+        "w.get?.();",
+        "n?.();",
+        "w.on?.(\"a\");",
+        "w.on(1);",
+    ] {
+        assert_eq!(errors(&source(body)).len(), 1, "{body}");
+    }
+}

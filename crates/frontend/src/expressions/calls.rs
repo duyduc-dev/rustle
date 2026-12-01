@@ -15,7 +15,15 @@ use oxc_span::GetSpan;
 impl Lowerer {
     pub(crate) fn call(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
         if node.optional {
-            return Err(self.error(node.span, "optional calls `?.()` are not supported"));
+            // What stands before `?.(` has been found to be there.
+            let Some(kind) = self.substitute(node.callee.span()) else {
+                return Err(self.error(node.span, "`?.()` cannot be used here"));
+            };
+            let pos = self.position(node.callee.span());
+            return Ok(ExprKind::Apply {
+                callee: Box::new(Expr { pos, kind }),
+                args: self.arguments(&node.arguments)?,
+            });
         }
         let query = match &node.callee {
             Expression::StaticMemberExpression(member) if !member.optional => {
@@ -85,6 +93,18 @@ impl Lowerer {
                 if !member.optional && self.is_math(&member.object) =>
             {
                 self.math_call(member, &node.arguments)
+            }
+            Expression::StaticMemberExpression(member)
+                if !member.optional
+                    && self
+                        .clock(&member.object, member.property.name.as_str())
+                        .is_some() =>
+            {
+                let func = self.clock(&member.object, member.property.name.as_str());
+                Ok(ExprKind::Math {
+                    func: func.expect("just checked"),
+                    args: self.arguments(&node.arguments)?,
+                })
             }
             Expression::StaticMemberExpression(member)
                 if !member.optional || self.substitute(member.object.span()).is_some() =>

@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M57, `!` and `as`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M58, optional calls, `**=` and clocks.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -313,7 +313,10 @@ two different types, declare a union: `const v: number | string = ...`.
   inputs each, they gave the very results of `Math.pow`; the same idea for `3` or
   `-1` did not, so those call JavaScript. `__half_power` also calls it for zero
   and negative numbers.
-- `**=` and the other members of `Math` are not supported.
+- `**=` works too. The other members of `Math` are not supported.
+- **The time:** `Date.now()` is `js_sys::Date::now()`, and `performance.now()`
+  calls the browser's or Node's. Nothing else of `Date` or `performance` is
+  supported.
 
 Speed, 10 million calls in Node (a small test of each way to compute them):
 
@@ -502,8 +505,14 @@ const id: i32 | undefined = items.at(0)?.id;
 One case is restricted: where what follows the `?.` may itself be `null`, as in
 `a?.tag` with `tag: string | null`. See
 [`null` or `undefined`](#null-or-undefined). A comparison such as
-`a?.ready === true` does not narrow `a`: write `a !== null && a.ready`. Calling a
-function that may be missing, `f?.()`, is not supported.
+`a?.ready === true` does not narrow `a`: write `a !== null && a.ready`.
+
+A function that may be missing is called with `?.()`, which does nothing, and
+works out no arguments, where there is none:
+
+```ts
+watcher.changed?.(value);
+```
 
 ## `Map` and `Set`
 
@@ -2148,7 +2157,7 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: `?.()`, other integer types, regular expressions, and the remaining
+- Not yet: other integer types, regular expressions, and the remaining
   array and string methods (`keys` of an array, `codePointAt` and so on). For
   imports, see [Programs of more than one
   file](#programs-of-more-than-one-file).

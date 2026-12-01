@@ -408,7 +408,7 @@ class Program:
             either = R.choice([f"{self.string(1)} || {self.string(1)}", f"maybe?.tag || {self.string(1)}",
                                f"({self.number(1)} % 3) || {self.number(1)}", f"maybe?.extra || {self.number(1)} % 2 || tick(\"o\")",
                                "maybe?.tag || (tick(\"p\") > 5 ? one.tag : \"\") || String(nums.length)"])
-            sure = f"{pad}  if (maybe) {{ trace += `${{maybe!.n}}${{(maybe as Item).tag}}`; }}"
+            sure = f"{pad}  if (maybe) {{ trace += `${{maybe!.n}}${{(maybe as Item).tag}}`; }}\n{pad}  const {n}f: ((v: i32) => string) | undefined = {self.number(1)} % 2 === 0 ? (v) => `<${{v}}>` : undefined;\n{pad}  trace += {n}f?.(tick(\"c\")) ?? \"_\";\n{pad}  {n}f?.(tick(\"d\"));"
             return [f"{pad}{{", sure, f"{pad}  trace += `{{${{{either}}}}}`;", f"{pad}  const {n}: Item | null = holder.held;",
                     f"{pad}  if ({n} && {condition()}) {{", f"{pad}    trace += {n}.tag;", f"{pad}  }}",
                     f"{pad}  if (!{n} || {condition()}) {{", f"{pad}    trace += \"0\";", f"{pad}  }} else {{",

@@ -5,7 +5,7 @@
 //! that have an exact shortcut.
 
 use crate::generator::Generator;
-use crate::math_helpers::{HALF_POWER, MAX, MIN, ROUND, SIGN, SQUARE};
+use crate::math_helpers::{HALF_POWER, MAX, MIN, PERFORMANCE_NOW, ROUND, SIGN, SQUARE};
 use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind, MathFn, Type};
 
@@ -45,6 +45,14 @@ impl Generator {
             Random => {
                 self.need(Need::Js);
                 call("js_sys::Math::random")
+            }
+            DateNow => {
+                self.need(Need::Js);
+                call("js_sys::Date::now")
+            }
+            PerformanceNow => {
+                self.math_helpers.insert(PERFORMANCE_NOW);
+                call("__performance_now")
             }
             Round => {
                 self.math_helpers.insert(ROUND);

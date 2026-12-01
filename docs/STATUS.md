@@ -67,6 +67,7 @@ Last updated 2026-12-01.
 | M55 `a \|\| b` values, `_` and `String(x)` | done |
 | M56 destructuring arrays and defaults | done |
 | M57 `!` and `as` | done |
+| M58 optional calls, `**=`, `Date.now`, `performance.now` | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -87,9 +88,9 @@ machine, down from 19: the end-to-end tests about 130 s (279 s before) and
 warnings, which had compiled the libraries from nothing for each program. A first
 run of the end-to-end tests, with nothing compiled, takes longer.
 
-After M57 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
+After M58 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
 `clippy` and `tsc` were clean, and the random-program tests of
-`DOM=1 sh tools/fuzz/sweep.sh 13` found nothing. M46 was also the first full run
+`DOM=1 sh tools/fuzz/sweep.sh 14` found nothing. M46 was also the first full run
 of M40 to M45 on that machine, which passed before it was begun.
 
 ## How the work goes on
@@ -107,10 +108,10 @@ The author chose to keep arrays as they are and turn to something else.
 The author has asked for each next item to be picked and built without waiting
 for approval, toward phase 1 (see `.claude/memory/autonomous-milestones.md`).
 
-Next candidates, by how much everyday TypeScript meets them: optional calls
-`f?.()`; spread arguments and rest parameters; `Object.keys` and `Record`;
-generics; `try`/`catch`; and speed: string allocations, arrays across the
-boundary, DOM-heavy code.
+Next candidates, by how much everyday TypeScript meets them: `Record` and
+`Object.keys`; methods in interfaces and `extends`; `enum`; generics;
+`try`/`catch`; spread arguments and rest parameters; and speed: string
+allocations, arrays across the boundary, DOM-heavy code.
 
 Parameter properties (`constructor(private x: i32)`) are common too, but like
 `enum`, Node's type stripping refuses them.

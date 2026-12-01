@@ -26,7 +26,7 @@ impl Checker {
             // Any number of values, but at least one.
             Min | Max => None,
             Pow | Power | Atan2 => Some(2),
-            Random | Pi | E => Some(0),
+            Random | DateNow | PerformanceNow | Pi | E => Some(0),
             _ => Some(1),
         };
         match wanted {

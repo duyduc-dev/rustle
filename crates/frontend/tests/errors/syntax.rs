@@ -87,7 +87,6 @@ fn rejects_unsupported_syntax() {
     );
     expect_body_error("if (n == 1) {}", "use `===` instead of `==`");
     expect_body_error("if (n != 1) {}", "use `!==` instead of `!=`");
-    expect_body_error("n **= 2;", "operator `**=` is not supported");
     expect_body_error("n = n in n;", "operator `in` is not supported yet");
     expect_body_error(
         "let a: number[] = [1]; a[0] |= 1;",
@@ -197,14 +196,6 @@ fn rejects_unsupported_switch_syntax() {
     expect_body_error(
         "switch (n.kind) { case \"a\": const f: () => void = (): void => { break; }; }",
         "`break` is only allowed inside a loop",
-    );
-}
-
-#[test]
-fn optional_calls_are_not_supported() {
-    expect_body_error(
-        "let a: number | null = 1; n?.toString?.();",
-        "optional calls `?.()` are not supported",
     );
 }
 
@@ -377,19 +368,5 @@ fn undefined_has_its_places() {
         ),
     ] {
         assert_eq!(message(source), expected, "{source}");
-    }
-}
-
-/// A chain may hold nothing but an optional call, deep down.
-#[test]
-fn optional_calls_are_reported_wherever_they_stand() {
-    let message = "optional calls `?.()` are not supported";
-    for body in [
-        "n = a.f?.().c ?? 0;",
-        "n = a.f?.()[0] ?? 0;",
-        "n = a?.() ?? 0;",
-        "n = a.b.f?.().c.d ?? 0;",
-    ] {
-        expect_body_error(&format!("let a: number = 1; {body}"), message);
     }
 }

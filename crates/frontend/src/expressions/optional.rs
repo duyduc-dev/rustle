@@ -13,7 +13,14 @@ fn before_optional<'a, 'b>(
     expression: &'b Expression<'a>,
 ) -> Option<&'b Expression<'a>> {
     match expression {
-        Expression::CallExpression(call) => before_optional(lowerer, &call.callee),
+        Expression::CallExpression(call) => {
+            let open = call.optional && lowerer.substitute(call.callee.span()).is_none();
+            if open {
+                Some(&call.callee)
+            } else {
+                before_optional(lowerer, &call.callee)
+            }
+        }
         Expression::StaticMemberExpression(member) => {
             let open = member.optional && lowerer.substitute(member.object.span()).is_none();
             if open {
@@ -50,7 +57,12 @@ impl Lowerer {
                 self.optional(pos, base, &|lowerer| lowerer.member(member))
             }
             ChainElement::CallExpression(call) => {
-                let Some(base) = before_optional(self, &call.callee) else {
+                let base = if call.optional {
+                    Some(&call.callee)
+                } else {
+                    before_optional(self, &call.callee)
+                };
+                let Some(base) = base else {
                     return self.optional_call(call.span);
                 };
                 self.optional(pos, base, &|lowerer| lowerer.call(call))
@@ -70,9 +82,9 @@ impl Lowerer {
         }
     }
 
-    /// For a chain whose only `?.` stands before a call.
+    /// For a chain with no `?.` that tsrs understands.
     fn optional_call<T>(&self, span: Span) -> Lowered<T> {
-        Err(self.error(span, "optional calls `?.()` are not supported"))
+        Err(self.error(span, "this use of `?.` is not supported"))
     }
 
     /// `base?.rest`, where `rest` lowers the whole chain with `base` replaced.
