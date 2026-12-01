@@ -4,4 +4,5 @@
 - [Autonomous milestones](autonomous-milestones.md) — since 2026-12-01: pick the recommended item and implement until told to stop
 - [Commits: no AI author, no email](commits-no-ai-author-no-email.md) — no Co-Authored-By or email in any commit; checks before push
 - [Working lessons](working-lessons.md) — mistakes made before and how to avoid them
+- [Long commands in Herdr](long-commands-in-herdr.md) — run them in the background, in the shells tab
 - [History of requests](history.md) — what the user asked for and chose, in order
