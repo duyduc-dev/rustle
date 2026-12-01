@@ -5,17 +5,15 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M47 are done. All checks were clean after
-M47 on macOS (Apple silicon).
+State on 2026-12-01: milestones M1 to M48 are done. All checks were clean after
+M48 on macOS (Apple silicon).
 
-**Recommended next:** M48, `readonly number[]` (`readonly T[]`): a type for
-arrays that a function does not change. An export with such a parameter would not
-need the second copy or the comparison.
+**Recommended next:** M49, destructured parameters, such as
+`function area({ width, height }: Size): number`.
 
-**Why this one:** it is common in TypeScript and speeds up passing arrays, which
-the user asked about. It was an open question, so it needs their yes.
+**Why this one:** a common way to write TypeScript, and it needs no design choice.
 
-**How to apply:** offered after M47, with an example (see [[history]]); do it on
+**How to apply:** offered after M48, with an example (see [[history]]); do it on
 "ok" or "continue", following [[autonomous-milestones]].
 
 Open questions that need the user:

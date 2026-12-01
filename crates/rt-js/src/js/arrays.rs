@@ -14,8 +14,10 @@ pub struct Lent<T> {
     source: JsValue,
     /// The copy.
     array: Array<T>,
-    /// The items on arrival. `None` where an earlier `Lent` already looks after
-    /// this JavaScript array.
+    /// Does this one look after the JavaScript array? An earlier `Lent` may
+    /// already do so.
+    first: bool,
+    /// The items on arrival, kept if the function may change the array.
     before: Option<Vec<T>>,
 }
 
@@ -32,9 +34,19 @@ impl<T: Item> Lent<T> {
         };
         Lent {
             source: value,
-            before: Some(items.clone()),
+            first: true,
+            before: None,
             array: Array::from_vec(items),
         }
+    }
+
+    /// For an array that the function may change: what it changes is written
+    /// back. A `readonly` one needs neither the second copy nor the comparison.
+    pub fn writing_back(mut self) -> Lent<T> {
+        if self.first {
+            self.before = Some(self.array.with_items(|items| items.to_vec()));
+        }
+        self
     }
 
     /// For another parameter of the same call, which may be given the same
@@ -46,6 +58,7 @@ impl<T: Item> Lent<T> {
             Some(lent) => Lent {
                 source: lent.source.clone(),
                 array: lent.array.clone(),
+                first: false,
                 before: None,
             },
             None => Lent::new(value),
@@ -72,9 +85,9 @@ impl<T: Item> Lent<T> {
     // Taking `self`, not `&self`, uses the `Lent` up: it cannot be used again.
     #[track_caller]
     pub fn give_back(self) {
-        let Some(before) = self.before else {
+        if !self.first {
             return;
-        };
+        }
         // The function's own handles are gone now. Another one is kept.
         if self.array.handles() > 1 {
             panic!(
@@ -82,6 +95,9 @@ impl<T: Item> Lent<T> {
                  `values.slice()`"
             );
         }
+        let Some(before) = self.before else {
+            return;
+        };
         let written = self.array.with_items(|now| {
             let unchanged = now.len() == before.len()
                 && now.iter().zip(&before).all(|(now, was)| now.unchanged(was));

@@ -1,9 +1,11 @@
 //! Array methods with callbacks.
 
+use crate::conversions::changeable;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
 use crate::typed::ArrayMethod as Method;
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
@@ -112,9 +114,12 @@ fn callback_result(
             Some("a value: an array cannot hold `undefined` yet".to_string()),
             Type::Void,
         ),
-        Method::Map => (None, Type::Array(Box::new(returns.clone()))),
+        Method::Map => (None, Type::Array(Box::new(returns.clone()), Access::Full)),
         Method::ForEach => (None, Type::Void),
-        Method::Filter => (boolean(), Type::Array(Box::new(element.clone()))),
+        Method::Filter => (
+            boolean(),
+            Type::Array(Box::new(element.clone()), Access::Full),
+        ),
         Method::Some | Method::Every => (boolean(), Type::Boolean),
         Method::FindIndex | Method::FindLastIndex => (boolean(), Type::I32),
         // Where the items may be `null`, so may the result: see `is_ambiguous`.
@@ -126,7 +131,7 @@ fn callback_result(
             ),
         },
         Method::FlatMap => match returns {
-            Type::Array(_) => (None, returns.clone()),
+            Type::Array(..) => (None, changeable(returns)),
             _ => (
                 Some("an array: for one value each, use `map`".to_string()),
                 Type::Void,

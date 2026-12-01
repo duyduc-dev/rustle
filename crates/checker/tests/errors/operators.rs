@@ -78,7 +78,7 @@ fn console_methods_check_their_arguments() {
         ),
         (
             "console.table(n, \"a\");",
-            "expected `string[]`, found `string`",
+            "expected `readonly string[]`, found `string`",
         ),
         (
             "console.dir(n, n);",

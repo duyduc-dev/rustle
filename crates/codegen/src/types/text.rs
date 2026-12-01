@@ -16,7 +16,7 @@ impl Generator {
                 self.need(Need::Str);
                 "Str"
             }
-            Type::Array(element) => {
+            Type::Array(element, _) => {
                 self.need(Need::Array);
                 return format!("Array<{}>", self.type_text(element));
             }

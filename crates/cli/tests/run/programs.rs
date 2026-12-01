@@ -38,6 +38,15 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn readonly_arrays_match_js() {
+    compare_with_js(
+        "tests/run/readonly_arrays.ts",
+        "tests/run/readonly_arrays.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn const_functions_match_js() {
     compare_with_js(
         "tests/run/const_functions.ts",

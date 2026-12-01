@@ -11,6 +11,7 @@ mod object_unions;
 mod objects;
 mod operators;
 mod page;
+mod readonly;
 mod strings_arrays;
 mod texts;
 mod undefined;

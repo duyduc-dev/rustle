@@ -3,6 +3,7 @@
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::{self, ExprKind, Type};
 
 impl Checker {
@@ -20,7 +21,7 @@ impl Checker {
             let owner = self.value(object, None)?;
             if matches!(owner.ty, Type::Map(..)) {
                 let view = self.map_view(owner, method == "keys");
-                let Type::Array(item) = view.ty.clone() else {
+                let Type::Array(item, _) = view.ty.clone() else {
                     unreachable!("a view is typed as a list");
                 };
                 return Some((view, *item));
@@ -28,7 +29,7 @@ impl Checker {
         }
         if let Some(found) = self.all_found(expr) {
             let found = found?;
-            let Type::Array(item) = found.ty.clone() else {
+            let Type::Array(item, _) = found.ty.clone() else {
                 unreachable!("all that is found makes a list");
             };
             return Some((found, *item));
@@ -39,7 +40,7 @@ impl Checker {
             iterable = characters(iterable);
         }
         let item = match &iterable.ty {
-            Type::Array(item) | Type::Set(item) => (**item).clone(),
+            Type::Array(item, _) | Type::Set(item) => (**item).clone(),
             Type::Nullable(..) => return self.may_be_null(expr, &iterable.ty),
             Type::Map(..) => {
                 let message = "a `Map` cannot be looped over directly";
@@ -77,7 +78,7 @@ impl Checker {
                 let (key, value) = ((**key).clone(), (**value).clone());
                 Some((checked, key, value))
             }
-            Type::Array(item) if entries => {
+            Type::Array(item, _) if entries => {
                 let item = (**item).clone();
                 Some((checked, Type::I32, item))
             }
@@ -94,7 +95,7 @@ impl Checker {
 /// The characters of a string, as an array of strings.
 fn characters(text: typed::Expr) -> typed::Expr {
     typed::Expr {
-        ty: Type::Array(Box::new(Type::String)),
+        ty: Type::Array(Box::new(Type::String), Access::Full),
         kind: typed::ExprKind::StringCall {
             object: Box::new(text),
             method: typed::StringMethod::Characters,

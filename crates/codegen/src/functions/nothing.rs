@@ -6,14 +6,14 @@ use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
 use crate::text_switch::rust_texts;
-use tsrs_checker::typed::{Function, Nothing, Param, Type};
+use tsrs_checker::typed::{Access, Function, Nothing, Param, Type};
 
 impl Generator {
     /// Tells wasm-bindgen the export's name, and the TypeScript type of a result
     /// that it would otherwise declare as `any`.
     pub(crate) fn export_attribute(&mut self, function: &Function) {
         let returns = match &function.return_type {
-            ty @ (Type::Nullable(..) | Type::Array(_)) => {
+            ty @ (Type::Nullable(..) | Type::Array(..)) => {
                 format!(", unchecked_return_type = \"{}\"", typescript(ty))
             }
             _ => String::new(),
@@ -117,7 +117,8 @@ pub(crate) fn optional_attribute(ty: &Type) -> String {
 /// The TypeScript type that wasm-bindgen's declarations give the value.
 pub(crate) fn typescript(ty: &Type) -> String {
     match ty {
-        Type::Array(item) => format!("{}[]", typescript(item)),
+        Type::Array(item, Access::Full) => format!("{}[]", typescript(item)),
+        Type::Array(item, Access::ReadOnly) => format!("readonly {}[]", typescript(item)),
         Type::Nullable(inner, nothing) => format!("{} | {}", typescript(inner), nothing.word()),
         Type::Number | Type::I32 => "number".to_string(),
         Type::Boolean => "boolean".to_string(),

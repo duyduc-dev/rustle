@@ -4,6 +4,7 @@ use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, StringMethod};
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 const METHODS: &str = "strings support `slice`, `substring`, `charAt`, `at`, `indexOf`, \
@@ -36,7 +37,7 @@ fn signature(name: &str) -> Option<Signature> {
             Method::Split,
             &[Text][..],
             1,
-            Type::Array(Box::new(Type::String)),
+            Type::Array(Box::new(Type::String), Access::Full),
         ),
         "trim" => plain(Method::Trim),
         "trimStart" => plain(Method::TrimStart),

@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M47, `export const` functions.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M48, `readonly` arrays.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -148,7 +148,8 @@ fn sumTo(n: f64) -> f64 {
   `export`ed, also written [`export const`](#export-const-functions)),
   interfaces, `type` aliases, classes, and
   [`const` and `let`](#top-level-variables).
-- Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
+- Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`,
+  also [`readonly`](#readonly-arrays)),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
   [`T | undefined`](#t--undefined) with optional properties and parameters,
   unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
@@ -1295,6 +1296,37 @@ give back `undefined`.
 - [Arrays](#arrays-that-cross-to-javascript) cross too. Not supported: objects,
   functions and unions.
 
+### `readonly` arrays
+
+```ts
+function total(values: readonly number[]): number {
+  let sum = 0;
+  for (const value of values) sum += value;
+  return sum;
+}
+
+const prices: number[] = [3, 4];
+total(prices); // a `number[]` can be used as a `readonly number[]`
+```
+
+```rust
+fn total(values: Array<f64>) -> f64 {
+```
+
+`readonly T[]`, also written `ReadonlyArray<T>`, exists only for the type
+checker: in Rust it is the same `Array<T>`. As in TypeScript:
+
+- `push`, `pop`, `shift`, `unshift`, `sort`, `reverse`, `splice` and assigning
+  an item are errors;
+- it cannot be passed where a `T[]` is wanted: copy it with `.slice()`;
+- `map`, `filter`, `slice`, `concat`, `flat` and `[...values]` give new arrays,
+  which can be changed;
+- it is a view, not a frozen copy: changes made through another name show.
+
+Stricter than TypeScript: the items must be of exactly the same type. A
+`number[][]` can be used as a `readonly number[][]`, but not as a
+`readonly (readonly number[])[]`.
+
 ## Arrays that cross to JavaScript
 
 ```ts
@@ -1306,7 +1338,7 @@ export function negate(values: number[]): void {
 ```rust
 pub fn __export_negate(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     negate(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();
@@ -1325,15 +1357,25 @@ negate(values); // values is now [-1, -2]
 | Rust | Meaning | TS comparison |
 |---|---|---|
 | `Lent::<f64>::new(values)` | a runtime type that holds the copy and the caller's array; `::<f64>` says what the items are | `new Lent<number>(values)` |
+| `.writing_back()` | keeps a second copy, to find at the end what changed; not added for a `readonly` parameter | no match |
 | `give_back(self)` | writes the changes back and uses the `Lent` up, so it cannot be used again | no match |
 | `trait Item` | what each kind of item must be able to do | an `interface` that each type implements |
 
-- `number[]`, `i32[]`, `boolean[]` and `string[]` can be taken and returned.
+- `number[]`, `i32[]`, `boolean[]` and `string[]` can be taken and returned,
+  also as `readonly` ones.
 - A function that returns an array it was given returns the caller's own array.
   Any other is a new one. One array passed for two parameters is one array.
 - An array that is not changed is not written to, so a frozen one can be read.
 - Every item is checked on the way in: a wrong one stops the program.
-- The generated `.d.ts` says `number[]` and so on, so TypeScript checks callers.
+- The generated `.d.ts` says `number[]`, `readonly number[]` and so on, so
+  TypeScript checks callers.
+- **Write `readonly` for arrays the function only reads.** Then there is no
+  second copy and no comparison at the end: with 100,000 numbers a call that
+  added them up took 138 µs instead of 178 µs, one that read one item 60 µs
+  instead of 105 µs, and one over 100,000 strings 3.1 ms instead of 3.6 ms
+  (Apple silicon; plain JS: 70 µs, almost nothing, and 0.06 ms). If one array is
+  passed for a `readonly` parameter and a changeable one, the changes are still
+  written back.
 
 A copy cannot stay linked after the call, so these **stop** the program, where
 JavaScript would carry on:
@@ -1350,7 +1392,7 @@ during the call could see; and a `-0` in an `i32[]` becomes `0` if the array is
 written back.
 
 Not yet: arrays of arrays, of objects or of values that may be empty,
-`T[] | null`, default values for array parameters, and `readonly number[]`.
+`T[] | null`, and default values for array parameters.
 
 **Copying costs time**: see [the measurements](#arrays-at-the-boundary).
 

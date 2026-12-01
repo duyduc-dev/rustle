@@ -3,6 +3,7 @@
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, CollectionMethod as Method};
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
@@ -55,7 +56,10 @@ impl Checker {
         let most = usize::from(set);
         self.argument_range(pos, &format!("new {name}"), args.len(), 0, most)?;
         let items = match (&ty, args.first()) {
-            (Type::Set(item), Some(arg)) => Some(self.expect(arg, &Type::Array(item.clone()))?),
+            (Type::Set(item), Some(arg)) => {
+                let items = Type::Array(item.clone(), Access::ReadOnly);
+                Some(self.expect(arg, &items)?)
+            }
             _ => None,
         };
         Some(typed::Expr {
@@ -69,7 +73,7 @@ impl Checker {
         let items_pos = items.pos;
         let items = self.value(items, None)?;
         let item = match &items.ty {
-            Type::Array(item)
+            Type::Array(item, _)
                 if matches!(
                     **item,
                     Type::Number
@@ -174,6 +178,6 @@ impl Checker {
         } else {
             (Method::Values, value.clone())
         };
-        call(Type::Array(item), object, method, Vec::new())
+        call(Type::Array(item, Access::Full), object, method, Vec::new())
     }
 }

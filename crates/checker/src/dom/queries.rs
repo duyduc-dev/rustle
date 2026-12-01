@@ -6,6 +6,7 @@ use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
 use crate::typed::DomOp;
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
@@ -52,7 +53,7 @@ impl Checker {
         let selector = self.expect(selector, &Type::String)?;
         let found = Box::new(if input { Type::Input } else { Type::Element });
         let ty = if all {
-            Type::Array(found)
+            Type::Array(found, Access::Full)
         } else {
             Type::Nullable(found, Nothing::Null)
         };

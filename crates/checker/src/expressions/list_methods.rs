@@ -1,9 +1,10 @@
 //! The array methods that take no callback.
 
+use crate::conversions::changeable;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, ListMethod};
-use tsrs_frontend::ast::{self, Pos, Type};
+use tsrs_frontend::ast::{self, Access, Pos, Type};
 
 impl Checker {
     pub(crate) fn list_call(
@@ -40,7 +41,11 @@ impl Checker {
                     self.expect(arg, &element)
                 }
                 ListMethod::Join => self.expect(arg, &Type::String),
-                ListMethod::Concat => self.expect(arg, &object.ty),
+                ListMethod::Concat => {
+                    // What is added is only read, so a `readonly` array will do.
+                    let added = Type::Array(Box::new(element.clone()), Access::ReadOnly);
+                    self.expect(arg, &added)
+                }
                 // Where to start and how many to take out, then what to put in.
                 ListMethod::Splice if position > 1 => self.expect(arg, &element),
                 _ => self.any_number(arg),
@@ -50,13 +55,13 @@ impl Checker {
         let ty = match method {
             ListMethod::IndexOf | ListMethod::LastIndexOf => Type::I32,
             // `items_allow` has made sure that the items are arrays.
-            ListMethod::Flat => element.clone(),
+            ListMethod::Flat => changeable(&element),
             ListMethod::At => unreachable!("`at` is checked by itself"),
             ListMethod::Includes => Type::Boolean,
             ListMethod::Join => Type::String,
-            ListMethod::Slice | ListMethod::Concat | ListMethod::Reverse | ListMethod::Splice => {
-                object.ty.clone()
-            }
+            ListMethod::Slice | ListMethod::Concat => changeable(&object.ty),
+            // These give a `readonly` array none of its own: they are rejected.
+            ListMethod::Reverse | ListMethod::Splice => object.ty.clone(),
         };
         Some(typed::Expr {
             ty,
@@ -95,7 +100,7 @@ impl Checker {
             }
             ListMethod::Join => (plain, "turn the items into text first, with `map`"),
             ListMethod::Flat => (
-                matches!(element, Type::Array(_)),
+                matches!(element, Type::Array(..)),
                 "it makes one array out of an array of arrays",
             ),
             _ => (true, ""),

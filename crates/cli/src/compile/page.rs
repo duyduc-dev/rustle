@@ -49,7 +49,7 @@ fn param(param: &Param) -> String {
     };
     // An array is typed in as its items, with commas between them.
     let (ty, list) = match ty {
-        Type::Array(item) => (&**item, true),
+        Type::Array(item, _) => (&**item, true),
         other => (other, false),
     };
     let kind = match ty {

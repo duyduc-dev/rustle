@@ -40,7 +40,7 @@ fn __init_globals() {
 #[wasm_bindgen(js_name = "total")]
 pub fn __export_total(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> f64 {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     let __result = total(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();
@@ -64,7 +64,7 @@ fn total(values: Array<f64>) -> f64 {
 #[wasm_bindgen(js_name = "negate")]
 pub fn __export_negate(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     negate(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();
@@ -87,7 +87,7 @@ fn negate(values: Array<f64>) {
 #[wasm_bindgen(js_name = "scaled", unchecked_return_type = "number[]")]
 pub fn __export_scaled(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue, by: f64) -> JsValue {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     let __result = __js::returned(scaled(__lent_values.array(), by), &[&__lent_values]);
     __lent_values.give_back();
     __stops::leave();
@@ -107,7 +107,7 @@ fn scaled(values: Array<f64>, by: f64) -> Array<f64> {
 #[wasm_bindgen(js_name = "itself", unchecked_return_type = "number[]")]
 pub fn __export_itself(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_values = __js::Lent::<i32>::new(values);
+    let __lent_values = __js::Lent::<i32>::new(values).writing_back();
     let __result = __js::returned(itself(__lent_values.array()), &[&__lent_values]);
     __lent_values.give_back();
     __stops::leave();
@@ -131,8 +131,8 @@ fn itself(values: Array<i32>) -> Array<i32> {
 #[wasm_bindgen(js_name = "pick", unchecked_return_type = "number[]")]
 pub fn __export_pick(#[wasm_bindgen(unchecked_param_type = "number[]")] a: JsValue, #[wasm_bindgen(unchecked_param_type = "number[]")] b: JsValue, first: bool) -> JsValue {
     __stops::enter();
-    let __lent_a = __js::Lent::<f64>::new(a);
-    let __lent_b = __js::Lent::<f64>::beside(b, &[&__lent_a]);
+    let __lent_a = __js::Lent::<f64>::new(a).writing_back();
+    let __lent_b = __js::Lent::<f64>::beside(b, &[&__lent_a]).writing_back();
     let __result = __js::returned(pick(__lent_a.array(), __lent_b.array(), first), &[&__lent_a, &__lent_b]);
     __lent_b.give_back();
     __lent_a.give_back();
@@ -153,7 +153,7 @@ fn pick(a: Array<f64>, b: Array<f64>, first: bool) -> Array<f64> {
 #[wasm_bindgen(js_name = "reshape")]
 pub fn __export_reshape(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> i32 {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     let __result = reshape(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();
@@ -185,7 +185,7 @@ fn reshape(values: Array<f64>) -> i32 {
 #[wasm_bindgen(js_name = "shorten")]
 pub fn __export_shorten(#[wasm_bindgen(unchecked_param_type = "string[]")] values: JsValue) -> js_sys::JsString {
     __stops::enter();
-    let __lent_values = __js::Lent::<Str>::new(values);
+    let __lent_values = __js::Lent::<Str>::new(values).writing_back();
     let __result = __js::str_to_js(&shorten(__lent_values.array()));
     __lent_values.give_back();
     __stops::leave();
@@ -207,7 +207,7 @@ fn shorten(values: Array<Str>) -> Str {
 #[wasm_bindgen(js_name = "empty", unchecked_return_type = "number[]")]
 pub fn __export_empty(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     let __result = __js::returned(empty(__lent_values.array()), &[&__lent_values]);
     __lent_values.give_back();
     __stops::leave();
@@ -227,8 +227,8 @@ fn empty(values: Array<f64>) -> Array<f64> {
 #[wasm_bindgen(js_name = "both")]
 pub fn __export_both(#[wasm_bindgen(unchecked_param_type = "number[]")] a: JsValue, #[wasm_bindgen(unchecked_param_type = "number[]")] b: JsValue) -> js_sys::JsString {
     __stops::enter();
-    let __lent_a = __js::Lent::<f64>::new(a);
-    let __lent_b = __js::Lent::<f64>::beside(b, &[&__lent_a]);
+    let __lent_a = __js::Lent::<f64>::new(a).writing_back();
+    let __lent_b = __js::Lent::<f64>::beside(b, &[&__lent_a]).writing_back();
     let __result = __js::str_to_js(&both(__lent_a.array(), __lent_b.array()));
     __lent_b.give_back();
     __lent_a.give_back();
@@ -253,9 +253,9 @@ fn both(a: Array<f64>, b: Array<f64>) -> Str {
 #[wasm_bindgen(js_name = "three", unchecked_return_type = "string[]")]
 pub fn __export_three(#[wasm_bindgen(unchecked_param_type = "string[]")] a: JsValue, #[wasm_bindgen(unchecked_param_type = "string[]")] b: JsValue, #[wasm_bindgen(unchecked_param_type = "string[]")] c: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_a = __js::Lent::<Str>::new(a);
-    let __lent_b = __js::Lent::<Str>::beside(b, &[&__lent_a]);
-    let __lent_c = __js::Lent::<Str>::beside(c, &[&__lent_a, &__lent_b]);
+    let __lent_a = __js::Lent::<Str>::new(a).writing_back();
+    let __lent_b = __js::Lent::<Str>::beside(b, &[&__lent_a]).writing_back();
+    let __lent_c = __js::Lent::<Str>::beside(c, &[&__lent_a, &__lent_b]).writing_back();
     let __result = __js::returned(three(__lent_a.array(), __lent_b.array(), __lent_c.array()), &[&__lent_a, &__lent_b, &__lent_c]);
     __lent_c.give_back();
     __lent_b.give_back();
@@ -281,8 +281,8 @@ fn three(a: Array<Str>, b: Array<Str>, c: Array<Str>) -> Array<Str> {
 #[wasm_bindgen(js_name = "mixed")]
 pub fn __export_mixed(#[wasm_bindgen(unchecked_param_type = "number[]")] whole: JsValue, #[wasm_bindgen(unchecked_param_type = "number[]")] other: JsValue) -> f64 {
     __stops::enter();
-    let __lent_whole = __js::Lent::<i32>::new(whole);
-    let __lent_other = __js::Lent::<f64>::new(other).apart_from(&__lent_whole);
+    let __lent_whole = __js::Lent::<i32>::new(whole).writing_back();
+    let __lent_other = __js::Lent::<f64>::new(other).apart_from(&__lent_whole).writing_back();
     let __result = mixed(__lent_whole.array(), __lent_other.array());
     __lent_other.give_back();
     __lent_whole.give_back();
@@ -305,7 +305,7 @@ fn mixed(whole: Array<i32>, other: Array<f64>) -> f64 {
 #[wasm_bindgen(js_name = "flip", unchecked_return_type = "boolean[]")]
 pub fn __export_flip(#[wasm_bindgen(unchecked_param_type = "boolean[]")] flags: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_flags = __js::Lent::<bool>::new(flags);
+    let __lent_flags = __js::Lent::<bool>::new(flags).writing_back();
     let __result = __js::returned(flip(__lent_flags.array()), &[&__lent_flags]);
     __lent_flags.give_back();
     __stops::leave();
@@ -331,7 +331,7 @@ fn flip(flags: Array<bool>) -> Array<bool> {
 #[wasm_bindgen(js_name = "shout")]
 pub fn __export_shout(#[wasm_bindgen(unchecked_param_type = "string[]")] words: JsValue) {
     __stops::enter();
-    let __lent_words = __js::Lent::<Str>::new(words);
+    let __lent_words = __js::Lent::<Str>::new(words).writing_back();
     shout(__lent_words.array());
     __lent_words.give_back();
     __stops::leave();
@@ -380,7 +380,7 @@ fn made(n: i32) -> Array<Str> {
 #[wasm_bindgen(js_name = "through")]
 pub fn __export_through(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> f64 {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     let __result = through(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();
@@ -407,7 +407,7 @@ fn through(values: Array<f64>) -> f64 {
 #[wasm_bindgen(js_name = "stretched", unchecked_return_type = "string[]")]
 pub fn __export_stretched(#[wasm_bindgen(unchecked_param_type = "number[]")] sizes: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_sizes = __js::Lent::<i32>::new(sizes);
+    let __lent_sizes = __js::Lent::<i32>::new(sizes).writing_back();
     let __result = __js::returned(stretched(__lent_sizes.array()), &[]);
     __lent_sizes.give_back();
     __stops::leave();
@@ -427,7 +427,7 @@ fn stretched(sizes: Array<i32>) -> Array<Str> {
 #[wasm_bindgen(js_name = "swapped", unchecked_return_type = "string[]")]
 pub fn __export_swapped(#[wasm_bindgen(unchecked_param_type = "string[]")] words: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_words = __js::Lent::<Str>::new(words);
+    let __lent_words = __js::Lent::<Str>::new(words).writing_back();
     let __result = __js::returned(swapped(__lent_words.array()), &[&__lent_words]);
     __lent_words.give_back();
     __stops::leave();
@@ -447,7 +447,7 @@ fn swapped(words: Array<Str>) -> Array<Str> {
 #[wasm_bindgen(js_name = "copied", unchecked_return_type = "number[]")]
 pub fn __export_copied(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> JsValue {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     let __result = __js::returned(copied(__lent_values.array()), &[&__lent_values]);
     __lent_values.give_back();
     __stops::leave();
@@ -467,7 +467,7 @@ fn copied(values: Array<f64>) -> Array<f64> {
 #[wasm_bindgen(js_name = "keep")]
 pub fn __export_keep(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     keep(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();
@@ -498,7 +498,7 @@ fn hand() -> Array<f64> {
 #[wasm_bindgen(js_name = "capture")]
 pub fn __export_capture(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
     __stops::enter();
-    let __lent_values = __js::Lent::<f64>::new(values);
+    let __lent_values = __js::Lent::<f64>::new(values).writing_back();
     capture(__lent_values.array());
     __lent_values.give_back();
     __stops::leave();

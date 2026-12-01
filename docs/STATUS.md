@@ -57,6 +57,7 @@ Last updated 2026-12-01.
 | M45 variables without a type annotation | done |
 | M46 faster loop counters | done |
 | M47 `export const` functions | done |
+| M48 `readonly` arrays | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -77,9 +78,9 @@ machine, down from 19: the end-to-end tests about 130 s (279 s before) and
 warnings, which had compiled the libraries from nothing for each program. A first
 run of the end-to-end tests, with nothing compiled, takes longer.
 
-After M47 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
+After M48 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
 `clippy` and `tsc` were clean, and the random-program tests of
-`DOM=1 sh tools/fuzz/sweep.sh 2` found nothing. M46 was also the first full run
+`DOM=1 sh tools/fuzz/sweep.sh 3` found nothing. M46 was also the first full run
 of M40 to M45 on that machine, which passed before it was begun.
 
 ## How the work goes on
@@ -93,21 +94,22 @@ is empty, until they say stop. The native and server phase still waits for them.
 The author chose to keep arrays as they are and turn to something else.
 `Float64Array`, copied or shared, was put aside (see the decisions table).
 
-Recommended next: **`readonly number[]`** (`readonly T[]`), which TypeScript
-developers write for arrays a function does not change. tsrs could then also skip
-the second copy and the comparison for such a parameter of an export:
+Recommended next: **destructured parameters**, which TypeScript developers write
+for functions that take an object:
 
 ```ts
-export function sum(values: readonly number[]): number { ... }
+function area({ width, height }: Size): number {
+  return width * height;
+}
 ```
 
 Also rejected today, from a check of common TypeScript: generics, `try`/`catch`,
-`async`, `extends`, methods in interfaces, `enum`, getters, `static`,
-`readonly T[]`, `Record`, tuples, `JSON`, regular expressions, `Date`, `for ... in`,
-`Object.keys` and destructured parameters.
+`async`, `extends`, methods in interfaces, `enum`, getters, `static`, `Record`,
+tuples, `JSON`, regular expressions, `Date`, `for ... in` and `Object.keys`.
 
-Smaller gains still open: a function that cannot change an array needs no second
-copy and no comparison; strings still cost one allocation each.
+Smaller gains still open: strings still cost one allocation each; a function with
+a changeable array parameter that it never changes could be treated as
+`readonly`.
 
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:

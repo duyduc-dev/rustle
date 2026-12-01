@@ -5,6 +5,7 @@ use crate::conversions::converted;
 use crate::conversions::fits;
 use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
+use crate::conversions::is_readonly_view;
 use crate::conversions::is_wider_text;
 use crate::conversions::nothing_of;
 use crate::conversions::nothing_written;
@@ -118,7 +119,7 @@ impl Checker {
                 let help = format!("give it a fallback: `?? {}`", nothing.word());
                 return self.fail_with_help(expr.pos, message, help);
             }
-            if is_wider_text(&checked.ty, target) {
+            if is_wider_text(&checked.ty, target) || is_readonly_view(&checked.ty, target) {
                 return Some(retyped(checked, target));
             }
             if is_input_for(&checked.ty, target) {

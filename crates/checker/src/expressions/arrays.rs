@@ -1,10 +1,12 @@
 //! Arrays: literals, indexes and loops over them.
 
+use crate::conversions::is_readonly_view;
 use crate::conversions::{is_wider_text, to_number};
 use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 impl Checker {
@@ -39,7 +41,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let mut items = Vec::new();
         let element = match expected {
-            Some(Type::Array(element)) => (**element).clone(),
+            Some(Type::Array(element, _)) => (**element).clone(),
             _ => {
                 let Some(first) = elements.first() else {
                     return self.fail_with_help(
@@ -73,7 +75,9 @@ impl Checker {
                 ExprKind::Spread(source) => {
                     self.spread_items(source).and_then(|(spread, found)| {
                         // Some texts are strings, and the same in Rust.
-                        if found == element || is_wider_text(&found, &element) {
+                        let same_in_rust =
+                            is_wider_text(&found, &element) || is_readonly_view(&found, &element);
+                        if found == element || same_in_rust {
                             return Some(spread);
                         }
                         let expected = type_name(&element);
@@ -86,7 +90,7 @@ impl Checker {
             });
         }
         Some(typed::Expr {
-            ty: Type::Array(Box::new(element)),
+            ty: Type::Array(Box::new(element), Access::Full),
             kind: typed::ExprKind::ArrayLiteral(items.into_iter().collect::<Option<Vec<_>>>()?),
         })
     }
@@ -120,7 +124,7 @@ impl Checker {
                 ty: Type::String,
                 kind: typed::ExprKind::CharAt { object, index },
             }),
-            Type::Array(element) => Some(typed::Expr {
+            Type::Array(element, _) => Some(typed::Expr {
                 ty: (**element).clone(),
                 kind: typed::ExprKind::ElementAt { object, index },
             }),

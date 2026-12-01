@@ -1,5 +1,6 @@
 //! Type annotations.
 
+use crate::ast::Access;
 use crate::ast::Nothing;
 use crate::ast::Type;
 use crate::lower::Lowered;
@@ -42,7 +43,30 @@ impl Lowerer {
             TSType::TSTypeReference(reference) if is_i32(reference) => Ok(Type::I32),
             TSType::TSArrayType(array) => {
                 let element = self.held_type(&array.element_type)?;
-                Ok(Type::Array(Box::new(element)))
+                Ok(Type::Array(Box::new(element), Access::Full))
+            }
+            TSType::TSTypeOperatorType(operator)
+                if operator.operator == js::TSTypeOperatorOperator::Readonly =>
+            {
+                match self.value_type(&operator.type_annotation)? {
+                    Type::Array(element, _) => Ok(Type::Array(element, Access::ReadOnly)),
+                    _ => Err(self.error(
+                        operator.span,
+                        "`readonly` can only be written before an array type",
+                    )),
+                }
+            }
+            TSType::TSTypeReference(reference)
+                if is_named(reference, "ReadonlyArray")
+                    && !self.has_type("ReadonlyArray")
+                    && reference
+                        .type_arguments
+                        .as_ref()
+                        .is_some_and(|arguments| arguments.params.len() == 1) =>
+            {
+                let arguments = reference.type_arguments.as_ref().expect("just checked");
+                let element = self.held_type(&arguments.params[0])?;
+                Ok(Type::Array(Box::new(element), Access::ReadOnly))
             }
             // `Array<T>` is the same as `T[]`.
             TSType::TSTypeReference(reference)
@@ -54,7 +78,7 @@ impl Lowerer {
             {
                 let arguments = reference.type_arguments.as_ref().expect("just checked");
                 let element = self.held_type(&arguments.params[0])?;
-                Ok(Type::Array(Box::new(element)))
+                Ok(Type::Array(Box::new(element), Access::Full))
             }
             TSType::TSTypeReference(reference)
                 if (is_named(reference, "Map") && !self.has_type("Map"))

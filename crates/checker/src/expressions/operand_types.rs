@@ -63,7 +63,7 @@ impl Checker {
     }
 
     fn not_comparable(&mut self, pos: Pos, a: &Type, b: &Type) -> Option<()> {
-        if matches!((a, b), (Type::Array(_), Type::Array(_))) {
+        if matches!((a, b), (Type::Array(..), Type::Array(..))) {
             return self.fail(pos, "comparing arrays is not supported yet");
         }
         let message = format!("cannot compare `{}` with `{}`", type_name(a), type_name(b));

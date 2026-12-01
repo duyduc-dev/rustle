@@ -66,7 +66,7 @@ impl Generator {
                 let text = self.type_text(ty);
                 self.logged_functions.insert(text);
             }
-            Type::Array(inner) | Type::Nullable(inner, _) | Type::Set(inner) => {
+            Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.note_logged(inner);
             }
             Type::Map(_, value) => self.note_logged(value),

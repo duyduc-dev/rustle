@@ -46,7 +46,7 @@ impl Checker {
         let comparison = match checked.ty {
             Type::Nullable(_, nothing) => format!("{subject} !== {}", nothing.word()),
             Type::String => format!("{subject} !== \"\""),
-            Type::Array(_) => format!("{subject}.length > 0"),
+            Type::Array(..) => format!("{subject}.length > 0"),
             _ => format!("{subject} !== 0"),
         };
         self.fail_with_help(

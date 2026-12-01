@@ -70,7 +70,7 @@ impl Checker {
             Type::Map(..) | Type::Set(_) if property == "size" => {
                 Some(self.collection_size(object))
             }
-            Type::String | Type::Array(_) if property == "length" => Some(typed::Expr {
+            Type::String | Type::Array(..) if property == "length" => Some(typed::Expr {
                 ty: Type::I32,
                 kind: typed::ExprKind::Length(Box::new(object)),
             }),

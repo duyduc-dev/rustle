@@ -54,7 +54,7 @@ impl Checker {
                  also be `null` or `undefined`: remove `export`",
             );
         }
-        let array = |param: &ast::Param| matches!(param.ty, Type::Array(_));
+        let array = |param: &ast::Param| matches!(param.ty, Type::Array(..));
         if function.exported
             && function
                 .params
@@ -107,7 +107,7 @@ impl Checker {
 fn crosses(ty: &Type) -> bool {
     let simple = |ty: &Type| matches!(ty, Type::Number | Type::I32 | Type::Boolean | Type::String);
     match ty {
-        Type::Array(item) => simple(item),
+        Type::Array(item, _) => simple(item),
         Type::Nullable(inner, _) => simple(inner) || matches!(**inner, Type::Text(_)),
         other => simple(other) || matches!(other, Type::Text(_)),
     }

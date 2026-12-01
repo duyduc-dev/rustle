@@ -11,7 +11,7 @@ impl Generator {
     /// `i32`, and `Str` is not a type it knows.
     pub(crate) fn entry_wrapper(&mut self, function: &Function) {
         let nullable = |ty: &Type| matches!(ty, Type::Nullable(..));
-        let array = |ty: &Type| matches!(ty, Type::Array(_));
+        let array = |ty: &Type| matches!(ty, Type::Array(..));
         let converted = function.return_type.is_string()
             || nullable(&function.return_type)
             || array(&function.return_type)
@@ -61,7 +61,7 @@ impl Generator {
             call = self.empty_result(call, inner, *nothing);
         }
         let lending = self.lending(function);
-        if let Type::Array(item) = &function.return_type {
+        if let Type::Array(item, _) = &function.return_type {
             call = self.array_result(&call, item, &lending);
         }
         // In a page, calls can overlap, so each one says which call it is.

@@ -193,7 +193,7 @@ fn next(n: f64) -> f64 {
 #[wasm_bindgen(js_name = "log")]
 pub fn __export_log(#[wasm_bindgen(unchecked_param_type = "string[]")] words: JsValue) {
     __stops::enter();
-    let __lent_words = __js::Lent::<Str>::new(words);
+    let __lent_words = __js::Lent::<Str>::new(words).writing_back();
     log(__lent_words.array());
     __lent_words.give_back();
     __stops::leave();
@@ -302,7 +302,7 @@ fn maybe(n: Option<f64>) -> Option<f64> {
 #[wasm_bindgen(js_name = "half")]
 pub fn __export_half(#[wasm_bindgen(unchecked_param_type = "number[]")] items: JsValue) {
     __stops::enter();
-    let __lent_items = __js::Lent::<f64>::new(items);
+    let __lent_items = __js::Lent::<f64>::new(items).writing_back();
     half(__lent_items.array());
     __lent_items.give_back();
     __stops::leave();
@@ -356,7 +356,7 @@ fn deep(n: i32) -> i32 {
 #[wasm_bindgen(js_name = "bad")]
 pub fn __export_bad(#[wasm_bindgen(unchecked_param_type = "number[]")] items: JsValue, at: f64) -> f64 {
     __stops::enter();
-    let __lent_items = __js::Lent::<f64>::new(items);
+    let __lent_items = __js::Lent::<f64>::new(items).writing_back();
     let __result = bad(__lent_items.array(), __exact_i32(at));
     __lent_items.give_back();
     __stops::leave();

@@ -8,6 +8,15 @@ pub enum TypeTag {
     Boolean,
 }
 
+/// What may be done through an array's type.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Access {
+    /// `T[]`
+    Full,
+    /// `readonly T[]`, which has no method or assignment that changes the array.
+    ReadOnly,
+}
+
 /// What a value may be instead of one of its type.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Nothing {
@@ -38,8 +47,8 @@ pub enum Type {
     /// One of a few strings, such as `"off" | "on"`: sorted, and each once. In
     /// Rust it is any other string.
     Text(Vec<String>),
-    /// `T[]`, holding `T`.
-    Array(Box<Type>),
+    /// `T[]` or `readonly T[]`, holding `T`. Both are the same array in Rust.
+    Array(Box<Type>, Access),
     /// An interface or class, by name.
     Object(String),
     /// `T | null` or `T | undefined`, holding `T`. Both are an `Option` in Rust,

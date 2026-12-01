@@ -32,7 +32,7 @@ pub(crate) fn holds_functions(ty: &Type, holding: &HashSet<String>) -> bool {
         Type::Function { .. } => true,
         Type::Object(name) => holding.contains(name),
         Type::Tagged(names) => names.iter().any(|name| holding.contains(name)),
-        Type::Array(inner) | Type::Nullable(inner, _) => holds_functions(inner, holding),
+        Type::Array(inner, _) | Type::Nullable(inner, _) => holds_functions(inner, holding),
         Type::Map(_, value) => holds_functions(value, holding),
         _ => false,
     }
@@ -66,7 +66,9 @@ pub(crate) fn objects_inside(ty: &Type) -> Vec<&str> {
     match ty {
         Type::Object(name) => vec![name],
         Type::Tagged(names) => names.iter().map(String::as_str).collect(),
-        Type::Array(inner) | Type::Nullable(inner, _) | Type::Set(inner) => objects_inside(inner),
+        Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
+            objects_inside(inner)
+        }
         Type::Map(key, value) => {
             let mut found = objects_inside(key);
             found.extend(objects_inside(value));
@@ -86,7 +88,10 @@ impl CyclicTypes {
     /// Only a nullable, array or union field can: any other would have to hold an
     /// object that existed first. A union may have a member that ends the chain.
     pub(crate) fn continues_chain(&self, owner: &str, field: &Type) -> bool {
-        if !matches!(field, Type::Nullable(..) | Type::Array(_) | Type::Tagged(_)) {
+        if !matches!(
+            field,
+            Type::Nullable(..) | Type::Array(..) | Type::Tagged(_)
+        ) {
             return false;
         }
         objects_inside(field)

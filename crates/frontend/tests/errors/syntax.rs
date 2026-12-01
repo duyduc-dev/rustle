@@ -131,7 +131,10 @@ fn rejects_unsupported_array_syntax() {
         "let a: number[] = [1, , 2];",
         "empty slots are not supported in arrays",
     );
-    expect_body_error("let a: readonly number[] = [];", "unsupported type");
+    expect_body_error(
+        "let a: ReadonlyArray<number, string> = [];",
+        "unsupported type",
+    );
     expect_body_error(
         "for (n of [1]) {}",
         "declare the loop variable here: `for (const item of items)`",

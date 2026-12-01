@@ -5,7 +5,7 @@ use crate::functions::nothing::typescript;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
-use tsrs_checker::typed::{Function, Type};
+use tsrs_checker::typed::{Access, Function, Type};
 
 /// The array parameters of one function.
 pub(crate) struct Lending<'a> {
@@ -33,10 +33,15 @@ impl Generator {
             arrays: Vec::new(),
             borrow: Vec::new(),
         };
-        for param in &function.params {
-            let Type::Array(item) = &param.ty else {
+        for (at, param) in function.params.iter().enumerate() {
+            let Type::Array(item, _) = &param.ty else {
                 continue;
             };
+            // Changes are written back through the first parameter that is given
+            // an array, so it needs to if this or a later one may change it.
+            let may_change = function.params[at..]
+                .iter()
+                .any(|later| matches!(&later.ty, Type::Array(same, Access::Full) if same == item));
             self.need(Need::JsRuntime);
             let name = format!("__lent_{}", param.name);
             let value = rust_name(&param.name);
@@ -54,7 +59,10 @@ impl Generator {
                 .filter(|(_, earlier)| *earlier != &**item)
                 .map(|(earlier, _)| format!(".apart_from(&{earlier})"))
                 .collect();
-            lending.borrow.push(format!("let {name} = {made}{apart};"));
+            let written = if may_change { ".writing_back()" } else { "" };
+            lending
+                .borrow
+                .push(format!("let {name} = {made}{apart}{written};"));
             lending.arrays.push((name, item));
         }
         lending

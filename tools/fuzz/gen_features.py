@@ -68,6 +68,12 @@ class Holder {
   }
 }
 
+function look(list: readonly i32[], rows: readonly (readonly i32[])[]): string {
+  const more: i32[] = list.concat([counter], list);
+  more.reverse();
+  return `${list.join()}:${list.length}:${list.indexOf(3)}:${more.slice(1, 6).join()}:${rows.flat().slice(0, 8).join()}`;
+}
+
 function cut(list: i32[]): i32[] {
   return list.slice(0, 12);
 }
@@ -264,7 +270,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted"]
         kind = R.choice(kinds)
@@ -274,6 +280,13 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "view":
+            v = self.name("r")
+            return [f"{pad}{{", f"{pad}  const {v}: readonly i32[] = {R.choice(['nums', 'one.list', self.array(d)])};",
+                    f"{pad}  nums.push({self.number(d)});", f"{pad}  one.list.push(counter);",
+                    f"{pad}  trace += look({v}, [{v}, nums]);", f"{pad}  if (nums.length > 6) {{",
+                    f"{pad}    nums.shift();", f"{pad}  }}", f"{pad}  if (one.list.length > 6) {{",
+                    f"{pad}    one.list.shift();", f"{pad}  }}", f"{pad}}}"]
         if kind == "lookup":
             n, c = self.name("o"), self.name("c")
             found = R.choice([f"items.find(({n}f: Item): boolean => {n}f.n < {self.number(d)})",

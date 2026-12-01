@@ -1,21 +1,26 @@
 //! How a type is written in source.
 
-use tsrs_frontend::ast::Type;
+use tsrs_frontend::ast::{Access, Type};
 
 /// How a type is written in source.
 pub fn type_name(ty: &Type) -> String {
     let name = match ty {
-        Type::Array(element) => {
+        Type::Array(element, access) => {
             let element_name = type_name(element);
+            let before = match access {
+                Access::Full => "",
+                Access::ReadOnly => "readonly ",
+            };
             return match **element {
-                Type::Nullable(..)
+                Type::Array(_, Access::ReadOnly)
+                | Type::Nullable(..)
                 | Type::Union(_)
                 | Type::Tagged(_)
                 | Type::Text(_)
                 | Type::Function { .. } => {
-                    format!("({element_name})[]")
+                    format!("{before}({element_name})[]")
                 }
-                _ => format!("{element_name}[]"),
+                _ => format!("{before}{element_name}[]"),
             };
         }
         Type::Nullable(inner, nothing) => {

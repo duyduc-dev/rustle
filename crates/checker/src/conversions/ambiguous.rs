@@ -11,7 +11,7 @@ pub(crate) fn is_ambiguous(expr: &typed::Expr) -> bool {
     let may_be_null = |ty: &Type| nothing_of(ty) == Some(Nothing::Null);
     // An item that is `null`, or no item at all.
     let items_may_be_null =
-        |array: &typed::Expr| matches!(&array.ty, Type::Array(item) if may_be_null(item));
+        |array: &typed::Expr| matches!(&array.ty, Type::Array(item, _) if may_be_null(item));
     match &expr.kind {
         ExprKind::ArrayCall {
             object,

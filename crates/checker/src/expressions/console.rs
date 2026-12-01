@@ -4,6 +4,7 @@ use crate::conversions::nothing_written;
 use crate::conversions::null;
 use crate::state::Checker;
 use crate::typed;
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::{self, ConsoleMethod, Pos, Type};
 
 impl Checker {
@@ -39,7 +40,7 @@ impl Checker {
         match (method, position) {
             (Assert, 0) => self.condition(arg),
             // The columns to show.
-            (Table, 1) => self.expect(arg, &Type::Array(Box::new(Type::String))),
+            (Table, 1) => self.expect(arg, &Type::Array(Box::new(Type::String), Access::ReadOnly)),
             // The name of a timer or a counter.
             (Time | TimeLog | TimeEnd | Count | CountReset, 0) => self.expect(arg, &Type::String),
             // Any value can be printed. `null` is printed as such, whatever type

@@ -43,8 +43,8 @@ impl Generator {
         });
         let (first_type, second_type) = match &iterable_type {
             // The `entries()` of an array: each position with its item.
-            Type::Array(element) if second.is_some() => (Type::I32, Some((**element).clone())),
-            Type::Array(element) | Type::Set(element) => ((**element).clone(), None),
+            Type::Array(element, _) if second.is_some() => (Type::I32, Some((**element).clone())),
+            Type::Array(element, _) | Type::Set(element) => ((**element).clone(), None),
             Type::Map(key, value) => ((**key).clone(), Some((**value).clone())),
             // Going through a string gives strings.
             other => (other.clone(), None),

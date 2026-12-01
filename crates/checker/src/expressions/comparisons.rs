@@ -125,7 +125,7 @@ impl Checker {
             return self.fail_with_help(pos, message, help);
         }
         let nothing = one.or(other).expect("one side may be nothing");
-        if matches!((&a, &b), (Type::Array(_), Type::Array(_))) {
+        if matches!((&a, &b), (Type::Array(..), Type::Array(..))) {
             return self.fail(pos, "comparing arrays is not supported yet");
         }
         if !(numbers || (a == b && comparable)) {

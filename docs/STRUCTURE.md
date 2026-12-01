@@ -28,7 +28,7 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `closures/` | Arrow functions and function values. Files: `array_calls`, `arrows`, `calls`, `each_entry`, `sort` |
-| `conversions/` | Making a value fit the type that is wanted. Files: `ambiguous`, `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `texts`, `unions` |
+| `conversions/` | Making a value fit the type that is wanted. Files: `ambiguous`, `coalesce`, `convert`, `elements`, `expect`, `fallback`, `nullable`, `readonly`, `texts`, `unions` |
 | `diagnostics.rs` | Error messages, with help, for a value used before a check. |
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `queries`, `timers` |
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `text_comparisons`, `unary`, `value`, `variables` |

@@ -6,7 +6,7 @@ use crate::state::Checker;
 use crate::state::Place;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, BindingId, Pos, Type};
+use tsrs_frontend::ast::{self, Access, BindingId, Pos, Type};
 
 impl Checker {
     pub(crate) fn variable_assignment(
@@ -144,7 +144,11 @@ impl Checker {
             return self.may_be_null(object_ast, &checked.ty);
         }
         let element = match object.as_ref().map(|object| &object.ty) {
-            Some(Type::Array(element)) => (**element).clone(),
+            Some(Type::Array(element, Access::Full)) => (**element).clone(),
+            Some(found @ Type::Array(_, Access::ReadOnly)) => {
+                let found = found.clone();
+                return self.cannot_assign_item(pos, &found);
+            }
             Some(Type::String) => return self.fail(pos, "strings cannot be changed"),
             Some(other) => {
                 let found = type_name(other);

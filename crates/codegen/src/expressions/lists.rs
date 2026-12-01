@@ -73,5 +73,5 @@ impl Generator {
 
 /// Is this an array whose items may be `null`?
 fn holds_nullable(array: &Type) -> bool {
-    matches!(array, Type::Array(item) if matches!(**item, Type::Nullable(..)))
+    matches!(array, Type::Array(item, _) if matches!(**item, Type::Nullable(..)))
 }

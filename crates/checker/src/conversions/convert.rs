@@ -3,6 +3,7 @@
 use crate::conversions::as_element;
 use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
+use crate::conversions::is_readonly_view;
 use crate::conversions::is_wider_text;
 use crate::conversions::members_of;
 use crate::conversions::retyped;
@@ -24,6 +25,7 @@ pub(crate) fn fits(from: &Type, to: &Type) -> bool {
         && from_members.iter().all(|member| {
             to_members.contains(member)
                 || to_members.iter().any(|to| is_wider_text(member, to))
+                || to_members.iter().any(|to| is_readonly_view(member, to))
                 || (*member == Type::I32 && to_members.contains(&Type::Number))
         })
 }
@@ -38,14 +40,14 @@ pub(crate) fn converted(expr: typed::Expr, to: &Type) -> typed::Expr {
     };
     if expr.ty == *to {
         expr
-    } else if is_wider_text(&expr.ty, to) {
+    } else if is_wider_text(&expr.ty, to) || is_readonly_view(&expr.ty, to) {
         retyped(expr, to)
     } else if let Type::Nullable(inner, nothing) = to
         && **inner == expr.ty
     {
         wrap(expr, *nothing)
     } else if let Type::Nullable(inner, nothing) = to
-        && is_wider_text(&expr.ty, inner)
+        && (is_wider_text(&expr.ty, inner) || is_readonly_view(&expr.ty, inner))
     {
         wrap(retyped(expr, inner), *nothing)
     } else {
@@ -100,7 +102,7 @@ impl Checker {
         if checked.ty == *target {
             return Some(checked);
         }
-        if is_wider_text(&checked.ty, target) {
+        if is_wider_text(&checked.ty, target) || is_readonly_view(&checked.ty, target) {
             return Some(retyped(checked, target));
         }
         // An input is an element, and in Rust the same type.
@@ -163,7 +165,15 @@ impl Checker {
                 "the parameter and return types of a function must match exactly",
             );
         }
-        if matches!((target, &checked.ty), (Type::Array(_), Type::Array(_))) {
+        if let (Type::Array(wanted, _), Type::Array(found, _)) = (target, &checked.ty) {
+            if wanted == found {
+                return self.fail_with_help(
+                    expr.pos,
+                    message,
+                    "a `readonly` array cannot become one that can be changed: copy it with \
+                     `.slice()`",
+                );
+            }
             return self.fail_with_help(
                 expr.pos,
                 message,

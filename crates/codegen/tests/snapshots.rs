@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn readonly_arrays() {
+    check("tests/run/readonly_arrays.ts");
+}
+
+#[test]
 fn const_functions() {
     check("tests/run/const_functions.ts");
 }

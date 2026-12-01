@@ -13,7 +13,7 @@ impl Generator {
         match ty {
             Type::String
             | Type::Text(_)
-            | Type::Array(_)
+            | Type::Array(..)
             | Type::Map(..)
             | Type::Set(_)
             | Type::Element

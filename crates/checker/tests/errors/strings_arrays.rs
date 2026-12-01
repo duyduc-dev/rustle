@@ -175,8 +175,14 @@ fn arrays() {
         ("b = a.includes(n, s);", "expected `number`, found `string`"),
         ("s = a.join(n);", "expected `string`, found `number`"),
         ("a = a.slice(s);", "expected `number`, found `string`"),
-        ("a = a.concat(n);", "expected `number[]`, found `number`"),
-        ("a = a.concat(i);", "expected `number[]`, found `i32[]`"),
+        (
+            "a = a.concat(n);",
+            "expected `readonly number[]`, found `number`",
+        ),
+        (
+            "a = a.concat(i);",
+            "expected `readonly number[]`, found `i32[]`",
+        ),
         (
             "a = a.reverse(1);",
             "`reverse` expects 0 arguments, found 1",

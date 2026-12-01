@@ -38,6 +38,7 @@ impl Checker {
         name: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        self.allows_method(pos, &object.ty, name)?;
         if let Some(method) = callback_method(name) {
             return self.array_call(pos, object, element, name, method, args);
         }
