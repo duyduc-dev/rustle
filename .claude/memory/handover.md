@@ -5,19 +5,17 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M45 are done. All checks were clean after
-M45 on Linux (WSL).
+State on 2026-12-01: milestones M1 to M46 are done. All checks were clean after
+M46 on macOS (Apple silicon).
 
-**Recommended next:** make loop counters written `let i = 0` as fast as
-`let i: i32 = 0`, without changing what they do.
+**Recommended next:** M47, `export const` arrow functions in the built file, such
+as `export const double = (n: number): number => n * 2;`.
 
-**Why this one:** M45 gives such a counter the type `number` (the user's choice),
-and a loop over an array with it measured about 4 times slower. Speed in the
-browser is the user's first target (see [[history]]).
+**Why this one:** the user chose it as "B", to come after the loop counters (M46),
+and it is a common way to write TypeScript.
 
-**How to apply:** offered to the user after M45, not started. Details in
-`docs/STATUS.md`. The user's choice B, `export const` arrow functions, comes
-after.
+**How to apply:** do it on "continue", following [[autonomous-milestones]].
+Explain it with an example when proposing it (see [[history]]).
 
 Open questions that need the user:
 

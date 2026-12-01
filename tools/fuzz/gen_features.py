@@ -227,13 +227,46 @@ class Program:
             lines += self.statement(depth, indent)
         return lines
 
+    def counted(self, depth, pad, indent):
+        """A loop whose counter has no type: a `number`, which tsrs keeps as an
+        integer where only the loop changes it and no closure holds it."""
+        i, step = self.name("w"), R.choice([1, 1, 2, 3])
+        over = R.choice(["nums", "text", "items"])
+        # What the body adds must move the same way, or the loop might not end.
+        onward = "+="
+        if R.random() < 0.5:
+            header = f"let {i} = {R.choice(['0', '1', 'k % 3'])}; {i} < {over}.length && {i} < 6; {i} += {step}"
+        else:
+            onward = "-="
+            header = f"let {i} = {over}.length - 1; {i} >= {R.choice(['0', '1', '-0.5'])}; {i} -= {step}"
+        read = f"{over}[{i}].n" if over == "items" else f"{over}[{i}]"
+        before = f"{over}[{i} - 1].n" if over == "items" else f"{over}[{i} - 1]"
+        lines = [f"{pad}for ({header}) {{", f"{pad}  if ({i} < {over}.length && {i} >= 0) {{",
+                 f"{pad}    trace += `${{{read}}}`;", f"{pad}    if ({i} > 0) {{",
+                 f"{pad}      trace += `${{{before}}}`;", f"{pad}    }}"]
+        if over == "nums":
+            lines.append(R.choice([f"{pad}    nums[{i}] += 1;", f"{pad}    nums[{i}]++;",
+                                   f"{pad}    nums[{i}] = tick(\"w\");", f"{pad}    nums[{i}] += tick(\"v\");"]))
+        lines.append(f"{pad}  }}")
+        lines.append(f"{pad}  trace += `,${{{i}}},${{{i} * 2}},${{{i} / 4}},${{{i} % 3}},${{{i} === {self.number(1)}}},${{{i} < {self.number(1)} - 1}}`;")
+        extra = R.random()
+        if extra < 0.1:
+            lines.append(f"{pad}  trace += `${{((): number => {i} + 1)()}}`;")
+        elif extra < 0.15:
+            lines.append(f"{pad}  if ({i} === 2) {{ ((): void => {{ {i} {onward} {step}; }})(); }}")
+        elif extra < 0.2:
+            lines += [f"{pad}  if ({i} === 2) {{", f"{pad}    {i} {onward} {step};", f"{pad}  }}"]
+        elif extra < 0.35:
+            lines += [f"{pad}  if ({i} === {R.randint(0, 3)}) {{", f"{pad}    continue;", f"{pad}  }}"]
+        return lines + self.block(depth - 1, indent + 1, 2) + [f"{pad}}}"]
+
     def statement(self, depth, indent):
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
                  "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup"]
         if depth > 0:
-            kinds += ["if", "loop", "entries", "modes", "strings", "pairs"]
+            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted"]
         kind = R.choice(kinds)
         if kind == "trace":
             return [f"{pad}trace += `${{{R.choice([self.number(d), self.string(d)])}}};`;"]
@@ -289,6 +322,8 @@ class Program:
             i = self.name("i")
             return [f"{pad}for (let {i}: i32 = 0; {i} < {R.randint(1, 3)}; {i}++) {{"] \
                 + self.block(depth - 1, indent + 1) + [f"{pad}}}"]
+        if kind == "counted":
+            return self.counted(depth, pad, indent)
         if kind == "entries":
             i, v = self.name("i"), self.name("v")
             return [f"{pad}for (const [{i}, {v}] of nums.entries()) {{", f"{pad}  if ({i} > 3) {{",

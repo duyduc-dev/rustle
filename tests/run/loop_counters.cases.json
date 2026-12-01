@@ -1,0 +1,16 @@
+{
+  "calls": {
+    "indexing": [[0], [1], [2], [7], [20]],
+    "text": [[""], ["a"], ["tsrs"], ["héllo 👋"]],
+    "arithmetic": [[0], [1], [10], [97.5], [-3]],
+    "nested": [[0], [1], [5]],
+    "others": [[0], [1], [4]],
+    "captured": [[0], [1], [5]],
+    "moved": [[0], [3], [8]],
+    "past": [[5], [100]]
+  },
+  "messages": [
+    { "fn": "past", "args": [0], "file": "loop_counters.ts", "marker": "past", "reason": "index 3 is out of range for length 3" },
+    { "fn": "past", "args": [-1], "file": "loop_counters.ts", "marker": "past", "reason": "index -1 is out of range for length 3" }
+  ]
+}

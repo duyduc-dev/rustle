@@ -30,8 +30,8 @@ pub(crate) enum Need {
     JsRuntime,
     /// The runtime's `__console`.
     Console,
-    /// A `? :` somewhere.
-    Conditional,
+    /// A `? :` or a cast somewhere, which is written in parentheses.
+    Parens,
     /// Calls to JavaScript through `js_sys`.
     Js,
 }

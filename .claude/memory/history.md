@@ -58,6 +58,8 @@ Work began on 2026-11-29 from a project brief the user pasted (now
 - 2026-12-01: chose A, variables without a type (M45), and in it option 2: a
   whole number makes a `number`, never `i32`.
 
+- 2026-12-01: back on the Mac, said "continue"; M46, faster loop counters.
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

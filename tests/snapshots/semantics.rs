@@ -2,6 +2,7 @@
 #![allow(non_snake_case, dead_code, unused_variables, unused_assignments)]
 #![allow(unreachable_code, unused_comparisons)]
 #![allow(arithmetic_overflow, unconditional_panic)]
+#![allow(unused_parens)]
 
 mod __stops;
 
@@ -203,19 +204,19 @@ fn continueInFor(n: f64) -> f64 {
     let mut total: f64 = 0.0;
     // from semantics.ts:61
     {
-        let mut i: f64 = 0.0;
-        while i < n {
+        let mut i: i64 = 0;
+        while (i as f64) < n {
             'body1: {
                 // from semantics.ts:62
-                if __rem(i, 3.0) == 0.0 {
+                if __rem((i as f64), 3.0) == 0.0 {
                     // from semantics.ts:63
                     break 'body1;
                 }
                 // from semantics.ts:65
-                total += i;
+                total += (i as f64);
             }
             // from semantics.ts:61
-            i += 1.0;
+            i += 1;
         }
     }
     // from semantics.ts:67
@@ -238,24 +239,24 @@ fn breakAndContinue(n: f64) -> f64 {
     let mut total: f64 = 0.0;
     // from semantics.ts:72
     {
-        let mut i: f64 = 0.0;
-        'loop1: while i < n {
+        let mut i: i64 = 0;
+        'loop1: while (i as f64) < n {
             'body1: {
                 // from semantics.ts:73
-                if __rem(i, 2.0) == 0.0 {
+                if __rem((i as f64), 2.0) == 0.0 {
                     // from semantics.ts:74
                     break 'body1;
                 }
                 // from semantics.ts:76
-                if i > 7.0 {
+                if i > 7 {
                     // from semantics.ts:77
                     break 'loop1;
                 }
                 // from semantics.ts:79
-                total = total * 10.0 + i;
+                total = total * 10.0 + (i as f64);
             }
             // from semantics.ts:72
-            i += 1.0;
+            i += 1;
         }
     }
     // from semantics.ts:81
@@ -278,13 +279,13 @@ fn nestedLoops(n: f64) -> f64 {
     let mut total: f64 = 0.0;
     // from semantics.ts:86
     {
-        let mut i: f64 = 0.0;
-        while i < n {
+        let mut i: i64 = 0;
+        while (i as f64) < n {
             'body1: {
                 // from semantics.ts:87
                 {
-                    let mut j: f64 = 0.0;
-                    'loop2: while j < n {
+                    let mut j: i64 = 0;
+                    'loop2: while (j as f64) < n {
                         'body2: {
                             // from semantics.ts:88
                             if j == i {
@@ -292,15 +293,15 @@ fn nestedLoops(n: f64) -> f64 {
                                 break 'body2;
                             }
                             // from semantics.ts:91
-                            if j > 4.0 {
+                            if j > 4 {
                                 // from semantics.ts:92
                                 break 'loop2;
                             }
                             // from semantics.ts:94
-                            total += i * 10.0 + j;
+                            total += (i as f64) * 10.0 + (j as f64);
                         }
                         // from semantics.ts:87
-                        j += 1.0;
+                        j += 1;
                     }
                 }
                 // from semantics.ts:96
@@ -318,7 +319,7 @@ fn nestedLoops(n: f64) -> f64 {
                     break;
                 }
                 // from semantics.ts:104
-                if i == 3.0 {
+                if i == 3 {
                     // from semantics.ts:105
                     break 'body1;
                 }
@@ -326,7 +327,7 @@ fn nestedLoops(n: f64) -> f64 {
                 total += k;
             }
             // from semantics.ts:86
-            i += 1.0;
+            i += 1;
         }
     }
     // from semantics.ts:109
@@ -349,8 +350,8 @@ fn bodyShadowsCounter(n: f64) -> f64 {
     let mut total: f64 = 0.0;
     // from semantics.ts:114
     {
-        let mut i: f64 = 0.0;
-        while i < n {
+        let mut i: i64 = 0;
+        while (i as f64) < n {
             {
                 // from semantics.ts:115
                 let i: f64 = 100.0;
@@ -358,7 +359,7 @@ fn bodyShadowsCounter(n: f64) -> f64 {
                 total += i;
             }
             // from semantics.ts:114
-            i += 1.0;
+            i += 1;
         }
     }
     // from semantics.ts:118
@@ -381,8 +382,8 @@ fn bodyShadowsCounterWithContinue(n: f64) -> f64 {
     let mut total: f64 = 0.0;
     // from semantics.ts:123
     {
-        let mut i: f64 = 0.0;
-        while i < n {
+        let mut i: i64 = 0;
+        while (i as f64) < n {
             'body1: {
                 // from semantics.ts:124
                 let i: f64 = 100.0;
@@ -395,7 +396,7 @@ fn bodyShadowsCounterWithContinue(n: f64) -> f64 {
                 }
             }
             // from semantics.ts:123
-            i += 1.0;
+            i += 1;
         }
     }
     // from semantics.ts:130

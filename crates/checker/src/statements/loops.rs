@@ -18,7 +18,10 @@ impl Checker {
         // The loop body may run again after any of its assignments.
         let mut in_body = HashSet::new();
         narrow::assigned(body, &mut in_body);
-        let (init, rebind) = self.loop_init(init, &in_body);
+        let step = self.counter_step(init, update, &in_body);
+        let (mut init, rebind) = self.loop_init(init, &in_body);
+        let counter =
+            step.and_then(|(id, step)| Some((self.declare_counter(id, &mut init)?, step)));
 
         let mut in_loop = in_body.clone();
         if let Some(update) = update {
@@ -40,7 +43,10 @@ impl Checker {
         // The update follows the body, which may have undone the facts.
         let still_holds = narrow::without(&holds, &in_body);
         self.narrowed = narrow::both(&entry, &still_holds);
-        let checked_update = update.map(|u| self.statement(u));
+        let mut checked_update = update.map(|u| self.statement(u));
+        if let (Some((name, step)), Some(Some(update))) = (counter, &mut checked_update) {
+            update.kind = typed::StmtKind::StepCounter { name, step };
+        }
 
         // Without a `break`, the loop ends only when the condition fails.
         self.narrowed = if has_break(body) {

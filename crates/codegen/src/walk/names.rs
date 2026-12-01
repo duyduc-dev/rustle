@@ -31,6 +31,7 @@ pub(crate) fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
             }
             StmtKind::Call(call) => uses_name(call, name),
             StmtKind::AssignGlobal { value, .. } => uses_name(value, name),
+            StmtKind::StepCounter { name: target, .. } => target == name,
             _ => false,
         },
         _ => false,
@@ -40,7 +41,9 @@ pub(crate) fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
 /// Does the expression mention this variable or function?
 pub(crate) fn uses_name(expr: &Expr, name: &str) -> bool {
     let here = match &expr.kind {
-        ExprKind::Variable(variable) | ExprKind::SharedVariable(variable) => variable == name,
+        ExprKind::Variable(variable)
+        | ExprKind::SharedVariable(variable)
+        | ExprKind::Counter(variable) => variable == name,
         ExprKind::FunctionRef(function) => function == name,
         ExprKind::Call { callee, .. } => callee == name,
         ExprKind::Arrow(arrow) => arrow.captures.iter().any(|capture| capture.name == name),

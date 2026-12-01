@@ -90,7 +90,12 @@ impl Generator {
     pub(crate) fn arithmetic(&mut self, expr: &Expr) -> String {
         match &expr.kind {
             ExprKind::Unary { op, operand } => self.unary_text(*op, operand),
-            ExprKind::Binary { op, left, right } => self.binary_text(*op, left, right),
+            ExprKind::Binary { op, left, right } => {
+                match self.counter_comparison(*op, left, right) {
+                    Some(comparison) => comparison,
+                    None => self.binary_text(*op, left, right),
+                }
+            }
             ExprKind::Widen(inner) => format!("f64::from({})", self.expression(inner)),
             ExprKind::ToI32(inner) => {
                 self.need(Need::ToI32);

@@ -2,6 +2,7 @@
 
 mod assign;
 mod branches;
+mod counters;
 mod declare;
 mod dispatch;
 mod for_of;

@@ -45,6 +45,8 @@ pub(crate) struct Checker {
     pub(crate) inferred_variables: HashSet<BindingId>,
     /// `const`s declared without a type as a literal text.
     pub(crate) literal_variables: HashSet<BindingId>,
+    /// The loop counters that are kept as integers.
+    pub(crate) counters: HashSet<BindingId>,
     pub(crate) reassigned: HashSet<BindingId>,
     /// Set inside the methods and constructor of a class.
     pub(crate) class: Option<String>,
@@ -85,6 +87,7 @@ impl Checker {
         self.failed.clear();
         self.inferred_variables.clear();
         self.literal_variables.clear();
+        self.counters.clear();
     }
 
     /// Is this a variable whose type is unknown after an error?

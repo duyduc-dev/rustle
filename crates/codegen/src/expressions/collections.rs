@@ -56,7 +56,7 @@ impl Generator {
     /// `array[index]` and `string[index]`.
     pub(crate) fn get_text(&mut self, object: &Expr, index: &Expr) -> String {
         let object = self.borrowed(object);
-        format!("{object}.get({})", self.expression(index))
+        format!("{object}.get({})", self.index_text(index))
     }
 
     /// `s.slice(start, end)`

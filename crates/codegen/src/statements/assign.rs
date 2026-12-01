@@ -97,7 +97,7 @@ impl Generator {
     ) {
         let Some(op) = binary_op(op) else {
             let object = self.borrowed(object);
-            let index = self.expression(index);
+            let index = self.index_text(index);
             let value = self.expression(value);
             self.line(&format!("{object}.set({index}, {value});"));
             return;
@@ -108,7 +108,7 @@ impl Generator {
             let old = element_at(object.clone(), index.clone(), &value.ty);
             let new = combine(op, old, value.clone());
             let object = self.borrowed(object);
-            let index = self.expression(index);
+            let index = self.index_text(index);
             let new = self.expression(&new);
             self.line(&format!("{object}.set({index}, {new});"));
             return;

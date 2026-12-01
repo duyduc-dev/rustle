@@ -136,10 +136,10 @@ fn numbers(n: f64) -> Str {
     let mut sum: f64 = 0.0;
     // from untyped.ts:33
     {
-        let mut i: f64 = 0.0;
-        while i < f64::from(sizes.length()) {
+        let mut i: i64 = 0;
+        while i < i64::from(sizes.length()) {
             sum += sizes.get(i);
-            i += 1.0;
+            i += 1;
         }
     }
     // from untyped.ts:34
@@ -289,8 +289,8 @@ fn looping(n: i32) -> i32 {
     }
     // from untyped.ts:83
     {
-        let mut i: f64 = 0.0;
-        while i < f64::from(n) {
+        let mut i: i64 = 0;
+        while i < i64::from(n) {
             // from untyped.ts:84
             let step: f64 = 1.0;
             // from untyped.ts:85
@@ -298,7 +298,7 @@ fn looping(n: i32) -> i32 {
             // from untyped.ts:86
             __g_total.write(__g_total.read() - step);
             // from untyped.ts:83
-            i += 1.0;
+            i += 1;
         }
     }
     // from untyped.ts:88

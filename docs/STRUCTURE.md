@@ -38,10 +38,10 @@ splitting a TS class across files.
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
-| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
+| `statements/` | Statements. Files: `assign`, `branches`, `counters`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
 | `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject`, `texts` |
 | `type_name.rs` | How a type is written in source. |
-| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expr`, `expressions`, `lists`, `program`, `statements`, `strings` |
+| `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expr`, `expressions`, `lists`, `program`, `statements`, `strings`, `whole` |
 
 ## `crates/codegen/src`: write Rust
 
@@ -50,7 +50,7 @@ splitting a TS class across files.
 | `closures/` | Arrow functions and array methods. Files: `array_calls`, `body`, `each_entry`, `stored` |
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
-| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `groups`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
+| `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `counters`, `dispatch`, `groups`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
 | `functions/` | Rust functions and their first and last lines. Files: `arrays`, `cells`, `function`, `nothing`, `path`, `wrapper`, `wrapper_params` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |

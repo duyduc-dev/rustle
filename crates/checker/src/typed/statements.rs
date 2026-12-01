@@ -56,6 +56,16 @@ pub enum StmtKind {
         shared: bool,
         value: Expr,
     },
+    /// `let i = 0` of a loop whose counter stays whole: `value.is_whole()`.
+    LetCounter {
+        name: String,
+        value: Expr,
+    },
+    /// `i++` and the like, where `i` is such a counter.
+    StepCounter {
+        name: String,
+        step: i32,
+    },
     Assign {
         name: String,
         shared: bool,

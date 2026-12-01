@@ -26,6 +26,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         failed: HashSet::new(),
         inferred_variables: HashSet::new(),
         literal_variables: HashSet::new(),
+        counters: HashSet::new(),
         types: objects::type_infos(&program.types),
         errors: Vec::new(),
         function_name: String::new(),

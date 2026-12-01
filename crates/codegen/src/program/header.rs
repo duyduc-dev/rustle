@@ -57,8 +57,9 @@ impl Generator {
     /// The imports and modules that go below the opening lines.
     pub(crate) fn imports(&self, has_stops: bool) -> String {
         let mut header = String::new();
-        if self.has(Need::Conditional) {
-            // A conditional is put in parentheses wherever it might need them.
+        if self.has(Need::Parens) {
+            // Conditionals and casts are put in parentheses wherever they might
+            // need them.
             header.push_str("#![allow(unused_parens)]\n");
         }
         if self.has(Need::Globals) {

@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M45, variables without a type annotation.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M46, faster loop counters.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -624,9 +624,47 @@ declared: in a function, at the top of a file, or in a `for` loop.
 - `null`, `undefined`, `[]` and `{ ... }` do not say which type is meant: write
   it.
 - A destructuring, parameters, return types and fields still need a type.
-- **Loop counters are slower without `: i32`.** Summing 100,000 numbers took
-  365-454 µs with `let i = 0` and 103-115 µs with `let i: i32 = 0` (plain JS:
-  53-88 µs). Write `: i32` for counters where speed matters.
+- A loop counter written `let i = 0` is usually as fast as one with `: i32`:
+  see [loop counters](#loop-counters).
+
+### Loop counters
+
+```ts
+for (let i = 1; i < prices.length; i++) {
+  total += prices[i] - prices[i - 1] + i;
+}
+```
+
+```rust
+let mut i: i64 = 1;
+while i < i64::from(prices.length()) {
+    total += prices.get(i) - prices.get(i - 1) + (i as f64);
+    i += 1;
+}
+```
+
+`i` is still a `number` in your program, but where tsrs can see that it only ever
+holds whole numbers, Rust keeps it as an `i64`, a 64-bit integer. Indexing then
+needs no check that it is whole. `(i as f64)` converts it where a `number` is
+needed. This happens where all of these hold:
+
+- the loop declares one variable, which starts as a whole number: a literal such
+  as `0`, an `i32` such as `items.length`, or another such counter, perhaps plus
+  or minus a literal;
+- the loop ends each round with `++`, `--`, `+=` or `-=` and a whole literal of at
+  most 1024;
+- nothing else assigns it, in the loop body or in an arrow function.
+
+Other loops, and `while` loops, keep a `number` as before. An `i32` counter stops
+on overflow; this one does not, and counts like a `number`. The one difference
+would come after 2^53, which takes trillions of rounds to reach.
+
+Measured on an Apple silicon Mac, one pass over 100,000 numbers:
+
+| Loop | `: i32` | `let i = 0` before | `let i = 0` now | plain JS |
+|---|---|---|---|---|
+| `total += a[i]` | 75 µs | 89 µs | 75 µs | 37 µs |
+| `total += a[i] - a[i - 1] + i` | 73 µs | 182 µs | 74 µs | 112 µs |
 
 ## Default values
 

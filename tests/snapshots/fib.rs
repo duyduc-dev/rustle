@@ -2,6 +2,7 @@
 #![allow(non_snake_case, dead_code, unused_variables, unused_assignments)]
 #![allow(unreachable_code, unused_comparisons)]
 #![allow(arithmetic_overflow, unconditional_panic)]
+#![allow(unused_parens)]
 
 mod __stops;
 
@@ -44,12 +45,12 @@ fn sumTo(n: f64) -> f64 {
     let mut sum: f64 = 0.0;
     // from fib.ts:10
     {
-        let mut i: f64 = 1.0;
-        while i <= n {
+        let mut i: i64 = 1;
+        while (i as f64) <= n {
             // from fib.ts:11
-            sum += i;
+            sum += (i as f64);
             // from fib.ts:10
-            i += 1.0;
+            i += 1;
         }
     }
     // from fib.ts:13

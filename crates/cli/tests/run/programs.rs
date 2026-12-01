@@ -38,6 +38,15 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn loop_counters_match_js() {
+    compare_with_js(
+        "tests/run/loop_counters.ts",
+        "tests/run/loop_counters.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn semantics_match_js() {
     compare_with_js("tests/run/semantics.ts", "tests/run/semantics.cases.json");
 }

@@ -41,7 +41,7 @@ pub(crate) fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>)
     let mut divides = false;
     for statement in statements {
         match &statement.kind {
-            StmtKind::Let { value, .. } => found.push(value),
+            StmtKind::Let { value, .. } | StmtKind::LetCounter { value, .. } => found.push(value),
             StmtKind::Assign { op, value, .. } => {
                 divides |= *op == AssignOp::Divide;
                 found.push(value);
@@ -96,7 +96,7 @@ pub(crate) fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>)
             }
             StmtKind::Return(value) => found.extend(value),
             StmtKind::Throw { message, .. } => found.push(message),
-            StmtKind::Break | StmtKind::Continue => {}
+            StmtKind::StepCounter { .. } | StmtKind::Break | StmtKind::Continue => {}
         }
     }
     divides

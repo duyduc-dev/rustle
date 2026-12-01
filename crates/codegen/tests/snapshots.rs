@@ -246,6 +246,11 @@ fn array_exports() {
 }
 
 #[test]
+fn loop_counters() {
+    check("tests/run/loop_counters.ts");
+}
+
+#[test]
 fn untyped() {
     check("tests/run/untyped.ts");
 }

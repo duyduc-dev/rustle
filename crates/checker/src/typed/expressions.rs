@@ -23,6 +23,8 @@ pub enum ExprKind {
     Integer(i32),
     Boolean(bool),
     Variable(String),
+    /// A `for` counter kept as an integer. As a value it is a `number`.
+    Counter(String),
     Unary {
         op: UnaryOp,
         operand: Box<Expr>,

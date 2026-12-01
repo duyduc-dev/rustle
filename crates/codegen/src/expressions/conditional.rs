@@ -25,7 +25,7 @@ impl Generator {
         then_value: &Expr,
         else_value: &Expr,
     ) -> String {
-        self.need(Need::Conditional);
+        self.need(Need::Parens);
         let condition = self.expression(condition);
         let then_value = self.branch(then_value);
         let else_value = self.branch(else_value);

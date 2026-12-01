@@ -55,6 +55,7 @@ Last updated 2026-12-01.
 | M43 exports that take and return arrays | done |
 | M44 faster arrays, and top-level variables in loops | done |
 | M45 variables without a type annotation | done |
+| M46 faster loop counters | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -75,6 +76,11 @@ machine, down from 19: the end-to-end tests about 130 s (279 s before) and
 warnings, which had compiled the libraries from nothing for each program. A first
 run of the end-to-end tests, with nothing compiled, takes longer.
 
+After M46 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
+`clippy` and `tsc` were clean, and the random-program tests of
+`DOM=1 sh tools/fuzz/sweep.sh 1` found nothing. This also was the first full run of M40 to M45 on
+that machine, which passed before M46 was begun.
+
 ## How the work goes on
 
 On 2026-12-01 the author asked for the recommended item to be picked and
@@ -86,19 +92,17 @@ is empty, until they say stop. The native and server phase still waits for them.
 The author chose to keep arrays as they are and turn to something else.
 `Float64Array`, copied or shared, was put aside (see the decisions table).
 
-Recommended next: **fast loop counters.** Most TypeScript writes `let i = 0`,
-which since M45 is a `number`, and a loop that indexes an array with it is about
-4 times slower than with `let i: i32 = 0`. Where a counter can be shown to stay a
-whole number within `i32` (starts at a whole literal, only counts up by a small
-step, stays below a `.length` or a literal), codegen could keep it as `i32` in
-Rust and convert where a `number` is needed, with the same behaviour. Measure the
-loops of `bench/` too.
+Recommended next: **`export const` arrow functions** in the built file, which the
+author chose earlier as "B":
+
+```ts
+export const double = (n: number): number => n * 2;
+```
 
 Also rejected today, from a check of common TypeScript: generics, `try`/`catch`,
 `async`, `extends`, methods in interfaces, `enum`, getters, `static`,
 `readonly T[]`, `Record`, tuples, `JSON`, regular expressions, `Date`, `for ... in`,
-`Object.keys`, destructured parameters and `export const` in the built file (the
-author was offered this as "B").
+`Object.keys` and destructured parameters.
 
 Smaller gains still open: a function that cannot change an array needs no second
 copy and no comparison; strings still cost one allocation each.

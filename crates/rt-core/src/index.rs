@@ -34,6 +34,19 @@ impl Index for i32 {
     }
 }
 
+/// Loop counters that tsrs keeps as integers.
+impl Index for i64 {
+    #[inline]
+    #[track_caller]
+    fn position(self, length: usize) -> usize {
+        if (self as u64) < length as u64 {
+            self as usize
+        } else {
+            out_of_range(self as f64, length)
+        }
+    }
+}
+
 /// Where an argument of `slice`, or a position to search from, points in
 /// something of this length, by the rules of JS: fractions are dropped, negative
 /// values count from the end, and the result is kept within the bounds.

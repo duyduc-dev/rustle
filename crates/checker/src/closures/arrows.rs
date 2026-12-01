@@ -9,7 +9,9 @@ use tsrs_frontend::ast::{self, BindingId, Type};
 impl Checker {
     /// How to read or write this variable.
     pub(crate) fn variable_kind(&self, id: BindingId, name: &str) -> typed::ExprKind {
-        if self.shared.contains(&id) {
+        if self.counters.contains(&id) {
+            typed::ExprKind::Counter(name.to_string())
+        } else if self.shared.contains(&id) {
             typed::ExprKind::SharedVariable(name.to_string())
         } else {
             typed::ExprKind::Variable(name.to_string())

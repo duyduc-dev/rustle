@@ -5,6 +5,7 @@ mod bitwise;
 mod calls;
 mod collections;
 mod conditional;
+mod counters;
 mod dispatch;
 mod groups;
 mod lists;

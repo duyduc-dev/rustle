@@ -75,6 +75,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Integer(_)
         | ExprKind::Boolean(_)
         | ExprKind::Variable(_)
+        | ExprKind::Counter(_)
         | ExprKind::SharedVariable(_)
         | ExprKind::Global(_)
         | ExprKind::Arrow(_)

@@ -10,6 +10,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
         | ExprKind::Variable(_)
+        | ExprKind::Counter(_)
         | ExprKind::SharedVariable(_)
         | ExprKind::Global(_)
         // What is inside an arrow function runs later, if at all.

@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::global_name;
+use crate::names::rust_name;
 use tsrs_checker::typed::{LoopVariable, Stmt, StmtKind};
 
 impl Generator {
@@ -16,6 +17,15 @@ impl Generator {
                 shared,
                 value,
             } => self.let_statement(name, ty, *mutable, *shared, value),
+            StmtKind::LetCounter { name, value } => {
+                let value = self.integer(value);
+                self.line(&format!("let mut {}: i64 = {value};", rust_name(name)));
+            }
+            StmtKind::StepCounter { name, step } => {
+                let sign = if *step < 0 { "-=" } else { "+=" };
+                let step = step.unsigned_abs();
+                self.line(&format!("{} {sign} {step};", rust_name(name)));
+            }
             StmtKind::Assign {
                 name,
                 shared: true,
