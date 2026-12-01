@@ -213,3 +213,8 @@ fn unions() {
 fn shapes() {
     check("examples/shapes.ts");
 }
+
+#[test]
+fn empty_exports() {
+    check("tests/run/empty_exports.ts");
+}

@@ -1,7 +1,9 @@
 //! The helper functions at the end of a generated file.
 
 use crate::generator::Generator;
-use crate::helpers::{DIV, EXACT_I32, ONE_OF, REM, SAME, STACK_CHECK, THROW, TO_I32};
+use crate::helpers::{
+    DIV, EXACT_I32, JS_BOOLEAN, JS_NUMBER, ONE_OF, REM, SAME, STACK_CHECK, THROW, TO_I32,
+};
 use crate::needs::Need;
 
 impl Generator {
@@ -10,6 +12,8 @@ impl Generator {
         let helpers = [
             (self.has(Need::ToI32), TO_I32),
             (self.has(Need::ExactI32), EXACT_I32),
+            (self.has(Need::JsNumber), JS_NUMBER),
+            (self.has(Need::JsBoolean), JS_BOOLEAN),
             (self.has(Need::Div), DIV),
             (self.has(Need::Rem), REM),
             (!self.recursive.is_empty(), STACK_CHECK),

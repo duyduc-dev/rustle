@@ -18,6 +18,12 @@ fn loader_names_cannot_be_exported() {
             "loader",
             "export function f(s: string): string { return s; }\n",
         ),
+        // Values that may be empty are passed another way.
+        (
+            "empty",
+            "export function f(s?: string, n: number | null = 1): boolean | null { return null; }\n\
+             export function g(s: string | null): string | undefined { return undefined; }\n",
+        ),
         (
             "page",
             "export function f(s: string): string {\n\

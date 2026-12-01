@@ -19,6 +19,8 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "I32OrString",
     "I32OrStringOrBoolean",
     "Index",
+    "JsCast",
+    "JsValue",
     "KeyboardEvent",
     "Map",
     "Set",

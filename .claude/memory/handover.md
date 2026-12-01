@@ -5,26 +5,25 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M39 are done, committed and pushed to
-`origin main`. Nothing is half finished. All fast and end-to-end tests (also in
-headless Chrome), format, clippy and `tsc` were clean after M39.
+State on 2026-12-01: milestones M1 to M40 are done. Fast tests, format, clippy
+and `tsc` were clean after M40 on Linux (WSL); the server end-to-end test is
+unreliable there (failed in 3 of 3 full runs and 1 of 16 runs alone).
 
-**Recommended next: M40**, exported functions that take and return `T | null` and
-`T | undefined` for numbers, booleans and strings, including `?` parameters.
-Today JavaScript can only pass plain values. Proposed to the user, not started.
-Start at the check in `crates/checker/src/functions.rs` ("cannot take or return
-an array...") and the wrappers in `crates/codegen/src/functions/wrapper.rs`.
+**Recommended next:** find why `serve_rebuilds_and_reloads_the_page` fails,
+mostly among the other tests (it gives up waiting). Start in `tests/dom/serve.mjs` and
+`tests/dom/chrome.mjs`.
 
-**Why this one:** it is small, needs no design choice from the user, and removes
-a limit a page's JavaScript meets early.
+**Why this one:** each milestone ends with a full run, which should be clean.
 
-**How to apply:** on "continue" or "ok", do M40, following
+**How to apply:** on "continue" or "ok", do it, following
 [[autonomous-milestones]].
 
 Open questions that need the user:
 
-- Arrays and objects across the export boundary, a step after M40: they would be
+- Arrays and objects across the export boundary: they would be
   copied, not shared, which behaves unlike JavaScript.
+- Whether `null` for a plain parameter with a default value (`a: number = 5`)
+  should stop, as it does for the types of M40. Today it gets the default.
 - `try`/`catch`: changes how all generated code looks. Recommended to wait.
 - `async` and `fetch`: need a design of their own.
 - The native and server phase: only when the user asks for it.

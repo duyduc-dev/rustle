@@ -10,29 +10,36 @@ impl Generator {
     /// checks and converts values: JS would silently turn 2.5 into 2 for an
     /// `i32`, and `Str` is not a type it knows.
     pub(crate) fn entry_wrapper(&mut self, function: &Function) {
+        let nullable = |ty: &Type| matches!(ty, Type::Nullable(..));
         let converted = function.return_type.is_string()
-            || function
-                .params
-                .iter()
-                .any(|p| p.ty == Type::I32 || p.ty.is_string() || p.default.is_some());
+            || nullable(&function.return_type)
+            || function.params.iter().any(|p| {
+                p.ty == Type::I32 || p.ty.is_string() || nullable(&p.ty) || p.default.is_some()
+            });
         self.line(if converted {
             "// Called from JavaScript: checks and converts the values."
         } else {
             "// Called from JavaScript."
         });
-        self.line(&format!("#[wasm_bindgen(js_name = \"{}\")]", function.name));
+        self.export_attribute(function);
         let mut params = Vec::new();
         let mut args = Vec::new();
+        // wasm-bindgen declares an `Option` as one that may be left out, but not
+        // before a parameter declared by hand. Then each is declared by hand.
+        let by_hand = function
+            .params
+            .iter()
+            .any(|p| nullable(&p.ty) && p.default.is_some());
         for param in &function.params {
-            let (written, argument) = self.wrapper_param(param);
+            let (written, argument) = self.wrapper_param(param, by_hand);
             params.push(written);
             args.push(argument);
         }
         let wrapper = format!("__export_{}", function.name);
-        let returns = if function.return_type.is_string() {
-            "js_sys::JsString".to_string()
-        } else {
-            self.type_text(&function.return_type)
+        let returns = match &function.return_type {
+            ty if ty.is_string() => "js_sys::JsString".to_string(),
+            ty if nullable(ty) => "JsValue".to_string(),
+            ty => self.type_text(ty),
         };
         self.signature(true, &wrapper, &params, &function.return_type, &returns);
         // A parameter may share the function's name and would hide it. `self::`
@@ -43,6 +50,9 @@ impl Generator {
         if function.return_type.is_string() {
             self.need(Need::JsRuntime);
             call = format!("__js::str_to_js(&{call})");
+        }
+        if let Type::Nullable(inner, nothing) = &function.return_type {
+            call = self.empty_result(call, inner, *nothing);
         }
         // In a page, calls can overlap, so each one says which call it is.
         let (enter, leave) = if self.uses_dom {

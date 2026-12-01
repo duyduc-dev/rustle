@@ -1,0 +1,36 @@
+{
+  "calls": {
+    "half": [[null], [10], [0], [{"num": "-0"}], [{"num": "NaN"}]],
+    "next": [[{"undefined": true}], [], [0], [-5]],
+    "not_": [[null], [true], [false]],
+    "shout": [[{"undefined": true}], [], [""], ["hi"], ["a longer piece of text"]],
+    "swap": [[null], ["loud"], ["quiet"]],
+    "optional": [[], [1], [{"undefined": true}, 2.5], [{"undefined": true}, {"undefined": true}, false], [1, 2, true, "d", "loud"], [0, 0, false, "", {"undefined": true}]],
+    "nullOr": [[], [null], [null, null], [{"undefined": true}, {"undefined": true}], [0, ""], [{"undefined": true}, null], [2]],
+    "undefinedOr": [[], [{"undefined": true}], [0], [3]],
+    "mixed": [[null], ["a"], ["a", 3], ["a", {"undefined": true}, 1.5], [null, 4, {"undefined": true}, false]],
+    "same": [[], [{"undefined": true}], [2]],
+    "turn": [[null], [3]]
+  },
+  "messages": [
+    {"fn": "half", "args": [{"undefined": true}], "marker": "half", "reason": "expected a number"},
+    {"fn": "half", "args": [], "marker": "half", "reason": "expected a number"},
+    {"fn": "half", "args": ["1"], "marker": "half", "reason": "expected a number"},
+    {"fn": "next", "args": [null], "marker": "next", "reason": "expected a number"},
+    {"fn": "next", "args": [2.5], "marker": "next", "reason": "expected an i32, got 2.5"},
+    {"fn": "not_", "args": [{"undefined": true}], "marker": "not", "reason": "expected a boolean"},
+    {"fn": "not_", "args": [0], "marker": "not", "reason": "expected a boolean"},
+    {"fn": "shout", "args": [null], "marker": "shout", "reason": "expected a string"},
+    {"fn": "shout", "args": [3], "marker": "shout", "reason": "expected a string"},
+    {"fn": "swap", "args": [{"undefined": true}], "marker": "swap", "reason": "expected a string"},
+    {"fn": "swap", "args": ["Loud"], "marker": "swap", "reason": "expected one of [\"loud\", \"quiet\"]"},
+    {"fn": "optional", "args": [null], "marker": "optional", "reason": "expected a number"},
+    {"fn": "optional", "args": [{"undefined": true}, null], "marker": "optional", "reason": "expected a number"},
+    {"fn": "optional", "args": [{"undefined": true}, {"undefined": true}, null], "marker": "optional", "reason": "expected a boolean"},
+    {"fn": "optional", "args": [{"undefined": true}, {"undefined": true}, {"undefined": true}, null], "marker": "optional", "reason": "expected a string"},
+    {"fn": "nullOr", "args": ["5"], "marker": "nullOr", "reason": "expected a number"},
+    {"fn": "nullOr", "args": [1, 2], "marker": "nullOr", "reason": "expected a string"},
+    {"fn": "undefinedOr", "args": [null], "marker": "undefinedOr", "reason": "expected a number"},
+    {"fn": "mixed", "args": [{"undefined": true}], "marker": "mixed", "reason": "expected a string"}
+  ]
+}

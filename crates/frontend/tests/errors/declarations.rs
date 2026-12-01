@@ -31,6 +31,8 @@ fn rejects_unsupported_type_declarations() {
         ("class A {} function A(): void {}", "`A` is declared twice"),
         ("interface Str {}", "`Str` is a reserved type name"),
         ("class Rc {}", "`Rc` is a reserved type name"),
+        ("class JsValue {}", "`JsValue` is a reserved type name"),
+        ("interface JsCast {}", "`JsCast` is a reserved type name"),
         ("interface u8 {}", "`u8` is a reserved type name"),
         ("interface std {}", "`std` is a reserved type name"),
         (

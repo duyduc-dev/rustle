@@ -52,8 +52,13 @@ for (const method of methods) {
   };
 }
 
-// JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"}.
-const decode = (args) => args.map((arg) => (arg?.num === undefined ? arg : Number(arg.num)));
+// JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"},
+// and `undefined` as {"undefined": true}.
+const decode = (args) =>
+  args.map((arg) => {
+    if (arg?.undefined) return undefined;
+    return arg?.num === undefined ? arg : Number(arg.num);
+  });
 
 const failures = [];
 for (const exported of Object.keys(js)) {

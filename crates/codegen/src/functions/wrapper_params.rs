@@ -1,5 +1,7 @@
-//! The parameters of the function JavaScript calls.
+//! The parameters of the function JavaScript calls. Those that may be `null` or
+//! `undefined` are in `nothing`.
 
+use crate::functions::nothing::optional_attribute;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
@@ -8,7 +10,12 @@ use tsrs_checker::typed::{Param, Type};
 
 impl Generator {
     /// How the parameter is written, and the argument made from it.
-    pub(crate) fn wrapper_param(&mut self, param: &Param) -> (String, String) {
+    /// `by_hand` is set when a parameter with a default value must be declared
+    /// optional to TypeScript by an attribute.
+    pub(crate) fn wrapper_param(&mut self, param: &Param, by_hand: bool) -> (String, String) {
+        if let Type::Nullable(inner, nothing) = &param.ty {
+            return self.empty_param(param, inner, *nothing);
+        }
         let name = rust_name(&param.name);
         // With a default value, JS may leave it out: it is then `None`.
         let value = match param.default {
@@ -42,6 +49,11 @@ impl Generator {
         } else {
             format!("match {name} {{ Some(value) => {converted}, None => {default}() }}")
         };
-        (format!("{name}: Option<{ty}>"), argument)
+        let declared = if by_hand {
+            optional_attribute(&param.ty)
+        } else {
+            String::new()
+        };
+        (format!("{declared}{name}: Option<{ty}>"), argument)
     }
 }

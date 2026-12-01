@@ -49,10 +49,15 @@ Last updated 2026-12-01.
 | M37 searching number arrays: looked at, nothing gained | done |
 | M38 `T \| undefined`, optional properties and parameters | done |
 | M39 `undefined` straight from `get`, `find`, `at` and `?.` | done |
+| M40 exports that take and return `null` and `undefined` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M39 all fast and end-to-end tests (including the ones in headless
-Chrome), `cargo fmt`, `clippy` and `tsc` were clean.
+At the end of M40 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy`
+and `tsc` were clean, the random-program tests of `sweep.sh 1` found nothing,
+and 39 of 40 end-to-end tests passed. The server test
+(`serve_rebuilds_and_reloads_the_page`) is unreliable there: it failed in all 3
+full runs, waiting for a button, and in 1 of 16 runs on its own, waiting for the
+first build. The reason is not known.
 
 ## How the work goes on
 
@@ -62,10 +67,9 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Recommended next, proposed to the author and not started (M40): exported
-functions that take and return `T | null` and `T | undefined` for numbers,
-booleans and strings, including `?` parameters. Arrays and objects across that
-boundary would come later and need their choice, since they would be copied.
+Recommended next: find why the server test fails on Linux, mostly among the
+other tests, so that a full run can be trusted again. Arrays and objects across the export
+boundary need the author's choice, since they would be copied.
 
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:
@@ -105,7 +109,9 @@ to surprise:
 - Classes cannot be union members, union values cannot be compared with `===`, and
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
-- Exports pass only numbers, booleans and strings.
+- Exports pass only numbers, booleans and strings, which may also be `null` or
+  `undefined`. `null` for a plain parameter with a default value gets the
+  default.
 - An error just short of the engine's limit on nested calls may lose its report,
   and so may an error in the next call (see
   [stops](../README.md#running-out-of-stack-or-memory)). The stack check itself

@@ -154,6 +154,6 @@ fn exports_cannot_pass_functions() {
     let found = errors("export function g(f: () => void): void {}");
     assert_eq!(
         found[0].message,
-        "exported function `g` cannot take or return an array, an object, a function, a union, `null` or `undefined`"
+        "exported function `g` cannot take or return an array, an object, a function or a union"
     );
 }

@@ -2,7 +2,10 @@
 name: history
 description: "The user's requests and choices on tsrs in order, for context that git history does not show"
 metadata:
+  node_type: memory
   type: project
+  originSessionId: ca0ac9f4-e4f4-46c3-8be8-e4d819d15f78
+  modified: 2026-12-01T03:57:12.366Z
 ---
 
 Work began on 2026-11-29 from a project brief the user pasted (now
@@ -23,6 +26,8 @@ Work began on 2026-11-29 from a project brief the user pasted (now
 - 2026-12-01: asked for these notes to live in `.claude` inside the repository,
   with no path that is right on one machine only, set up by a command rather than
   a helper script.
+- 2026-12-01: for M40, chose that the kind of empty a type does not name stops
+  the program.
 
 **Why:** a new machine has none of the earlier conversations.
 

@@ -145,11 +145,33 @@ fn null_where_it_cannot_go() {
         "let t: (i32 | null)[] = [1]; let u: i32[] = t;",
         "expected `i32[]`, found `(i32 | null)[]`",
     );
-    let found = errors("export function g(x: i32 | null): void {}");
-    assert_eq!(
-        found[0].message,
-        "exported function `g` cannot take or return an array, an object, a function, a union, `null` or `undefined`"
+}
+
+#[test]
+fn exports_pass_simple_values_that_may_be_empty() {
+    expect_accepted(
+        "type Mode = \"on\" | \"off\";
+         export function a(x: i32 | null, y: number | undefined): boolean | null { return null; }
+         export function b(s?: string, m: Mode | null = \"on\"): Mode | undefined { return undefined; }
+         export function c(t: string | null): string | null { return t; }",
     );
+    for signature in [
+        "(x: number | string | null): void {}",
+        "(x: number[] | null): void {}",
+        "(): number[] | undefined { return undefined; }",
+        "(p?: P): void {}",
+        "(): P | null { return null; }",
+        "(f: (() => void) | null): void {}",
+    ] {
+        let found = errors(&format!(
+            "interface P {{ x: i32; }}\nexport function g{signature}"
+        ));
+        assert_eq!(
+            found[0].message,
+            "exported function `g` cannot take or return an array, an object, a function or a union",
+            "{signature}"
+        );
+    }
 }
 
 #[test]

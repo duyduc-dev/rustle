@@ -9,35 +9,7 @@ impl Checker {
     pub(crate) fn function(&mut self, function: &ast::Function) -> typed::Function {
         self.enter(function);
 
-        let mut types = function.params.iter().map(|param| &param.ty);
-        let shared = |ty: &Type| {
-            matches!(
-                ty,
-                Type::Array(_)
-                    | Type::Map(..)
-                    | Type::Set(_)
-                    | Type::Object(_)
-                    | Type::Nullable(..)
-                    | Type::Union(_)
-                    | Type::Tagged(_)
-                    | Type::Function { .. }
-                    | Type::Element
-                    | Type::Input
-                    | Type::KeyboardEvent
-                    | Type::SubmitEvent
-            )
-        };
-        if function.exported && (types.any(shared) || shared(&function.return_type)) {
-            self.fail_with_help::<()>(
-                function.pos,
-                format!(
-                    "exported function `{}` cannot take or return an array, an object, a \
-                     function, a union, `null` or `undefined`",
-                    function.name
-                ),
-                "exports pass numbers, booleans and strings only: remove `export`",
-            );
-        }
+        self.check_export(function);
 
         let body = self.block(&function.body);
 
@@ -62,6 +34,25 @@ impl Checker {
             return_type: function.return_type.clone(),
             body,
             line: function.pos.line,
+        }
+    }
+
+    /// JavaScript can pass an exported function only some types.
+    fn check_export(&mut self, function: &ast::Function) {
+        let returns = &function.return_type;
+        let passes = function.params.iter().all(|param| crosses(&param.ty))
+            && (*returns == Type::Void || crosses(returns));
+        if function.exported && !passes {
+            self.fail_with_help::<()>(
+                function.pos,
+                format!(
+                    "exported function `{}` cannot take or return an array, an object, \
+                     a function or a union",
+                    function.name
+                ),
+                "exports pass numbers, booleans and strings, which may also be `null` or \
+                 `undefined`: remove `export`",
+            );
         }
     }
 
@@ -95,4 +86,16 @@ impl Checker {
             })
             .collect()
     }
+}
+
+/// Can a value of this type pass between JavaScript and Rust?
+fn crosses(ty: &Type) -> bool {
+    let ty = match ty {
+        Type::Nullable(inner, _) => inner,
+        other => other,
+    };
+    matches!(
+        ty,
+        Type::Number | Type::I32 | Type::Boolean | Type::String | Type::Text(_)
+    )
 }

@@ -258,3 +258,12 @@ fn integers_match_js_or_stop() {
 fn fib_example_matches_js() {
     compare_with_js("examples/fib.ts", "tests/run/fib.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn empty_exports_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/empty_exports.ts",
+        "tests/run/empty_exports.cases.json",
+    );
+}

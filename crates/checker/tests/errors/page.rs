@@ -168,10 +168,7 @@ fn exports_cannot_pass_elements() {
         .collect();
     assert_eq!(
         messages,
-        [
-            "exported function `f` cannot take or return an array, an object, a function, a union, \
-          `null` or `undefined`"
-        ]
+        ["exported function `f` cannot take or return an array, an object, a function or a union"]
     );
 }
 

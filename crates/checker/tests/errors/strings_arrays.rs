@@ -263,7 +263,7 @@ fn exports_cannot_pass_arrays() {
         let found = errors(&format!("export function g{signature}"));
         assert_eq!(
             found[0].message,
-            "exported function `g` cannot take or return an array, an object, a function, a union, `null` or `undefined`"
+            "exported function `g` cannot take or return an array, an object, a function or a union"
         );
     }
     expect_accepted("function g(a: number[]): number[] { return a; }");

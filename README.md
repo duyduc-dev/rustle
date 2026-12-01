@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M39, `undefined` straight from lookups and `?.`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M40, exports that take and return `null` and `undefined`.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -511,6 +511,9 @@ greet(__default0());  // a call inside the file that leaves the argument out
 - A function used as a value takes every argument: its type says nothing of
   default values.
 - A [`?` parameter](#t--undefined) is one whose value is `undefined`.
+- From JavaScript, `null` passed to an exported parameter with a default value
+  also gets that value, where plain JavaScript would pass `null` on. This is not
+  so for a type [with `null` or `undefined`](#exports-that-may-be-empty).
 - Not supported: defaults of arrow functions, and rest parameters.
 
 ## `throw`
@@ -969,7 +972,8 @@ if (next !== null) {
 }
 ```
 
-Not supported: nullable parameters or results on exported functions.
+[Exported functions](#exports-that-may-be-empty) can take and return a number,
+boolean or string that may be `null`.
 
 ## `T | undefined`
 
@@ -1012,7 +1016,7 @@ let __1_size = __spread1.size.get().or(__0_size);
 - `console.log` lists properties in the order **declared**, also those added
   later, where JavaScript lists them in the order they came.
 - Not yet: `T | null | undefined` (and so `?` with `| null`), arrays, maps and
-  sets that hold `undefined`, and exported functions with `?` parameters.
+  sets that hold `undefined`.
 - `pop()`, `shift()` and `a[i]` still give the item, and stop where there is none.
 
 ### `null` or `undefined`
@@ -1028,6 +1032,43 @@ const tags: Map<string, string | null> = new Map<string, string | null>();
 const tag: string | null = tags.get(name) ?? null;    // accepted
 const wrong: string | null = tags.get(name);          // an error in tsrs
 ```
+
+## Exports that may be empty
+
+```ts
+export function half(n: number | null): number | null {
+  return n === null ? null : n / 2;
+}
+```
+
+```rust
+#[wasm_bindgen(js_name = "half", unchecked_return_type = "number | null")]
+pub fn __export_half(#[wasm_bindgen(unchecked_param_type = "number | null")] n: JsValue) -> JsValue {
+    __stops::enter();
+    let __result = match half(if n.is_null() { None } else { Some(__js_number(n)) }) { Some(value) => JsValue::from(value), None => JsValue::NULL };
+    __stops::leave();
+    __result
+}
+
+fn half(n: Option<f64>) -> Option<f64> {
+    return if n.is_none() { None } else { Some(n.unwrap() / 2.0) };
+}
+```
+
+A `JsValue` is any JavaScript value, much like `unknown` in TypeScript.
+wasm-bindgen's own `Option` would take `null` and `undefined` alike, and always
+give back `undefined`.
+
+- Exported functions take and return `T | null` and `T | undefined`, where `T`
+  is `number`, `i32`, `boolean`, `string` or a [text union](#texts-as-types),
+  also as `?` parameters and with default values.
+- Only the kind of empty named in the type counts. `undefined` for a
+  `number | null`, `null` for a `?` parameter, or a value of another type stops
+  the program.
+- Left out or `undefined`, a parameter with a default value gets it. A
+  `T | null` one can still be given `null`.
+- The generated `.d.ts` declares these types, so TypeScript checks callers.
+- Not supported: arrays, objects, functions and unions.
 
 ## Unions
 

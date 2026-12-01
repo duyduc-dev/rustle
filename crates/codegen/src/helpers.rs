@@ -28,6 +28,29 @@ fn __exact_i32(value: f64) -> i32 {
 }
 ";
 
+/// Read a `number | null` and the like from JavaScript.
+pub(crate) const JS_NUMBER: &str = "
+/// A value from JavaScript that must be a number here.
+#[track_caller]
+fn __js_number(value: JsValue) -> f64 {
+    match value.as_f64() {
+        Some(number) => number,
+        None => panic!(\"expected a number\"),
+    }
+}
+";
+
+pub(crate) const JS_BOOLEAN: &str = "
+/// A value from JavaScript that must be a boolean here.
+#[track_caller]
+fn __js_boolean(value: JsValue) -> bool {
+    match value.as_bool() {
+        Some(boolean) => boolean,
+        None => panic!(\"expected a boolean\"),
+    }
+}
+";
+
 /// Division that gives `NaN` for zero by zero, as it must.
 pub(crate) const DIV: &str = "
 /// `a / b` where `a` may be zero.

@@ -19,6 +19,8 @@ pub(crate) enum Need {
     // Helper functions at the end of the file.
     Div,
     ExactI32,
+    JsBoolean,
+    JsNumber,
     OneOf,
     Rem,
     Same,
