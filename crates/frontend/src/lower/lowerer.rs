@@ -71,6 +71,8 @@ pub(crate) struct Lowerer {
     pub(crate) current_class: Option<String>,
     /// Set while lowering a `static` member, which has no `this`.
     pub(crate) in_static: bool,
+    /// Set inside a method of an object literal, where `this` is refused.
+    pub(crate) in_literal_method: bool,
     /// Whether `this` means something here.
     pub(crate) in_class: bool,
     /// Innermost scope last.

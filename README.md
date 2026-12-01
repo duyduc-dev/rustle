@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M58, optional calls, `**=` and clocks.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M59, methods in interfaces and object literals.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1349,9 +1349,42 @@ An interface becomes the same kind of struct, without the functions.
 - Exported functions cannot take or return objects, and classes cannot be
   exported.
 - Not yet: inheritance, `implements`, parameter properties
-  (`constructor(private x: i32)`), methods in interfaces and object literals,
-  generics.
+  (`constructor(private x: i32)`), generics.
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
+
+### Methods in interfaces and object literals
+
+```ts
+interface Greeter {
+  greet(name: string): string;
+}
+
+const greeter: Greeter = {
+  greet(name) {
+    return `hello ${name}`;
+  },
+};
+```
+
+```rust
+let greeter: Rc<Greeter> = Rc::new(Greeter { greet: Field::new({
+    Rc::new(move |name: Str| -> Str {
+        return Str::concat(&[&Str::ascii("hello "), &name]);
+    })
+}) });
+```
+
+A method written this way is **a property that holds a function**, the same as
+`greet: (name: string) => string` and `greet: (name) => ...`. `?` after the name
+makes it optional: call it with `?.()`. Parameter types may be left out, taken
+from the interface, as for [arrow functions](#arrow-functions-without-types).
+
+- `this` cannot be used in a method of an object literal, where JavaScript means
+  the object: name the object, or use a class.
+- A method in an interface writes its return type.
+- A class does not satisfy such an interface, as types match by name.
+- Not yet: getters in object literals and interfaces, `extends` between
+  interfaces, and overloads.
 
 ### Getters and setters
 

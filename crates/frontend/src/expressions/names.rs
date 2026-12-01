@@ -66,6 +66,14 @@ impl Lowerer {
     }
 
     pub(crate) fn this(&mut self, span: Span) -> Lowered<ExprKind> {
+        if self.in_literal_method {
+            return Err(self
+                .error(
+                    span,
+                    "`this` cannot be used in a method of an object literal",
+                )
+                .with_help("use a class, or name the object"));
+        }
         if !self.in_class {
             if let Some(class) = self.current_class.as_ref().filter(|_| self.in_static) {
                 let message = "`this` cannot be used in a `static` member";

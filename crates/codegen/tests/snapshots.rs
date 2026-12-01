@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn literal_methods() {
+    check("tests/run/literal_methods.ts");
+}
+
+#[test]
 fn optional_calls() {
     check("tests/run/optional_calls.ts");
 }

@@ -14,8 +14,16 @@ fn rejects_unsupported_type_declarations() {
             "`extends` is not supported yet",
         ),
         (
-            "interface A { f(): void; }",
-            "interfaces can only declare properties so far",
+            "interface A { f(); }",
+            "method `f` needs a return type annotation",
+        ),
+        (
+            "interface A { f(): void; f(n: i32): void; }",
+            "`f` is declared twice",
+        ),
+        (
+            "interface A { [key: string]: i32; }",
+            "interfaces can only declare properties and methods so far",
         ),
         ("interface A { x; }", "property `x` needs a type annotation"),
         ("interface A { x: i32; x: i32; }", "`x` is declared twice"),
@@ -91,8 +99,20 @@ fn rejects_unsupported_type_declarations() {
             "cannot find class `Missing`",
         ),
         (
-            "interface A {} function f(): void { const b: A = { go() {} }; }",
-            "methods in object literals are not supported: use a class",
+            "interface A {} function f(): void { const b: A = { get go(): i32 { return 1; } }; }",
+            "getters and setters in object literals are not supported: use a class",
+        ),
+        (
+            "interface A { n: i32; go(): i32; } function f(): void { const b: A = { n: 1, go() { return this.n; } }; }",
+            "`this` cannot be used in a method of an object literal",
+        ),
+        (
+            "class C { x: i32 = 1; m(): void { const b: A = { go() { return this.x; } }; } } interface A { go(): i32; }",
+            "`this` cannot be used in a method of an object literal",
+        ),
+        (
+            "interface A { go(): void; } function f(): void { const b: A = { async go() {} }; }",
+            "async functions are not supported yet",
         ),
     ];
     for (source, expected) in cases {

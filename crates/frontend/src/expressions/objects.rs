@@ -4,6 +4,7 @@ use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::Property;
 use crate::ast::TypeKind;
+use crate::lower::Body;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, Expression};
@@ -73,10 +74,10 @@ impl Lowerer {
                     continue;
                 }
             };
-            if property.method || property.kind != js::PropertyKind::Init {
+            if property.kind != js::PropertyKind::Init {
                 return Err(self.error(
                     property.span,
-                    "methods in object literals are not supported: use a class",
+                    "getters and setters in object literals are not supported: use a class",
                 ));
             }
             let js::PropertyKey::StaticIdentifier(key) = &property.key else {
@@ -86,10 +87,45 @@ impl Lowerer {
                 name: key.name.to_string(),
                 pos: self.position(key.span),
                 // In the shorthand `{ x }` the value is the variable `x`.
-                value: self.expression(&property.value)?,
+                value: match &property.value {
+                    Expression::FunctionExpression(function) if property.method => {
+                        self.literal_method(function)?
+                    }
+                    value => self.expression(value)?,
+                },
             });
         }
         Ok(ExprKind::Object(properties))
+    }
+
+    /// `name() { ... }` in an object literal, which is a property that holds a
+    /// function. In JavaScript `this` in it would be the object.
+    fn literal_method(&mut self, node: &js::Function) -> Lowered<Expr> {
+        let unsupported = if node.r#async {
+            Some("async functions are not supported yet")
+        } else if node.generator {
+            Some("generator functions are not supported")
+        } else if node.type_parameters.is_some() {
+            Some("generic functions are not supported yet")
+        } else if node.this_param.is_some() {
+            Some("`this` parameters are not supported")
+        } else {
+            None
+        };
+        if let Some(message) = unsupported {
+            return Err(self.error(node.span, message));
+        }
+        let pos = self.position(node.span);
+        let body = node.body.as_ref().expect("a method has a body");
+        let returns = match &node.return_type {
+            Some(annotation) => Some(self.return_type(&annotation.type_annotation)?),
+            None => None,
+        };
+        let outer = (self.in_class, self.in_literal_method);
+        (self.in_class, self.in_literal_method) = (false, true);
+        let kind = self.closure_of(&node.params, returns, Body::Block(body), node.span);
+        (self.in_class, self.in_literal_method) = outer;
+        Ok(Expr { pos, kind: kind? })
     }
 
     pub(crate) fn check_known_object(&self, object: &Expression, property: &str) -> Lowered<()> {

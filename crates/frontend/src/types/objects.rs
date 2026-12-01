@@ -1,6 +1,7 @@
 //! Interfaces and object types.
 
 use crate::ast::Field;
+use crate::ast::Nothing;
 use crate::ast::Type;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
@@ -79,10 +80,15 @@ impl Lowerer {
         let mut fields = Vec::new();
         let mut names = HashSet::new();
         for member in members {
+            // `run(): void` is a property that holds a function.
+            if let TSSignature::TSMethodSignature(method) = member {
+                fields.push(self.method_signature(method, &mut names)?);
+                continue;
+            }
             let TSSignature::TSPropertySignature(property) = member else {
                 return Err(self.error(
                     member.span(),
-                    "interfaces can only declare properties so far",
+                    "interfaces can only declare properties and methods so far",
                 ));
             };
             let field_name = self.member_name(&property.key, &mut names)?;
@@ -137,6 +143,38 @@ impl Lowerer {
     }
 
     /// The name of a property, field or method. Each may be used only once.
+    /// `name(a: A): R`, or `name?(a: A): R`.
+    fn method_signature(
+        &mut self,
+        method: &js::TSMethodSignature,
+        names: &mut HashSet<String>,
+    ) -> Lowered<Field> {
+        if method.kind != js::TSMethodSignatureKind::Method {
+            let message = "getters and setters in interfaces are not supported";
+            return Err(self.error(method.span, message));
+        }
+        if method.type_parameters.is_some() || method.this_param.is_some() {
+            return Err(self.error(method.span, "generic and `this` types are not supported"));
+        }
+        let name = self.member_name(&method.key, names)?;
+        let Some(returns) = &method.return_type else {
+            let message = format!("method `{name}` needs a return type annotation");
+            return Err(self.error(method.span, message));
+        };
+        let mut ty = self.signature_type(&method.params, &returns.type_annotation)?;
+        if method.optional {
+            ty = Type::Nullable(Box::new(ty), Nothing::Undefined);
+        }
+        Ok(Field {
+            ty,
+            name,
+            pos: self.position(method.span),
+            readonly: false,
+            private: false,
+            initializer: None,
+        })
+    }
+
     pub(crate) fn member_name(
         &self,
         key: &PropertyKey,

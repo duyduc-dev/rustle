@@ -11,14 +11,27 @@ use crate::lower::Closure;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js};
+use oxc_span::Span;
 use std::collections::{HashMap, HashSet};
 
 impl Lowerer {
     pub(crate) fn arrow(&mut self, node: &js::ArrowFunctionExpression) -> Lowered<ExprKind> {
         let return_type = self.arrow_return_type(node)?;
-        if let Some(rest) = &node.params.rest {
+        self.closure_of(&node.params, return_type, Body::of(&node.body), node.span)
+    }
+
+    /// A function written where a value is wanted, with these parts.
+    pub(crate) fn closure_of(
+        &mut self,
+        written: &js::FormalParameters,
+        return_type: Option<Type>,
+        body: Body,
+        span: Span,
+    ) -> Lowered<ExprKind> {
+        if let Some(rest) = &written.rest {
             return Err(self.error(rest.span, "rest parameters are not supported"));
         }
+        let concise = matches!(body, Body::Value(_));
         let id = self.arrow_count;
         self.arrow_count += 1;
         self.closures.push(Closure {
@@ -30,23 +43,23 @@ impl Lowerer {
         // `break` and `continue` cannot leave a function.
         let outer_loops = std::mem::take(&mut self.loop_depth);
         let outer_switches = std::mem::take(&mut self.switch_depth);
-        let inside = self.arrow_inside(node, return_type.as_ref());
+        let inside = self.arrow_inside(written, body, return_type.as_ref());
         // Restored even after an error, so lowering can carry on.
         self.loop_depth = outer_loops;
         self.switch_depth = outer_switches;
         let closure = self.closures.pop().expect("pushed above");
         self.scopes.truncate(closure.first_scope);
-        let (params, body, untyped) = inside?;
+        let (params, statements, untyped) = inside?;
         Ok(ExprKind::Arrow(Box::new(Arrow {
             id,
             params,
             untyped,
             return_type,
-            concise: matches!(Body::of(&node.body), Body::Value(_)),
-            body,
+            concise,
+            body: statements,
             captures: closure.captures,
             uses_this: closure.uses_this,
-            pos: self.position(node.span),
+            pos: self.position(span),
         })))
     }
 
@@ -72,16 +85,17 @@ impl Lowerer {
     /// no type.
     pub(crate) fn arrow_inside(
         &mut self,
-        node: &js::ArrowFunctionExpression,
+        written: &js::FormalParameters,
+        body_written: Body,
         return_type: Option<&Type>,
     ) -> Lowered<(Vec<Param>, Vec<Stmt>, HashSet<BindingId>)> {
         let mut params = Vec::new();
         let mut body = Vec::new();
         let mut untyped = HashSet::new();
-        for param in &node.params.items {
+        for param in &written.items {
             params.push(self.param(param, None, &mut body, Some(&mut untyped))?);
         }
-        self.function_body(Body::of(&node.body), return_type, &mut body)?;
+        self.function_body(body_written, return_type, &mut body)?;
         Ok((params, body, untyped))
     }
 }

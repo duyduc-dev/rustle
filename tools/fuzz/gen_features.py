@@ -100,6 +100,26 @@ class Meter {
   }
 }
 
+interface Doer {
+  run(by: i32): string;
+  extra?(): i32;
+}
+
+function doer(item: Item, label: string): Doer {
+  let uses: i32 = 0;
+  const made: Doer = {
+    run(by) {
+      uses++;
+      item.n = (item.n + by) % 101;
+      return `${label}${uses}${item.n}`;
+    },
+  };
+  if (item.n % 2 === 0) {
+    made.extra = (): i32 => tick("x") + uses;
+  }
+  return made;
+}
+
 // Takes its arguments apart, then changes the objects they came from.
 function taken({ n, tag: t, list, mode }: Item, other: Item, { n: m, extra }: Item = make(tick("T"))): string {
   const before = `${n}${t}${list.length}${mode}`;
@@ -315,7 +335,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy", "taken_apart"]
         kind = R.choice(kinds)
@@ -325,6 +345,11 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "doer":
+            n = self.name("d")
+            return [f"{pad}{{", f"{pad}  const {n} = doer({self.item(d)}, {self.string(1)});",
+                    f"{pad}  trace += {n}.run({self.number(d)} % 7) + {n}.run(tick(\"r\"));",
+                    f"{pad}  trace += `${{{n}.extra?.() ?? -1}}`;", f"{pad}}}"]
         if kind == "meter":
             bumped = f"((): i32 => {{ meter.value = {self.number(1)} % 11; return {self.number(1)} % 7; }})()"
             return [f"{pad}" + R.choice([f"meter.value = {self.number(d)} % 101;", f"meter.value += {bumped};",

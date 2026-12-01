@@ -29,6 +29,7 @@ impl Lowerer {
             statics: HashMap::new(),
             current_class: None,
             in_static: false,
+            in_literal_method: false,
             in_class: false,
             scopes: Vec::new(),
             next_id: 0,
