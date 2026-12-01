@@ -44,6 +44,15 @@ fn lent_items_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn counter_remainders_match_js() {
+    compare_with_js(
+        "tests/run/counter_remainders.ts",
+        "tests/run/counter_remainders.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn method_syntax_matches_js() {
     compare_with_js(
         "tests/run/literal_methods.ts",
@@ -227,6 +236,8 @@ fn quick_builds_match_js() {
         "truthy",
         // `match` on a `f64`.
         "number_switch",
+        // The sign of a zero remainder.
+        "counter_remainders",
         // Whether the program keeps an array is told by counting its handles.
         "array_exports",
     ];

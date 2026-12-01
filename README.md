@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M60, faster reads inside arrays of arrays and of objects.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M61, `%` of a loop counter done on integers.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -772,7 +772,8 @@ while i < i64::from(prices.length()) {
 `i` is still a `number` in your program, but where tsrs can see that it only ever
 holds whole numbers, Rust keeps it as an `i64`, a 64-bit integer. Indexing then
 needs no check that it is whole. `(i as f64)` converts it where a `number` is
-needed. This happens where all of these hold:
+needed. `i % 7`, with a whole number written out other than zero, is computed on
+integers too (`__whole_rem(i, 7)`). This happens where all of these hold:
 
 - the loop declares one variable, which starts as a whole number: a literal such
   as `0`, an `i32` such as `items.length`, or another such counter, perhaps plus
@@ -2222,7 +2223,7 @@ runs after 2 warm-up runs, minimum and maximum in brackets.
 |---|---|---|---|
 | `fib(40)` | 609 ms [603-642] | 261 ms [261-264] | Wasm 2.33x faster |
 | `leibnizPi(500000000)` | 417 ms [417-421] | 299 ms [298-305] | Wasm 1.40x faster |
-| `sumRemainders(200000000)` | 145 ms [145-146] | 231 ms [231-234] | Wasm 1.59x slower |
+| `sumRemainders(200000000)` | 145 ms [145-146] | 140 ms [140-145] | equal |
 | `fibI32(40)` | 602 ms [600-623] | 275 ms [275-279] | Wasm 2.19x faster |
 | `sumRemaindersI32(200000000)` | 145 ms [145-148] | 135 ms [135-138] | equal |
 | `sumArray(5000)` | 64 ms [64-71] | 35 ms [34-35] | Wasm 1.85x faster |

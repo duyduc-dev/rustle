@@ -208,7 +208,7 @@ fn continueInFor(n: f64) -> f64 {
         while (i as f64) < n {
             'body1: {
                 // from semantics.ts:62
-                if __rem((i as f64), 3.0) == 0.0 {
+                if __whole_rem(i, 3) == 0.0 {
                     // from semantics.ts:63
                     break 'body1;
                 }
@@ -243,7 +243,7 @@ fn breakAndContinue(n: f64) -> f64 {
         'loop1: while (i as f64) < n {
             'body1: {
                 // from semantics.ts:73
-                if __rem((i as f64), 2.0) == 0.0 {
+                if __whole_rem(i, 2) == 0.0 {
                     // from semantics.ts:74
                     break 'body1;
                 }
@@ -724,4 +724,16 @@ fn __rem(a: f64, b: f64) -> f64 {
         }
     }
     a % b
+}
+
+/// `a % b` for whole numbers, where `b` is not zero.
+#[inline(always)]
+fn __whole_rem(a: i64, b: i64) -> f64 {
+    let remainder = a % b;
+    // The sign follows `a`, also for zero: `-4 % 2` is `-0`.
+    if remainder == 0 && a < 0 {
+        -0.0
+    } else {
+        remainder as f64
+    }
 }

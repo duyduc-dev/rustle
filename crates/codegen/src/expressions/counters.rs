@@ -42,6 +42,18 @@ impl Generator {
         }
     }
 
+    /// `i % 7` for a whole number and a whole number written out that is not
+    /// zero: done on integers, with no check that either is whole.
+    pub(crate) fn whole_remainder(&mut self, left: &Expr, right: &Expr) -> Option<String> {
+        let by = right.whole_literal().filter(|by| *by != 0)?;
+        if !left.is_whole() {
+            return None;
+        }
+        self.need(Need::WholeRem);
+        let left = self.integer(left);
+        Some(format!("__whole_rem({left}, {by})"))
+    }
+
     /// The position in `a[i]`: a counter needs no check that it is whole.
     pub(crate) fn index_text(&mut self, index: &Expr) -> String {
         if counts(index) {

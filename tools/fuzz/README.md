@@ -82,6 +82,9 @@ python3 -I "$FUZZ/narrow_tagged.py" 1 tagged "$TSRS" && node "$FUZZ/check_narrow
 elements, moves the focus about, and counts in what order listeners run. It runs
 in headless Chrome as JS and as Wasm. The check gives the headless page the focus:
 without that, no `focus` or `blur` listener runs at all.
+A case that throws in JavaScript must stop in Wasm with the same reason, and the
+cases after it run on a fresh page, since a stopped program starts with new
+variables.
 
 ```sh
 cd "$WORK" && mkdir -p dom

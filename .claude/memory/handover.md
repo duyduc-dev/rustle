@@ -5,8 +5,8 @@ metadata:
   type: project
 ---
 
-State on 2026-12-02: milestones M1 to M60 are done. All checks were clean after
-M60 on macOS (Apple silicon).
+State on 2026-12-02: milestones M1 to M61 are done. All checks were clean after
+M61 on macOS (Apple silicon).
 
 **Recommended next:** the candidates in `docs/STATUS.md`, starting with what
 everyday TypeScript meets first.

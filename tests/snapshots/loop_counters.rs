@@ -204,7 +204,7 @@ fn arithmetic(n: f64) -> Str {
     {
         let mut i: i64 = 0;
         while (i as f64) < n {
-            total += (i as f64) * 0.5 + __rem((i as f64), 3.0) - (i as f64) / 7.0;
+            total += (i as f64) * 0.5 + __whole_rem(i, 3) - (i as f64) / 7.0;
             i += 1;
         }
     }
@@ -581,22 +581,14 @@ fn __div(a: f64, b: f64) -> f64 {
     std::hint::black_box(a) / b
 }
 
-/// `a % b`.
-///
-/// Wasm has no instruction for the remainder of two floats, so Rust's `%` calls a
-/// slow library routine. For whole numbers, the usual case, the integer
-/// instruction gives the same answer many times faster.
+/// `a % b` for whole numbers, where `b` is not zero.
 #[inline(always)]
-fn __rem(a: f64, b: f64) -> f64 {
-    let (x, y) = (a as i64, b as i64);
-    // Only whole numbers survive the round trip. `i64::MAX` is excluded because
-    // floats too large to fit become it, and it converts back to 2^63.
-    if x as f64 == a && y as f64 == b && x != i64::MAX && y != i64::MAX {
-        // `None` for `% 0`, and for the one case whose quotient overflows.
-        if let Some(remainder) = x.checked_rem(y) {
-            // The sign follows `a`, also for zero: `-4 % 2` is `-0`.
-            return (remainder as f64).copysign(a);
-        }
+fn __whole_rem(a: i64, b: i64) -> f64 {
+    let remainder = a % b;
+    // The sign follows `a`, also for zero: `-4 % 2` is `-0`.
+    if remainder == 0 && a < 0 {
+        -0.0
+    } else {
+        remainder as f64
     }
-    a % b
 }

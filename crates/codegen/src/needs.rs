@@ -23,6 +23,8 @@ pub(crate) enum Need {
     JsNumber,
     OneOf,
     Rem,
+    /// `__whole_rem`, `%` on integers.
+    WholeRem,
     Same,
     Throw,
     ToI32,

@@ -87,6 +87,21 @@ fn __rem(a: f64, b: f64) -> f64 {
 }
 ";
 
+/// `%` on two values that are whole by the way they are written.
+pub(crate) const WHOLE_REM: &str = "
+/// `a % b` for whole numbers, where `b` is not zero.
+#[inline(always)]
+fn __whole_rem(a: i64, b: i64) -> f64 {
+    let remainder = a % b;
+    // The sign follows `a`, also for zero: `-4 % 2` is `-0`.
+    if remainder == 0 && a < 0 {
+        -0.0
+    } else {
+        remainder as f64
+    }
+}
+";
+
 /// Guards recursive functions.
 pub(crate) const STACK_CHECK: &str = "
 /// Stops a runaway recursion while there is still room to report it.

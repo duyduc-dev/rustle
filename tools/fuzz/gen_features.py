@@ -329,6 +329,8 @@ class Program:
             lines.append(R.choice([f"{pad}    nums[{i}] += 1;", f"{pad}    nums[{i}]++;",
                                    f"{pad}    nums[{i}] = tick(\"w\");", f"{pad}    nums[{i}] += tick(\"v\");"]))
         lines.append(f"{pad}  }}")
+        # `1 / x` tells `-0`, which a remainder can be, from `0`.
+        lines.append(f"{pad}  trace += `,${{1 / (({i} - {R.randint(0, 5)}) % {R.choice([1, 2, 3, -2])})}}`;")
         lines.append(f"{pad}  trace += `,${{{i}}},${{{i} * 2}},${{{i} / 4}},${{{i} % 3}},${{{i} === {self.number(1)}}},${{{i} < {self.number(1)} - 1}}`;")
         extra = R.random()
         if extra < 0.1:

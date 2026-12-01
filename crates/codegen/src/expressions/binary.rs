@@ -37,6 +37,12 @@ impl Generator {
             let left = self.expression(left);
             return format!("__div({left}, {})", self.expression(right));
         }
+        if op == BinaryOp::Remainder
+            && left.ty == Type::Number
+            && let Some(text) = self.whole_remainder(left, right)
+        {
+            return text;
+        }
         if op == BinaryOp::Remainder && left.ty == Type::Number {
             self.need(Need::Rem);
             let left = self.expression(left);

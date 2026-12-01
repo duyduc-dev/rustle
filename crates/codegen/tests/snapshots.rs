@@ -256,6 +256,11 @@ fn lent_items() {
 }
 
 #[test]
+fn counter_remainders() {
+    check("tests/run/counter_remainders.ts");
+}
+
+#[test]
 fn literal_methods() {
     check("tests/run/literal_methods.ts");
 }
