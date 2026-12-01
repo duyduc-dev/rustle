@@ -29,6 +29,22 @@ language, how each feature maps to Rust, and measured performance.
 - Record new design decisions in the table in `docs/BRIEF.md`, and update
   `docs/STATUS.md` when a milestone ends.
 
+## Memory
+
+Notes about this project live in `.claude/memory/`, so they travel with the
+repository. Save new notes there, not in the folder under `~/.claude`. Each note
+is one file: give it a line in `.claude/memory/MEMORY.md` and an import below.
+On a new machine, the command `/setup-memory` makes Claude Code use this folder;
+no path is committed.
+
+@.claude/memory/handover.md
+@.claude/memory/user-ts-dev-rust-beginner.md
+@.claude/memory/tsrs-working-agreement.md
+@.claude/memory/autonomous-milestones.md
+@.claude/memory/commits-no-ai-author-no-email.md
+@.claude/memory/working-lessons.md
+@.claude/memory/history.md
+
 ## Commits
 
 - **Never put AI attribution in a commit or pull request** (no `Co-Authored-By`,

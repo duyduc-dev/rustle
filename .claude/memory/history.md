@@ -1,0 +1,30 @@
+---
+name: history
+description: "The user's requests and choices on tsrs in order, for context that git history does not show"
+metadata:
+  type: project
+---
+
+Work began on 2026-11-29 from a project brief the user pasted (now
+`docs/BRIEF.md`). One line per request that shaped the work:
+
+- Asked for `number` and `i32` to be explained: `i32` is an addition to
+  TypeScript's types, kept as a type alias so `tsc` accepts the files.
+- Gave the remote repository and the rule in [[commits-no-ai-author-no-email]].
+- Asked for notes so the work can move to another device.
+- Asked (in Vietnamese) to split large files into short ones, one job each.
+- Chose to add everyday language features: `console.log` and all other `console`
+  methods, `Math`, `? :`, string and array methods.
+- Asked about performance several times; wants plain comparisons with JavaScript.
+- 2026-12-01: asked for [[autonomous-milestones]].
+- 2026-12-01: optional properties, chose option A ("pl A"): `T | undefined` is a
+  type of its own, kept apart from `T | null` (M38).
+- 2026-12-01: approved M39, `undefined` straight from lookups and `?.`.
+- 2026-12-01: asked for these notes to live in `.claude` inside the repository,
+  with no path that is right on one machine only, set up by a command rather than
+  a helper script.
+
+**Why:** a new machine has none of the earlier conversations.
+
+**How to apply:** add a line when the user makes a choice that the code and the
+decisions table would not explain. See [[handover]].

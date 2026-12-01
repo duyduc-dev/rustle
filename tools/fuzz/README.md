@@ -4,6 +4,10 @@ Scripts that write many random tsrs programs and check that the compiled Wasm
 behaves like JavaScript. They are run by hand, not by `cargo test`. They need
 Python 3, Node and wasm-pack.
 
+`sh tools/fuzz/sweep.sh 1 2 3` runs the program generators and the narrowing
+attacks below for each seed, and with `DOM=1` the page tests too. To run one by
+hand:
+
 Set these up once, from the repository root. Work folders go outside the
 repository.
 

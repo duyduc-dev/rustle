@@ -145,3 +145,12 @@ splitting a TS class across files.
 | `crates/cli/tests/run/` | end to end: Wasm against plain JS, pages, the server |
 | `crates/rt-core/src/tests/` | the runtime library, natively |
 | `tests/run/`, `tests/dom/` | the programs and JS that the end-to-end tests run |
+| `tools/fuzz/` | random programs checked against JavaScript, see its README |
+
+## Notes
+
+| Where | What |
+|---|---|
+| `docs/` | the plan and decisions (`BRIEF`), the state of the work (`STATUS`), this file |
+| `.claude/memory/` | Claude Code's notes on the project, imported by `CLAUDE.md` |
+| `.claude/commands/` | `/setup-memory`, run once on each machine |

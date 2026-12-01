@@ -62,6 +62,11 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
+Recommended next, proposed to the author and not started (M40): exported
+functions that take and return `T | null` and `T | undefined` for numbers,
+booleans and strings, including `?` parameters. Arrays and objects across that
+boundary would come later and need their choice, since they would be copied.
+
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:
 
@@ -186,17 +191,23 @@ needs it; set `CHROME` if it is elsewhere). Crate versions are pinned in
    cargo test -- --ignored
    ```
 
+4. Point Claude Code's memory at the notes in the repository, wherever you
+   cloned it: start `claude` in the folder, accept that you trust it, and type
+   `/setup-memory`. Restart `claude` and say "continue".
+
 `target/` and `build/` are not committed and are recreated by those commands.
-Claude Code's saved memory and chat history stay on the old machine;
-[CLAUDE.md](../CLAUDE.md) and this file carry what is needed.
+[CLAUDE.md](../CLAUDE.md) imports the notes in `.claude/memory/`, so they are
+read even without step 4; the step makes new notes go there too. Chat history
+stays on the old machine.
 
 ## Checks before closing a milestone
 
 1. `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
    `cargo test -- --ignored`, and `tsc`.
 2. Snapshots of earlier examples change only when intended.
-3. The [random-program tests](../tools/fuzz/README.md) for what changed. Break the
-   new rule on purpose once, to see that a test notices.
+3. The [random-program tests](../tools/fuzz/README.md) for what changed
+   (`sh tools/fuzz/sweep.sh` runs most of them). Break the new rule on purpose
+   once, to see that a test notices.
 4. A new example in headless Chrome (`tools/fuzz/page_check.mjs`, or `tests/dom`
    for pages that use the DOM).
 5. `node bench/bench.mjs` (and `bench/dom.mjs`) if speed could have changed;

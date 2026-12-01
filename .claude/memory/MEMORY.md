@@ -1,0 +1,7 @@
+- [Handover](handover.md) — start here: state on 2026-12-01, the next step, open questions
+- [User profile](user-ts-dev-rust-beginner.md) — experienced TS dev, Rust beginner; explain new concepts with TS comparisons
+- [Working agreement](tsrs-working-agreement.md) — milestones, summaries, tests, commits, honesty
+- [Autonomous milestones](autonomous-milestones.md) — since 2026-12-01: pick the recommended item and implement until told to stop
+- [Commits: no AI author, no email](commits-no-ai-author-no-email.md) — no Co-Authored-By or email in any commit; checks before push
+- [Working lessons](working-lessons.md) — mistakes made before and how to avoid them
+- [History of requests](history.md) — what the user asked for and chose, in order
