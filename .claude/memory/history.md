@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: ca0ac9f4-e4f4-46c3-8be8-e4d819d15f78
-  modified: 2026-12-01T03:57:12.366Z
+  modified: 2026-12-01T04:14:08.298Z
 ---
 
 Work began on 2026-11-29 from a project brief the user pasted (now
@@ -28,6 +28,9 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   a helper script.
 - 2026-12-01: for M40, chose that the kind of empty a type does not name stops
   the program.
+- 2026-12-01: stated the targets: (1) compile JS/TS to Rust and Wasm so that it
+  runs faster in the browser; (2) a tool like Node.js that runs on the server, in
+  Rust. Stating them did not start the server phase.
 
 **Why:** a new machine has none of the earlier conversations.
 
