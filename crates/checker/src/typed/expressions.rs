@@ -68,19 +68,22 @@ pub enum ExprKind {
         object: Box<Expr>,
         index: Box<Expr>,
     },
-    /// `array.push(value)`
+    /// `array.push(value)`, or `array.push(a, ...b)` where `value` is the list
+    /// of what is added.
     Push {
         object: Box<Expr>,
         value: Box<Expr>,
+        many: bool,
     },
     /// `array.pop()`
     Pop(Box<Expr>),
     /// `a.shift()`
     Shift(Box<Expr>),
-    /// `a.unshift(value)`
+    /// `a.unshift(value)`, with `many` as for `Push`.
     Unshift {
         object: Box<Expr>,
         value: Box<Expr>,
+        many: bool,
     },
     /// `this`
     This,

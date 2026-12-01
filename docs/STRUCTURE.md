@@ -16,7 +16,7 @@ splitting a TS class across files.
 | `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `files`, `math`, `numbers`, `operators`, `program`, `renamed`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
 | `modules/` | The files of a program: following `import`, and the order they run in. Files: `load`, `paths`, `requests`, `source` |
-| `expressions/` | Expressions. Files: `access`, `array_object`, `arrows`, `assertions`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `queries`, `statics`, `unsupported` |
+| `expressions/` | Expressions. Files: `access`, `arguments`, `array_object`, `arrows`, `assertions`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `queries`, `statics`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `const_functions`, `defaults`, `early_calls`, `exports`, `function_body`, `functions`, `globals`, `imports`, `initializer`, `lowerer`, `program`, `reserved`, `setup`, `statics`, `top_level` |
 | `parse.rs` | Parses the files with oxc and lowers them into one program. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup`, `visible` |

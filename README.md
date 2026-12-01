@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M61, `%` of a loop counter done on integers.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M62, `push` and `unshift` with several items.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1259,7 +1259,7 @@ or a change to the page between the brackets reads the item the other way.
 
 | TS | Rust (`Array`) | Notes |
 |---|---|---|
-| `push`, `pop`, `shift`, `unshift` | the same names | `push` and `unshift` take one item; using the value of `pop` or `shift` on an empty array stops |
+| `push`, `pop`, `shift`, `unshift` | the same names; `append` and `prepend` for several items | `a.push(x, ...b)` builds a temporary array of what is added; using the value of `pop` or `shift` on an empty array stops |
 | `splice(start, count, ...items)` | `splice(start, count, vec![...])`, `splice_from(start)` | changes the array and returns what was taken out |
 | `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `findIndex`, `findLastIndex` | `map`, `filter`, `for_each`, ... | see [Closures](#closures) |
 | `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |

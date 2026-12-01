@@ -119,6 +119,22 @@ impl<T: Clone> Array<T> {
         self.length()
     }
 
+    /// `a.push(x, ...b)`: `more` is a new array holding what is added.
+    pub fn append(&self, more: Array<T>) -> i32 {
+        // `take` moves the items out, leaving an empty `Vec` behind.
+        let added = more.items.take();
+        self.items.borrow_mut().extend(added);
+        self.length()
+    }
+
+    /// `a.unshift(x, ...b)`, likewise.
+    pub fn prepend(&self, more: Array<T>) -> i32 {
+        let added = more.items.take();
+        // Replaces the empty range at the start with what is added.
+        self.items.borrow_mut().splice(0..0, added);
+        self.length()
+    }
+
     /// The item at a position, if the array still reaches that far.
     pub(crate) fn item(&self, index: i32) -> Option<T> {
         self.items.borrow().get(index as usize).cloned()

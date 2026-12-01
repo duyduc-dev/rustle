@@ -370,3 +370,15 @@ fn undefined_has_its_places() {
         assert_eq!(message(source), expected, "{source}");
     }
 }
+
+#[test]
+fn only_push_and_unshift_spread_a_list() {
+    for body in ["n.concat(...n);", "Math.max(...n);", "g(...n);"] {
+        let source = format!("function g(): void {{}} function f(n: number[]): void {{ {body} }}");
+        assert_eq!(
+            message(&source),
+            "spread arguments are not supported",
+            "{body}"
+        );
+    }
+}

@@ -53,6 +53,12 @@ fn counter_remainders_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn push_many_matches_js() {
+    compare_with_js("tests/run/push_many.ts", "tests/run/push_many.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn method_syntax_matches_js() {
     compare_with_js(
         "tests/run/literal_methods.ts",

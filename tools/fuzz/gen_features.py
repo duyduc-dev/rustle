@@ -347,7 +347,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer", "grid"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer", "grid", "pushing"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy", "taken_apart"]
         kind = R.choice(kinds)
@@ -357,6 +357,13 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "pushing":
+            n = self.name("q")
+            add = R.choice(["push", "unshift"])
+            return [f"{pad}{{", f"{pad}  const {n}: i32[] = [{self.number(d)} & 7];",
+                    f"{pad}  trace += `${{{n}.{add}(tick(\"p\") % 5, ...{n}, {self.number(d)} & 3, ...{n})}}`;",
+                    f"{pad}  trace += `${{{n}.{add}(...grid[0], {n}.pop()!)}}${{{n}.{add}()}}:${{{n}.join()}};`;",
+                    f"{pad}}}"]
         if kind == "grid":
             at = f"{self.number(1)} % grid.length"
             at = f"(({at}) + grid.length) % grid.length"

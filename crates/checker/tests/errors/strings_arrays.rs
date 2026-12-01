@@ -115,8 +115,9 @@ fn arrays() {
             "cannot tell the element type of an empty array",
         ),
         ("a.push(b);", "expected `number`, found `boolean`"),
-        ("a.push();", "`push` expects 1 argument, found 0"),
-        ("a.push(1, 2);", "`push` expects 1 argument, found 2"),
+        ("a.push(1, b);", "expected `number`, found `boolean`"),
+        ("a.unshift(...i);", "expected `number` items, found `i32`"),
+        ("a.push(...a, s);", "expected `number`, found `string`"),
         ("n = a.pop(1);", "`pop` expects 0 arguments, found 1"),
         ("a.fill(1);", "method `fill` is not supported on `number[]`"),
         (
@@ -143,8 +144,6 @@ fn arrays() {
         ("a.splice(0, 1, s);", "expected `number`, found `string`"),
         ("i = a.splice(0);", "expected `i32[]`, found `number[]`"),
         ("n = a.shift(1);", "`shift` expects 0 arguments, found 1"),
-        ("a.unshift();", "`unshift` expects 1 argument, found 0"),
-        ("a.unshift(1, 2);", "`unshift` expects 1 argument, found 2"),
         ("i.unshift(n);", "expected `i32`, found `number`"),
         (
             "n = a.find((x: number): boolean => x > 0);",
@@ -227,6 +226,7 @@ fn arrays() {
     expect_accepted(&source(
         "a = []; a = [n, k]; i = [1, k]; a.push(k); n = a.pop() + i.pop() + a[k] + a[n]; \
          a[0] += k; i[k]++; k = a.length + i.push(2); for (let x of i) { x += 1; n += x; } \
+         a.push(); a.push(1, k, ...a); k = i.unshift(...i, 2, 3); \
          let g: string[][] = [[], [s]]; g[0].push(s); s = g[1][0] + g[0].length;",
     ));
     expect_accepted(
@@ -303,4 +303,14 @@ fn locale_compare_takes_one_string() {
             .collect();
         assert_eq!(found, [message], "{body}");
     }
+}
+
+/// The frontend lets a spread through for the name `push`: only arrays take it.
+#[test]
+fn a_method_called_push_takes_no_spread() {
+    let source = "class S { push(n: i32): void {} } \
+                  function f(s: S, a: i32[]): void { s.push(...a); }";
+    let found = errors(source);
+    let messages: Vec<&str> = found.iter().map(|e| e.message.as_str()).collect();
+    assert_eq!(messages, ["`...` is not supported here"]);
 }

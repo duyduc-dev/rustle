@@ -1,4 +1,4 @@
-//! Calls and their arguments.
+//! Calls.
 
 use crate::ast::DomOp;
 use crate::ast::Expr;
@@ -114,10 +114,15 @@ impl Lowerer {
                     return self.static_call(&found, node, member);
                 }
                 self.check_known_object(&member.object, method)?;
+                let object = Box::new(self.expression(&member.object)?);
+                let args = match method {
+                    "push" | "unshift" => self.added_items(&node.arguments)?,
+                    _ => self.arguments(&node.arguments)?,
+                };
                 Ok(ExprKind::MethodCall {
-                    object: Box::new(self.expression(&member.object)?),
+                    object,
                     method: method.to_string(),
-                    args: self.arguments(&node.arguments)?,
+                    args,
                 })
             }
             // Anything else must be a function value, which the checker verifies.
@@ -202,18 +207,5 @@ impl Lowerer {
             kind: not(value),
         };
         Ok(not(once))
-    }
-
-    pub(crate) fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
-        // Every call of the program's own code passes through here.
-        self.initializer_calls = true;
-        let mut args = Vec::new();
-        for argument in arguments {
-            let Some(expression) = argument.as_expression() else {
-                return Err(self.error(argument.span(), "spread arguments are not supported"));
-            };
-            args.push(self.expression(expression)?);
-        }
-        Ok(args)
     }
 }

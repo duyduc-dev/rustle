@@ -279,4 +279,5 @@ Added after the original brief.
 | 2026-12-02 | M59: `name(): R` in an interface is a field of a function type, and a method in an object literal an arrow function held by that field. `this` in such a method is refused, since it would have to mean the object. |
 | 2026-12-02 | M60: `a[i][j]` and `a[i].x` borrow the item with a closure (`with_item`) instead of cloning its handle, where what runs meanwhile cannot call anything or touch the page. Returning a reference was not chosen: it needs lifetimes and a guard held across the statement. |
 | 2026-12-02 | M61: `%` between a value that is whole as written and a whole literal other than zero is an integer remainder, with `-0` restored for a negative left side. This takes back what M46 lost: an `i64` counter was turned into an `f64` for `__rem` to turn back. |
+| 2026-12-02 | M62: with several items or a `...`, `push` and `unshift` take an array literal of what is added (`append`, `prepend`), which keeps JavaScript's order of evaluation. Writing one `push` for each item was not chosen: they would run between the arguments. Spread arguments elsewhere stay unsupported. |
 

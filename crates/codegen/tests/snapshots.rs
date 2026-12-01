@@ -261,6 +261,11 @@ fn counter_remainders() {
 }
 
 #[test]
+fn push_many() {
+    check("tests/run/push_many.ts");
+}
+
+#[test]
 fn literal_methods() {
     check("tests/run/literal_methods.ts");
 }

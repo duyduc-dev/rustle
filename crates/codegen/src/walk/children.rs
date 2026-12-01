@@ -74,7 +74,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
             vec![object, index]
         }
-        ExprKind::Push { object, value } | ExprKind::Unshift { object, value } => {
+        ExprKind::Push { object, value, .. } | ExprKind::Unshift { object, value, .. } => {
             vec![object, value]
         }
         ExprKind::Call { args: parts, .. }

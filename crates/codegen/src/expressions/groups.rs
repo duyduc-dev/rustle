@@ -33,15 +33,25 @@ impl Generator {
 
             // Arrays.
             ExprKind::ArrayLiteral(items) => self.array_literal_text(items),
-            ExprKind::Push { object, value } => {
+            ExprKind::Push {
+                object,
+                value,
+                many,
+            } => {
+                let method = if *many { "append" } else { "push" };
                 let object = self.borrowed(object);
-                format!("{object}.push({})", self.expression(value))
+                format!("{object}.{method}({})", self.expression(value))
             }
             ExprKind::Pop(object) => format!("{}.pop()", self.borrowed(object)),
             ExprKind::Shift(object) => format!("{}.shift()", self.borrowed(object)),
-            ExprKind::Unshift { object, value } => {
+            ExprKind::Unshift {
+                object,
+                value,
+                many,
+            } => {
+                let method = if *many { "prepend" } else { "unshift" };
                 let object = self.borrowed(object);
-                format!("{object}.unshift({})", self.expression(value))
+                format!("{object}.{method}({})", self.expression(value))
             }
             ExprKind::ListCall {
                 object,

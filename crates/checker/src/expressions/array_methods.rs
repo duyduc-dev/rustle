@@ -3,7 +3,7 @@
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, ArrayMethod, ListMethod};
-use tsrs_frontend::ast::{self, Pos, Type};
+use tsrs_frontend::ast::{self, Access, Pos, Type};
 
 const METHODS: &str = "arrays support `push`, `pop`, `shift`, `unshift`, `map`, `filter`, \
      `forEach`, `reduce`, `reduceRight`, `flatMap`, `some`, `every`, `find`, `findIndex`, \
@@ -47,9 +47,8 @@ impl Checker {
             return self.list_call(pos, object, element, name, method, args);
         }
         match name {
-            "push" => self.push(pos, object, &element, args),
+            "push" | "unshift" => self.add_ends(pos, object, &element, name, args),
             "pop" | "shift" => self.take_end(pos, object, element, name, args),
-            "unshift" => self.unshift(pos, object, &element, args),
             "sort" => self.sort(pos, object, element, args),
             "at" => self.array_at(pos, object, element, args),
             "find" | "findLast" => {
@@ -68,23 +67,33 @@ impl Checker {
         }
     }
 
-    fn push(
+    /// `push` adds at the end, `unshift` at the start.
+    fn add_ends(
         &mut self,
         pos: Pos,
         object: typed::Expr,
         element: &Type,
+        name: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
-        let [arg] = args else {
-            self.wrong_argument_count(pos, "push", 1, args.len());
-            return None;
+        let (value, many) = self.added(pos, element, args)?;
+        let (object, value) = (Box::new(object), Box::new(value));
+        let kind = if name == "push" {
+            typed::ExprKind::Push {
+                object,
+                value,
+                many,
+            }
+        } else {
+            typed::ExprKind::Unshift {
+                object,
+                value,
+                many,
+            }
         };
         Some(typed::Expr {
             ty: Type::I32,
-            kind: typed::ExprKind::Push {
-                value: Box::new(self.expect(arg, element)?),
-                object: Box::new(object),
-            },
+            kind,
         })
     }
 
@@ -110,24 +119,24 @@ impl Checker {
         Some(typed::Expr { ty: element, kind })
     }
 
-    fn unshift(
+    /// The value `push` or `unshift` adds, and whether it is a list of them: more
+    /// than one argument, or a spread, is written as an array of what is added.
+    fn added(
         &mut self,
         pos: Pos,
-        object: typed::Expr,
         element: &Type,
         args: &[ast::Expr],
-    ) -> Option<typed::Expr> {
-        let [arg] = args else {
-            self.wrong_argument_count(pos, "unshift", 1, args.len());
-            return None;
-        };
-        Some(typed::Expr {
-            ty: Type::I32,
-            kind: typed::ExprKind::Unshift {
-                value: Box::new(self.expect(arg, element)?),
-                object: Box::new(object),
-            },
-        })
+    ) -> Option<(typed::Expr, bool)> {
+        match args {
+            [one] if !matches!(one.kind, ast::ExprKind::Spread(_)) => {
+                Some((self.expect(one, element)?, false))
+            }
+            _ => {
+                let array = Type::Array(Box::new(element.clone()), Access::Full);
+                let items = self.array_literal(pos, args, Some(&array), false)?;
+                Some((items, true))
+            }
+        }
     }
 }
 
