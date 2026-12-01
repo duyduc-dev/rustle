@@ -9,6 +9,7 @@ use crate::ast::Type;
 use crate::ast::TypeKind;
 use crate::diagnostic::Diagnostic;
 use crate::lower::BUILTINS;
+use crate::lower::DeclaredConst;
 use crate::scope::FileScope;
 use oxc_span::Span;
 use std::collections::{HashMap, HashSet};
@@ -39,6 +40,14 @@ pub(crate) struct Lowerer {
     /// The functions that some file imports under another name.
     pub(crate) aliased: HashSet<String>,
     pub(crate) function_names: HashSet<String>,
+    /// The functions declared as a `const`.
+    pub(crate) const_functions: HashMap<String, DeclaredConst>,
+    /// Those that code inside a function, other than their own, uses.
+    pub(crate) used_by_others: HashSet<String>,
+    /// The one being lowered.
+    pub(crate) in_const_function: Option<String>,
+    /// Set when the initial value being lowered calls something.
+    pub(crate) initializer_calls: bool,
     /// The variables at the top of a file, by name.
     pub(crate) globals: HashMap<String, GlobalName>,
     /// Their types, known once their initializers are being lowered.

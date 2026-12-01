@@ -3,10 +3,11 @@
 use crate::ast::Function;
 use crate::ast::Param;
 use crate::ast::Type;
+use crate::lower::Body;
+use crate::lower::Head;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, BindingPattern};
-use std::collections::HashMap;
 
 /// What kind of function is being lowered.
 #[derive(Clone, Copy, PartialEq)]
@@ -45,9 +46,6 @@ impl Lowerer {
         let Some(body) = &node.body else {
             return Err(self.error(node.span, format!("function `{name}` needs a body")));
         };
-        if let Some(directive) = body.directives.first() {
-            return Err(self.error(directive.span, "directives are not supported"));
-        }
         let return_type = match &node.return_type {
             // TS does not allow an annotation on a constructor.
             _ if kind == FunctionKind::Constructor => Type::Void,
@@ -60,41 +58,16 @@ impl Lowerer {
             }
         };
 
-        // Before this function's own variables are started on.
-        let defaults = self.defaults(&node.params)?;
-        self.in_class = kind != FunctionKind::Plain;
-        self.begin_function();
-        self.scopes.push(HashMap::new());
-
-        if let Some(rest) = &node.params.rest {
-            return Err(self.error(rest.span, "rest parameters are not supported"));
-        }
-        let mut params = Vec::new();
-        for (param, default) in node.params.items.iter().zip(defaults) {
-            params.push(self.param(param, default)?);
-        }
-
-        // Parameters and the body's top-level variables share one scope.
-        self.predeclare_all(&body.statements)?;
-        let mut statements = Vec::new();
-        for statement in &body.statements {
-            self.statement(statement, &mut statements)?;
-        }
-        self.scopes.pop();
-        self.in_class = false;
-        statements.splice(0..0, std::mem::take(&mut self.copies));
-
-        Ok(Function {
+        let head = Head {
             name,
             exported,
-            params,
-            return_type,
-            body: statements,
             pos,
-            reassigned: self.reassigned.clone(),
-            captured: self.captured.clone(),
-            assigned_by_closures: self.assigned_by_closures.clone(),
-        })
+            return_type,
+        };
+        self.in_class = kind != FunctionKind::Plain;
+        let function = self.finish_function(head, &node.params, Body::Block(body));
+        self.in_class = false;
+        function
     }
 
     pub(crate) fn param(

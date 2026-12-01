@@ -2,7 +2,7 @@
 
 use crate::ast::{Files, Function, Global, Program, TypeDecl};
 use crate::diagnostic::LineIndex;
-use crate::lower::{FunctionKind, Lowered, Lowerer, TopLevel};
+use crate::lower::{FunctionKind, Initials, Lowered, Lowerer, TopLevel, Written};
 use crate::scope::FileScope;
 use crate::types::TypeSource;
 use oxc_ast::ast as js;
@@ -37,6 +37,16 @@ pub(crate) fn lower(files: Files, entry: usize, scripts: Vec<Script>) -> Lowered
     Ok(program)
 }
 
+/// What is learned from the variables of all the files.
+struct Variables {
+    globals: Vec<Global>,
+    /// The function that gives them their first values.
+    initializer: Option<Function>,
+    /// The same for files that do not run.
+    unrun: Option<Function>,
+    initials: Initials,
+}
+
 /// One file's syntax tree, the files it imports, and whether it runs.
 type Tree<'a> = (js::Program<'a>, Vec<usize>, bool);
 
@@ -59,18 +69,24 @@ impl Lowerer {
         // Second pass: lower the members, initial values and bodies. The
         // variables come first, since functions find all of them ready.
         let runs: Vec<bool> = trees.iter().map(|&(_, _, runs)| runs).collect();
-        let (globals, initializer, unrun) = self.variables(&found, &runs)?;
+        let mut variables = self.variables(&found, &runs)?;
         let (types, mut functions) = self.declared(found)?;
         functions.append(&mut self.default_functions);
+        self.guard_early_calls(
+            &variables.initials,
+            &mut variables.initializer,
+            &mut variables.globals,
+            &mut functions,
+        );
 
         Ok(Program {
             files,
             types,
             union_names: std::mem::take(&mut self.union_names),
             functions,
-            globals,
-            initializer,
-            unrun,
+            globals: variables.globals,
+            initializer: variables.initializer,
+            unrun: variables.unrun,
             aliased: std::mem::take(&mut self.aliased),
             // Filled in by the caller, which needs it for errors too.
             renamed: Default::default(),
@@ -109,14 +125,9 @@ impl Lowerer {
         Ok(found)
     }
 
-    /// The variables of all the files; the function that gives them their first
-    /// values, in the order the files run; and the same for files that do not
-    /// run.
-    fn variables(
-        &mut self,
-        found: &[TopLevel],
-        runs: &[bool],
-    ) -> Lowered<(Vec<Global>, Option<Function>, Option<Function>)> {
+    /// The variables of all the files, which get their values in the order the
+    /// files run.
+    fn variables(&mut self, found: &[TopLevel], runs: &[bool]) -> Lowered<Variables> {
         let of = |wanted: bool| -> Vec<(usize, &js::VariableDeclaration)> {
             found
                 .iter()
@@ -125,8 +136,9 @@ impl Lowerer {
                 .flat_map(|(at, file)| file.globals.iter().map(move |&node| (at, node)))
                 .collect()
         };
-        let (mut globals, mut initializer) = self.lower_globals(&of(true))?;
-        let (more, unrun) = self.lower_globals(&of(false))?;
+        let (mut globals, mut initializer, initials) = self.lower_globals(&of(true))?;
+        // Those of files that do not run reach nothing.
+        let (more, unrun, _) = self.lower_globals(&of(false))?;
         globals.extend(more);
         // Variables need the function that fills them, even if it fills none.
         if initializer.is_none() {
@@ -134,7 +146,12 @@ impl Lowerer {
                 .as_ref()
                 .map(|unrun| self.empty_initializer(unrun.pos));
         }
-        Ok((globals, initializer, unrun))
+        Ok(Variables {
+            globals,
+            initializer,
+            unrun,
+            initials,
+        })
     }
 
     /// The types and functions of all the files.
@@ -147,12 +164,13 @@ impl Lowerer {
                 types.extend(self.type_declaration(source)?);
             }
             for declared in file.functions {
-                functions.push(self.function(
-                    declared.function,
-                    declared.name,
-                    declared.exported,
-                    FunctionKind::Plain,
-                )?);
+                let (name, exported) = (declared.name, declared.exported);
+                functions.push(match declared.written {
+                    Written::Function(node) => {
+                        self.function(node, name, exported, FunctionKind::Plain)?
+                    }
+                    Written::Const(node, at) => self.const_function(node, name, exported, at)?,
+                });
             }
         }
         Ok((types, functions))

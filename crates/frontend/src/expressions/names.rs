@@ -36,6 +36,7 @@ impl Lowerer {
             if BUILTINS.contains(&name) {
                 return Err(self.error(span, format!("`{name}` can only be called")));
             }
+            self.use_function(name, &function, span)?;
             return Ok(ExprKind::FunctionValue(function));
         }
         if let Some(global) = self.global(name) {

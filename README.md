@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M46, faster loop counters.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M47, `export const` functions.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -145,7 +145,8 @@ fn sumTo(n: f64) -> f64 {
 ## Supported language
 
 - Top level: [`import`](#programs-of-more-than-one-file), functions (optionally
-  `export`ed), interfaces, `type` aliases, classes, and
+  `export`ed, also written [`export const`](#export-const-functions)),
+  interfaces, `type` aliases, classes, and
   [`const` and `let`](#top-level-variables).
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
@@ -347,6 +348,44 @@ as it does between browsers on different processors.
 Reading numbers is slower than in plain JS: a million rounds of `Number`,
 `parseInt` and `parseFloat` took 66 ms against 16 ms. A million `toFixed` calls
 took 88 ms against 45 ms.
+
+## `export const` functions
+
+```ts
+export const double = (n: number): number => n * 2;
+```
+
+```rust
+#[wasm_bindgen(js_name = "double")]
+pub fn __export_double(n: f64) -> f64 {
+    __stops::enter();
+    let __result = double(n);
+    __stops::leave();
+    __result
+}
+
+fn double(n: f64) -> f64 {
+    return n * 2.0;
+}
+```
+
+An exported `const` that is given an arrow function **is** a function: it means
+the same as `export function double(...)`. So it may call itself and functions
+written further down, take [default values](#default-values) and `?`
+parameters, and in the file you build it follows the rules of
+[exports](#exports-that-may-be-empty).
+
+- The `const` writes no type of its own: the types go on the arrow function, with
+  the return type. In the file you build, anything else after `export const` or
+  `export let` is rejected. In other files it stays a
+  [variable](#top-level-variables), which may hold a function.
+- A `const` without `export` is such a variable too, as before. It cannot call
+  itself.
+- As in JavaScript, the function does not exist before its line: a value above it
+  that uses it is an error. One that reaches it through another function
+  **stops** the program, where JS throws a `ReferenceError`. To notice this, such
+  a function checks a flag on each call; it only needs to where a value above it
+  calls something and other code of yours uses it.
 
 ## Top-level variables
 

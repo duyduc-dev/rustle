@@ -3,7 +3,7 @@
 use crate::ast::{
     Annotation, AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind,
 };
-use crate::lower::{Binding, GlobalName, Lowered, Lowerer};
+use crate::lower::{Binding, GlobalName, Initials, Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern, VariableDeclarationKind};
 use oxc_span::GetSpan;
 use std::collections::HashMap;
@@ -51,11 +51,12 @@ impl Lowerer {
     pub(crate) fn lower_globals(
         &mut self,
         declarations: &[(usize, &js::VariableDeclaration)],
-    ) -> Lowered<(Vec<Global>, Option<Function>)> {
+    ) -> Lowered<(Vec<Global>, Option<Function>, Initials)> {
         let mut globals = Vec::new();
         let mut body = Vec::new();
+        let mut initials = Initials::default();
         let Some(&(first_file, first)) = declarations.first() else {
-            return Ok((globals, None));
+            return Ok((globals, None, initials));
         };
         self.current = first_file;
         let pos = self.position(first.span);
@@ -93,7 +94,13 @@ impl Lowerer {
                 return Err(self.error(id.span, message));
             };
             let pos = self.position(init.span());
+            self.initializer_calls = false;
             let value = self.expression(init)?;
+            let place = (file, declarator.span.start);
+            initials.places.push(place);
+            if self.initializer_calls {
+                initials.calling.push(place);
+            }
             if let Some(global) = self.globals.get_mut(&name) {
                 global.ready = true;
             }
@@ -111,7 +118,7 @@ impl Lowerer {
         self.in_initializer = false;
         let mut initializer = self.empty_initializer(pos);
         initializer.body = body;
-        Ok((globals, Some(initializer)))
+        Ok((globals, Some(initializer), initials))
     }
 
     /// The function that gives the variables their first values, with nothing in

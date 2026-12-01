@@ -370,7 +370,11 @@ for index in range(80):
         body += program.statement(2, 1)
     body.append("  return `${trace}|${counter}|${show(one)}${show(two)}${show(holder.held)}|${nums.join()}|"
                 "${text}|${mode}|${[...set].join()}|${[...map.keys()].join()}|${maybe?.tag ?? \"-\"}`;")
-    text += [f"export function g{index}(k: i32): string {{"] + body + ["}", ""]
+    # Both ways of writing an exported function.
+    if index % 2 == 0:
+        text += [f"export function g{index}(k: i32): string {{"] + body + ["}", ""]
+    else:
+        text += [f"export const g{index} = (k: i32): string => {{"] + body + ["};", ""]
     calls[f"g{index}"] = [[0], [1], [2], [7]]
 
 with open(f"{out}/fuzz.ts", "w", encoding="utf-8") as handle:

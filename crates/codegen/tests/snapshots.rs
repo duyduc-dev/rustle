@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn const_functions() {
+    check("tests/run/const_functions.ts");
+}
+
+#[test]
 fn untyped() {
     check("tests/run/untyped.ts");
 }

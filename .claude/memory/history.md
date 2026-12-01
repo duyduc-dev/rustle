@@ -59,6 +59,7 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   whole number makes a `number`, never `i32`.
 
 - 2026-12-01: back on the Mac, said "continue"; M46, faster loop counters.
+- 2026-12-01: said "continue" to M47, `export const` functions (their "B").
 
 **Why:** a new machine has none of the earlier conversations.
 

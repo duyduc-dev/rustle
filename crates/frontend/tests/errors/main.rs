@@ -1,5 +1,6 @@
 //! Source that must be rejected, with the position and message we report.
 
+mod const_functions;
 mod declarations;
 mod globals;
 mod modules;

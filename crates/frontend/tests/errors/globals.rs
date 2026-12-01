@@ -38,7 +38,7 @@ fn top_level_variables_have_rules() {
         ),
         (
             "export const x: number = 1;",
-            "only functions can be exported for now",
+            "only functions can be exported to JavaScript for now",
         ),
     ] {
         match tsrs_frontend::parse("t.ts", source) {

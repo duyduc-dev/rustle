@@ -8,7 +8,11 @@
 //! borrow nodes while converting them, so Rust infers every lifetime here and
 //! none has to be written.
 
+mod const_functions;
 mod defaults;
+mod early_calls;
+mod exports;
+mod function_body;
 mod functions;
 mod globals;
 mod imports;
@@ -18,6 +22,9 @@ mod reserved;
 mod setup;
 mod top_level;
 
+pub(crate) use const_functions::*;
+pub(crate) use early_calls::*;
+pub(crate) use function_body::*;
 pub(crate) use functions::*;
 pub(crate) use lowerer::*;
 pub(crate) use program::*;

@@ -133,6 +133,7 @@ impl Lowerer {
         let Some(function) = self.function_named(name) else {
             return Err(self.error(callee.span, format!("cannot find function `{name}`")));
         };
+        self.use_function(name, &function, callee.span)?;
         Ok(ExprKind::Call {
             callee: function,
             args: self.arguments(&node.arguments)?,
@@ -140,6 +141,8 @@ impl Lowerer {
     }
 
     pub(crate) fn arguments(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
+        // Every call of the program's own code passes through here.
+        self.initializer_calls = true;
         let mut args = Vec::new();
         for argument in arguments {
             let Some(expression) = argument.as_expression() else {

@@ -5,24 +5,23 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M46 are done. All checks were clean after
-M46 on macOS (Apple silicon).
+State on 2026-12-01: milestones M1 to M47 are done. All checks were clean after
+M47 on macOS (Apple silicon).
 
-**Recommended next:** M47, `export const` arrow functions in the built file, such
-as `export const double = (n: number): number => n * 2;`.
+**Recommended next:** M48, `readonly number[]` (`readonly T[]`): a type for
+arrays that a function does not change. An export with such a parameter would not
+need the second copy or the comparison.
 
-**Why this one:** the user chose it as "B", to come after the loop counters (M46),
-and it is a common way to write TypeScript.
+**Why this one:** it is common in TypeScript and speeds up passing arrays, which
+the user asked about. It was an open question, so it needs their yes.
 
-**How to apply:** do it on "continue", following [[autonomous-milestones]].
-Explain it with an example when proposing it (see [[history]]).
+**How to apply:** offered after M47, with an example (see [[history]]); do it on
+"ok" or "continue", following [[autonomous-milestones]].
 
 Open questions that need the user:
 
 - Objects across the export boundary: arrays cross since M43, as copies written
   back. Objects would need more, since they can refer to each other.
-- Whether to support `readonly number[]` in source, which TypeScript developers
-  write for arrays a function does not change.
 - Whether `null` for a plain parameter with a default value (`a: number = 5`)
   should stop, as it does for the types of M40. Today it gets the default.
 - `try`/`catch`: changes how all generated code looks. Recommended to wait.

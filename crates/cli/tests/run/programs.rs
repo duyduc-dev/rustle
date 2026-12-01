@@ -38,6 +38,15 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn const_functions_match_js() {
+    compare_with_js(
+        "tests/run/const_functions.ts",
+        "tests/run/const_functions.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn loop_counters_match_js() {
     compare_with_js(
         "tests/run/loop_counters.ts",
