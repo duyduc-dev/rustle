@@ -50,6 +50,9 @@ impl Checker {
         expr: &ast::Expr,
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
+        if self.gave_up_on(expr) {
+            return None;
+        }
         let wanted = expected;
         // A literal that could also be `null` takes the other type.
         let expected = match expected {
@@ -107,7 +110,8 @@ impl Checker {
             }
             ExprKind::Member { object, property } => self.member(expr.pos, object, property),
             ExprKind::Global(name) => Some(typed::Expr {
-                ty: self.globals[name].clone(),
+                // Unknown if its first value was wrong, which has been reported.
+                ty: self.globals.get(name)?.clone(),
                 kind: typed::ExprKind::Global(name.clone()),
             }),
             ExprKind::Optional {
@@ -153,7 +157,7 @@ impl Checker {
                 Some(text_literal(&texts[0], expected))
             }
             ExprKind::Template { texts, values } => self.template(texts, values),
-            ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected),
+            ExprKind::Array(elements) => self.array_literal(expr.pos, elements, expected, false),
             ExprKind::Object(properties) => self.object_literal(expr.pos, properties, expected),
             ExprKind::NewCollection { set, ty, args } => {
                 self.new_collection(expr.pos, *set, ty.as_ref(), args, expected)

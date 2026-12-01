@@ -54,17 +54,16 @@ Last updated 2026-12-01.
 | M42 the same names in different files | done |
 | M43 exports that take and return arrays | done |
 | M44 faster arrays, and top-level variables in loops | done |
+| M45 variables without a type annotation | done |
 | Native and server phase | not to be started until the author says so |
 
-After M44 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
-were clean, all 44 end-to-end tests passed, and the random-program tests of
+After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
+were clean, all 45 end-to-end tests passed, and the random-program tests of
 `DOM=1 sh tools/fuzz/sweep.sh 1` found nothing. Those tests write programs of one
-file with no array exports, so M41 to M43 rest on the written tests. M44's rule
-for loops is reached by `gen_features.py` (18 variables read once in the program of
-seed 1), and not by the other kinds looked at. Only `bench/exports.mjs` was run
-for M44. A probe of awkward programs during M41 found
-an older crash (a class field whose first value read a variable of the top level),
-since fixed.
+file, with a type on every variable and no array exports, so M41 to M43 and M45
+rest on the written tests. M44's rule for loops is reached by `gen_features.py`.
+A probe of awkward programs during M41 found an older crash (a class field whose
+first value read a variable of the top level), since fixed.
 
 The server test had failed on a busy machine: it gave a rebuild 5 seconds, and
 headless Chrome sometimes stayed on the page before when asked for a new one
@@ -84,11 +83,22 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Recommended next, discussed with the author and not started: share memory with
-JavaScript through `Float64Array`, so that large data needs no copy at all. The
-array would have to be made inside the Wasm memory, and a view of it stops working
-when that memory grows or after a stop, so it needs a design first. Measure with
-`bench/exports.mjs`.
+The author chose to keep arrays as they are and turn to something else.
+`Float64Array`, copied or shared, was put aside (see the decisions table).
+
+Recommended next: **fast loop counters.** Most TypeScript writes `let i = 0`,
+which since M45 is a `number`, and a loop that indexes an array with it is about
+4 times slower than with `let i: i32 = 0`. Where a counter can be shown to stay a
+whole number within `i32` (starts at a whole literal, only counts up by a small
+step, stays below a `.length` or a literal), codegen could keep it as `i32` in
+Rust and convert where a `number` is needed, with the same behaviour. Measure the
+loops of `bench/` too.
+
+Also rejected today, from a check of common TypeScript: generics, `try`/`catch`,
+`async`, `extends`, methods in interfaces, `enum`, getters, `static`,
+`readonly T[]`, `Record`, tuples, `JSON`, regular expressions, `Date`, `for ... in`,
+`Object.keys`, destructured parameters and `export const` in the built file (the
+author was offered this as "B").
 
 Smaller gains still open: a function that cannot change an array needs no second
 copy and no comparison; strings still cost one allocation each.

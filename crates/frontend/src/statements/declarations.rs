@@ -1,5 +1,6 @@
 //! `let` and `const`.
 
+use crate::ast::Annotation;
 use crate::ast::Stmt;
 use crate::ast::StmtKind;
 use crate::lower::Lowered;
@@ -38,13 +39,14 @@ impl Lowerer {
             if declarator.definite {
                 return Err(self.error(declarator.span, "`!` declarations are not supported"));
             }
-            let Some(annotation) = &declarator.type_annotation else {
-                return Err(self.error(
-                    declarator.span,
-                    format!("variable `{name}` needs a type annotation"),
-                ));
+            let ty = match &declarator.type_annotation {
+                Some(annotation) => {
+                    Annotation::Written(self.value_type(&annotation.type_annotation)?)
+                }
+                None => Annotation::FromValue {
+                    constant: declaration.kind == VariableDeclarationKind::Const,
+                },
             };
-            let ty = self.value_type(&annotation.type_annotation)?;
             let Some(init) = &declarator.init else {
                 return Err(self.error(
                     declarator.span,

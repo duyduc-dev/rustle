@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M44, faster arrays and top-level variables in loops.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M45, variables without a type annotation.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -152,9 +152,8 @@ fn sumTo(n: f64) -> f64 {
   [`T | undefined`](#t--undefined) with optional properties and parameters,
   unions of `number`, `i32`, `string` and `boolean`, unions of object types with a
   `kind`, [literal texts](#texts-as-types) (`"on" | "off"`), and `void` as a
-  return type. Annotations are required on parameters, return types
-  (of arrow functions too) and variables, including loop counters. The variable of `for ... of` is the one
-  exception, since TS does not allow an annotation there.
+  return type. Annotations are required on parameters and return types (of arrow
+  functions too); [variables](#variables-without-a-type) may leave them out.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`,
   and the [others](#bit-operators-do-while-and-short-assignments)),
   `++`/`--`, `if`/`else`, `switch` on a `kind` or a string, `while`, `do ... while`, `for`,
@@ -412,7 +411,7 @@ fn add() -> i32 {
   ```
 - A class field's first value reads a variable where it uses it, so a check there
   cannot narrow even a `const`.
-- A variable needs a type annotation and a value. `var` and destructuring are not
+- A variable needs a value; its [type may be left out](#variables-without-a-type). `var` and destructuring are not
   supported, and the file you build cannot `export` a variable.
 - **After a stop** the next call gets a fresh instance, so the variables start
   again from their first values. JavaScript would keep them.
@@ -592,6 +591,42 @@ fn next(mode: Str) -> Str {
   [short strings](#strings) were kept in place.
 - Not supported: literal numbers and booleans, and a union as the `kind` of one
   object type.
+
+## Variables without a type
+
+```ts
+const text = "abc";
+const size = text.length;
+let big = size * 1000000000;
+```
+
+```rust
+let text: Str = Str::ascii("abc");
+let size: f64 = f64::from(text.length());
+let mut big: f64 = size * 1000000000.0;
+```
+
+A variable gets the type of its first value, as in TypeScript, wherever it is
+declared: in a function, at the top of a file, or in a `for` loop.
+
+| Value | Type of the variable |
+|---|---|
+| a whole number, also `.length` or another `i32` | `number`, **never** `i32` |
+| `"on"`, for a `const` | `"on"`, so it fits `"on" \| "off"` |
+| `"on"`, for a `let` | `string` |
+| `[a.length, 2.5]` | `number[]` |
+| anything else | the value's type, such as `string[]`, a class or `T \| undefined` |
+
+- **`i32` only when written.** TypeScript sees `i32` as `number`, so a variable
+  that writes nothing behaves like JavaScript and never stops for overflow. To
+  pass it to an `i32` parameter, declare it: `const n: i32 = text.length;`. An
+  array of `i32` stays one: `const copy = [...integers]`.
+- `null`, `undefined`, `[]` and `{ ... }` do not say which type is meant: write
+  it.
+- A destructuring, parameters, return types and fields still need a type.
+- **Loop counters are slower without `: i32`.** Summing 100,000 numbers took
+  365-454 µs with `let i = 0` and 103-115 µs with `let i: i32 = 0` (plain JS:
+  53-88 µs). Write `: i32` for counters where speed matters.
 
 ## Default values
 

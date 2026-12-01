@@ -15,7 +15,6 @@ fn requires_annotations() {
         "function f() {}",
         "t.ts:1:1: error: function `f` needs a return type annotation",
     );
-    expect_body_error("let x = 1;", "variable `x` needs a type annotation");
     expect_body_error("let x: number;", "variable `x` needs an initial value");
 }
 

@@ -1,6 +1,6 @@
 //! Arrays: literals, indexes and loops over them.
 
-use crate::conversions::is_wider_text;
+use crate::conversions::{is_wider_text, to_number};
 use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -34,6 +34,8 @@ impl Checker {
         pos: Pos,
         elements: &[ast::Expr],
         expected: Option<&Type>,
+        // For a variable that writes no type, whole numbers make a `number[]`.
+        whole_as_number: bool,
     ) -> Option<typed::Expr> {
         let mut items = Vec::new();
         let element = match expected {
@@ -49,7 +51,10 @@ impl Checker {
                 let (first, element) = match &first.kind {
                     ExprKind::Spread(source) => self.spread_items(source)?,
                     _ => {
-                        let first = self.value(first, None)?;
+                        let mut first = self.value(first, None)?;
+                        if whole_as_number {
+                            first = to_number(first);
+                        }
                         let element = first.ty.clone();
                         (first, element)
                     }

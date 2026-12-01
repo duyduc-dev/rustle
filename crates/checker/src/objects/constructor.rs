@@ -42,6 +42,7 @@ impl Checker {
         match &declaration.constructor {
             Some(function) => self.enter(function),
             None => {
+                self.forget_variables();
                 self.variables.clear();
                 self.reassigned.clear();
                 self.narrowed.clear();

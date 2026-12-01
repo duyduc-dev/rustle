@@ -1,5 +1,6 @@
 //! A program: its types, functions and variables.
 
+use crate::ast::Annotation;
 use crate::ast::Expr;
 use crate::ast::Files;
 use crate::ast::Renamed;
@@ -88,7 +89,7 @@ pub struct Method {
 #[derive(Debug)]
 pub struct Global {
     pub name: String,
-    pub ty: Type,
+    pub ty: Annotation,
 }
 
 #[derive(Debug)]

@@ -1,5 +1,6 @@
 //! `do ... while`, written out with the loops there already are.
 
+use crate::ast::Annotation;
 use crate::ast::{AssignOp, BinaryOp, BindingId, Expr, ExprKind, Pos, Stmt, StmtKind, Type};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast as js;
@@ -52,7 +53,7 @@ impl Lowerer {
             kind: StmtKind::Let {
                 id,
                 name: FIRST.to_string(),
-                ty: Type::Boolean,
+                ty: Annotation::Written(Type::Boolean),
                 value: flag(true),
             },
         };

@@ -33,6 +33,7 @@ splitting a TS class across files.
 | `dom/` | The page: `document`, elements, and listeners. Files: `document`, `helpers`, `methods`, `parts`, `properties`, `queries`, `timers` |
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `string_methods`, `text`, `text_comparisons`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
+| `inference.rs` | The type of a variable that writes none. |
 | `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |

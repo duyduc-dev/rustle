@@ -4,7 +4,6 @@
 fn top_level_variables_have_rules() {
     for (source, message) in [
         ("var x: number = 1;", "use `const` or `let`"),
-        ("const x = 1;", "variable `x` needs a type annotation"),
         ("let x: number;", "variable `x` needs an initial value"),
         (
             "const [a]: number[] = [1];",

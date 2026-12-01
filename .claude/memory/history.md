@@ -52,6 +52,12 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   now" (M44: make the copying and top-level variables faster) before "C" (shared
   memory with `Float64Array`).
 
+- 2026-12-01: after the measurements of `Float64Array` and shared memory, said to
+  keep arrays as they are now and move to other things.
+
+- 2026-12-01: chose A, variables without a type (M45), and in it option 2: a
+  whole number makes a `number`, never `i32`.
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

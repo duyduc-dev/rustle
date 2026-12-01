@@ -28,12 +28,23 @@ pub(crate) struct Checker {
     pub(crate) signatures: HashMap<String, Signature>,
     /// The types of the variables at the top of the file.
     pub(crate) globals: HashMap<String, Type>,
+    /// Those that write no type and have no value yet, with whether each is a
+    /// `const`.
+    pub(crate) untyped_globals: HashMap<String, bool>,
+    pub(crate) literal_globals: HashSet<String>,
     pub(crate) types: HashMap<String, objects::TypeInfo>,
     pub(crate) errors: Vec<Diagnostic>,
     // The fields below describe the function being checked.
     pub(crate) function_name: String,
     pub(crate) return_type: Type,
     pub(crate) variables: HashMap<BindingId, Type>,
+    /// Variables whose value was wrong, so that their type is unknown: using them
+    /// reports nothing more.
+    pub(crate) failed: HashSet<BindingId>,
+    /// Variables declared without a type.
+    pub(crate) inferred_variables: HashSet<BindingId>,
+    /// `const`s declared without a type as a literal text.
+    pub(crate) literal_variables: HashSet<BindingId>,
     pub(crate) reassigned: HashSet<BindingId>,
     /// Set inside the methods and constructor of a class.
     pub(crate) class: Option<String>,
@@ -70,6 +81,17 @@ impl Checker {
         None
     }
 
+    pub(crate) fn forget_variables(&mut self) {
+        self.failed.clear();
+        self.inferred_variables.clear();
+        self.literal_variables.clear();
+    }
+
+    /// Is this a variable whose type is unknown after an error?
+    pub(crate) fn gave_up_on(&self, expr: &ast::Expr) -> bool {
+        matches!(&expr.kind, ast::ExprKind::Variable { id, .. } if self.failed.contains(id))
+    }
+
     /// Resets what is known about variables, for a new function body.
     pub(crate) fn enter(&mut self, function: &ast::Function) {
         self.function_name = format!("function `{}`", function.name);
@@ -78,6 +100,7 @@ impl Checker {
         self.shared = &function.captured & &function.reassigned;
         self.assigned_by_closures = function.assigned_by_closures.clone();
         self.narrowed.clear();
+        self.forget_variables();
         self.variables = function
             .params
             .iter()

@@ -78,6 +78,18 @@ pub(crate) fn to_number(expr: typed::Expr) -> typed::Expr {
 }
 
 impl Checker {
+    /// How to make a `number` an `i32`.
+    fn whole_number_help(&self, expr: &ast::Expr) -> String {
+        let convert = "convert with `toI32(...)`, which drops the fraction";
+        match &expr.kind {
+            ExprKind::Variable { id, name } if self.inferred_variables.contains(id) => format!(
+                "`{name}` writes no type, so it is a `number`: declare it as `{name}: i32`, or \
+                 {convert}"
+            ),
+            _ => convert.to_string(),
+        }
+    }
+
     /// Makes `checked`, which came from `expr`, a value of type `target`.
     pub(crate) fn convert(
         &mut self,
@@ -109,11 +121,10 @@ impl Checker {
                     format!("`{value}` does not fit in an `i32`"),
                     "an `i32` ranges from -2147483648 to 2147483647",
                 ),
-                None => self.fail_with_help(
-                    expr.pos,
-                    "expected `i32`, found `number`",
-                    "convert with `toI32(...)`, which drops the fraction",
-                ),
+                None => {
+                    let help = self.whole_number_help(expr);
+                    self.fail_with_help(expr.pos, "expected `i32`, found `number`", help)
+                }
             };
         }
         let message = format!(

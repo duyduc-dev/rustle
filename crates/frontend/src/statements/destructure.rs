@@ -1,6 +1,7 @@
 //! Destructuring: `const { a, b }: T = value`, and the patterns of
 //! `for ... of`.
 
+use crate::ast::Annotation;
 use crate::ast::{Expr, ExprKind, Stmt, StmtKind, Type};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern, PropertyKey};
@@ -61,7 +62,7 @@ impl Lowerer {
             kind: StmtKind::Let {
                 id,
                 name: source.clone(),
-                ty,
+                ty: Annotation::Written(ty),
                 value,
             },
         });

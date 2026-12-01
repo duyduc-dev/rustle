@@ -24,6 +24,9 @@ impl Checker {
     /// An expression that must have type `target`, converting `i32` to `number`
     /// if needed.
     pub(crate) fn expect(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        if self.gave_up_on(expr) {
+            return None;
+        }
         // Each side of `? :` must fit the target by itself.
         if let ExprKind::Conditional {
             condition,

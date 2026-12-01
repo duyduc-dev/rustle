@@ -1,6 +1,8 @@
 //! Variables declared at the top of a file.
 
-use crate::ast::{AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind};
+use crate::ast::{
+    Annotation, AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind,
+};
 use crate::lower::{Binding, GlobalName, Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern, VariableDeclarationKind};
 use oxc_span::GetSpan;
@@ -76,12 +78,16 @@ impl Lowerer {
             if self.types.get(&name) == Some(&TypeKind::Class) {
                 return Err(self.error(id.span, format!("`{written}` is declared twice")));
             }
-            let Some(annotation) = &declarator.type_annotation else {
-                let message = format!("variable `{written}` needs a type annotation");
-                return Err(self.error(id.span, message));
+            let ty = match &declarator.type_annotation {
+                Some(annotation) => {
+                    let ty = self.value_type(&annotation.type_annotation)?;
+                    self.global_types.insert(name.clone(), ty.clone());
+                    Annotation::Written(ty)
+                }
+                None => Annotation::FromValue {
+                    constant: self.globals[&name].constant,
+                },
             };
-            let ty = self.value_type(&annotation.type_annotation)?;
-            self.global_types.insert(name.clone(), ty.clone());
             let Some(init) = &declarator.init else {
                 let message = format!("variable `{written}` needs an initial value");
                 return Err(self.error(id.span, message));
@@ -160,13 +166,18 @@ impl Lowerer {
             initialized: true,
         };
         self.scopes[0].insert(name.to_string(), binding);
+        // The copy gets the type of what it copies, if that wrote none.
+        let ty = match self.global_types.get(&program_name) {
+            Some(ty) => Annotation::Written(ty.clone()),
+            None => Annotation::FromValue { constant: true },
+        };
         let pos = self.position(span);
         self.copies.push(Stmt {
             pos,
             kind: StmtKind::Let {
                 id,
                 name: name.to_string(),
-                ty: self.global_types[&program_name].clone(),
+                ty,
                 value: Expr {
                     pos,
                     kind: ExprKind::Global(program_name),

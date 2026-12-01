@@ -13,6 +13,7 @@ mod diagnostics;
 mod dom;
 mod expressions;
 mod functions;
+mod inference;
 mod narrow;
 mod objects;
 mod program;

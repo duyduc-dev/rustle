@@ -6,7 +6,7 @@ use crate::state::Checker;
 use crate::typed;
 use std::collections::{HashMap, HashSet};
 use tsrs_frontend::Diagnostic;
-use tsrs_frontend::ast::{self, Type};
+use tsrs_frontend::ast::{self, Annotation, Type};
 
 /// Checks a whole program. On failure, returns every type error, file by file and
 /// in source order.
@@ -20,11 +20,12 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         // Set when the errors are returned, once their lines say which file.
         file: String::new(),
         signatures,
-        globals: program
-            .globals
-            .iter()
-            .map(|global| (global.name.clone(), global.ty.clone()))
-            .collect(),
+        globals: HashMap::new(),
+        untyped_globals: HashMap::new(),
+        literal_globals: HashSet::new(),
+        failed: HashSet::new(),
+        inferred_variables: HashSet::new(),
+        literal_variables: HashSet::new(),
         types: objects::type_infos(&program.types),
         errors: Vec::new(),
         function_name: String::new(),
@@ -40,24 +41,39 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         assigned_by_closures: HashSet::new(),
     };
 
+    for global in &program.globals {
+        match &global.ty {
+            Annotation::Written(ty) => {
+                checker.globals.insert(global.name.clone(), ty.clone());
+            }
+            Annotation::FromValue { constant } => {
+                checker
+                    .untyped_globals
+                    .insert(global.name.clone(), *constant);
+            }
+        }
+    }
+
+    // The first values come before everything else: a variable that writes no
+    // type gets one from its value.
+    let initializer = program
+        .initializer
+        .as_ref()
+        .map(|function| checker.function(function));
+    // Never run, so there is nothing to generate for it.
+    if let Some(function) = &program.unrun {
+        checker.function(function);
+    }
     let types = program
         .types
         .iter()
         .map(|declaration| checker.type_declaration(declaration))
         .collect();
-    let initializer = program
-        .initializer
-        .as_ref()
-        .map(|function| checker.function(function));
     let functions = program
         .functions
         .iter()
         .map(|function| checker.function(function))
         .collect();
-    // Never run, so there is nothing to generate for it.
-    if let Some(function) = &program.unrun {
-        checker.function(function);
-    }
 
     if checker.errors.is_empty() {
         Ok(typed::Program {
@@ -70,7 +86,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             globals: program
                 .globals
                 .iter()
-                .map(|global| (global.name.clone(), global.ty.clone()))
+                // Without errors, each has its type by now.
+                .map(|global| (global.name.clone(), checker.globals[&global.name].clone()))
                 .collect(),
             initializer,
             uses_dom: program.uses_dom,

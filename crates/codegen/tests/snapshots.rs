@@ -246,6 +246,11 @@ fn array_exports() {
 }
 
 #[test]
+fn untyped() {
+    check("tests/run/untyped.ts");
+}
+
+#[test]
 fn read_once() {
     check("tests/run/read_once.ts");
 }

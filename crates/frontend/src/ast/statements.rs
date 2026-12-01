@@ -6,6 +6,16 @@ use crate::ast::Expr;
 use crate::ast::Pos;
 use crate::ast::Type;
 
+/// The type of a variable being declared.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Annotation {
+    /// As the source writes it.
+    Written(Type),
+    /// Not written: it is the type of the first value. For a `const`, a literal
+    /// stays that literal.
+    FromValue { constant: bool },
+}
+
 #[derive(Debug)]
 pub struct Stmt {
     pub pos: Pos,
@@ -18,7 +28,7 @@ pub enum StmtKind {
     Let {
         id: BindingId,
         name: String,
-        ty: Type,
+        ty: Annotation,
         value: Expr,
     },
     /// `x = v`, `x += v`, and also `x++` (stored as `x += 1`).

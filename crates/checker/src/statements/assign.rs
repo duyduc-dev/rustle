@@ -17,6 +17,9 @@ impl Checker {
         op: ast::AssignOp,
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
+        if self.failed.contains(&id) {
+            return None;
+        }
         let target = self.variables[&id].clone();
         let place = Place::Variable(name.to_string());
         if !narrow::can_narrow(&target) {

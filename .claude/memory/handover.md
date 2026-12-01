@@ -5,19 +5,19 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M44 are done. All checks were clean after
-M44 on Linux (WSL).
+State on 2026-12-01: milestones M1 to M45 are done. All checks were clean after
+M45 on Linux (WSL).
 
-**Recommended next:** let JavaScript and Wasm share memory through
-`Float64Array`, so large data needs no copy.
+**Recommended next:** make loop counters written `let i = 0` as fast as
+`let i: i32 = 0`, without changing what they do.
 
-**Why this one:** speed in the browser is the user's first target (see
-[[history]]). Even after M44, passing an array is usually slower than plain
-JavaScript, while data that stays in Wasm is as fast or faster.
+**Why this one:** M45 gives such a counter the type `number` (the user's choice),
+and a loop over an array with it measured about 4 times slower. Speed in the
+browser is the user's first target (see [[history]]).
 
-**How to apply:** offered to the user as "C", to follow "B" (M44). It needs a
-design first: give a short plan with an example and wait for OK. Details in
-`docs/STATUS.md`.
+**How to apply:** offered to the user after M45, not started. Details in
+`docs/STATUS.md`. The user's choice B, `export const` arrow functions, comes
+after.
 
 Open questions that need the user:
 

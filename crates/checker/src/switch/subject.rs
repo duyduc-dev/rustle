@@ -29,6 +29,10 @@ impl Checker {
             );
         };
         let variable = *variable;
+        // Reported already, where it was declared.
+        if self.failed.contains(&variable) {
+            return None;
+        }
         let current = self.read(variable, name);
         if matches!(current.ty, Type::Nullable(..)) {
             return self.may_be_null(subject, &current.ty);

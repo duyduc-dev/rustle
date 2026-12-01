@@ -34,6 +34,9 @@ impl Checker {
 
     /// Like `value`, but a variable keeps its declared type even if narrowed.
     pub(crate) fn raw(&mut self, expr: &ast::Expr, expected: Option<&Type>) -> Option<typed::Expr> {
+        if self.gave_up_on(expr) {
+            return None;
+        }
         match &expr.kind {
             ExprKind::Variable { id, name } => Some(typed::Expr {
                 ty: self.variables[id].clone(),
