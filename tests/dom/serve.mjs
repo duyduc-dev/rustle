@@ -1,4 +1,4 @@
-// Runs `tsrs serve` for real: edits the source file and watches the page in
+// Runs `tsrs serve` for real: edits the source files and watches the page in
 // headless Chrome.
 //
 // usage: node serve.mjs <tsrs binary> <empty work dir>
@@ -14,7 +14,9 @@ const tsrs = resolve(process.argv[2]);
 const work = resolve(process.argv[3]);
 mkdirSync(work, { recursive: true });
 // What an earlier run built would make the first build look done.
-for (const name of ["counter", "broken"]) rmSync(join(work, "build", name), { recursive: true, force: true });
+for (const name of ["counter", "broken", "many"]) rmSync(join(work, "build", name), { recursive: true, force: true });
+rmSync(join(work, "parts"), { recursive: true, force: true });
+mkdirSync(join(work, "parts"), { recursive: true });
 const original = readFileSync(resolve(import.meta.dirname, "../../examples/counter.ts"), "utf8");
 const source = join(work, "counter.ts");
 writeFileSync(source, original);
@@ -157,6 +159,37 @@ try {
     'export function main(): void {\n  document.createElement("p");\n}\n',
   );
   await built("() => document.getElementById('status')?.textContent === 'Ready.'", "the first build");
+
+  // A program of more than one file is built again when any of them changes,
+  // and also when a file it was missing appears.
+  const title = join(work, "parts", "title.ts");
+  writeFileSync(
+    join(work, "many.ts"),
+    `import { title } from "./parts/title.ts";
+export function main(): void {
+  const heading: HTMLElement = document.createElement("h2");
+  heading.textContent = title();
+  document.getElementById("app")?.appendChild(heading);
+}
+`,
+  );
+  const named = (text) => `export function title(): string {\n  return "${text}";\n}\n`;
+  const many = serve("many.ts", "--port", "0");
+  await many.printed("cannot read `parts/title\\.ts`");
+  await many.printed("watching ");
+  writeFileSync(title, named("first"));
+  await many.printed("built in ");
+  const heading = (text) =>
+    built((text) => document.querySelector("h2")?.textContent === text, `the "${text}" heading`, text);
+  await chrome.open(`${many.output.match(/serving (http:\/\/127\.0\.0\.1:\d+)/)[1]}/`, "() => !!document.querySelector('h2')");
+  await heading("first");
+  writeFileSync(title, named("second"));
+  await heading("second");
+  equal("a change in an imported file", await inPage(() => document.querySelector("h2").textContent), "second");
+  writeFileSync(title, named("third").replace('"third"', "3"));
+  await many.printed("parts/title\\.ts:2:\\d+: error:");
+  writeFileSync(title, named("third"));
+  await heading("third");
 
   if (failures.length === 0) {
     console.log(`${checks} serve checks passed; a change reached the page in ${seconds.toFixed(1)} s`);

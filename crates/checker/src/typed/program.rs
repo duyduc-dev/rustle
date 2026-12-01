@@ -1,16 +1,21 @@
-//! A file: its types and functions.
+//! A program: its types and functions.
 
+use crate::typed::Files;
 use crate::typed::Stmt;
 use crate::typed::Type;
+use std::collections::HashSet;
 
 #[derive(Debug)]
 pub struct Program {
-    pub file_name: String,
+    /// The files, which say what each line number means.
+    pub files: Files,
+    /// The functions that some file imports under another name.
+    pub aliased: HashSet<String>,
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
-    /// The variables declared at the top of the file, with their types.
+    /// The variables declared at the top of a file, with their types.
     pub globals: Vec<(String, Type)>,
     /// Gives them their first values.
     pub initializer: Option<Function>,

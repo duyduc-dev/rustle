@@ -31,9 +31,6 @@ impl Lowerer {
 
     /// Does the file give `name` no meaning of its own here?
     fn collection_free(&self, name: &str) -> bool {
-        self.find(name).is_none()
-            && !self.globals.contains_key(name)
-            && !self.types.contains_key(name)
-            && !self.function_names.contains(name)
+        self.find(name).is_none() && !self.has_value(name) && !self.has_type(name)
     }
 }

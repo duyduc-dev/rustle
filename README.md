@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M40, exports that take and return `null` and `undefined`.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M41, programs of more than one file.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -56,8 +56,8 @@ connection. Later builds are much quicker (see [Build times](#build-times)).
 cargo tsrs serve examples/counter.ts     # open http://127.0.0.1:8080
 ```
 
-`serve` builds the file, serves the page, and after each saved change builds again
-and reloads the page. A mistake is shown in the terminal, and the page stays as it
+`serve` builds the file, serves the page, and after each saved change to it, or to
+a file it imports, builds again and reloads the page. A mistake is shown in the terminal, and the page stays as it
 was. `--port 0` picks a free port. `cargo tsrs watch <file>` does the same without
 a server.
 
@@ -144,8 +144,9 @@ fn sumTo(n: f64) -> f64 {
 
 ## Supported language
 
-- Top level: functions (optionally `export`ed), interfaces, `type` aliases,
-  classes, and [`const` and `let`](#top-level-variables).
+- Top level: [`import`](#programs-of-more-than-one-file), functions (optionally
+  `export`ed), interfaces, `type` aliases, classes, and
+  [`const` and `let`](#top-level-variables).
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
   [`T | undefined`](#t--undefined) with optional properties and parameters,
@@ -160,7 +161,7 @@ fn sumTo(n: f64) -> f64 {
   `for ... of`, `break`, `continue`, `return`, [`throw`](#throw), blocks, calls.
 - Expressions: `+ - * / % **`, `& | ^ ~ << >> >>>`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
-  declared in the same file and to function values, `toI32(x)` and
+  declared or imported and to function values, `toI32(x)` and
   [`Math`](#math-and--).
 - `console.log` and the other [`console` methods](#console).
 - Reading and writing numbers: [`Number`, `parseInt`, `toFixed` and
@@ -178,6 +179,70 @@ fn sumTo(n: f64) -> f64 {
   [The page](#the-page).
 
 Anything else is rejected with an error.
+
+## Programs of more than one file
+
+```ts
+// shapes.ts
+export interface Square { side: number }
+export function area(square: Square): number {
+  return square.side * square.side;
+}
+
+// main.ts, the file you build
+import { area } from "./shapes.ts";
+import type { Square } from "./shapes.ts";
+
+export function run(side: number): number {
+  const square: Square = { side };
+  return area(square);
+}
+```
+
+`cargo tsrs build main.ts` reads every file that is imported and joins them into
+**one program**, as a bundler does. The Rust is one file, and each comment says
+where its code came from:
+
+```rust
+// from shapes.ts:2
+struct Square {
+    side: Cell<f64>,
+}
+
+// from shapes.ts:3
+fn area(square: Rc<Square>) -> f64 {
+    // from shapes.ts:4
+    return square.side.get() * square.side.get();
+}
+```
+
+Rust has modules too (`mod` and `use`, much like TS modules), but the generated
+code does not need them: tsrs has already worked out what each name means.
+
+| In TypeScript | In tsrs |
+|---|---|
+| `export` in the file you build | JavaScript can call the function (see [exports](#exports-that-may-be-empty)) |
+| `export` in any other file | only your files see it, so it may take arrays, objects and functions; classes and variables can be exported too |
+| `import { a, b as c }` | the same |
+| `"./math.ts"` or `"./math"` | both work. Node runs only the first |
+| `import { SomeInterface }` | an error: write `import type`, as Node needs |
+| `import type { X }` | the other file does not run for it |
+| `import { type X }` | the other file does run, as in Node |
+| imported `let` | read from its file each time; only that file may assign it |
+| the order files run in | the same: each file after the files it imports |
+
+Not supported yet:
+
+- Two files declaring the same name at the top level, even if neither exports it.
+- Default imports, `import * as`, `import "./file"`, export lists
+  (`export { a }`), `export ... from`, `export default`, `import()` and packages
+  from `node_modules`.
+- **A circle of imports**, which JavaScript allows. It is an error unless some
+  link of it is `import type`.
+
+For `tsc` to accept paths ending in `.ts`, set `allowImportingTsExtensions`, and
+`verbatimModuleSyntax` to have it ask for `import type` as tsrs does (see
+`tsconfig.json`).
 
 ## `? :`
 
@@ -300,8 +365,10 @@ fn add() -> i32 {
   check can narrow it, as in TS. A `let` is read each time and cannot be
   narrowed, because any call might change it: copy it into a `const` first.
   TypeScript is more lenient about this.
-- A variable needs a type annotation and a value. `export`, `var` and
-  destructuring are not supported.
+- A class field's first value reads a variable where it uses it, so a check there
+  cannot narrow even a `const`.
+- A variable needs a type annotation and a value. `var` and destructuring are not
+  supported, and the file you build cannot `export` a variable.
 - **After a stop** the next call gets a fresh instance, so the variables start
   again from their first values. JavaScript would keep them.
 
@@ -1530,7 +1597,9 @@ once `rustc` ships a fixed LLVM.
 ## Known gaps
 
 - Not yet: `?.()`, other integer types, regular expressions, and the remaining
-  array and string methods (`keys` of an array, `codePointAt` and so on).
+  array and string methods (`keys` of an array, `codePointAt` and so on). For
+  imports, see [Programs of more than one
+  file](#programs-of-more-than-one-file).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

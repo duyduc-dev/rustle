@@ -1,5 +1,7 @@
 //! What code generation gives back.
 
+use tsrs_checker::typed::Files;
+
 /// The content of one generated `.rs` file.
 pub struct Generated {
     pub rust: String,
@@ -19,6 +21,8 @@ pub struct Generated {
     pub has_globals: bool,
     /// Pairs of (line in `rust`, line in the source), ordered by the first.
     pub source_lines: Vec<(u32, u32)>,
+    /// The source files, which say what each of those source lines means.
+    pub files: Files,
     /// The line of `rust` where the helper functions start, which come from no
     /// line of the source.
     pub(crate) helpers_line: u32,

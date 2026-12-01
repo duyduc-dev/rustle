@@ -13,7 +13,6 @@ pub fn relay(
     messages: impl Read,
     mut out: impl Write,
     name: &str,
-    source_file: &str,
     generated: &Generated,
 ) -> std::io::Result<()> {
     let mut reader = BufReader::new(messages);
@@ -23,7 +22,8 @@ pub fn relay(
         out.write_all(&line)?;
         let text = without_colors(&String::from_utf8_lossy(&line));
         if let Some(source) = rust_line(&text, name).and_then(|at| generated.source_line(at)) {
-            writeln!(out, "   = tsrs: from {source_file}:{source}")?;
+            let (file, number) = generated.files.place(source as usize);
+            writeln!(out, "   = tsrs: from {}:{number}", file.name)?;
         }
         out.flush()?;
         line.clear();
@@ -75,7 +75,7 @@ mod tests {
 
     fn relayed(message: &str) -> String {
         let mut out = Vec::new();
-        relay(message.as_bytes(), &mut out, "app", "app.ts", &generated()).unwrap();
+        relay(message.as_bytes(), &mut out, "app", &generated()).unwrap();
         String::from_utf8(out).unwrap()
     }
 

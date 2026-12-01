@@ -1,19 +1,12 @@
-//! Writes one file: its header, types, functions and helpers.
+//! Writes one Rust file: its header, types, functions and helpers.
 
 use crate::generator::Generator;
 use crate::needs::Need;
 use crate::program::{Generated, take_marks};
-use std::path::Path;
 use tsrs_checker::typed::Program;
 
 pub fn generate(program: &Program) -> Generated {
-    // Comments name the file without its folders.
-    let file_name = Path::new(&program.file_name)
-        .file_name()
-        .map_or(program.file_name.clone(), |name| {
-            name.to_string_lossy().into_owned()
-        });
-    let mut generator = Generator::new(program, file_name);
+    let mut generator = Generator::new(program);
 
     generator.opening();
     let header_end = generator.out.len();
@@ -75,5 +68,6 @@ fn finish(generator: Generator, has_stops: bool) -> Generated {
         has_globals: generator.has(Need::Globals),
         source_lines,
         helpers_line,
+        files: generator.files,
     }
 }

@@ -113,7 +113,7 @@ fn rejects_unsupported_syntax() {
     );
     expect_error(
         "if (true) {}",
-        "t.ts:1:1: error: only functions, interfaces, classes and variables are allowed at the top level",
+        "t.ts:1:1: error: only imports, functions, interfaces, classes and variables are allowed at the top level",
     );
     expect_error(
         "async function f(): void {}",

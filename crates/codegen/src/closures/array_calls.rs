@@ -33,7 +33,7 @@ impl Generator {
         // A known function can be named inside the closure. Anything else is
         // worked out once, before the first call.
         let direct = match &callback.kind {
-            ExprKind::FunctionRef(function) => Some(rust_name(function)),
+            ExprKind::FunctionRef(function) => Some(self.function_path(function)),
             ExprKind::Variable(variable) => Some(rust_name(variable)),
             _ => None,
         };

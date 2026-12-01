@@ -22,7 +22,8 @@ fn main() -> ExitCode {
     let done = match task {
         Task::Build { file, quick } => {
             let mode = if quick { Mode::Quick } else { Mode::Release };
-            compile::build(&file, mode, Output::Everything).map(|crate_dir| {
+            let mut sources = compile::Sources::default();
+            compile::build(&file, mode, Output::Everything, &mut sources).map(|crate_dir| {
                 println!();
                 println!("built {}", crate_dir.join("pkg").display());
                 println!("run it:");

@@ -127,12 +127,21 @@ impl Lowerer {
             lowerer.error(span, message)
         };
         if let Some(global) = self.global(name) {
+            let (program_name, _) = self.global_named(name).expect("it is one");
+            let program_name = program_name.to_string();
+            // As in JavaScript, only the file that declares it can.
+            if self.owners.get(&program_name) != Some(&self.current) {
+                let message = format!("cannot assign to `{name}` because it is imported");
+                return Err(self.error(span, message).with_help(
+                    "only the file that declares it can: export a function there that does",
+                ));
+            }
             if global.constant {
                 return Err(constant(self));
             }
             self.require_ready(name, global, span)?;
             return Ok(StmtKind::AssignGlobal {
-                name: name.to_string(),
+                name: program_name,
                 op,
                 value,
             });

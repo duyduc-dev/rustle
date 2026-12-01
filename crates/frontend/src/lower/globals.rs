@@ -1,6 +1,6 @@
-//! Variables declared at the top of the file.
+//! Variables declared at the top of a file.
 
-use crate::ast::{AssignOp, Expr, ExprKind, Function, Global, Stmt, StmtKind, Type, TypeKind};
+use crate::ast::{AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind};
 use crate::lower::{Binding, GlobalName, Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern, VariableDeclarationKind};
 use oxc_span::GetSpan;
@@ -26,6 +26,7 @@ impl Lowerer {
             };
             let name = id.name.as_str();
             self.check_name(name, id.span)?;
+            self.claim(name, id.span)?;
             if self.function_names.contains(name) {
                 return Err(self.error(id.span, format!("`{name}` is declared twice")));
             }
@@ -36,27 +37,35 @@ impl Lowerer {
             if self.globals.insert(name.to_string(), global).is_some() {
                 return Err(self.error(id.span, format!("`{name}` is declared twice")));
             }
+            let values = &mut self.file_mut().values;
+            values.insert(name.to_string(), name.to_string());
         }
         Ok(())
     }
 
     /// The variables with their types, and the function that gives them their
-    /// first values. Each may use only those before it.
+    /// first values. Each may use only those before it. With each declaration
+    /// comes the file it is in.
     pub(crate) fn lower_globals(
         &mut self,
-        declarations: &[&js::VariableDeclaration],
+        declarations: &[(usize, &js::VariableDeclaration)],
     ) -> Lowered<(Vec<Global>, Option<Function>)> {
         let mut globals = Vec::new();
         let mut body = Vec::new();
-        let Some(first) = declarations.first() else {
+        let Some(&(first_file, first)) = declarations.first() else {
             return Ok((globals, None));
         };
+        self.current = first_file;
         let pos = self.position(first.span);
         // The initializers are the body of a function of their own.
         self.in_initializer = true;
         self.begin_function();
         self.scopes.push(HashMap::new());
-        for declarator in declarations.iter().flat_map(|node| &node.declarations) {
+        let declarators = declarations
+            .iter()
+            .flat_map(|&(file, node)| node.declarations.iter().map(move |one| (file, one)));
+        for (file, declarator) in declarators {
+            self.current = file;
             let BindingPattern::BindingIdentifier(id) = &declarator.id else {
                 unreachable!("`declare_globals` has rejected anything else");
             };
@@ -93,27 +102,34 @@ impl Lowerer {
         }
         self.scopes.pop();
         self.in_initializer = false;
-        let initializer = Function {
+        let mut initializer = self.empty_initializer(pos);
+        initializer.body = body;
+        Ok((globals, Some(initializer)))
+    }
+
+    /// The function that gives the variables their first values, with nothing in
+    /// it yet.
+    pub(crate) fn empty_initializer(&self, pos: Pos) -> Function {
+        Function {
             name: INITIALIZER.to_string(),
             exported: false,
             params: Vec::new(),
             return_type: Type::Void,
-            body,
+            body: Vec::new(),
             pos,
             reassigned: self.reassigned.clone(),
             captured: self.captured.clone(),
             assigned_by_closures: self.assigned_by_closures.clone(),
-        };
-        Ok((globals, Some(initializer)))
+        }
     }
 
-    /// The variable at the top of the file that `name` means here, if no local
+    /// The variable at the top of a file that `name` means here, if no local
     /// one hides it.
     pub(crate) fn global(&self, name: &str) -> Option<GlobalName> {
         if self.find(name).is_some() {
             return None;
         }
-        self.globals.get(name).copied()
+        self.global_named(name).map(|(_, global)| global)
     }
 
     /// A use of a variable at the top of the file.
@@ -128,9 +144,11 @@ impl Lowerer {
         span: oxc_span::Span,
     ) -> Lowered<ExprKind> {
         self.require_ready(name, global, span)?;
+        let (program_name, _) = self.global_named(name).expect("it is one");
+        let program_name = program_name.to_string();
         // While the first values are being given, some are still missing.
         if !global.constant || self.in_initializer {
-            return Ok(ExprKind::Global(name.to_string()));
+            return Ok(ExprKind::Global(program_name));
         }
         let id = self.next_id;
         self.next_id += 1;
@@ -147,10 +165,10 @@ impl Lowerer {
             kind: StmtKind::Let {
                 id,
                 name: name.to_string(),
-                ty: self.global_types[name].clone(),
+                ty: self.global_types[&program_name].clone(),
                 value: Expr {
                     pos,
-                    kind: ExprKind::Global(name.to_string()),
+                    kind: ExprKind::Global(program_name),
                 },
             },
         });

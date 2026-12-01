@@ -9,12 +9,7 @@ use super::manifest::manifest;
 use super::runtime;
 
 /// Writes the crate's Rust and manifest. Returns the path of the main Rust file.
-pub fn write_crate(
-    crate_dir: &Path,
-    name: &str,
-    source_file: &str,
-    generated: &Generated,
-) -> Result<PathBuf, String> {
+pub fn write_crate(crate_dir: &Path, name: &str, generated: &Generated) -> Result<PathBuf, String> {
     let source_dir = crate_dir.join("src");
     create_dir(&source_dir)?;
     let rust_path = source_dir.join(format!("{name}.rs"));
@@ -45,7 +40,7 @@ pub fn write_crate(
     if generated.has_stops {
         let lines = &generated.source_lines;
         let (page, globals) = (generated.needs_web, generated.has_globals);
-        let stops = tsrs_codegen::stops_module(name, source_file, lines, page, globals);
+        let stops = tsrs_codegen::stops_module(name, &generated.files, lines, page, globals);
         write(&source_dir.join("__stops.rs"), &stops)?;
     }
     let manifest = manifest(name, generated);

@@ -30,11 +30,13 @@ impl Lowerer {
                 .error(span, "`Math` cannot be used as a value")
                 .with_help("use one of its functions, such as `Math.floor(x)`"));
         }
-        if self.find(name).is_none() && self.function_names.contains(name) {
+        if self.find(name).is_none()
+            && let Some(function) = self.function_named(name)
+        {
             if BUILTINS.contains(&name) {
                 return Err(self.error(span, format!("`{name}` can only be called")));
             }
-            return Ok(ExprKind::FunctionValue(name.to_string()));
+            return Ok(ExprKind::FunctionValue(function));
         }
         if let Some(global) = self.global(name) {
             return self.global_read(name, global, span);

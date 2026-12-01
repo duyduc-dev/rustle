@@ -32,6 +32,11 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   runs faster in the browser; (2) a tool like Node.js that runs on the server, in
   Rust. Stating them did not start the server phase.
 
+- 2026-12-01: approved M41 (`import` between files) with all three
+  recommendations: paths with or without `.ts`, an error for a type imported
+  without `import type`, and an error, for now, when two files declare the same
+  name.
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

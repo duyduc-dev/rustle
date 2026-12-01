@@ -1,14 +1,17 @@
 //! The `__stops.rs` module written into generated crates.
 
+use tsrs_checker::typed::Files;
+
 /// The `__stops.rs` module of a generated crate: when the program stops, it says
 /// why and at which source line, then has the Wasm instance replaced.
 ///
-/// `rust_file` is the generated file name without `.rs`. `in_page` is set for a
-/// program that uses the DOM, whose calls `__web` keeps track of. `has_globals`
-/// is set for one whose `__init_globals` runs on loading.
+/// `rust_file` is the generated file name without `.rs`, and `files` say which
+/// source file each source line is in. `in_page` is set for a program that uses
+/// the DOM, whose calls `__web` keeps track of. `has_globals` is set for one
+/// whose `__init_globals` runs on loading.
 pub fn stops_module(
     rust_file: &str,
-    source_file: &str,
+    files: &Files,
     lines: &[(u32, u32)],
     in_page: bool,
     has_globals: bool,
@@ -38,9 +41,18 @@ pub fn stops_module(
             "__RUST_FILE__",
             &format!("{:?}", format!("/{rust_file}.rs")),
         )
-        .replace("__SOURCE_FILE__", &format!("{source_file:?}"))
+        .replace("__FILES__\n", &file_table(files))
         // Last, so nothing inside the table can be replaced.
         .replace("__LINES__", &lines)
+}
+
+/// The rows of `FILES`.
+fn file_table(files: &Files) -> String {
+    files
+        .all()
+        .iter()
+        .map(|file| format!("    ({}, {:?}),\n", file.lines_before, file.name))
+        .collect()
 }
 
 const CELL_IMPORT: &str = "use std::cell::Cell;\n\n";
@@ -100,7 +112,11 @@ extern "C" {
     fn console_error(message: &str);
 }
 
-const SOURCE_FILE: &str = __SOURCE_FILE__;
+/// The source files: (lines in the files before it, name), in that order. Source
+/// lines are counted through all of them.
+const FILES: &[(u32, &str)] = &[
+__FILES__
+];
 
 /// (line in the generated Rust, line in the source), ordered by the first.
 const LINES: &[(u32, u32)] = &[
@@ -117,7 +133,7 @@ __ON_START__
             .location()
             // Only places in the generated file can be traced to the source.
             .filter(|location| location.file().ends_with(__RUST_FILE__))
-            .map(|location| format!(" at {SOURCE_FILE}:{}", source_line(location.line())))
+            .map(|location| format!(" at {}", source_place(location.line())))
             .unwrap_or_default();
         let reason = info.payload_as_str().unwrap_or("unknown error");
         console_error(&format!("tsrs stopped{place}: {reason}"));
@@ -129,8 +145,12 @@ __ON_STOP__
 __ON_READY__
 }
 
-fn source_line(rust_line: u32) -> u32 {
+/// The file and line behind a line of the generated Rust, as `file.ts:12`.
+fn source_place(rust_line: u32) -> String {
     let after = LINES.partition_point(|&(line, _)| line <= rust_line);
-    LINES[after.saturating_sub(1)].1
+    let source = LINES[after.saturating_sub(1)].1;
+    let after = FILES.partition_point(|&(before, _)| before < source);
+    let (before, name) = FILES[after.saturating_sub(1)];
+    format!("{name}:{}", source - before)
 }
 "#;

@@ -17,10 +17,7 @@ impl Lowerer {
 
     /// The global function of this name, unless the file declares its own.
     pub(crate) fn number_function(&self, name: &str) -> Option<NumberFn> {
-        let own = self.find(name).is_some()
-            || self.globals.contains_key(name)
-            || self.function_names.contains(name)
-            || self.types.contains_key(name);
+        let own = self.find(name).is_some() || self.has_value(name) || self.has_type(name);
         if own { None } else { NumberFn::global(name) }
     }
 

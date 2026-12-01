@@ -4,6 +4,10 @@
     "target": "esnext",
     "module": "esnext",
     "strict": true,
+    // An `import` may name the `.ts` file, as Node needs, and a type must be
+    // imported with `import type`.
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true,
     "types": []
   },

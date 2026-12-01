@@ -7,9 +7,11 @@ mod options;
 mod page;
 mod paths;
 mod runtime;
+mod sources;
 mod translate;
 mod wasm_pack;
 
 pub use build::build;
 pub use options::{Mode, Output};
 pub use paths::build_dir;
+pub use sources::Sources;

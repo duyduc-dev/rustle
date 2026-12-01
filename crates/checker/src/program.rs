@@ -1,4 +1,4 @@
-//! Checks a whole file: its types and functions.
+//! Checks a whole program: its types and functions.
 
 use crate::narrow;
 use crate::objects;
@@ -6,9 +6,10 @@ use crate::state::Checker;
 use crate::typed;
 use std::collections::{HashMap, HashSet};
 use tsrs_frontend::Diagnostic;
-use tsrs_frontend::ast::{self, Type};
+use tsrs_frontend::ast::{self, Files, Type};
 
-/// Checks a whole file. On failure, returns every type error, in source order.
+/// Checks a whole program. On failure, returns every type error, file by file and
+/// in source order.
 pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> {
     let signatures = program
         .functions
@@ -16,7 +17,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         .map(|function| (function.name.clone(), objects::signature_of(function)))
         .collect();
     let mut checker = Checker {
-        file: program.file_name.clone(),
+        // Set when the errors are returned, once their lines say which file.
+        file: String::new(),
         signatures,
         globals: program
             .globals
@@ -52,10 +54,15 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         .iter()
         .map(|function| checker.function(function))
         .collect();
+    // Never run, so there is nothing to generate for it.
+    if let Some(function) = &program.unrun {
+        checker.function(function);
+    }
 
     if checker.errors.is_empty() {
         Ok(typed::Program {
-            file_name: program.file_name.clone(),
+            files: program.files.clone(),
+            aliased: program.aliased.clone(),
             union_names: program.union_names.clone(),
             types,
             functions,
@@ -68,9 +75,17 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             uses_dom: program.uses_dom,
         })
     } else {
-        checker
-            .errors
-            .sort_by_key(|error| (error.line, error.column));
-        Err(checker.errors)
+        Err(placed(checker.errors, &program.files))
     }
+}
+
+/// The errors in order, each with its file and its line within that file.
+fn placed(mut errors: Vec<Diagnostic>, files: &Files) -> Vec<Diagnostic> {
+    errors.sort_by_key(|error| (error.line, error.column));
+    for error in &mut errors {
+        let (file, line) = files.place(error.line);
+        error.file = file.path.clone();
+        error.line = line;
+    }
+    errors
 }

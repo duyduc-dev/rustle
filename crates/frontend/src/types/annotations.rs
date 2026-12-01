@@ -57,8 +57,8 @@ impl Lowerer {
                 Ok(Type::Array(Box::new(element)))
             }
             TSType::TSTypeReference(reference)
-                if (is_named(reference, "Map") && !self.types.contains_key("Map"))
-                    || (is_named(reference, "Set") && !self.types.contains_key("Set")) =>
+                if (is_named(reference, "Map") && !self.has_type("Map"))
+                    || (is_named(reference, "Set") && !self.has_type("Set")) =>
             {
                 let set = is_named(reference, "Set");
                 let arguments = reference.type_arguments.as_deref();
@@ -74,16 +74,20 @@ impl Lowerer {
                 let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
                     return Err(self.error(reference.span, "unsupported type"));
                 };
-                let name = id.name.as_str();
+                let written = id.name.as_str();
+                let missing = || self.error(id.span, format!("cannot find type `{written}`"));
+                let Some(name) = self.type_named(written) else {
+                    return Err(missing());
+                };
                 if let Some(named) = self.aliases.get(name) {
                     return Ok(named.clone());
                 }
                 if self.pending_aliases.contains(name) {
                     self.waiting.set(true);
-                    return Err(self.error(id.span, format!("type `{name}` is not ready")));
+                    return Err(self.error(id.span, format!("type `{written}` is not ready")));
                 }
                 if !self.types.contains_key(name) {
-                    return Err(self.error(id.span, format!("cannot find type `{name}`")));
+                    return Err(missing());
                 }
                 Ok(Type::Object(name.to_string()))
             }

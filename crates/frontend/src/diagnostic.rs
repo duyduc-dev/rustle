@@ -1,8 +1,10 @@
 //! Error messages, with their place in the source.
 
+use std::collections::HashMap;
 use std::fmt;
 
 use crate::ast::Pos;
+use crate::modules::SourceText;
 
 /// An error that points at a place in the source file.
 #[derive(Debug, Clone, PartialEq)]
@@ -35,6 +37,23 @@ impl Diagnostic {
     /// the help text, if any.
     pub fn render(&self, source: &str) -> String {
         self.render_with(source.lines().nth(self.line - 1))
+    }
+
+    /// `render_all` for the errors of a program of many files.
+    pub fn render_files(errors: &[Diagnostic], sources: &[SourceText]) -> Vec<String> {
+        let files: HashMap<&str, Vec<&str>> = sources
+            .iter()
+            .map(|source| (source.path.as_str(), source.text.lines().collect()))
+            .collect();
+        errors
+            .iter()
+            .map(|error| {
+                let line = files
+                    .get(error.file.as_str())
+                    .and_then(|lines| lines.get(error.line - 1));
+                error.render_with(line.copied())
+            })
+            .collect()
     }
 
     /// `render` for many errors. The file is split into lines only once, so the
@@ -84,10 +103,12 @@ pub(crate) struct LineIndex {
     source: String,
     /// Byte offset at which each line begins.
     line_starts: Vec<usize>,
+    /// How many lines the files before this one have.
+    lines_before: usize,
 }
 
 impl LineIndex {
-    pub(crate) fn new(file: &str, source: &str) -> Self {
+    pub(crate) fn new(file: &str, source: &str, lines_before: usize) -> Self {
         let mut line_starts = vec![0];
         for (offset, byte) in source.bytes().enumerate() {
             if byte == b'\n' {
@@ -98,11 +119,26 @@ impl LineIndex {
             file: file.to_string(),
             source: source.to_string(),
             line_starts,
+            lines_before,
         }
     }
 
-    /// The line and column of a byte offset.
+    pub(crate) fn line_count(&self) -> usize {
+        self.line_starts.len()
+    }
+
+    /// The line and column of a byte offset, with lines counted through all the
+    /// files.
     pub(crate) fn position(&self, offset: usize) -> Pos {
+        let Pos { line, column } = self.local_position(offset);
+        Pos {
+            line: self.lines_before + line,
+            column,
+        }
+    }
+
+    /// The line and column of a byte offset within this file.
+    fn local_position(&self, offset: usize) -> Pos {
         // Counts the lines that start at or before the offset (binary search).
         let line = self.line_starts.partition_point(|&start| start <= offset);
         let line_start = self.line_starts[line - 1];
@@ -116,6 +152,7 @@ impl LineIndex {
     }
 
     pub(crate) fn diagnostic(&self, offset: usize, message: impl Into<String>) -> Diagnostic {
-        Diagnostic::new(&self.file, self.position(offset), message)
+        // An error names the file, so its line is counted within it.
+        Diagnostic::new(&self.file, self.local_position(offset), message)
     }
 }

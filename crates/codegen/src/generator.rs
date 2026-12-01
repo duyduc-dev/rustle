@@ -6,7 +6,7 @@ use crate::program::MARK_START;
 use crate::recursion;
 use crate::unions;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use tsrs_checker::typed::{Stmt, Type};
+use tsrs_checker::typed::{Files, Stmt, Type};
 
 /// How `break` and `continue` must be written inside one particular loop or
 /// `switch`.
@@ -19,7 +19,9 @@ pub(crate) struct LoopLabels {
 }
 
 pub(crate) struct Generator {
-    pub(crate) file_name: String,
+    pub(crate) files: Files,
+    /// The functions that some file imports under another name.
+    pub(crate) aliased: HashSet<String>,
     pub(crate) out: String,
     /// Current indentation level.
     pub(crate) depth: usize,
@@ -99,7 +101,9 @@ impl Generator {
     /// Writes `// from file.ts:12`, once per source line.
     pub(crate) fn source_comment(&mut self, line: usize) {
         if line != self.last_comment_line {
-            self.line(&format!("// from {}:{line}", self.file_name));
+            let (file, number) = self.files.place(line);
+            let comment = format!("// from {}:{number}", file.name);
+            self.line(&comment);
             self.last_comment_line = line;
         }
     }

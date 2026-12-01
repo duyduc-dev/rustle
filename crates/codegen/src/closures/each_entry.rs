@@ -34,7 +34,7 @@ impl Generator {
         let taken = taken.join(", ");
         // A known function can be named inside the closure.
         let direct = match &callback.kind {
-            ExprKind::FunctionRef(function) => Some(rust_name(function)),
+            ExprKind::FunctionRef(function) => Some(self.function_path(function)),
             ExprKind::Variable(variable) => Some(rust_name(variable)),
             _ => None,
         };

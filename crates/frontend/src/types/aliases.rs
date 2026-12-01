@@ -16,11 +16,11 @@ pub(crate) fn without_null(ty: &Type) -> &Type {
 impl Lowerer {
     /// Works out what every `type` name stands for. One may use another that
     /// comes later, so this goes round until nothing more can be worked out.
-    pub(crate) fn resolve_aliases(&mut self, sources: &[TypeSource]) -> Lowered<()> {
+    pub(crate) fn resolve_aliases(&mut self, sources: &[(usize, &TypeSource)]) -> Lowered<()> {
         while !self.pending_aliases.is_empty() {
             let mut progressed = false;
             let mut stuck = None;
-            for source in sources {
+            for &(file, source) in sources {
                 let TypeSource::Alias(node) = source else {
                     continue;
                 };
@@ -28,6 +28,8 @@ impl Lowerer {
                 if !self.pending_aliases.contains(name) {
                     continue;
                 }
+                // Its names mean what they mean in its own file.
+                self.current = file;
                 if node.type_parameters.is_some() {
                     return Err(self.error(node.span, "generic types are not supported yet"));
                 }
@@ -51,11 +53,12 @@ impl Lowerer {
                         progressed = true;
                     }
                     // It uses a name that is not worked out yet.
-                    Err(_) if self.waiting.get() => stuck = Some((node.id.span, name)),
+                    Err(_) if self.waiting.get() => stuck = Some((file, node.id.span, name)),
                     Err(error) => return Err(error),
                 }
             }
-            if !progressed && let Some((span, name)) = stuck {
+            if !progressed && let Some((file, span, name)) = stuck {
+                self.current = file;
                 return Err(self
                     .error(span, format!("type `{name}` refers to itself"))
                     .with_help("only an object type can contain itself, in a property"));

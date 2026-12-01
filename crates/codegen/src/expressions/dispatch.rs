@@ -28,12 +28,12 @@ impl Generator {
             ExprKind::Arrow(arrow) => self.stored_arrow(arrow),
             ExprKind::FunctionRef(name) => {
                 self.need(Need::Rc);
-                format!("Rc::new({})", rust_name(name))
+                format!("Rc::new({})", self.function_path(name))
             }
             ExprKind::Apply { callee, args } => self.apply_text(callee, args),
             ExprKind::Call { callee, args } => {
                 let args = self.list(args);
-                format!("{}({args})", rust_name(callee))
+                format!("{}({args})", self.function_path(callee))
             }
             ExprKind::New { class, args } => {
                 let args = self.list(args);

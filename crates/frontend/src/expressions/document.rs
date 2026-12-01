@@ -11,13 +11,12 @@ impl Lowerer {
         matches!(expression, Expression::Identifier(id)
             if id.name == "document"
                 && self.find("document").is_none()
-                && !self.globals.contains_key("document")
-                && !self.function_names.contains("document"))
+                && !self.has_value("document"))
     }
 
     /// The timer function of this name, unless the file declares its own.
     pub(crate) fn timer(&self, name: &str) -> Option<DomOp> {
-        if self.function_names.contains(name) || self.globals.contains_key(name) {
+        if self.has_value(name) {
             return None;
         }
         Some(match name {

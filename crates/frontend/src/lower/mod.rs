@@ -11,6 +11,7 @@
 mod defaults;
 mod functions;
 mod globals;
+mod imports;
 mod lowerer;
 mod program;
 mod reserved;
@@ -21,3 +22,4 @@ pub(crate) use functions::*;
 pub(crate) use lowerer::*;
 pub(crate) use program::*;
 pub(crate) use reserved::*;
+pub(crate) use top_level::*;

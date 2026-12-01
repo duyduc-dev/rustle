@@ -2,6 +2,7 @@
 
 mod declarations;
 mod globals;
+mod modules;
 mod names;
 mod page;
 mod reporting;

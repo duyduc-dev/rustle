@@ -1,13 +1,17 @@
-//! The lowerer at the start of a file.
+//! The lowerer at the start of a program.
 
-use crate::diagnostic::LineIndex;
 use crate::lower::{BUILTINS, Lowerer};
+use crate::scope::FileScope;
 use std::collections::{HashMap, HashSet};
 
 impl Lowerer {
-    pub(crate) fn new(positions: LineIndex) -> Lowerer {
+    pub(crate) fn new(files: Vec<FileScope>, entry: usize) -> Lowerer {
         Lowerer {
-            positions,
+            files,
+            current: entry,
+            entry,
+            owners: HashMap::new(),
+            aliased: HashSet::new(),
             function_names: BUILTINS.iter().map(|name| name.to_string()).collect(),
             globals: HashMap::new(),
             global_types: HashMap::new(),

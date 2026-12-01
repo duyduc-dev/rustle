@@ -1,6 +1,7 @@
-//! A file: its types and functions.
+//! A program: its types, functions and variables.
 
 use crate::ast::Expr;
+use crate::ast::Files;
 use crate::ast::Stmt;
 use crate::ast::Type;
 use std::collections::HashSet;
@@ -9,7 +10,8 @@ use std::collections::HashSet;
 /// variables with the same name in different scopes get different ids.
 pub type BindingId = usize;
 
-/// A place in the source file, both numbers starting at 1.
+/// A place in the source, both numbers starting at 1. Lines are counted through
+/// all the files of the program, see `Files`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pos {
     pub line: usize,
@@ -19,17 +21,22 @@ pub struct Pos {
 
 #[derive(Debug)]
 pub struct Program {
-    pub file_name: String,
+    pub files: Files,
     /// Interfaces and classes.
     pub types: Vec<TypeDecl>,
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub functions: Vec<Function>,
-    /// The variables declared at the top of the file.
+    /// The variables declared at the top of a file.
     pub globals: Vec<Global>,
     /// Gives those variables their first values, in order. It runs when the
     /// program is loaded.
     pub initializer: Option<Function>,
+    /// The same for files that are imported only for their types. They never
+    /// run, so this is only checked.
+    pub unrun: Option<Function>,
+    /// The functions that some file imports under another name.
+    pub aliased: HashSet<String>,
     /// The file mentions the page, so it can only run in a browser.
     pub uses_dom: bool,
 }

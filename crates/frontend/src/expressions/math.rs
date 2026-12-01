@@ -15,9 +15,8 @@ impl Lowerer {
         matches!(expression, Expression::Identifier(id)
             if id.name == "Math"
                 && self.find("Math").is_none()
-                && !self.globals.contains_key("Math")
-                && !self.function_names.contains("Math")
-                && !self.types.contains_key("Math"))
+                && !self.has_value("Math")
+                && !self.has_type("Math"))
     }
 
     /// `Math.name(arguments)`

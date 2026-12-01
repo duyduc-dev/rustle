@@ -5,6 +5,12 @@ use super::compare_with_js;
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn programs_of_many_files_match_js_or_stop() {
+    compare_with_js("tests/run/modules.ts", "tests/run/modules.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn semantics_match_js() {
     compare_with_js("tests/run/semantics.ts", "tests/run/semantics.cases.json");
 }

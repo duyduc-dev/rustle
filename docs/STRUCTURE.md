@@ -13,12 +13,13 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
+| `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `files`, `math`, `numbers`, `operators`, `program`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
+| `modules/` | The files of a program: following `import`, and the order they run in. Files: `load`, `paths`, `requests`, `source` |
 | `expressions/` | Expressions. Files: `access`, `array_object`, `arrows`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `queries`, `unsupported` |
-| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `defaults`, `functions`, `globals`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
-| `parse.rs` | Parses a file with oxc and lowers it. |
-| `scope/` | Which declaration each name means. Files: `declare`, `lookup` |
+| `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `defaults`, `functions`, `globals`, `imports`, `lowerer`, `program`, `reserved`, `setup`, `top_level` |
+| `parse.rs` | Parses the files with oxc and lowers them into one program. |
+| `scope/` | Which declaration each name means. Files: `declare`, `lookup`, `visible` |
 | `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `switch`, `throw` |
 | `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
 
@@ -49,7 +50,7 @@ splitting a TS class across files.
 | `console/` | `console`: a call, and how each type of the file is printed. Files: `call`, `impls` |
 | `dom/` | Calls into the browser runtime, `__web`. Files: `calls`, `names`, `parts` |
 | `expressions/` | Expressions. Files: `binary`, `bitwise`, `calls`, `collections`, `conditional`, `dispatch`, `groups`, `lists`, `literals`, `maps`, `math`, `nullable`, `numbers`, `operators`, `optional`, `ownership`, `places`, `precedence`, `strings`, `variables` |
-| `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `wrapper`, `wrapper_params` |
+| `functions/` | Rust functions and their first and last lines. Files: `cells`, `function`, `nothing`, `path`, `wrapper`, `wrapper_params` |
 | `generator.rs` | The state of code generation, and writing lines of text. |
 | `helpers.rs` | Rust text of the small functions that a generated file may need. |
 | `math_helpers.rs` | Rust text of the helpers behind `Math`, where Rust's own functions behave differently from JavaScript's. |
@@ -71,11 +72,11 @@ splitting a TS class across files.
 | Where | What |
 |---|---|
 | `args.rs` | Reading the command line. |
-| `compile/` | `tsrs build`: from a source file to a Wasm package. Files: `build`, `crate_files`, `manifest`, `options`, `page`, `paths`, `runtime/`, `translate`, `wasm_pack` |
+| `compile/` | `tsrs build`: from a source file to a Wasm package. Files: `build`, `crate_files`, `manifest`, `options`, `page`, `paths`, `runtime/`, `sources`, `translate`, `wasm_pack` |
 | `main.rs` | The `tsrs` command line tool. |
 | `rustc.rs` | Adds the source line to what `rustc` says about generated code. |
 | `serve/` | `tsrs serve`: watches, serves the build folder to the browser, and loads the page again after each build. Files: `files`, `request`, `respond`, `tests` |
-| `watch.rs` | `tsrs watch`: builds again whenever the source file changes. |
+| `watch.rs` | `tsrs watch`: builds again whenever a source file changes. |
 
 ## `crates/rt-core/src`: runtime library copied into generated crates
 

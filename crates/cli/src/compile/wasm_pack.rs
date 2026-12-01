@@ -15,7 +15,6 @@ use crate::rustc;
 pub fn wasm_pack(
     crate_dir: &Path,
     name: &str,
-    source_file: &str,
     generated: &Generated,
     mode: Mode,
     output: Output,
@@ -28,7 +27,7 @@ pub fn wasm_pack(
         _ => format!("cannot run wasm-pack: {error}"),
     })?;
     let messages = child.stderr.take().expect("stderr is piped");
-    rustc::relay(messages, std::io::stderr(), name, source_file, generated)
+    rustc::relay(messages, std::io::stderr(), name, generated)
         .map_err(|error| format!("cannot read the output of wasm-pack: {error}"))?;
     let status = child
         .wait()

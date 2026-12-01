@@ -25,7 +25,7 @@ impl Lowerer {
         };
         let name = class.name.as_str();
         // A class or variable of the file may have the same name.
-        let own = self.find(name).is_some() || self.types.contains_key(name);
+        let own = self.find(name).is_some() || self.has_type(name);
         let Some(error) = ERRORS.into_iter().find(|error| *error == name && !own) else {
             return Err(unsupported());
         };

@@ -7,8 +7,8 @@ use crate::ast::Stmt;
 use crate::ast::Type;
 use crate::ast::TypeKind;
 use crate::diagnostic::Diagnostic;
-use crate::diagnostic::LineIndex;
 use crate::lower::BUILTINS;
+use crate::scope::FileScope;
 use oxc_span::Span;
 use std::collections::{HashMap, HashSet};
 
@@ -25,9 +25,18 @@ pub(crate) struct Binding {
 }
 
 pub(crate) struct Lowerer {
-    pub(crate) positions: LineIndex,
+    /// What each file knows about the names at the top level.
+    pub(crate) files: Vec<FileScope>,
+    /// The file being lowered.
+    pub(crate) current: usize,
+    /// The file being built.
+    pub(crate) entry: usize,
+    /// Which file declares each name at the top level.
+    pub(crate) owners: HashMap<String, usize>,
+    /// The functions that some file imports under another name.
+    pub(crate) aliased: HashSet<String>,
     pub(crate) function_names: HashSet<String>,
-    /// The variables at the top of the file, by name.
+    /// The variables at the top of a file, by name.
     pub(crate) globals: HashMap<String, GlobalName>,
     /// Their types, known once their initializers are being lowered.
     pub(crate) global_types: HashMap<String, Type>,
@@ -41,7 +50,7 @@ pub(crate) struct Lowerer {
     pub(crate) copies: Vec<Stmt>,
     /// The functions made for default values of parameters.
     pub(crate) default_functions: Vec<Function>,
-    /// The interfaces and classes of the file.
+    /// The interfaces and classes of the program.
     pub(crate) types: HashMap<String, TypeKind>,
     /// Whether `this` means something here.
     pub(crate) in_class: bool,
@@ -92,11 +101,12 @@ pub(crate) struct Closure {
 
 impl Lowerer {
     pub(crate) fn error(&self, span: Span, message: impl Into<String>) -> Diagnostic {
-        self.positions.diagnostic(span.start as usize, message)
+        let positions = &self.file().positions;
+        positions.diagnostic(span.start as usize, message)
     }
 
     pub(crate) fn position(&self, span: Span) -> Pos {
-        self.positions.position(span.start as usize)
+        self.file().positions.position(span.start as usize)
     }
 
     pub(crate) fn check_name(&self, name: &str, span: Span) -> Lowered<()> {

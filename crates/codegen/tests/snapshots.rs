@@ -12,8 +12,19 @@ fn check(source: &str) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let source_path = root.join(source);
     let file_name = source_path.file_name().unwrap().to_str().unwrap();
-    let text = fs::read_to_string(&source_path).unwrap();
-    let parsed = tsrs_frontend::parse(file_name, &text).unwrap_or_else(|error| panic!("{error}"));
+    let read = |path: &str| {
+        let text = fs::read_to_string(path).map_err(|error| error.to_string())?;
+        // An import may lead back to a file by a path written another way.
+        let real = fs::canonicalize(path).map_err(|error| error.to_string())?;
+        Ok(tsrs_frontend::Found {
+            id: real.to_string_lossy().into_owned(),
+            text,
+        })
+    };
+    let entry = source_path.to_str().unwrap();
+    let parsed = tsrs_frontend::parse_files(entry, read)
+        .unwrap_or_else(|failure| panic!("{}", failure.render()))
+        .program;
     let program = tsrs_checker::check(&parsed).unwrap_or_else(|errors| panic!("{errors:?}"));
     let actual = tsrs_codegen::generate(&program).rust;
 
@@ -217,4 +228,9 @@ fn shapes() {
 #[test]
 fn empty_exports() {
     check("tests/run/empty_exports.ts");
+}
+
+#[test]
+fn modules() {
+    check("tests/run/modules.ts");
 }

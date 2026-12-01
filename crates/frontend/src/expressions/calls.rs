@@ -124,17 +124,17 @@ impl Lowerer {
                 args: self.arguments(&node.arguments)?,
             });
         }
-        if self.types.get(name) == Some(&TypeKind::Class) {
+        if matches!(self.named_object(name), Some((_, TypeKind::Class))) {
             return Err(self.error(
                 callee.span,
                 format!("`{name}` is a class: write `new {name}(...)`"),
             ));
         }
-        if !self.function_names.contains(name) {
+        let Some(function) = self.function_named(name) else {
             return Err(self.error(callee.span, format!("cannot find function `{name}`")));
-        }
+        };
         Ok(ExprKind::Call {
-            callee: name.to_string(),
+            callee: function,
             args: self.arguments(&node.arguments)?,
         })
     }

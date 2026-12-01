@@ -8,8 +8,10 @@ use tsrs_checker::typed::Program;
 impl Generator {
     /// Nothing is written yet. What can be learned from the whole program is
     /// worked out here.
-    pub(crate) fn new(program: &Program, file_name: String) -> Generator {
+    pub(crate) fn new(program: &Program) -> Generator {
         Generator {
+            files: program.files.clone(),
+            aliased: program.aliased.clone(),
             out: String::new(),
             depth: 0,
             last_comment_line: 0,
@@ -54,7 +56,6 @@ impl Generator {
             this_is_local: false,
             in_closure: false,
             current_line: 0,
-            file_name,
         }
     }
 }

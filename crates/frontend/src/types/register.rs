@@ -48,11 +48,17 @@ impl Lowerer {
                 .error(id.span, format!("`{name}` is a reserved type name"))
                 .with_help("the generated Rust already uses this name: pick another"));
         }
+        self.claim(name, id.span)?;
         if kind == TypeKind::Class && self.function_names.contains(name) {
             return Err(self.error(id.span, format!("`{name}` is declared twice")));
         }
         if self.types.contains_key(name) || self.pending_aliases.contains(name) {
             return Err(self.error(id.span, format!("type `{name}` is declared twice")));
+        }
+        let file = self.file_mut();
+        file.types.insert(name.to_string(), name.to_string());
+        if kind == TypeKind::Class {
+            file.values.insert(name.to_string(), name.to_string());
         }
         let members = match source {
             TypeSource::Alias(node) => match &node.type_annotation {

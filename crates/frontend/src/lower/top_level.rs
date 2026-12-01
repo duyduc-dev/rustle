@@ -2,6 +2,7 @@
 //! lowered, so that code can use one declared later.
 
 use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS};
+use crate::statements::bound_names;
 use crate::types::TypeSource;
 use oxc_ast::ast::{self as js, Statement};
 use oxc_span::GetSpan;
@@ -10,6 +11,7 @@ use oxc_span::GetSpan;
 pub(crate) struct Declared<'a, 'b> {
     pub(crate) function: &'b js::Function<'a>,
     pub(crate) name: String,
+    /// JavaScript can call it.
     pub(crate) exported: bool,
 }
 
@@ -33,7 +35,9 @@ impl Lowerer {
         };
         for statement in statements {
             let (function, exported) = match statement {
-                Statement::FunctionDeclaration(function) => (function, false),
+                Statement::FunctionDeclaration(function) => (&**function, false),
+                // Followed once every file's names are known.
+                Statement::ImportDeclaration(_) => continue,
                 Statement::VariableDeclaration(node) => {
                     found.globals.push(node);
                     continue;
@@ -50,42 +54,43 @@ impl Lowerer {
                     found.types.push(TypeSource::Class(node));
                     continue;
                 }
-                Statement::ExportDeclaration(export) => match &export.declaration {
-                    js::Declaration::FunctionDeclaration(function) => (function, true),
-                    // Types have no runtime value, so exporting one changes
-                    // nothing.
-                    js::Declaration::TSInterfaceDeclaration(node) => {
-                        found.types.push(TypeSource::Interface(node));
-                        continue;
+                Statement::ExportDeclaration(export) => {
+                    match self.exported(&export.declaration, &mut found)? {
+                        Some(function) => (function, true),
+                        None => continue,
                     }
-                    js::Declaration::TSTypeAliasDeclaration(node) => {
-                        found.types.push(TypeSource::Alias(node));
-                        continue;
-                    }
-                    js::Declaration::ClassDeclaration(node) => {
-                        return Err(self
-                            .error(node.span, "classes cannot be exported to JavaScript yet")
-                            .with_help(
-                                "remove `export`, and export functions that use the class",
-                            ));
-                    }
-                    other => {
-                        return Err(
-                            self.error(other.span(), "only functions can be exported for now")
-                        );
-                    }
-                },
+                }
+                Statement::ExportDefaultDeclaration(node) => {
+                    return Err(self
+                        .error(node.span, "default exports are not supported")
+                        .with_help("export by name: `export function name(...)`"));
+                }
+                Statement::ExportNamedDeclaration(_)
+                | Statement::ExportFromDeclaration(_)
+                | Statement::ExportAllDeclaration(_) => {
+                    return Err(self
+                        .error(
+                            statement.span(),
+                            "export lists and re-exports are not supported",
+                        )
+                        .with_help("write `export` before the declaration itself"));
+                }
                 other => {
                     return Err(self.error(
                         other.span(),
-                        "only functions, interfaces, classes and variables are allowed at the top \
-                         level",
+                        "only imports, functions, interfaces, classes and variables are allowed \
+                         at the top level",
                     ));
                 }
             };
-            found
-                .functions
-                .push(self.declare_function(function, exported)?);
+            // Only the file being built has exports that JavaScript calls.
+            let to_javascript = exported && self.in_entry();
+            let declared = self.declare_function(function, to_javascript)?;
+            if exported {
+                let name = declared.name.clone();
+                self.file_mut().exported_values.insert(name);
+            }
+            found.functions.push(declared);
         }
         // After the functions, so that a clash is reported at the variable.
         for declaration in &found.globals {
@@ -113,13 +118,74 @@ impl Lowerer {
                 format!("`{name}` is a reserved name and cannot be exported"),
             ));
         }
+        self.claim(name, id.span)?;
         if !self.function_names.insert(name.to_string()) {
             return Err(self.error(id.span, format!("function `{name}` is declared twice")));
         }
+        let values = &mut self.file_mut().values;
+        values.insert(name.to_string(), name.to_string());
         Ok(Declared {
             function,
             name: name.to_string(),
             exported,
         })
+    }
+}
+
+impl Lowerer {
+    /// Records what `export` is written before. A function is handed back, to be
+    /// declared like any other.
+    fn exported<'a, 'b>(
+        &mut self,
+        declaration: &'b js::Declaration<'a>,
+        found: &mut TopLevel<'a, 'b>,
+    ) -> Lowered<Option<&'b js::Function<'a>>> {
+        let entry = self.in_entry();
+        match declaration {
+            js::Declaration::FunctionDeclaration(function) => return Ok(Some(function)),
+            // Types have no runtime value, so exporting one changes nothing for
+            // JavaScript.
+            js::Declaration::TSInterfaceDeclaration(node) => {
+                let name = node.id.name.to_string();
+                self.file_mut().exported_types.insert(name);
+                found.types.push(TypeSource::Interface(node));
+            }
+            js::Declaration::TSTypeAliasDeclaration(node) => {
+                let name = node.id.name.to_string();
+                self.file_mut().exported_types.insert(name);
+                found.types.push(TypeSource::Alias(node));
+            }
+            js::Declaration::ClassDeclaration(node) if entry => {
+                return Err(self
+                    .error(node.span, "classes cannot be exported to JavaScript yet")
+                    .with_help("remove `export`, and export functions that use the class"));
+            }
+            js::Declaration::ClassDeclaration(node) => {
+                if let Some(id) = &node.id {
+                    let file = self.file_mut();
+                    file.exported_values.insert(id.name.to_string());
+                    file.exported_types.insert(id.name.to_string());
+                }
+                found.types.push(TypeSource::Class(node));
+            }
+            js::Declaration::VariableDeclaration(node) if !entry => {
+                for declarator in &node.declarations {
+                    for id in bound_names(&declarator.id) {
+                        let name = id.name.to_string();
+                        self.file_mut().exported_values.insert(name);
+                    }
+                }
+                found.globals.push(node);
+            }
+            other => {
+                let message = if entry {
+                    "only functions can be exported for now"
+                } else {
+                    "only functions, variables, classes and types can be exported"
+                };
+                return Err(self.error(other.span(), message));
+            }
+        }
+        Ok(None)
     }
 }

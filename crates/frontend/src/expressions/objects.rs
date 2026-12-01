@@ -28,12 +28,24 @@ impl Lowerer {
         if node.type_arguments.is_some() {
             return Err(self.error(node.span, "generic classes are not supported yet"));
         }
-        match self.types.get(name) {
-            Some(TypeKind::Class) if self.find(name).is_none() => Ok(ExprKind::New {
-                class: name.to_string(),
-                args: self.arguments(&node.arguments)?,
-            }),
-            Some(TypeKind::Interface) => Err(self.error(
+        let found = self.named_object(name);
+        match found.map(|(class, kind)| (class.to_string(), kind)) {
+            Some((class, TypeKind::Class)) if self.find(name).is_none() => {
+                if self.file().type_only.contains(name) {
+                    let message = format!(
+                        "`{name}` was imported with `import type`, so it can only be used as a \
+                         type"
+                    );
+                    return Err(self
+                        .error(callee.span, message)
+                        .with_help("remove `type` from its import"));
+                }
+                Ok(ExprKind::New {
+                    class,
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
+            Some((_, TypeKind::Interface)) => Err(self.error(
                 callee.span,
                 format!("`{name}` is an interface: write an object literal `{{ ... }}`"),
             )),
@@ -83,10 +95,7 @@ impl Lowerer {
     pub(crate) fn check_known_object(&self, object: &Expression, property: &str) -> Lowered<()> {
         if let Expression::Identifier(id) = object {
             let name = id.name.as_str();
-            if self.find(name).is_none()
-                && self.global(name).is_none()
-                && !self.function_names.contains(name)
-            {
+            if self.find(name).is_none() && !self.has_value(name) {
                 return Err(self.error(id.span, format!("`{name}.{property}` is not supported")));
             }
         }

@@ -53,10 +53,7 @@ impl Lowerer {
 
     /// Is `Map` or `Set` here the built-in one? `true` is for `Set`.
     pub(crate) fn collection_named(&self, name: &str) -> Option<bool> {
-        let own = self.find(name).is_some()
-            || self.globals.contains_key(name)
-            || self.types.contains_key(name)
-            || self.function_names.contains(name);
+        let own = self.find(name).is_some() || self.has_value(name) || self.has_type(name);
         match name {
             "Map" if !own => Some(false),
             "Set" if !own => Some(true),

@@ -5,19 +5,17 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M40 are done. All checks were clean after
-M40 on Linux (WSL), including 3 full end-to-end runs once the server test was
-given more time.
+State on 2026-12-01: milestones M1 to M41 are done. All checks were clean after
+M41 on Linux (WSL).
 
-**Recommended next:** programs of more than one file, with `import` between them.
-Today a program is one file. Proposed to the user, not started. It involves
-choices (which forms of `import`, how names are resolved), so give a short plan
-first.
+**Recommended next:** M42, let two files declare the same name at the top level,
+as TypeScript does. Proposed to the user, not started.
 
-**Why this one:** both of the user's targets need it (see [[history]]), and the
-server phase still waits for them to start it.
+**Why this one:** in M41 the user chose an error for now, with this to follow
+(see [[history]]). It is a limit that real programs will meet.
 
-**How to apply:** on "continue" or "ok", give that plan, following
+**How to apply:** names must differ in the generated Rust, while what
+`console.log` prints and error messages keep the name written. Follow
 [[autonomous-milestones]].
 
 Open questions that need the user:

@@ -6,7 +6,8 @@
 //   calls:    both must return identical results
 //   stops:    the Wasm must stop with an error (where JS would carry on)
 //   messages: stops whose exact report is checked. `marker` names the source line
-//             ending in `// stop: <marker>`.
+//             ending in `// stop: <marker>`, in `file` if it is not the one
+//             that is built (a path from its folder).
 //   close:    numbers that may differ in the last digit, because Rust's math
 //             library computes them: at most two representable numbers apart
 //   overflows: endless recursions, as [function, arguments]. Each is run many
@@ -16,7 +17,7 @@
 
 import "../../types/tsrs-runtime.mjs";
 import { readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { format as printed } from "node:util";
 
@@ -28,7 +29,6 @@ const js = await load(sourcePath);
 const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
 const { calls, close = {}, stops = {}, messages = [], overflows = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
-const sourceLines = readFileSync(sourcePath, "utf8").split("\n");
 
 // The Wasm reports why it stopped through `console.error`.
 const reports = [];
@@ -75,7 +75,7 @@ function stop(fn, args) {
   } catch (error) {
     if (!(error instanceof WebAssembly.RuntimeError)) {
       failures.push(`${fn}(${show(args)}): unexpected error ${error}`);
-    } else if (reports.length !== 1 || !reports[0].startsWith(`tsrs stopped at ${name}.ts:`)) {
+    } else if (reports.length !== 1 || !reports[0].startsWith("tsrs stopped at ")) {
       failures.push(`${fn}(${show(args)}): expected one stop report, got ${show(reports)}`);
     }
   }
@@ -90,10 +90,11 @@ for (const [fn, argumentLists] of Object.entries(stops)) {
   }
 }
 
-for (const { fn, args, marker, reason } of messages) {
+for (const { fn, args, file = `${name}.ts`, marker, reason } of messages) {
   stopCount++;
-  const line = sourceLines.findIndex((text) => text.endsWith(`// stop: ${marker}`)) + 1;
-  const expected = `tsrs stopped at ${name}.ts:${line}: ${reason}`;
+  const lines = readFileSync(join(dirname(sourcePath), file), "utf8").split("\n");
+  const line = lines.findIndex((text) => text.endsWith(`// stop: ${marker}`)) + 1;
+  const expected = `tsrs stopped at ${file}:${line}: ${reason}`;
   const actual = stop(fn, args);
   if (actual !== expected) failures.push(`${fn}(${show(args)}): expected "${expected}", got "${actual}"`);
 }

@@ -4,10 +4,12 @@ pub mod ast;
 mod diagnostic;
 mod expressions;
 mod lower;
+mod modules;
 mod parse;
 mod scope;
 mod statements;
 mod types;
 
 pub use diagnostic::Diagnostic;
-pub use parse::parse;
+pub use modules::{Failure, Found, SourceText};
+pub use parse::{Parsed, parse, parse_files};

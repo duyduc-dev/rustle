@@ -99,7 +99,11 @@ source -> frontend (oxc, then our ast/) -> checker (typed/) -> codegen (String)
 
 - **frontend** parses with `oxc`, copies the result into its own tree, rejects
   everything unsupported, resolves each variable to a `BindingId`, and handles
-  type names (`types/`). It stops at the first error.
+  type names (`types/`). It follows `import` (`modules/`) and joins the files into
+  one program, whose lines are numbered through all of them (`ast::Files`). A
+  top-level name must be looked up as the current file sees it
+  (`scope/visible.rs`), never in the program-wide maps directly. It stops at the
+  first error.
 - **checker** turns that tree into a separate typed tree, the only input codegen
   accepts. It collects all errors: a failed check returns `None` and callers give
   up quietly. **Invariant: whatever it accepts, `rustc` accepts.** A `rustc`

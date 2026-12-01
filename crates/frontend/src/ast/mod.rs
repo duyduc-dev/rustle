@@ -3,6 +3,7 @@
 mod console;
 mod dom;
 mod expressions;
+mod files;
 mod math;
 mod numbers;
 mod operators;
@@ -13,6 +14,7 @@ mod types;
 pub use console::*;
 pub use dom::*;
 pub use expressions::*;
+pub use files::*;
 pub use math::*;
 pub use numbers::*;
 pub use operators::*;
