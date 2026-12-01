@@ -372,13 +372,37 @@ fn undefined_has_its_places() {
 }
 
 #[test]
-fn only_push_and_unshift_spread_a_list() {
-    for body in ["n.concat(...n);", "Math.max(...n);", "g(...n);"] {
-        let source = format!("function g(): void {{}} function f(n: number[]): void {{ {body} }}");
-        assert_eq!(
-            message(&source),
-            "spread arguments are not supported",
-            "{body}"
-        );
+fn rest_parameters_have_rules() {
+    for (source, expected) in [
+        (
+            "function f(...a: i32[]): void {} export function g(...a: i32[]): void {}",
+            "an exported function cannot have a rest parameter yet",
+        ),
+        (
+            "function f(a: i32 = 1, ...b: i32[]): void {}",
+            "a rest parameter cannot follow parameters with default values yet",
+        ),
+        (
+            "function f(...b: i32): void {}",
+            "rest parameter `b` must be an array, as in `...b: i32[]`",
+        ),
+        (
+            "function f(...b): void {}",
+            "parameter `b` needs a type annotation",
+        ),
+        (
+            "function f(...[a]: i32[]): void {}",
+            "a rest parameter must be a plain name",
+        ),
+        (
+            "function f(): void { const g: (...a: i32[]) => void = (...a: i32[]): void => {}; }",
+            "rest parameters are not supported",
+        ),
+        (
+            "const g: (...a: i32[]) => void = null;",
+            "rest parameters are not supported",
+        ),
+    ] {
+        assert_eq!(message(source), expected, "{source}");
     }
 }

@@ -19,10 +19,10 @@ impl Lowerer {
         Ok(args)
     }
 
-    /// The arguments of `push` and `unshift`, which may spread a list, as in
-    /// `a.push(...b)`. The checker refuses a spread for a method of any other
-    /// thing.
-    pub(crate) fn added_items(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
+    /// The arguments of a call of the program's own code, or of `push` and
+    /// `unshift`, which may spread a list, as in `a.push(...b)`. The checker
+    /// refuses a spread where the callee takes none.
+    pub(crate) fn spreadable(&mut self, arguments: &[js::Argument]) -> Lowered<Vec<Expr>> {
         self.initializer_calls = true;
         let mut items = Vec::new();
         for argument in arguments {

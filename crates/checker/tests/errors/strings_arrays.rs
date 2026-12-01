@@ -305,12 +305,32 @@ fn locale_compare_takes_one_string() {
     }
 }
 
-/// The frontend lets a spread through for the name `push`: only arrays take it.
+/// The frontend lets a spread through for any call of the program's own code:
+/// the checker says where it may stand.
 #[test]
-fn a_method_called_push_takes_no_spread() {
-    let source = "class S { push(n: i32): void {} } \
-                  function f(s: S, a: i32[]): void { s.push(...a); }";
-    let found = errors(source);
-    let messages: Vec<&str> = found.iter().map(|e| e.message.as_str()).collect();
-    assert_eq!(messages, ["`...` is not supported here"]);
+fn spread_arguments_have_places() {
+    let rest = "function r(a: i32, ...more: i32[]): void {} class S { m(n: i32): void {} } ";
+    for (body, message) in [
+        ("s.m(...a);", MESSAGE),
+        ("n = a.concat(...a).length;", MESSAGE),
+        ("r(...a);", "`...` can only fill the rest parameter of `r`"),
+        ("r();", "`r` expects at least 1 argument, found 0"),
+        ("r(1, ...w);", "expected `i32` items, found `string`"),
+        ("r(1, \"x\");", "expected `i32`, found `string`"),
+        (
+            "const g: (a: i32) => void = r;",
+            "`r` has a rest parameter, so it cannot be used as a value yet",
+        ),
+    ] {
+        let source =
+            format!("{rest}function f(s: S, a: i32[], n: i32, w: string[]): void {{ {body} }}");
+        let found = errors(&source);
+        let messages: Vec<&str> = found.iter().map(|e| e.message.as_str()).collect();
+        assert_eq!(messages, [message], "{body}");
+    }
+    expect_accepted(&format!(
+        "{rest}function f(a: i32[]): void {{ r(1); r(1, 2, ...a, 3); }}"
+    ));
 }
+
+const MESSAGE: &str = "`...` can only be used in an array, an object, `push`, `unshift` and the rest parameter of a function";

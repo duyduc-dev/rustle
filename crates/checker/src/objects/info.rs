@@ -59,6 +59,7 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                     || Signature {
                         params: Vec::new(),
                         defaults: Vec::new(),
+                        rest: false,
                         return_type: Type::Void,
                     },
                     signature_of,
@@ -98,6 +99,7 @@ pub(crate) fn signature_of(function: &ast::Function) -> Signature {
     Signature {
         params: params.iter().map(|param| param.ty.clone()).collect(),
         defaults: params.iter().filter_map(|p| p.default.clone()).collect(),
+        rest: params.last().is_some_and(|param| param.rest),
         return_type: function.return_type.clone(),
     }
 }

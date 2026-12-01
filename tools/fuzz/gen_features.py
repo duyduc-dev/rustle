@@ -105,6 +105,11 @@ interface Doer {
   extra?(): i32;
 }
 
+function gather(first: i32, ...rest: i32[]): string {
+  rest.push(first);
+  return `${first}:${rest.join("+")}`;
+}
+
 function doer(item: Item, label: string): Doer {
   let uses: i32 = 0;
   const made: Doer = {
@@ -347,7 +352,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer", "grid", "pushing"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer", "grid", "pushing", "gathering"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy", "taken_apart"]
         kind = R.choice(kinds)
@@ -357,6 +362,8 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "gathering":
+            return [f"{pad}trace += gather({self.number(d)} & 7) + gather(tick(\"r\"), ...grid[0], {self.number(d)} & 3, ...grid[grid.length - 1]);"]
         if kind == "pushing":
             n = self.name("q")
             add = R.choice(["push", "unshift"])

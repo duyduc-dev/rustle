@@ -266,6 +266,11 @@ fn push_many() {
 }
 
 #[test]
+fn rest_parameters() {
+    check("tests/run/rest_parameters.ts");
+}
+
+#[test]
 fn literal_methods() {
     check("tests/run/literal_methods.ts");
 }

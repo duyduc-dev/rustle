@@ -43,7 +43,7 @@ impl Lowerer {
                 }
                 Ok(ExprKind::New {
                     class,
-                    args: self.arguments(&node.arguments)?,
+                    args: self.spreadable(&node.arguments)?,
                 })
             }
             Some((_, TypeKind::Interface)) => Err(self.error(

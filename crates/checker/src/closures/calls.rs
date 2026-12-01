@@ -8,8 +8,13 @@ use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 impl Checker {
     /// A top-level function used as a value.
-    pub(crate) fn function_value(&mut self, name: &str) -> Option<typed::Expr> {
+    pub(crate) fn function_value(&mut self, pos: Pos, name: &str) -> Option<typed::Expr> {
         let signature = &self.signatures[name];
+        if signature.rest {
+            let message =
+                format!("`{name}` has a rest parameter, so it cannot be used as a value yet");
+            return self.fail(pos, message);
+        }
         Some(typed::Expr {
             ty: Type::Function {
                 params: signature.params.clone(),
@@ -65,6 +70,7 @@ impl Checker {
         let signature = Signature {
             params,
             defaults: Vec::new(),
+            rest: false,
             return_type: returns.clone(),
         };
         let args = self.arguments(pos, name, &signature, args)?;

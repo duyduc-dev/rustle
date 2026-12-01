@@ -111,7 +111,7 @@ impl Checker {
                 negated,
             } => self.typeof_is(expr.pos, value, *tag, *negated),
             ExprKind::Arrow(arrow) => self.arrow(arrow, Context::of(expected)),
-            ExprKind::FunctionValue(name) => self.function_value(name),
+            ExprKind::FunctionValue(name) => self.function_value(expr.pos, name),
             ExprKind::Variable { id, name } => Some(self.read(*id, name)),
             ExprKind::Unary { op, operand } => self.unary(expr, *op, operand, expected),
             ExprKind::Binary { op, left, right } => {
@@ -172,7 +172,11 @@ impl Checker {
                 self.new_collection(expr.pos, *set, ty.as_ref(), args, expected)
             }
             // The array and object literals handle their own.
-            ExprKind::Spread(_) => self.fail(expr.pos, "`...` is not supported here"),
+            ExprKind::Spread(_) => self.fail(
+                expr.pos,
+                "`...` can only be used in an array, an object, `push`, `unshift` and the rest \
+                 parameter of a function",
+            ),
             _ => unreachable!("only literals come here"),
         }
     }

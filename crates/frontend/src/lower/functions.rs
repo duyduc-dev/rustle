@@ -1,5 +1,6 @@
 //! Functions, methods and their parameters.
 
+use crate::ast::Access;
 use crate::ast::BindingId;
 use crate::ast::Function;
 use crate::ast::Param;
@@ -141,6 +142,52 @@ impl Lowerer {
             name,
             ty,
             default,
+            rest: false,
+        })
+    }
+
+    /// `...name: T[]`, the last parameter of a function, method or constructor.
+    pub(crate) fn rest_param(
+        &mut self,
+        rest: &js::FormalParameterRest,
+        defaults: &[Option<String>],
+        exported: bool,
+    ) -> Lowered<Param> {
+        let BindingPattern::BindingIdentifier(id) = &rest.rest.argument else {
+            return Err(self.error(rest.span, "a rest parameter must be a plain name"));
+        };
+        let unsupported = if exported {
+            Some("an exported function cannot have a rest parameter yet")
+        } else if defaults.iter().any(Option::is_some) {
+            Some("a rest parameter cannot follow parameters with default values yet")
+        } else if !rest.decorators.is_empty() {
+            Some("decorators are not supported")
+        } else {
+            None
+        };
+        if let Some(message) = unsupported {
+            return Err(self.error(rest.span, message));
+        }
+        let Some(annotation) = &rest.type_annotation else {
+            let message = format!("parameter `{}` needs a type annotation", id.name);
+            return Err(self.error(rest.span, message));
+        };
+        let ty = self.value_type(&annotation.type_annotation)?;
+        if !matches!(ty, Type::Array(_, Access::Full)) {
+            let message = format!(
+                "rest parameter `{}` must be an array, as in `...{}: i32[]`",
+                id.name, id.name
+            );
+            return Err(self.error(rest.span, message));
+        }
+        let binding = self.declare(id.name.as_str(), false, id.span)?;
+        self.mark_initialized(id.name.as_str());
+        Ok(Param {
+            id: binding,
+            name: id.name.to_string(),
+            ty,
+            default: None,
+            rest: true,
         })
     }
 }

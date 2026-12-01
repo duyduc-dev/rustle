@@ -59,6 +59,15 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn rest_parameters_match_js() {
+    compare_with_js(
+        "tests/run/rest_parameters.ts",
+        "tests/run/rest_parameters.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn method_syntax_matches_js() {
     compare_with_js(
         "tests/run/literal_methods.ts",

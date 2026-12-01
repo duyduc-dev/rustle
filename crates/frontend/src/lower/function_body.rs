@@ -48,13 +48,13 @@ impl Lowerer {
         self.begin_function();
         self.scopes.push(HashMap::new());
 
-        if let Some(rest) = &written.rest {
-            return Err(self.error(rest.span, "rest parameters are not supported"));
-        }
         let mut params = Vec::new();
         let mut statements = Vec::new();
-        for (param, default) in written.items.iter().zip(defaults) {
-            params.push(self.param(param, default, &mut statements, None)?);
+        for (param, default) in written.items.iter().zip(&defaults) {
+            params.push(self.param(param, default.clone(), &mut statements, None)?);
+        }
+        if let Some(rest) = &written.rest {
+            params.push(self.rest_param(rest, &defaults, head.exported)?);
         }
 
         // Parameters and the body's top-level variables share one scope.

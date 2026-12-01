@@ -79,7 +79,7 @@ impl Lowerer {
         if !found.field {
             return Ok(ExprKind::Call {
                 callee: found.program_name.clone(),
-                args: self.arguments(&node.arguments)?,
+                args: self.spreadable(&node.arguments)?,
             });
         }
         let pos = self.position(callee.span);

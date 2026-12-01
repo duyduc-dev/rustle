@@ -150,4 +150,6 @@ pub struct Param {
     /// For a parameter with a default value, the name of the function that works
     /// it out.
     pub default: Option<String>,
+    /// `...name: T[]`: the last parameter, which takes all the arguments left.
+    pub rest: bool,
 }

@@ -115,10 +115,8 @@ impl Lowerer {
                 }
                 self.check_known_object(&member.object, method)?;
                 let object = Box::new(self.expression(&member.object)?);
-                let args = match method {
-                    "push" | "unshift" => self.added_items(&node.arguments)?,
-                    _ => self.arguments(&node.arguments)?,
-                };
+                // A list may be spread into the rest parameter of a method.
+                let args = self.spreadable(&node.arguments)?;
                 Ok(ExprKind::MethodCall {
                     object,
                     method: method.to_string(),
@@ -173,7 +171,7 @@ impl Lowerer {
         self.use_function(name, &function, callee.span)?;
         Ok(ExprKind::Call {
             callee: function,
-            args: self.arguments(&node.arguments)?,
+            args: self.spreadable(&node.arguments)?,
         })
     }
 

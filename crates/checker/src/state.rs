@@ -20,6 +20,9 @@ pub(crate) struct Signature {
     /// For the last parameters, those with default values, the functions that
     /// work them out.
     pub(crate) defaults: Vec<String>,
+    /// Whether the last parameter is `...name: T[]`, which takes the arguments
+    /// that are left.
+    pub(crate) rest: bool,
     pub(crate) return_type: Type,
 }
 

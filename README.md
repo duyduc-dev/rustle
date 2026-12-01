@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M62, `push` and `unshift` with several items.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M63, rest parameters.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -826,7 +826,36 @@ greet(__default0());  // a call inside the file that leaves the argument out
 - From JavaScript, `null` passed to an exported parameter with a default value
   also gets that value, where plain JavaScript would pass `null` on. This is not
   so for a type [with `null` or `undefined`](#exports-that-may-be-empty).
-- Not supported: defaults of arrow functions, and rest parameters.
+- Not supported: defaults of arrow functions.
+
+## Rest parameters
+
+```ts
+function sum(first: number, ...rest: number[]): number { /* ... */ }
+
+sum(1, 2, 3);
+sum(1, ...list, 10);
+```
+
+```rust
+fn sum(first: f64, rest: Array<f64>) -> f64 { /* ... */ }
+
+sum(1.0, Array::from_vec(vec![2.0, 3.0]));
+sum(1.0, { /* `list` and then `10`, copied into one new array */ });
+```
+
+The rest parameter is an ordinary array, made again for each call, so the
+function may change it without touching what the caller spread into it. It works
+on functions, methods, static methods and constructors; `...` in a call may also
+fill it from an array, a set or a string, as in an array literal.
+
+- A call that gives fewer arguments than there are parameters before it is an
+  error, as is a `...` that would fill one of those.
+- Not yet: on an exported function, after a parameter with a default value, on
+  an arrow function or in a function type, and a function with a rest parameter
+  used as a value (`const g = sum`).
+- Spread arguments are supported for these and for `push` and `unshift`, not for
+  other calls (`Math.max(...list)`).
 
 ## `switch` on a number
 

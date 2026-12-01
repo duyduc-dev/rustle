@@ -71,6 +71,9 @@ impl Checker {
         signature: &Signature,
         args: &[ast::Expr],
     ) -> Option<Vec<typed::Expr>> {
+        if signature.rest {
+            return self.arguments_with_rest(pos, callee, signature, args);
+        }
         let params = &signature.params;
         let required = params.len() - signature.defaults.len();
         if !(required..=params.len()).contains(&args.len()) {
@@ -105,6 +108,48 @@ impl Checker {
             });
         // A list of `Option`s becomes `None` if any item is `None`.
         checked.into_iter().chain(defaults).collect()
+    }
+
+    /// The arguments of a call of a function with `...rest: T[]`: those after the
+    /// fixed ones are put in an array, which may also spread other lists.
+    fn arguments_with_rest(
+        &mut self,
+        pos: Pos,
+        callee: &str,
+        signature: &Signature,
+        args: &[ast::Expr],
+    ) -> Option<Vec<typed::Expr>> {
+        let fixed = signature.params.len() - 1;
+        let spread = |arg: &ast::Expr| matches!(arg.kind, ExprKind::Spread(_));
+        if args.len() < fixed || args[..fixed].iter().any(spread) {
+            let plural = if fixed == 1 { "" } else { "s" };
+            let message = if args.len() < fixed {
+                format!(
+                    "`{callee}` expects at least {fixed} argument{plural}, found {}",
+                    args.len()
+                )
+            } else {
+                format!("`...` can only fill the rest parameter of `{callee}`")
+            };
+            self.fail::<()>(pos, message);
+            for arg in args.iter().filter(|arg| !spread(arg)) {
+                self.value(arg, None);
+            }
+            return None;
+        }
+        // Check every argument before giving up on any of them.
+        let mut checked: Vec<Option<typed::Expr>> = args[..fixed]
+            .iter()
+            .zip(&signature.params)
+            .map(|(arg, param)| self.expect(arg, param))
+            .collect();
+        checked.push(self.array_literal(
+            pos,
+            &args[fixed..],
+            Some(&signature.params[fixed]),
+            false,
+        ));
+        checked.into_iter().collect()
     }
 
     pub(crate) fn wrong_argument_count(
