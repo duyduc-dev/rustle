@@ -78,6 +78,46 @@ impl Counter {
     }
 }
 
+// from globals.ts:144
+struct Tally {
+    count: Cell<i32>,
+    next: Field<Rc<dyn Fn() -> i32>>,
+}
+
+impl Tally {
+    // from globals.ts:144
+    fn new() -> Rc<Tally> {
+        // from globals.ts:145
+        let __this_count: i32 = __g_START.read();
+        // from globals.ts:146
+        let __this_next: Rc<dyn Fn() -> i32> = Rc::new(move || -> i32 {
+            return __g_START.read() + 1;
+        });
+        // from globals.ts:144
+        let this = Rc::new(Tally { count: Cell::new(__this_count), next: Field::new(Rc::clone(&__this_next)) });
+        return this;
+    }
+}
+
+// from globals.ts:149
+struct Named {
+    size: Cell<i32>,
+}
+
+impl Named {
+    // from globals.ts:151
+    fn new(readonly_: i32) -> Rc<Named> {
+        // from globals.ts:150
+        let __this_size: i32 = __g_START.read() * 2;
+        // from globals.ts:151
+        let this = Rc::new(Named { size: Cell::new(__this_size) });
+        // from globals.ts:152
+        this.size.set(this.size.get() + readonly_);
+        // from globals.ts:151
+        return this;
+    }
+}
+
 thread_local! {
     static __g_STEP: Global<i32> = const { Global::new() };
     static __g_LIMIT: Global<i32> = const { Global::new() };
@@ -92,6 +132,7 @@ thread_local! {
     static __g_action: Global<Rc<dyn Fn()>> = const { Global::new() };
     static __g_started: Global<Str> = const { Global::new() };
     static __g_seen: Global<Array<Str>> = const { Global::new() };
+    static __g_START: Global<i32> = const { Global::new() };
 }
 
 // from globals.ts:16
@@ -126,6 +167,8 @@ fn __init_globals() {
     __g_started.write(describe(Str::ascii("start")));
     // from globals.ts:31
     __g_seen.write(Array::from_vec(vec![__g_started.read(), Str::from(__g_LIMIT.read())]));
+    // from globals.ts:140
+    __g_START.write(5);
 }
 
 // from globals.ts:33
@@ -454,6 +497,24 @@ fn startedWith() -> Str {
     return Str::concat(&[&started, &seen.join(&Str::ascii(","))]);
 }
 
+// from globals.ts:156
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "fields")]
+pub fn __export_fields(n: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&fields(__exact_i32(n)));
+    __stops::leave();
+    __result
+}
+
+// from globals.ts:156
+fn fields(n: i32) -> Str {
+    // from globals.ts:157
+    let tally: Rc<Tally> = Tally::new();
+    // from globals.ts:158
+    return Str::concat(&[&Str::from(tally.count.get()), &Str::ascii(" "), &Str::from(tally.next.get()()), &Str::ascii(" "), &Str::from(Named::new(n).size.get())]);
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {
@@ -485,11 +546,38 @@ impl __console::LogObject for Counter {
     }
 }
 
+impl __console::LogObject for Tally {
+    const CLASS: &'static str = "Tally";
+
+    fn fields(&self) -> Vec<__console::Field> {
+        vec![
+            __console::field("count", self.count.get()),
+            __console::field("next", self.next.get()),
+        ]
+    }
+}
+
+impl __console::LogObject for Named {
+    const CLASS: &'static str = "Named";
+
+    fn fields(&self) -> Vec<__console::Field> {
+        vec![
+            __console::field("size", self.size.get()),
+        ]
+    }
+}
+
 impl __console::Log for NumberOrString {
     fn copy(&self, copier: &mut __console::Copier) -> __console::JsValue {
         match self {
             NumberOrString::Number(value) => __console::Log::copy(value, copier),
             NumberOrString::String(value) => __console::Log::copy(value, copier),
         }
+    }
+}
+
+impl __console::Log for Rc<dyn Fn() -> i32> {
+    fn copy(&self, _: &mut __console::Copier) -> __console::JsValue {
+        __console::function()
     }
 }

@@ -178,7 +178,11 @@ impl Lowerer {
                         self.declare(id.name.as_str(), false, id.span)?;
                     }
                 }
+                // This is no function's body, so a constant cannot be copied to
+                // the start of one: it is read where it is used.
+                let outer = std::mem::replace(&mut self.in_initializer, true);
                 let value = self.expression(value)?;
+                self.in_initializer = outer;
                 self.scopes.pop();
                 Some(value)
             }

@@ -136,3 +136,25 @@ export function startedWith(): string {
   console.log(seen, counter, ratio > 0);
   return started + seen.join(",");
 }
+
+const START: i32 = 5;
+
+// A field's first value can read a variable of the top level, with a
+// constructor or without one.
+class Tally {
+  count: i32 = START;
+  next: () => i32 = (): i32 => START + 1;
+}
+
+class Named {
+  size: i32 = START * 2;
+  constructor(readonly_: i32) {
+    this.size += readonly_;
+  }
+}
+
+export function fields(n: i32): string {
+  const tally: Tally = new Tally();
+  return `${tally.count} ${tally.next()} ${new Named(n).size}`;
+}
+
