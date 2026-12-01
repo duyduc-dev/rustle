@@ -19,6 +19,10 @@ metadata:
 - `oxc` rejects some mistakes itself (`a?: i32 = 1`, a required parameter after an
   optional one), with its own message.
 
+- **Measure the parts before naming a cause of slowness.** In M43 "the copy" and
+  a slow loop over a top-level array were two different problems, and each guess
+  made before measuring each part was wrong in some way.
+
 **Why:** each of these cost time once.
 
 **How to apply:** while adding tests and running checks. Random tests have found

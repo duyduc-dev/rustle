@@ -4,6 +4,7 @@ use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
+use crate::statements::once_name;
 use crate::types::is_copy;
 use tsrs_checker::typed::{Expr, ExprKind};
 
@@ -23,7 +24,12 @@ impl Generator {
 
     /// A reference to a value, for code that only reads it.
     pub(crate) fn lent(&mut self, expr: &Expr) -> String {
-        if matches!(expr.kind, ExprKind::Variable(_)) {
+        let local = match &expr.kind {
+            ExprKind::Variable(_) => true,
+            ExprKind::Global(name) => self.once.contains(name),
+            _ => false,
+        };
+        if local {
             format!("&{}", self.borrowed(expr))
         } else if precedence(expr) < UNARY {
             // `&a + b` would borrow only `a`.
@@ -69,6 +75,7 @@ impl Generator {
             ExprKind::This if self.this_is_local => "this".to_string(),
             ExprKind::This => "self".to_string(),
             ExprKind::Variable(name) => rust_name(name),
+            ExprKind::Global(name) if self.once.contains(name) => once_name(name),
             ExprKind::Convert(value) => match self.lent_object(value, &expr.ty) {
                 Some(lent) => lent,
                 None => self.expression(expr),

@@ -4,6 +4,7 @@ use crate::expressions::number;
 use crate::generator::Generator;
 use crate::names::{global_name, rust_name};
 use crate::needs::Need;
+use crate::statements::once_name;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -18,6 +19,9 @@ impl Generator {
             }
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::SharedVariable(name) => format!("{}.get()", rust_name(name)),
+            ExprKind::Global(name) if self.once.contains(name) => {
+                self.variable_value(&once_name(name), &expr.ty)
+            }
             ExprKind::Global(name) => format!("{}.read()", global_name(name)),
             ExprKind::This => {
                 self.need(Need::Rc);

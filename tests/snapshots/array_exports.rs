@@ -26,10 +26,10 @@ thread_local! {
     static __g_later: Global<Rc<dyn Fn() -> f64>> = const { Global::new() };
 }
 
-// from array_exports.ts:94
+// from array_exports.ts:104
 fn __init_globals() {
     __g_saved.write(Array::from_vec(vec![1.0, 2.0]));
-    // from array_exports.ts:105
+    // from array_exports.ts:115
     __g_later.write(Rc::new(move || -> f64 {
         return 0.0;
     }));
@@ -402,7 +402,47 @@ fn through(values: Array<f64>) -> f64 {
     return first();
 }
 
-// from array_exports.ts:96
+// from array_exports.ts:95
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "stretched", unchecked_return_type = "string[]")]
+pub fn __export_stretched(#[wasm_bindgen(unchecked_param_type = "number[]")] sizes: JsValue) -> JsValue {
+    __stops::enter();
+    let __lent_sizes = __js::Lent::<i32>::new(sizes);
+    let __result = __js::returned(stretched(__lent_sizes.array()), &[]);
+    __lent_sizes.give_back();
+    __stops::leave();
+    __result
+}
+
+// from array_exports.ts:95
+fn stretched(sizes: Array<i32>) -> Array<Str> {
+    // from array_exports.ts:96
+    return sizes.map(|size: i32, _: i32| -> Str {
+        return Str::new("ab😀").repeat(size);
+    });
+}
+
+// from array_exports.ts:99
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "swapped", unchecked_return_type = "string[]")]
+pub fn __export_swapped(#[wasm_bindgen(unchecked_param_type = "string[]")] words: JsValue) -> JsValue {
+    __stops::enter();
+    let __lent_words = __js::Lent::<Str>::new(words);
+    let __result = __js::returned(swapped(__lent_words.array()), &[&__lent_words]);
+    __lent_words.give_back();
+    __stops::leave();
+    __result
+}
+
+// from array_exports.ts:99
+fn swapped(words: Array<Str>) -> Array<Str> {
+    // from array_exports.ts:100
+    words.reverse();
+    // from array_exports.ts:101
+    return words.clone();
+}
+
+// from array_exports.ts:106
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "copied", unchecked_return_type = "number[]")]
 pub fn __export_copied(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) -> JsValue {
@@ -414,15 +454,15 @@ pub fn __export_copied(#[wasm_bindgen(unchecked_param_type = "number[]")] values
     __result
 }
 
-// from array_exports.ts:96
+// from array_exports.ts:106
 fn copied(values: Array<f64>) -> Array<f64> {
-    // from array_exports.ts:97
+    // from array_exports.ts:107
     __g_saved.write(values.copy());
-    // from array_exports.ts:98
+    // from array_exports.ts:108
     return __g_saved.read().copy();
 }
 
-// from array_exports.ts:101
+// from array_exports.ts:111
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "keep")]
 pub fn __export_keep(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
@@ -433,12 +473,12 @@ pub fn __export_keep(#[wasm_bindgen(unchecked_param_type = "number[]")] values: 
     __stops::leave();
 }
 
-// from array_exports.ts:101
+// from array_exports.ts:111
 fn keep(values: Array<f64>) {
     __g_saved.write(values.clone());
 }
 
-// from array_exports.ts:103
+// from array_exports.ts:113
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "hand", unchecked_return_type = "number[]")]
 pub fn __export_hand() -> JsValue {
@@ -448,12 +488,12 @@ pub fn __export_hand() -> JsValue {
     __result
 }
 
-// from array_exports.ts:103
+// from array_exports.ts:113
 fn hand() -> Array<f64> {
     return __g_saved.read();
 }
 
-// from array_exports.ts:107
+// from array_exports.ts:117
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "capture")]
 pub fn __export_capture(#[wasm_bindgen(unchecked_param_type = "number[]")] values: JsValue) {
@@ -464,7 +504,7 @@ pub fn __export_capture(#[wasm_bindgen(unchecked_param_type = "number[]")] value
     __stops::leave();
 }
 
-// from array_exports.ts:107
+// from array_exports.ts:117
 fn capture(values: Array<f64>) {
     __g_later.write({
         let values = values.clone();

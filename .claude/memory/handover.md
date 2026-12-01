@@ -5,18 +5,19 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M43 are done. All checks were clean after
-M43 on Linux (WSL).
+State on 2026-12-01: milestones M1 to M44 are done. All checks were clean after
+M44 on Linux (WSL).
 
-**Recommended next:** make arrays cross between JavaScript and Wasm faster,
-starting with string arrays.
+**Recommended next:** let JavaScript and Wasm share memory through
+`Float64Array`, so large data needs no copy.
 
 **Why this one:** speed in the browser is the user's first target (see
-[[history]]), and M43 measured passing arrays as usually slower than plain
-JavaScript, strings by far the most.
+[[history]]). Even after M44, passing an array is usually slower than plain
+JavaScript, while data that stays in Wasm is as fast or faster.
 
-**How to apply:** proposed to the user, not started. Measure with
-`bench/exports.mjs` before and after. Details in `docs/STATUS.md`.
+**How to apply:** offered to the user as "C", to follow "B" (M44). It needs a
+design first: give a short plan with an example and wait for OK. Details in
+`docs/STATUS.md`.
 
 Open questions that need the user:
 

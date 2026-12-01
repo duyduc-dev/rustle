@@ -46,6 +46,12 @@ Work began on 2026-11-29 from a project brief the user pasted (now
   copied back, and the program stops where a copy cannot behave like JavaScript.
 - 2026-12-01: during M43, "remember that should support ts also".
 
+- 2026-12-01: asked whether the slow tests could run on many threads; several
+  builds now run at once.
+- 2026-12-01: asked for another idea than copying arrays, and chose "B first for
+  now" (M44: make the copying and top-level variables faster) before "C" (shared
+  memory with `Float64Array`).
+
 **Why:** a new machine has none of the earlier conversations.
 
 **How to apply:** add a line when the user makes a choice that the code and the

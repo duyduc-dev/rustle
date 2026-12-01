@@ -4,9 +4,12 @@ use super::Array;
 use std::rc::Rc;
 
 impl<T: Clone> Array<T> {
-    /// A copy of the items as they are now.
-    pub fn to_vec(&self) -> Vec<T> {
-        self.items.borrow().clone()
+    /// Hands the items to `read`, without copying them. They cannot be changed
+    /// until it returns.
+    // `FnOnce(&[T]) -> R` is the type of a function that is called once, with the
+    // items, and `R` is whatever it returns.
+    pub fn with_items<R>(&self, read: impl FnOnce(&[T]) -> R) -> R {
+        read(&self.items.borrow())
     }
 
     /// How many handles there are to these items.

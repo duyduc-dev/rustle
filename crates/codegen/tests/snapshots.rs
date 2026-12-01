@@ -244,3 +244,8 @@ fn same_names() {
 fn array_exports() {
     check("tests/run/array_exports.ts");
 }
+
+#[test]
+fn read_once() {
+    check("tests/run/read_once.ts");
+}

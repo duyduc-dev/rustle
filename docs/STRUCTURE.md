@@ -59,13 +59,13 @@ splitting a TS class across files.
 | `objects/` | Interfaces and classes, which become structs. Files: `members`, `spread`, `structs` |
 | `program/` | The generated file as a whole. Files: `generate`, `globals`, `header`, `helper_functions`, `marks`, `output`, `setup` |
 | `recursion/` | Finds the places where generated code could overflow the stack. Files: `calls`, `graph`, `memory`, `types` |
-| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `simple` |
+| `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `once`, `simple` |
 | `stops.rs` | The `__stops.rs` module written into generated crates. |
 | `switch.rs` | `switch` on the `kind` of a union, written as `match`. |
 | `text_switch.rs` | `switch` on a string. |
 | `types/` | How source types are written in Rust. Files: `kinds`, `text` |
 | `unions/` | Unions, which become Rust enums. Files: `access`, `convert`, `declare`, `members`, `names` |
-| `walk/` | Questions answered by walking the typed tree. Files: `children`, `names` |
+| `walk/` | Questions answered by walking the typed tree. Files: `children`, `names`, `statements` |
 
 ## `crates/cli/src`: the `tsrs` command
 

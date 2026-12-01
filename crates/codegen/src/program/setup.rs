@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::recursion;
+use crate::statements::ready_early;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use tsrs_checker::typed::Program;
 
@@ -56,6 +57,11 @@ impl Generator {
             in_constructor: false,
             this_is_local: false,
             in_closure: false,
+            ready_early: program
+                .initializer
+                .as_ref()
+                .map_or_else(HashSet::new, |function| ready_early(&function.body)),
+            once: HashSet::new(),
             current_line: 0,
         }
     }

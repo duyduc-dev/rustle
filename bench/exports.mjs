@@ -16,7 +16,7 @@ import { join } from "node:path";
 const numbers = (n) => Array.from({ length: n }, (_, i) => (i % 100) / 80 - 1.2);
 const words = (n) => Array.from({ length: n }, (_, i) => `word number ${i % 1000}`);
 
-const CASES = ["sum", "flipSigns", "squares", "orbits", "lengths"].flatMap((fn) =>
+const CASES = ["sum", "flipSigns", "squares", "orbits", "lengths", "sumKept"].flatMap((fn) =>
   [100, 100_000].map((items) => ({ fn, items })),
 );
 const WARMUP_RUNS = 3;
@@ -40,6 +40,8 @@ async function measure(index, implementation) {
   const { fn, items } = CASES[index];
   const module = await load(implementation);
   const values = (fn === "lengths" ? words : numbers)(items);
+  // `sumKept` reads what the program holds, and takes no notice of `values`.
+  if (fn === "sumKept") module.store(values);
   const call = module[fn];
   // As many calls in each run as fill the time of one run.
   let calls = 1;

@@ -58,7 +58,9 @@ impl Generator {
                     mutable: *mutable,
                     shared: *shared,
                 };
+                let once = self.read_once(statement);
                 self.for_of(&first, second.as_ref(), iterable, body);
+                self.end_once(once);
             }
             StmtKind::Call(call) => self.call_statement(call),
             StmtKind::If {
@@ -72,14 +74,18 @@ impl Generator {
                 condition,
                 update,
                 body,
-            } => self.loop_statement(
-                statement.line,
-                rebind,
-                init,
-                condition.as_ref(),
-                update.as_deref(),
-                body,
-            ),
+            } => {
+                let once = self.read_once(statement);
+                self.loop_statement(
+                    statement.line,
+                    rebind,
+                    init,
+                    condition.as_ref(),
+                    update.as_deref(),
+                    body,
+                );
+                self.end_once(once);
+            }
             StmtKind::Block(body) => {
                 self.line("{");
                 self.block(body);

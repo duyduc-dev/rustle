@@ -66,6 +66,11 @@ pub(crate) struct Generator {
     /// Where `this` is a local variable called `this`, not `self`.
     pub(crate) this_is_local: bool,
     pub(crate) in_closure: bool,
+    /// The variables of the top level that have their values before any function
+    /// can run.
+    pub(crate) ready_early: HashSet<String>,
+    /// Those read once for the loop being written.
+    pub(crate) once: HashSet<String>,
     /// The source line of the code being written.
     pub(crate) current_line: usize,
 }

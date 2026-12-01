@@ -82,10 +82,13 @@ impl<T: Item> Lent<T> {
                  `values.slice()`"
             );
         }
-        let now = self.array.to_vec();
-        let unchanged = now.len() == before.len()
-            && now.iter().zip(&before).all(|(now, was)| now.unchanged(was));
-        if !unchanged && !T::write(self.source.unchecked_ref(), &now) {
+        let written = self.array.with_items(|now| {
+            let unchanged = now.len() == before.len()
+                && now.iter().zip(&before).all(|(now, was)| now.unchanged(was));
+            unchanged || T::write(self.source.unchecked_ref(), now)
+        });
+        // Outside the closure, so that the stop names the line of the export.
+        if !written {
             panic!("the array from JavaScript cannot be changed");
         }
     }
@@ -104,5 +107,5 @@ pub fn returned<T: Item>(result: Array<T>, lent: &[&Lent<T>]) -> JsValue {
              copy, such as `.slice()`"
         );
     }
-    T::new_array(&result.to_vec()).into()
+    result.with_items(T::new_array).into()
 }

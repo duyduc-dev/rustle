@@ -32,6 +32,19 @@ export function orbits(values: number[]): number {
   return total;
 }
 
+// An array kept in the program, so that a call passes none.
+let kept: number[] = [];
+
+export function store(values: number[]): void {
+  kept = values.slice();
+}
+
+export function sumKept(): number {
+  let total: number = 0;
+  for (let i: i32 = 0; i < kept.length; i++) total += kept[i];
+  return total;
+}
+
 export function lengths(words: string[]): number {
   let total: number = 0;
   for (let i: i32 = 0; i < words.length; i++) total += words[i].length;

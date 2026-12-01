@@ -53,15 +53,18 @@ Last updated 2026-12-01.
 | M41 programs of more than one file | done |
 | M42 the same names in different files | done |
 | M43 exports that take and return arrays | done |
+| M44 faster arrays, and top-level variables in loops | done |
 | Native and server phase | not to be started until the author says so |
 
-After M43 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
-were clean, all 43 end-to-end tests passed, and the random-program tests of
+After M44 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
+were clean, all 44 end-to-end tests passed, and the random-program tests of
 `DOM=1 sh tools/fuzz/sweep.sh 1` found nothing. Those tests write programs of one
-file with no array exports, so M41 to M43 rest on the written tests. Only
-`bench/exports.mjs` was run: the other benchmarks' Rust did not change. A probe of
-awkward programs during M41 found an older crash (a class field whose first value
-read a variable of the top level), since fixed.
+file with no array exports, so M41 to M43 rest on the written tests. M44's rule
+for loops is reached by `gen_features.py` (18 variables read once in the program of
+seed 1), and not by the other kinds looked at. Only `bench/exports.mjs` was run
+for M44. A probe of awkward programs during M41 found
+an older crash (a class field whose first value read a variable of the top level),
+since fixed.
 
 The server test had failed on a busy machine: it gave a rebuild 5 seconds, and
 headless Chrome sometimes stayed on the page before when asked for a new one
@@ -81,11 +84,14 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Recommended next: make arrays cross faster, which the measurements of M43 call
-for. Strings first: each takes a trip into JavaScript, and one trip for the whole
-array should do. Then skip the second copy and the comparison for a function that
-cannot change its array, and perhaps `Float64Array`, whose items need no check.
-Measure each with `bench/exports.mjs`.
+Recommended next, discussed with the author and not started: share memory with
+JavaScript through `Float64Array`, so that large data needs no copy at all. The
+array would have to be made inside the Wasm memory, and a view of it stops working
+when that memory grows or after a stop, so it needs a design first. Measure with
+`bench/exports.mjs`.
+
+Smaller gains still open: a function that cannot change an array needs no second
+copy and no comparison; strings still cost one allocation each.
 
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:

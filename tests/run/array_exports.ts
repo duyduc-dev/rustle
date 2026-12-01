@@ -1,7 +1,7 @@
 // Arrays passed to and returned by exports. As in JavaScript, the caller sees
 // what a function does to its array, and gets that very array if it is returned.
 
-export function total(values: number[]): number {
+export function total(values: number[]): number { // stop: total
   let sum: number = 0;
   for (const value of values) sum += value;
   return sum;
@@ -74,7 +74,7 @@ export function flip(flags: boolean[]): boolean[] {
   return flags.slice(1);
 }
 
-export function shout(words: string[]): void {
+export function shout(words: string[]): void { // stop: shout
   for (let i: i32 = 0; i < words.length; i++) words[i] = words[i].toUpperCase();
 }
 
@@ -89,6 +89,16 @@ export function through(values: number[]): number {
   const first: () => number = (): number => values[0];
   values[0] = values[0] + 1;
   return first();
+}
+
+// Strings go to JavaScript all at once, long ones in pieces.
+export function stretched(sizes: i32[]): string[] {
+  return sizes.map((size: i32): string => "ab\u{1F600}".repeat(size));
+}
+
+export function swapped(words: string[]): string[] {
+  words.reverse();
+  return words;
 }
 
 let saved: number[] = [1, 2];

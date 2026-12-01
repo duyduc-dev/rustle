@@ -14,6 +14,8 @@
     "flip": [[[]], [[true]], [[true, false, false]]],
     "shout": [[[]], [["a", "straße", "", "😀"]], [["a\ud800", "�"]]],
     "made": [[0], [3]],
+    "stretched": [[[]], [[0, 1, 2048, 2049, 0, 5000, 3]]],
+    "swapped": [[[]], [[""]], [[{"repeat": ["abc", 3000]}, "", {"repeat": ["x", 8192]}, {"repeat": ["y", 8193]}, "z"]], [[{"repeat": ["\ud800q", 9000]}, "", ""]]],
     "through": [[[1, 2]]],
     "copied": [[[]], [[4, 5]]],
     "keep": [],
@@ -32,6 +34,8 @@
     "capture": [[[1]]]
   },
   "messages": [
+    { "fn": "total", "args": [[1, 2, "3"]], "marker": "total", "reason": "expected a number at index 2" },
+    { "fn": "shout", "args": [["a", "b", 3, "d"]], "marker": "shout", "reason": "expected a string at index 2" },
     { "fn": "keep", "args": [[1]], "marker": "keep", "reason": "the program keeps an array from JavaScript after the call: keep a copy, such as `values.slice()`" },
     { "fn": "hand", "args": [], "marker": "hand", "reason": "the program keeps the array it returns, so JavaScript cannot share it: return a copy, such as `.slice()`" },
     { "fn": "capture", "args": [[1]], "marker": "capture", "reason": "the program keeps an array from JavaScript after the call: keep a copy, such as `values.slice()`" }

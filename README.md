@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M43, exports that take and return arrays.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M44, faster arrays and top-level variables in loops.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -392,6 +392,24 @@ fn add() -> i32 {
   check can narrow it, as in TS. A `let` is read each time and cannot be
   narrowed, because any call might change it: copy it into a `const` first.
   TypeScript is more lenient about this.
+- A loop that cannot give a `let` another value reads it once, before it starts:
+  one that assigns it, calls anything of yours, makes an arrow function or changes
+  the page reads it each time. In a loop over an array this was about 4x faster.
+
+  ```rust
+  {
+      // Read once: the loop cannot give them other values.
+      let __once_numbers: Array<f64> = __g_numbers.read();
+      let __once_scale: f64 = __g_scale.read();
+      {
+          let mut i: i32 = 0;
+          while i < __once_numbers.length() {
+              total += __once_numbers.get(i) * __once_scale;
+              i += 1;
+          }
+      }
+  }
+  ```
 - A class field's first value reads a variable where it uses it, so a check there
   cannot narrow even a `const`.
 - A variable needs a type annotation and a value. `var` and destructuring are not
@@ -1839,16 +1857,22 @@ range of both.
 
 | What the function does | 100 items | 100,000 items |
 |---|---|---|
-| adds the numbers up | Wasm 4-7x **slower** | 5-7x **slower** |
-| changes every item, in place | 9-12x **slower** | 12-40x **slower** |
-| returns a new array of squares | 1-3x **slower** | 1.2-2.2x faster |
-| 200 steps of arithmetic for each item | between 1.3x slower and 1.5x faster | between 1.5x slower and 1.1x faster |
-| adds up the lengths of strings | about 170-210x **slower** | 220-260x **slower** |
+| adds the numbers up | about 4x **slower** | about 3x **slower** |
+| changes every item, in place | 6-11x **slower** | 10-13x **slower** |
+| returns a new array of squares | 2-3x **slower** | from equal to 2x faster |
+| 200 steps of arithmetic for each item | equal | equal |
+| adds up the lengths of strings | 50-80x **slower** | 140-170x **slower** |
+| adds up numbers the program already holds: **no array passed** | 1.3x faster | equal |
 
-Only the large array of squares was faster in both runs. Even the heavy
-arithmetic came out about equal, since plain JavaScript is fast at it. Strings are
-by far the worst: each one is a trip into JavaScript. Where speed matters, make
-the data in Wasm and pass numbers back.
+"Equal" is within about 1.2x either way. Passing an array rarely pays off, and
+strings are by far the worst: every character is copied in JavaScript, and a new
+string is built in Rust for each item. **Where speed matters, keep the data in
+Wasm** and pass numbers in and out.
+
+M44 made passing numbers about 2-3x faster than in M43. Strings became 2-3x
+faster for 100 items; for 100,000 the gain was smaller and the runs varied too
+much to put a number on it. Most of the gain for numbers came from one thing: after the Wasm memory has grown, asking a
+view of it for its length on every round of a JavaScript loop is slow.
 
 The plain JS loops count items with an index. With `for ... of` it was about ten
 times slower in this Node.

@@ -1,15 +1,18 @@
 //! The kinds of item an array can hold when it passes to or from JavaScript.
 
-use super::{str_from_js, str_to_js};
 use crate::__rt::Str;
 use wasm_bindgen::prelude::*;
 
-// Whole arrays of numbers and booleans cross at once: one call into JavaScript,
-// not one for each item.
+// Whole arrays cross at once: a call or two into JavaScript, not one for each
+// item.
+//
+// Each loop asks for a length only once. After the Wasm memory has grown,
+// asking a view of it on every round made these loops several times slower.
 #[wasm_bindgen(inline_js = r#"
 // Fills `out`. Returns where the first item of another kind is, or -1.
 export function __tsrs_read_numbers(array, out) {
-  for (let i = 0; i < out.length; i++) {
+  const length = out.length;
+  for (let i = 0; i < length; i++) {
     const item = array[i];
     if (typeof item !== 'number') return i;
     out[i] = item;
@@ -17,19 +20,61 @@ export function __tsrs_read_numbers(array, out) {
   return -1;
 }
 export function __tsrs_read_booleans(array, out) {
-  for (let i = 0; i < out.length; i++) {
+  const length = out.length;
+  for (let i = 0; i < length; i++) {
     const item = array[i];
     if (typeof item !== 'boolean') return i;
     out[i] = item ? 1 : 0;
   }
   return -1;
 }
+// Fills `lengths` with the length of each string, and returns their sum. For an
+// item that is no string, returns -1 less its position.
+export function __tsrs_measure_strings(array, lengths) {
+  const length = lengths.length;
+  let total = 0;
+  for (let i = 0; i < length; i++) {
+    const item = array[i];
+    if (typeof item !== 'string') return -1 - i;
+    lengths[i] = item.length;
+    total += item.length;
+  }
+  return total;
+}
+// Fills `units` with the code units of the strings, one string after another.
+export function __tsrs_read_strings(array, units) {
+  const length = array.length;
+  let at = 0;
+  for (let i = 0; i < length; i++) {
+    const item = array[i];
+    const size = item.length;
+    for (let j = 0; j < size; j++) units[at++] = item.charCodeAt(j);
+  }
+}
+// The strings that `units` holds one after another, of the given lengths.
+export function __tsrs_new_strings(lengths, units) {
+  const array = [];
+  const length = lengths.length;
+  let at = 0;
+  for (let i = 0; i < length; i++) {
+    const end = at + lengths[i];
+    // A call takes a limited number of arguments.
+    let text = '';
+    for (; at < end; at += 8192) {
+      text += String.fromCharCode.apply(null, units.subarray(at, Math.min(end, at + 8192)));
+    }
+    at = end;
+    array.push(text);
+  }
+  return array;
+}
 // `items` is an array, or a view of numbers in the Wasm memory. `false` if the
 // array does not let itself be changed, such as a frozen one.
 export function __tsrs_write(array, items) {
   try {
-    for (let i = 0; i < items.length; i++) array[i] = items[i];
-    array.length = items.length;
+    const length = items.length;
+    for (let i = 0; i < length; i++) array[i] = items[i];
+    array.length = length;
     return true;
   } catch {
     return false;
@@ -37,18 +82,23 @@ export function __tsrs_write(array, items) {
 }
 export function __tsrs_copy(items) {
   const array = [];
-  for (let i = 0; i < items.length; i++) array.push(items[i]);
+  const length = items.length;
+  for (let i = 0; i < length; i++) array.push(items[i]);
   return array;
 }
 export function __tsrs_booleans(items) {
   const array = [];
-  for (let i = 0; i < items.length; i++) array.push(items[i] !== 0);
+  const length = items.length;
+  for (let i = 0; i < length; i++) array.push(items[i] !== 0);
   return array;
 }
 "#)]
 extern "C" {
     fn __tsrs_read_numbers(array: &js_sys::Array, out: &mut [f64]) -> i32;
     fn __tsrs_read_booleans(array: &js_sys::Array, out: &mut [u8]) -> i32;
+    fn __tsrs_measure_strings(array: &js_sys::Array, lengths: &mut [u32]) -> f64;
+    fn __tsrs_read_strings(array: &js_sys::Array, units: &mut [u16]);
+    fn __tsrs_new_strings(lengths: &[u32], units: &[u16]) -> js_sys::Array;
     fn __tsrs_booleans(items: &[u8]) -> js_sys::Array;
     // One JavaScript function can be declared for each type it is given.
     #[wasm_bindgen(js_name = __tsrs_write)]
@@ -151,20 +201,31 @@ impl Item for bool {
 
 impl Item for Str {
     fn read(array: &js_sys::Array) -> Result<Vec<Str>, String> {
-        (0..array.length())
-            .map(|at| {
-                let item = array.get(at);
-                if item.is_string() {
-                    Ok(str_from_js(item.unchecked_into()))
-                } else {
-                    Err(format!("expected a string at index {at}"))
-                }
-            })
-            .collect()
+        let mut lengths = vec![0; array.length() as usize];
+        let total = __tsrs_measure_strings(array, &mut lengths);
+        if total < 0.0 {
+            return Err(format!("expected a string at index {}", -1.0 - total));
+        }
+        let mut units = vec![0; total as usize];
+        __tsrs_read_strings(array, &mut units);
+        // Cuts one string after another off the front.
+        let mut rest = &units[..];
+        let strings = lengths.into_iter().map(|length| {
+            let (one, after) = rest.split_at(length as usize);
+            rest = after;
+            Str::from_units(one.to_vec())
+        });
+        Ok(strings.collect())
     }
 
     fn new_array(items: &[Str]) -> js_sys::Array {
-        items.iter().map(str_to_js).collect()
+        let mut lengths = Vec::with_capacity(items.len());
+        let mut units = Vec::new();
+        for item in items {
+            lengths.push(item.units().len() as u32);
+            units.extend_from_slice(item.units());
+        }
+        __tsrs_new_strings(&lengths, &units)
     }
 
     fn unchanged(&self, before: &Str) -> bool {

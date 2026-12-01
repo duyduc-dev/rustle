@@ -55,11 +55,14 @@ for (const method of methods) {
 
 // JSON cannot hold NaN, Infinity or -0, so they are written as {"num": "NaN"},
 // and `undefined` as {"undefined": true}. {"frozen": [...]} is an array that
-// cannot be changed, and {"arg": 0} the very value of the first argument.
+// cannot be changed, {"repeat": ["ab", 3]} a string repeated, and {"arg": 0} the
+// very value of the first argument.
 const value = (written) => {
   if (Array.isArray(written)) return written.map(value);
   if (written?.undefined) return undefined;
   if (written?.frozen) return Object.freeze(value(written.frozen));
+  // A string has a `repeat` of its own.
+  if (typeof written === "object" && written?.repeat) return written.repeat[0].repeat(written.repeat[1]);
   return written?.num === undefined ? written : Number(written.num);
 };
 /** The arguments of one call, made afresh, since a call may change them. */
