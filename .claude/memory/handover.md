@@ -5,17 +5,19 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M40 are done. Fast tests, format, clippy
-and `tsc` were clean after M40 on Linux (WSL); the server end-to-end test is
-unreliable there (failed in 3 of 3 full runs and 1 of 16 runs alone).
+State on 2026-12-01: milestones M1 to M40 are done. All checks were clean after
+M40 on Linux (WSL), including 3 full end-to-end runs once the server test was
+given more time.
 
-**Recommended next:** find why `serve_rebuilds_and_reloads_the_page` fails,
-mostly among the other tests (it gives up waiting). Start in `tests/dom/serve.mjs` and
-`tests/dom/chrome.mjs`.
+**Recommended next:** programs of more than one file, with `import` between them.
+Today a program is one file. Proposed to the user, not started. It involves
+choices (which forms of `import`, how names are resolved), so give a short plan
+first.
 
-**Why this one:** each milestone ends with a full run, which should be clean.
+**Why this one:** both of the user's targets need it (see [[history]]), and the
+server phase still waits for them to start it.
 
-**How to apply:** on "continue" or "ok", do it, following
+**How to apply:** on "continue" or "ok", give that plan, following
 [[autonomous-milestones]].
 
 Open questions that need the user:

@@ -67,8 +67,11 @@ try {
   chrome = await browser(work);
   const { inPage } = chrome;
   const buttons = () => inPage(() => [...document.querySelectorAll("#app button")].map((b) => b.textContent).join(" "));
+  // What waits for a build gets a minute, as `server.printed` gives one: other
+  // tests may keep the machine busy.
+  const built = (condition, what, ...args) => chrome.within(60, condition, what, ...args);
   const shows = (text) =>
-    chrome.until(
+    built(
       (text) => [...document.querySelectorAll("#app button")].some((b) => b.textContent === text),
       `a "${text}" button`,
       text,
@@ -153,7 +156,7 @@ try {
     join(work, "broken.ts"),
     'export function main(): void {\n  document.createElement("p");\n}\n',
   );
-  await chrome.until("() => document.getElementById('status')?.textContent === 'Ready.'", "the first build");
+  await built("() => document.getElementById('status')?.textContent === 'Ready.'", "the first build");
 
   if (failures.length === 0) {
     console.log(`${checks} serve checks passed; a change reached the page in ${seconds.toFixed(1)} s`);

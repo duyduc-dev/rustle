@@ -52,12 +52,12 @@ Last updated 2026-12-01.
 | M40 exports that take and return `null` and `undefined` | done |
 | Native and server phase | not to be started until the author says so |
 
-At the end of M40 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy`
-and `tsc` were clean, the random-program tests of `sweep.sh 1` found nothing,
-and 39 of 40 end-to-end tests passed. The server test
-(`serve_rebuilds_and_reloads_the_page`) is unreliable there: it failed in all 3
-full runs, waiting for a button, and in 1 of 16 runs on its own, waiting for the
-first build. The reason is not known.
+After M40 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
+were clean, and the random-program tests of `sweep.sh 1` found nothing. The
+server test failed there on a busy machine: it gave a rebuild 5 seconds, and
+headless Chrome sometimes stayed on the page before when asked for a new one
+(why is not known). With longer waits for builds and pages, and asking again, all
+40 end-to-end tests passed in 3 full runs.
 
 ## How the work goes on
 
@@ -67,9 +67,11 @@ is empty, until they say stop. The native and server phase still waits for them.
 
 ## Next steps
 
-Recommended next: find why the server test fails on Linux, mostly among the
-other tests, so that a full run can be trusted again. Arrays and objects across the export
-boundary need the author's choice, since they would be copied.
+Recommended next, proposed to the author and not started: programs of more than
+one file, with `import` and `export` between them. Both of the author's targets
+need it: faster code in the browser, and later a server program in Rust. Then
+number arrays across the export boundary, which needs the author's choice since
+they would be copied, and a demo to measure.
 
 `try`/`catch` changes how all the generated code looks, so it waits for the
 author's choice. Ideas, roughly by how much a program is likely to want them:

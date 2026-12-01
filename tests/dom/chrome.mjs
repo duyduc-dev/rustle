@@ -85,13 +85,30 @@ export async function browser(work) {
     // Marks this load, so that the page before it cannot answer.
     const mark = `${Math.random()}`;
     url.searchParams.set("at", mark);
-    await send("Page.navigate", { url: url.href });
-    await until(`(mark) => location.search.includes(mark) && (${ready})()`, path, mark);
+    // On a busy machine headless Chrome has stayed on the page before, so it is
+    // asked again while it has not left. A new page can also be slow to load.
+    for (let attempt = 1; ; attempt++) {
+      const arrived = await inPage((mark) => location.search.includes(mark), mark).catch(() => false);
+      if (!arrived) {
+        if (attempt > 1) console.log(`still on the page before: asking for ${path} again`);
+        await send("Page.navigate", { url: url.href });
+      }
+      try {
+        return await within(10, `(mark) => location.search.includes(mark) && (${ready})()`, path, mark);
+      } catch (error) {
+        if (attempt === 6) throw error;
+      }
+    }
   }
 
   /** Waits until `condition`, run in the page, returns true. */
   async function until(condition, what, ...args) {
-    for (let i = 0; i < 200; i++) {
+    await within(5, condition, what, ...args);
+  }
+
+  /** `until`, for what may take `seconds`, such as a build on a busy machine. */
+  async function within(seconds, condition, what, ...args) {
+    for (let i = 0; i < seconds * 40; i++) {
       await sleep(25);
       if (await inPage(condition, ...args).catch(() => false)) return;
     }
@@ -103,7 +120,7 @@ export async function browser(work) {
     server.close();
   }
 
-  return { inPage, open, until, close, send };
+  return { inPage, open, until, within, close, send };
 }
 
 /**
