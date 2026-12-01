@@ -32,8 +32,9 @@ fn programs_build_without_warnings() {
     ];
     for (name, source) in programs {
         std::fs::write(work_dir.join(format!("{name}.ts")), source).unwrap();
-        // The crate is built again, so that its warnings are printed again.
-        let _ = std::fs::remove_dir_all(work_dir.join("build"));
+        // The program's crate is built again, so that its warnings are printed
+        // again. The libraries beside it stay compiled.
+        let _ = std::fs::remove_dir_all(work_dir.join("build").join(name));
         let output = Command::new(env!("CARGO_BIN_EXE_tsrs"))
             .arg("build")
             .arg(format!("{name}.ts"))

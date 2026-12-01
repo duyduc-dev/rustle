@@ -10,6 +10,11 @@ mod warnings;
 
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Builds in one folder share what Cargo compiles, which only one build at a
+/// time may use. With a few folders, as many tests can build at once.
+const FOLDERS: usize = 4;
 
 pub(crate) fn run(command: &mut Command) {
     let status = command.status().expect("cannot start the command");
@@ -23,9 +28,15 @@ pub(crate) fn compare_with_js(source: &str, cases: &str) {
 
 pub(crate) fn compare(source: &str, cases: &str, build_flags: &[&str]) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // Tests take the folders in turn. An atomic number can be changed by many
+    // threads at once.
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let folder = NEXT.fetch_add(1, Ordering::Relaxed) % FOLDERS;
     // A scratch folder that Cargo provides to integration tests. Builds with
     // flags get their own, so that they do not replace each other's results.
-    let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(build_flags.concat());
+    let work_dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("run{folder}"))
+        .join(build_flags.concat());
     std::fs::create_dir_all(&work_dir).unwrap();
     let source = root.join(source);
     let name = source.file_stem().unwrap().to_str().unwrap();

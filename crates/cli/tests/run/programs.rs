@@ -89,7 +89,7 @@ fn strings_match_js_or_stop() {
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn quick_builds_match_js() {
-    for name in [
+    let programs = [
         "overflow",
         "float_division",
         "integers",
@@ -99,13 +99,20 @@ fn quick_builds_match_js() {
         "maps",
         // Whether the program keeps an array is told by counting its handles.
         "array_exports",
-    ] {
-        compare(
-            &format!("tests/run/{name}.ts"),
-            &format!("tests/run/{name}.cases.json"),
-            &["--quick"],
-        );
-    }
+    ];
+    // A thread for each, like running promises side by side. The scope waits for
+    // all of them, and fails if one does.
+    std::thread::scope(|scope| {
+        for name in programs {
+            scope.spawn(move || {
+                compare(
+                    &format!("tests/run/{name}.ts"),
+                    &format!("tests/run/{name}.cases.json"),
+                    &["--quick"],
+                );
+            });
+        }
+    });
 }
 
 #[test]

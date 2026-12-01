@@ -67,6 +67,12 @@ The server test had failed on a busy machine: it gave a rebuild 5 seconds, and
 headless Chrome sometimes stayed on the page before when asked for a new one
 (why is not known). It now waits longer and asks again.
 
+Since then several builds run at once. All checks took about 8 minutes on that
+machine, down from 19: the end-to-end tests about 130 s (279 s before) and
+`DOM=1 sweep.sh 1` 350 s (858 s). The biggest single gain was a test of build
+warnings, which had compiled the libraries from nothing for each program. A first
+run of the end-to-end tests, with nothing compiled, takes longer.
+
 ## How the work goes on
 
 On 2026-12-01 the author asked for the recommended item to be picked and

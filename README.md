@@ -1932,6 +1932,11 @@ cargo test -- --ignored     # slow: builds Wasm and compares it with plain JS
 - **Runtime library** (`crates/rt-core`): `Str` and `Array` tested natively.
 - **Random programs** ([tools/fuzz](tools/fuzz/README.md)): run by hand.
 
+The slow tests build several programs at once. `cargo test -- --ignored` keeps
+four folders in `target/tmp`, since Cargo lets one build at a time use a folder,
+so a first run takes longer than later ones. `sweep.sh` runs four random tests at
+once; `JOBS=2` makes that fewer, to use less memory.
+
 Checks:
 
 ```sh

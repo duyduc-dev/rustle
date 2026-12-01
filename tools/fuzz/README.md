@@ -5,8 +5,9 @@ behaves like JavaScript. They are run by hand, not by `cargo test`. They need
 Python 3, Node and wasm-pack.
 
 `sh tools/fuzz/sweep.sh 1 2 3` runs the program generators and the narrowing
-attacks below for each seed, and with `DOM=1` the page tests too. To run one by
-hand:
+attacks below for each seed, and with `DOM=1` the page tests too. It runs four at
+once and prints each as it finishes; `JOBS=2` runs fewer, to use less memory. To
+run one by hand:
 
 Set these up once, from the repository root. Work folders go outside the
 repository.
