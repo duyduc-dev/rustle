@@ -35,8 +35,10 @@ pub struct LoopVariable {
 /// The cases of a `switch` that share one body.
 #[derive(Debug, Clone)]
 pub struct Case {
-    /// The members of the union that lead here.
+    /// The members of the union, or the texts, that lead here.
     pub members: Vec<String>,
+    /// The numbers that lead here.
+    pub numbers: Vec<f64>,
     pub is_default: bool,
     pub body: Vec<Stmt>,
 }

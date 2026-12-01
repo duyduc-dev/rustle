@@ -10,6 +10,7 @@ mod helpers;
 mod math_helpers;
 mod names;
 mod needs;
+mod number_switch;
 mod objects;
 mod program;
 mod recursion;

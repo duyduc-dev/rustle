@@ -5,14 +5,17 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M51 are done. All checks were clean after
-M51 on macOS (Apple silicon).
+State on 2026-12-01: milestones M1 to M52 are done. All checks were clean after
+M52 on macOS (Apple silicon).
 
-**Recommended next:** M52, `switch` on a number.
+**Recommended next:** M53, arrow functions in callbacks without types, such as
+`items.map((x) => x * 2)`: parameter types from the method called, the return
+type from the body, whole numbers giving `number` as in M45.
 
-**Why this one:** common, small, and Node can run it.
+**Why this one:** most TypeScript writes callbacks this way, so it removes the
+rejection a user is likeliest to meet.
 
-**How to apply:** offered after M51, with an example (see [[history]]); do it on
+**How to apply:** offered after M52, with an example (see [[history]]); do it on
 "ok" or "continue", following [[autonomous-milestones]].
 
 Open questions that need the user:

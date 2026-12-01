@@ -1,16 +1,18 @@
 //! `switch`.
 
 use crate::ast::Case;
+use crate::ast::Label;
 use crate::ast::StmtKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, Expression};
 use oxc_span::GetSpan;
+use oxc_syntax::operator::UnaryOperator;
 use std::collections::HashMap;
 
 impl Lowerer {
     /// `switch (value.kind) { case "a": ... }`, or `switch (value)` where the
-    /// value is a string.
+    /// value is a string or a number.
     pub(crate) fn switch(&mut self, node: &js::SwitchStatement) -> Lowered<StmtKind> {
         let (subject, on_kind) = match node.discriminant.without_parentheses() {
             object @ Expression::Identifier(_) => (Some(object), false),
@@ -49,14 +51,11 @@ impl Lowerer {
             match &case.test {
                 None => is_default = true,
                 Some(test) => {
-                    let text = match test.without_parentheses() {
-                        Expression::StringLiteral(literal) => literal.value.as_str(),
-                        _ => None,
+                    let Some(label) = label(test.without_parentheses()) else {
+                        let message = "each `case` must be a string or a number, written out";
+                        return Err(self.error(test.span(), message));
                     };
-                    let Some(text) = text else {
-                        return Err(self.error(test.span(), "each `case` must be a string"));
-                    };
-                    tags.push((text.to_string(), self.position(test.span())));
+                    tags.push((label, self.position(test.span())));
                 }
             }
             // A label without statements shares the next one's body.
@@ -85,5 +84,22 @@ impl Lowerer {
             on_kind,
             cases,
         })
+    }
+}
+
+/// A literal text or number.
+fn label(test: &Expression) -> Option<Label> {
+    match test {
+        Expression::StringLiteral(literal) => {
+            Some(Label::Text(literal.value.as_str()?.to_string()))
+        }
+        Expression::NumericLiteral(literal) => Some(Label::Number(literal.value)),
+        Expression::UnaryExpression(node) if node.operator == UnaryOperator::UnaryNegation => {
+            match node.argument.without_parentheses() {
+                Expression::NumericLiteral(literal) => Some(Label::Number(-literal.value)),
+                _ => None,
+            }
+        }
+        _ => None,
     }
 }

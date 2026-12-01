@@ -112,10 +112,18 @@ pub enum StmtKind {
     },
 }
 
+/// What one `case` names.
+#[derive(Debug, Clone)]
+pub enum Label {
+    Text(String),
+    /// A number written as such, perhaps after `-`.
+    Number(f64),
+}
+
 /// The cases that share one body, such as `case "a": case "b": ...`.
 #[derive(Debug, Clone)]
 pub struct Case {
-    pub tags: Vec<(String, Pos)>,
+    pub tags: Vec<(Label, Pos)>,
     /// `default:` is one of the labels. Only the last case can have it.
     pub is_default: bool,
     pub body: Vec<Stmt>,

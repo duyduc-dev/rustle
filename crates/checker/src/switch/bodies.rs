@@ -44,6 +44,7 @@ impl Checker {
             }
             checked.push(typed::Case {
                 members: members.clone(),
+                numbers: Vec::new(),
                 is_default: case.is_default,
                 body,
             });

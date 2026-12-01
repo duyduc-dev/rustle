@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M51, getters and setters.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M52, `switch` on a number.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -158,7 +158,7 @@ fn sumTo(n: f64) -> f64 {
   functions too); [variables](#variables-without-a-type) may leave them out.
 - Statements: `let`, `const`, assignment (`=`, `+=`, `-=`, `*=`, `/=`, `%=`,
   and the [others](#bit-operators-do-while-and-short-assignments)),
-  `++`/`--`, `if`/`else`, `switch` on a `kind` or a string, `while`, `do ... while`, `for`,
+  `++`/`--`, `if`/`else`, `switch` on a `kind`, a string or a [number](#switch-on-a-number), `while`, `do ... while`, `for`,
   `for ... of`, `break`, `continue`, `return`, [`throw`](#throw), blocks, calls.
 - Expressions: `+ - * / % **`, `& | ^ ~ << >> >>>`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
   `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
@@ -765,6 +765,51 @@ greet(__default0());  // a call inside the file that leaves the argument out
   also gets that value, where plain JavaScript would pass `null` on. This is not
   so for a type [with `null` or `undefined`](#exports-that-may-be-empty).
 - Not supported: defaults of arrow functions, and rest parameters.
+
+## `switch` on a number
+
+```ts
+export function status(code: i32): string {
+  switch (code) {
+    case 200:
+    case 201:
+      return "ok";
+    case -1:
+      return "none";
+    default:
+      return "other";
+  }
+}
+```
+
+```rust
+fn status(code: i32) -> Str {
+    match code {
+        200 | 201 => {
+            return Str::ascii("ok");
+        }
+        -1 => {
+            return Str::ascii("none");
+        }
+        _ => {
+            return Str::ascii("other");
+        }
+    }
+}
+```
+
+`match` picks an arm as `switch` picks a `case`; `|` lists several values for one
+arm, and `_` is every other value. It works on a `number` too, where it compares
+as `===` does: `-0` is `0`, and `NaN` matches no case.
+
+- Each `case` is a number written out, perhaps after `-`: not a constant or a
+  calculation.
+- An `i32` can only have cases that are whole numbers it can hold.
+- As with other `switch`es, a `case` with statements must end with `break`,
+  `return` or `continue`, and `default` must come last.
+- Only a `default` makes some case always match, so a function that ends with
+  such a `switch` needs one.
+- The subject must be a variable: copy a property into a `const` first.
 
 ## `throw`
 

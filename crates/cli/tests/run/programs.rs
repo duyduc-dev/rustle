@@ -38,6 +38,15 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn number_switch_matches_js() {
+    compare_with_js(
+        "tests/run/number_switch.ts",
+        "tests/run/number_switch.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn accessors_match_js() {
     compare_with_js("tests/run/accessors.ts", "tests/run/accessors.cases.json");
 }
@@ -160,6 +169,8 @@ fn quick_builds_match_js() {
         "math",
         "operators",
         "maps",
+        // `match` on a `f64`.
+        "number_switch",
         // Whether the program keeps an array is told by counting its handles.
         "array_exports",
     ];

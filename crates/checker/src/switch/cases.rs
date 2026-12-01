@@ -3,7 +3,7 @@
 use crate::state::Checker;
 use crate::switch::Subject;
 use std::collections::BTreeSet;
-use tsrs_frontend::ast;
+use tsrs_frontend::ast::{self, Label};
 
 impl Checker {
     /// For each case, the members its labels name. Wrong labels are reported
@@ -18,7 +18,15 @@ impl Checker {
         let mut members_of_cases = Vec::new();
         for case in cases {
             let mut members = Vec::new();
-            for (tag, tag_pos) in &case.tags {
+            for (label, tag_pos) in &case.tags {
+                let tag = match label {
+                    Label::Text(tag) => tag,
+                    Label::Number(number) => {
+                        let message = format!("`{name}.kind` is never {number}");
+                        self.fail::<()>(*tag_pos, message);
+                        continue;
+                    }
+                };
                 let Some(member) = self.member_with_tag(&subject.all, tag) else {
                     self.fail::<()>(*tag_pos, format!("`{name}.kind` is never \"{tag}\""));
                     continue;

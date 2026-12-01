@@ -57,7 +57,7 @@ fn switch_on_a_string_is_checked() {
     );
     expect_one(
         "switch (n) { case \"a\": break; }",
-        "`switch` needs a string, found `i32`",
+        "`n` is a number: this `case` is not",
     );
     expect_one(
         "switch (s) { case \"a\": t(m); case \"b\": break; }",

@@ -39,7 +39,7 @@ splitting a TS class across files.
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
 | `statements/` | Statements. Files: `assign`, `branches`, `counters`, `declare`, `dispatch`, `for_of`, `globals`, `iterable`, `loops`, `returns` |
-| `switch/` | `switch` on the `kind` of a union. Files: `after`, `bodies`, `cases`, `returns`, `statement`, `subject`, `texts` |
+| `switch/` | `switch`. Files: `after`, `bodies`, `cases`, `numbers`, `returns`, `statement`, `subject`, `texts` |
 | `type_name.rs` | How a type is written in source. |
 | `typed/` | The typed tree: what the checker produces and `codegen` consumes. Files: `collections`, `expr`, `expressions`, `lists`, `program`, `statements`, `strings`, `whole` |
 
@@ -63,6 +63,7 @@ splitting a TS class across files.
 | `statements/` | Statements. Files: `assign`, `branches`, `declare`, `dispatch`, `for_of`, `jumps`, `loops`, `once`, `simple` |
 | `stops.rs` | The `__stops.rs` module written into generated crates. |
 | `switch.rs` | `switch` on the `kind` of a union, written as `match`. |
+| `number_switch.rs` | `switch` on a number. |
 | `text_switch.rs` | `switch` on a string. |
 | `types/` | How source types are written in Rust. Files: `kinds`, `text` |
 | `unions/` | Unions, which become Rust enums. Files: `access`, `convert`, `declare`, `members`, `names` |

@@ -1,11 +1,11 @@
-//! `switch` on a string.
+//! `switch` on a string, and what it shares with one on a number.
 
 use crate::narrow;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
 use std::collections::{BTreeSet, HashSet};
-use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, ExprKind, Label, Pos, Type};
 
 /// The texts a subject can be, or `None` for any string.
 type Texts = Option<BTreeSet<String>>;
@@ -20,7 +20,14 @@ impl Checker {
         subject: &ast::Expr,
         cases: &[ast::Case],
     ) -> Option<typed::StmtKind> {
-        let (name, value, texts) = self.text_subject(pos, subject)?;
+        let ExprKind::Variable { id: variable, name } = &subject.kind else {
+            return self.fail(pos, "`switch` is only supported on a variable");
+        };
+        let value = self.read(*variable, name);
+        if matches!(value.ty, Type::Number | Type::I32) {
+            return self.number_switch(id, value, name, cases);
+        }
+        let texts = self.text_subject(pos, subject, name, &value.ty)?;
         let listed = self.case_texts(name, &texts, cases);
         let remaining: Texts = texts.map(|mut texts| {
             for text in listed.iter().flatten() {
@@ -43,29 +50,28 @@ impl Checker {
         })
     }
 
-    fn text_subject<'a>(
+    /// The texts a subject that is no number can be.
+    fn text_subject(
         &mut self,
         pos: Pos,
-        subject: &'a ast::Expr,
-    ) -> Option<(&'a str, typed::Expr, Texts)> {
-        let ExprKind::Variable { id, name } = &subject.kind else {
-            return self.fail(pos, "`switch` is only supported on a variable");
-        };
-        let value = self.read(*id, name);
-        let texts = match &value.ty {
-            Type::Text(texts) => Some(texts.iter().cloned().collect()),
-            Type::String => None,
-            Type::Nullable(..) => return self.may_be_null(subject, &value.ty),
+        subject: &ast::Expr,
+        name: &str,
+        ty: &Type,
+    ) -> Option<Texts> {
+        match ty {
+            Type::Text(texts) => Some(Some(texts.iter().cloned().collect())),
+            Type::String => Some(None),
+            Type::Nullable(..) => self.may_be_null(subject, ty),
             Type::Tagged(_) => {
                 let message = format!("to `switch` on a union, write `switch ({name}.kind)`");
-                return self.fail(pos, message);
+                self.fail(pos, message)
             }
             other => {
                 let found = type_name(other);
-                return self.fail(pos, format!("`switch` needs a string, found `{found}`"));
+                let message = format!("`switch` needs a string or a number, found `{found}`");
+                self.fail(pos, message)
             }
-        };
-        Some((name, value, texts))
+        }
     }
 
     /// The texts each case names. Wrong ones are reported and left out.
@@ -74,7 +80,12 @@ impl Checker {
         let mut listed = Vec::new();
         for case in cases {
             let mut own = Vec::new();
-            for (text, pos) in &case.tags {
+            for (label, pos) in &case.tags {
+                let Label::Text(text) = label else {
+                    let message = format!("`{name}` is a string: this `case` is not");
+                    self.fail::<()>(*pos, message);
+                    continue;
+                };
                 if texts.as_ref().is_some_and(|texts| !texts.contains(text)) {
                     self.fail::<()>(*pos, format!("`{name}` is never \"{text}\""));
                 } else if !seen.insert(text.clone()) {
@@ -99,23 +110,37 @@ impl Checker {
         let mut assigned = HashSet::new();
         let mut checked = Vec::new();
         for (index, (case, members)) in cases.iter().zip(listed).enumerate() {
-            self.narrowed = entry.clone();
-            let body = self.block(&case.body);
+            let body = self.flat_case(cases, index, &entry);
             narrow::assigned(&case.body, &mut assigned);
-            if index + 1 < cases.len() && !narrow::jumps_away(&self.exhaustive, &case.body) {
-                self.fail_with_help::<()>(
-                    case.pos,
-                    "this `case` runs into the next one",
-                    "end it with `break`, `return` or `continue`",
-                );
-            }
             checked.push(typed::Case {
                 members,
+                numbers: Vec::new(),
                 is_default: case.is_default,
                 body,
             });
         }
         self.narrowed = narrow::without(&entry, &assigned);
         checked
+    }
+
+    /// The body of a case that says nothing about its subject. It starts from
+    /// what was known before the `switch`, and must not run into the next one.
+    pub(crate) fn flat_case(
+        &mut self,
+        cases: &[ast::Case],
+        index: usize,
+        entry: &narrow::Narrowed,
+    ) -> Vec<typed::Stmt> {
+        let case = &cases[index];
+        self.narrowed = entry.clone();
+        let body = self.block(&case.body);
+        if index + 1 < cases.len() && !narrow::jumps_away(&self.exhaustive, &case.body) {
+            self.fail_with_help::<()>(
+                case.pos,
+                "this `case` runs into the next one",
+                "end it with `break`, `return` or `continue`",
+            );
+        }
+        body
     }
 }

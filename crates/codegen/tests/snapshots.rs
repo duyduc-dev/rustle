@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn number_switch() {
+    check("tests/run/number_switch.ts");
+}
+
+#[test]
 fn accessors() {
     check("tests/run/accessors.ts");
 }

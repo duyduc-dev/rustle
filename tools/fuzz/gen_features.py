@@ -317,7 +317,7 @@ class Program:
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
                  "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter"]
         if depth > 0:
-            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted"]
+            kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes"]
         kind = R.choice(kinds)
         if kind == "trace":
             return [f"{pad}trace += `${{{R.choice([self.number(d), self.string(d)])}}};`;"]
@@ -397,6 +397,21 @@ class Program:
             i = self.name("i")
             return [f"{pad}for (let {i}: i32 = 0; {i} < {R.randint(1, 3)}; {i}++) {{"] \
                 + self.block(depth - 1, indent + 1) + [f"{pad}}}"]
+        if kind == "codes":
+            n = self.name("q")
+            ty, value = R.choice([("i32", f"{self.number(d)} % 5 - 1"), ("number", f"({self.number(d)} % 7) / 2 - 1")])
+            numbers = ["-1", "0", "1", "2", "3"] if ty == "i32" else ["-1", "-0.5", "0", "0.5", "1", "1.5", "2"]
+            lines = [f"{pad}{{", f"{pad}  const {n}: {ty} = {value};", f"{pad}  switch ({n}) {{"]
+            picked = R.sample(numbers, R.randint(1, 4))
+            for case in picked:
+                if R.random() < 0.25 and case != picked[-1]:
+                    lines.append(f"{pad}    case {case}:")
+                    continue
+                lines += [f"{pad}    case {case}: {{"] + self.block(depth - 1, indent + 3, 2) \
+                    + [f"{pad}      break;", f"{pad}    }}"]
+            if R.random() < 0.5:
+                lines += [f"{pad}    default: {{", f"{pad}      trace += \"#\";", f"{pad}    }}"]
+            return lines + [f"{pad}  }}", f"{pad}}}"]
         if kind == "counted":
             return self.counted(depth, pad, indent)
         if kind == "entries":

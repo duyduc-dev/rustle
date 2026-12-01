@@ -188,10 +188,12 @@ fn rejects_unsupported_switch_syntax() {
     expect_body_error("switch (n + 1) { default: break; }", subject);
     expect_body_error("switch (a.b.kind) { default: break; }", subject);
     expect_body_error("switch (n.kind) {}", "this `switch` has no cases");
-    expect_body_error(
-        "switch (n.kind) { case 1: break; }",
-        "each `case` must be a string",
-    );
+    for case in ["n", "n + 1", "-n", "true", "null", "`a`"] {
+        expect_body_error(
+            &format!("switch (n) {{ case {case}: break; }}"),
+            "each `case` must be a string or a number, written out",
+        );
+    }
     expect_body_error(
         "switch (n.kind) { default: return; case \"a\": return; }",
         "`default` must come last",

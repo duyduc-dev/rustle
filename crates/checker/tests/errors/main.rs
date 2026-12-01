@@ -8,6 +8,7 @@ mod functions;
 mod inference;
 mod modules;
 mod nullable;
+mod number_switch;
 mod object_unions;
 mod objects;
 mod operators;
