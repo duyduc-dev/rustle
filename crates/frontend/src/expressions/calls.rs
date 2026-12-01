@@ -89,6 +89,9 @@ impl Lowerer {
                 if !member.optional || self.substitute(member.object.span()).is_some() =>
             {
                 let method = member.property.name.as_str();
+                if let Some(found) = self.static_member(member)? {
+                    return self.static_call(&found, node, member);
+                }
                 self.check_known_object(&member.object, method)?;
                 Ok(ExprKind::MethodCall {
                     object: Box::new(self.expression(&member.object)?),

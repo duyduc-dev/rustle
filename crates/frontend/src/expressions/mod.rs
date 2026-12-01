@@ -16,6 +16,7 @@ mod operator_kinds;
 mod operators;
 mod optional;
 mod queries;
+mod statics;
 mod unsupported;
 
 pub(crate) use operators::*;

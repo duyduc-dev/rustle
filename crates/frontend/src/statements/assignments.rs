@@ -53,12 +53,7 @@ impl Lowerer {
                         }
                     }
                     AssignmentTarget::StaticMemberExpression(member) if !member.optional => {
-                        StmtKind::AssignField {
-                            object: self.expression(&member.object)?,
-                            field: member.property.name.to_string(),
-                            op,
-                            value: self.expression(&node.right)?,
-                        }
+                        self.member_assignment(member, op, |this| this.expression(&node.right))?
                     }
                     _ => return Err(self.error(span, BAD_TARGET)),
                 }
@@ -87,12 +82,7 @@ impl Lowerer {
                         }
                     }
                     SimpleAssignmentTarget::StaticMemberExpression(member) if !member.optional => {
-                        StmtKind::AssignField {
-                            object: self.expression(&member.object)?,
-                            field: member.property.name.to_string(),
-                            op,
-                            value: one,
-                        }
+                        self.member_assignment(member, op, |_| Ok(one))?
                     }
                     _ => return Err(self.error(span, BAD_TARGET)),
                 }

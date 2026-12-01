@@ -16,6 +16,15 @@ pub(crate) enum TypeSource<'a, 'b> {
     Class(&'b js::Class<'a>),
 }
 
+impl<'a, 'b> TypeSource<'a, 'b> {
+    pub(crate) fn class(&self) -> Option<&'b js::Class<'a>> {
+        match self {
+            TypeSource::Class(node) => Some(node),
+            _ => None,
+        }
+    }
+}
+
 impl Lowerer {
     /// Records a type's name, before any type is lowered, so that types can refer
     /// to each other in any order.

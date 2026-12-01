@@ -7,6 +7,7 @@ mod modules;
 mod names;
 mod page;
 mod reporting;
+mod statics;
 mod syntax;
 mod types;
 

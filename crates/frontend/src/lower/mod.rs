@@ -16,10 +16,12 @@ mod function_body;
 mod functions;
 mod globals;
 mod imports;
+mod initializer;
 mod lowerer;
 mod program;
 mod reserved;
 mod setup;
+mod statics;
 mod top_level;
 
 pub(crate) use const_functions::*;
@@ -29,4 +31,5 @@ pub(crate) use functions::*;
 pub(crate) use lowerer::*;
 pub(crate) use program::*;
 pub(crate) use reserved::*;
+pub(crate) use statics::*;
 pub(crate) use top_level::*;

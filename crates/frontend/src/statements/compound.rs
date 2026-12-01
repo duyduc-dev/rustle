@@ -85,12 +85,9 @@ impl Lowerer {
             AssignmentTarget::AssignmentTargetIdentifier(target) => {
                 self.assignment(target.name.as_str(), target.span, AssignOp::Set, value)?
             }
-            AssignmentTarget::StaticMemberExpression(member) => StmtKind::AssignField {
-                object: self.expression(&member.object)?,
-                field: member.property.name.to_string(),
-                op: AssignOp::Set,
-                value,
-            },
+            AssignmentTarget::StaticMemberExpression(member) => {
+                self.member_assignment(member, AssignOp::Set, |_| Ok(value))?
+            }
             _ => unreachable!("only these two get this far"),
         };
         let assign = Stmt { pos, kind: assign };

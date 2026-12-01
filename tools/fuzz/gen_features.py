@@ -68,6 +68,21 @@ class Holder {
   }
 }
 
+class Tally {
+  static count: i32 = 0;
+  static marks: string = "";
+  static readonly step: i32 = 3;
+  static held: Item | null = null;
+  private static calls: i32 = 0;
+
+  static add(label: string): i32 {
+    Tally.calls++;
+    Tally.marks = (Tally.marks + label).slice(-12);
+    Tally.count = (Tally.count + Tally.step) % 101;
+    return Tally.count + (Tally.calls > 0 ? 1 : 0);
+  }
+}
+
 // Takes its arguments apart, then changes the objects they came from.
 function taken({ n, tag: t, list, mode }: Item, other: Item, { n: m, extra }: Item = make(tick("T"))): string {
   const before = `${n}${t}${list.length}${mode}`;
@@ -283,7 +298,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted"]
         kind = R.choice(kinds)
@@ -293,6 +308,11 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "tally":
+            return [f"{pad}" + R.choice([f"Tally.count = {self.number(d)} % 101;", f"Tally.count += Tally.add({self.string(d)});",
+                                        f"Tally.held = {self.nullable(d)};", f"Tally.marks += Tally.marks.length > 9 ? \"\" : \"m\";",
+                                        f"trace += `${{Tally.held?.tag ?? \"-\"}}${{Tally.add(\"x\")}}`;", "Tally.count++;"]),
+                    f"{pad}trace += `<${{Tally.count}},${{Tally.marks}},${{Tally.step}}>`;"]
         if kind == "taken":
             first = self.item(d)
             second = R.choice([first, self.item(d)])
@@ -393,7 +413,7 @@ program = Program()
 text = HEADER.split("\n")
 calls = {}
 for index in range(80):
-    body = ["  counter = 0;", '  trace = "";', "  let one: Item = make(k);", "  let two: Item = make(5);",
+    body = ["  counter = 0;", '  trace = "";', "  Tally.count = k % 5;", '  Tally.marks = "";', "  Tally.held = null;", "  let one: Item = make(k);", "  let two: Item = make(5);",
             "  const items: Item[] = [one, two, make(9)];", "  let maybe: Item | null = k % 2 === 0 ? two : null;",
             "  let nums: i32[] = [k, 4];", f"  let text: string = {R.choice(TEXTS)};",
             f"  let mode: Mode = {R.choice(MODES)};", "  const set: Set<i32> = new Set<i32>([k]);",

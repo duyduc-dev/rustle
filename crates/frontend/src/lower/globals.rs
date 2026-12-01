@@ -1,15 +1,8 @@
 //! Variables declared at the top of a file.
 
-use crate::ast::{
-    Annotation, AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind,
-};
-use crate::lower::{Binding, GlobalName, Initials, Lowered, Lowerer};
+use crate::ast::{Annotation, Expr, ExprKind, Stmt, StmtKind};
+use crate::lower::{Binding, GlobalName, Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern, VariableDeclarationKind};
-use oxc_span::GetSpan;
-use std::collections::HashMap;
-
-/// The name of the function that gives the variables their first values.
-const INITIALIZER: &str = "__init_globals";
 
 impl Lowerer {
     /// Records the names, so that functions can use them.
@@ -45,98 +38,6 @@ impl Lowerer {
         Ok(())
     }
 
-    /// The variables with their types, and the function that gives them their
-    /// first values. Each may use only those before it. With each declaration
-    /// comes the file it is in.
-    pub(crate) fn lower_globals(
-        &mut self,
-        declarations: &[(usize, &js::VariableDeclaration)],
-    ) -> Lowered<(Vec<Global>, Option<Function>, Initials)> {
-        let mut globals = Vec::new();
-        let mut body = Vec::new();
-        let mut initials = Initials::default();
-        let Some(&(first_file, first)) = declarations.first() else {
-            return Ok((globals, None, initials));
-        };
-        self.current = first_file;
-        let pos = self.position(first.span);
-        // The initializers are the body of a function of their own.
-        self.in_initializer = true;
-        self.begin_function();
-        self.scopes.push(HashMap::new());
-        let declarators = declarations
-            .iter()
-            .flat_map(|&(file, node)| node.declarations.iter().map(move |one| (file, one)));
-        for (file, declarator) in declarators {
-            self.current = file;
-            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-                unreachable!("`declare_globals` has rejected anything else");
-            };
-            let written = id.name.as_str();
-            let name = self.own_name(written);
-            // As in TS, a class takes the name for values too. An interface
-            // does not. Which types are classes is known by now.
-            if self.types.get(&name) == Some(&TypeKind::Class) {
-                return Err(self.error(id.span, format!("`{written}` is declared twice")));
-            }
-            let ty = match &declarator.type_annotation {
-                Some(annotation) => {
-                    let ty = self.value_type(&annotation.type_annotation)?;
-                    self.global_types.insert(name.clone(), ty.clone());
-                    Annotation::Written(ty)
-                }
-                None => Annotation::FromValue {
-                    constant: self.globals[&name].constant,
-                },
-            };
-            let Some(init) = &declarator.init else {
-                let message = format!("variable `{written}` needs an initial value");
-                return Err(self.error(id.span, message));
-            };
-            let pos = self.position(init.span());
-            self.initializer_calls = false;
-            let value = self.expression(init)?;
-            let place = (file, declarator.span.start);
-            initials.places.push(place);
-            if self.initializer_calls {
-                initials.calling.push(place);
-            }
-            if let Some(global) = self.globals.get_mut(&name) {
-                global.ready = true;
-            }
-            body.push(Stmt {
-                pos,
-                kind: StmtKind::AssignGlobal {
-                    name: name.clone(),
-                    op: AssignOp::Set,
-                    value,
-                },
-            });
-            globals.push(Global { name, ty });
-        }
-        self.scopes.pop();
-        self.in_initializer = false;
-        let mut initializer = self.empty_initializer(pos);
-        initializer.body = body;
-        Ok((globals, Some(initializer), initials))
-    }
-
-    /// The function that gives the variables their first values, with nothing in
-    /// it yet.
-    pub(crate) fn empty_initializer(&self, pos: Pos) -> Function {
-        Function {
-            name: INITIALIZER.to_string(),
-            exported: false,
-            params: Vec::new(),
-            return_type: Type::Void,
-            body: Vec::new(),
-            pos,
-            reassigned: self.reassigned.clone(),
-            captured: self.captured.clone(),
-            assigned_by_closures: self.assigned_by_closures.clone(),
-        }
-    }
-
     /// The variable at the top of a file that `name` means here, if no local
     /// one hides it.
     pub(crate) fn global(&self, name: &str) -> Option<GlobalName> {
@@ -157,9 +58,20 @@ impl Lowerer {
         global: GlobalName,
         span: oxc_span::Span,
     ) -> Lowered<ExprKind> {
-        self.require_ready(name, global, span)?;
         let (program_name, _) = self.global_named(name).expect("it is one");
         let program_name = program_name.to_string();
+        self.global_value(name, program_name, global, span)
+    }
+
+    /// The value of the variable `program_name`, which this code calls `name`.
+    pub(crate) fn global_value(
+        &mut self,
+        name: &str,
+        program_name: String,
+        global: GlobalName,
+        span: oxc_span::Span,
+    ) -> Lowered<ExprKind> {
+        self.require_ready(name, global, span)?;
         // While the first values are being given, some are still missing.
         if !global.constant || self.in_initializer {
             return Ok(ExprKind::Global(program_name));

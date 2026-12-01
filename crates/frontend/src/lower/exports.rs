@@ -1,6 +1,6 @@
 //! What `export` is written before.
 
-use crate::lower::{DeclaredConst, Lowered, Lowerer, TopLevel, Written, const_functions};
+use crate::lower::{DeclaredConst, Initial, Lowered, Lowerer, TopLevel, Written, const_functions};
 use crate::statements::bound_names;
 use crate::types::TypeSource;
 use oxc_ast::ast as js;
@@ -41,7 +41,7 @@ impl Lowerer {
                     file.exported_values.insert(id.name.to_string());
                     file.exported_types.insert(id.name.to_string());
                 }
-                found.types.push(TypeSource::Class(node));
+                found.class(node);
             }
             js::Declaration::VariableDeclaration(node) => {
                 if let Some(functions) = const_functions(node) {
@@ -72,7 +72,7 @@ impl Lowerer {
                             self.file_mut().exported_values.insert(name);
                         }
                     }
-                    found.globals.push(node);
+                    found.globals.push(Initial::Variables(node));
                 }
             }
             other => {

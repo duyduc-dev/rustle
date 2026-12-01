@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M49, destructured parameters.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M50, `static` members.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1162,10 +1162,56 @@ An interface becomes the same kind of struct, without the functions.
 - **Memory leak:** objects that refer to each other in a cycle are never freed.
 - Exported functions cannot take or return objects, and classes cannot be
   exported.
-- Not yet: inheritance, `implements`, `static`, getters and setters, optional
-  properties, parameter properties (`constructor(private x: i32)`), methods in
-  interfaces and object literals, generics.
+- Not yet: inheritance, `implements`, getters and setters, parameter properties
+  (`constructor(private x: i32)`), methods in interfaces and object literals,
+  generics.
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
+
+### `static` members
+
+```ts
+class Ids {
+  static next: i32 = 1;
+  private static readonly prefix: string = "id";
+
+  static take(): string {
+    const taken = `${Ids.prefix}-${Ids.next}`;
+    Ids.next++;
+    return taken;
+  }
+}
+```
+
+```rust
+thread_local! {
+    static __g___Ids__next: Global<i32> = const { Global::new() };
+    static __g___Ids__prefix: Global<Str> = const { Global::new() };
+}
+
+fn __Ids__take() -> Str {
+    // `readonly`, so copied into a local first, as a top-level `const` is.
+    let __Ids__prefix: Str = __g___Ids__prefix.read();
+    let taken: Str = Str::concat(&[&__Ids__prefix, &Str::ascii("-"), &Str::from(__g___Ids__next.read())]);
+    __g___Ids__next.write(__g___Ids__next.read() + 1);
+    return taken.clone();
+}
+```
+
+A `static` field belongs to no object, so it is a [top-level
+variable](#top-level-variables), and a `static` method is a function. Their names
+in Rust start with `__`; error messages and stops show `Ids.next`.
+
+- Fields get their values where the class is written, in order, among the
+  top-level variables. A type may be left out, as for a variable.
+- `readonly` and `private` are enforced, and a `static readonly` field can be
+  narrowed by a check, like a `const`.
+- A static name and a member of each object may be the same, as in TypeScript.
+- Write the class name, `Ids.next`: `this` cannot be used in a `static` member.
+- Reading a field **before it has its value stops** the program, also one further
+  down the same class, where JavaScript gives `undefined`. Writing `Ids.x` above
+  the class is an error. A static method reached through another function above
+  the class runs, where JavaScript throws, just as `new` does.
+- Not yet: `static` blocks, and exporting a class to JavaScript.
 
 ## `T | null`
 

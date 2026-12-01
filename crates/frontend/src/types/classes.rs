@@ -52,12 +52,16 @@ impl Lowerer {
             }
         }
 
+        self.current_class = Some(class_name.clone());
         let mut fields = Vec::new();
         let mut methods = Vec::new();
         let mut constructor = None;
         let mut names = HashSet::new();
         for element in &node.body.body {
             match element {
+                // Dealt with apart: see `declare_statics`.
+                ClassElement::PropertyDefinition(property) if property.r#static => {}
+                ClassElement::MethodDefinition(method) if method.r#static => {}
                 ClassElement::PropertyDefinition(property) => {
                     let name = self.member_name(&property.key, &mut names)?;
                     let parameters = constructor_node.map(|method| &*method.value.params);
@@ -96,6 +100,7 @@ impl Lowerer {
                 }
             }
         }
+        self.current_class = None;
         Ok(TypeDecl {
             name: class_name,
             kind: TypeKind::Class,
@@ -108,9 +113,7 @@ impl Lowerer {
     }
 
     pub(crate) fn check_member_modifiers(&self, method: &js::MethodDefinition) -> Lowered<()> {
-        let unsupported = if method.r#static {
-            Some("static members are not supported yet")
-        } else if method.optional {
+        let unsupported = if method.optional {
             Some("optional methods are not supported")
         } else if method.r#override {
             Some("`override` is not supported")
@@ -133,9 +136,7 @@ impl Lowerer {
         name: String,
         constructor_params: Option<&js::FormalParameters>,
     ) -> Lowered<Field> {
-        let unsupported = if property.r#static {
-            Some("static members are not supported yet")
-        } else if property.declare {
+        let unsupported = if property.declare {
             Some("`declare` is not supported")
         } else if property.definite {
             Some("`!` declarations are not supported")

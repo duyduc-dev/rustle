@@ -1,18 +1,28 @@
 //! What a file declares: its functions and types, found before any of them is
 //! lowered, so that code can use one declared later.
 
-use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS};
+use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS, static_fields};
 use crate::types::TypeSource;
 use oxc_ast::ast::{self as js, Statement};
 use oxc_span::{GetSpan, Span};
 
 /// How a function at the top level is written.
-#[derive(Clone, Copy)]
 pub(crate) enum Written<'a, 'b> {
     /// `function name() {}`
     Function(&'b js::Function<'a>),
     /// `export const name = () => ...`, with the place of the name.
     Const(&'b js::ArrowFunctionExpression<'a>, Span),
+    /// `static name() {}` of the class of this name in the program.
+    Static(&'b js::MethodDefinition<'a>, String),
+}
+
+/// What gives variables of the top level their first values.
+#[derive(Clone, Copy)]
+pub(crate) enum Initial<'a, 'b> {
+    /// `const` or `let`
+    Variables(&'b js::VariableDeclaration<'a>),
+    /// The `static` fields of a class.
+    Statics(&'b js::Class<'a>),
 }
 
 /// A function at the top level.
@@ -28,7 +38,18 @@ pub(crate) struct Declared<'a, 'b> {
 pub(crate) struct TopLevel<'a, 'b> {
     pub(crate) functions: Vec<Declared<'a, 'b>>,
     pub(crate) types: Vec<TypeSource<'a, 'b>>,
-    pub(crate) globals: Vec<&'b js::VariableDeclaration<'a>>,
+    /// In the order written, which is the order they run in.
+    pub(crate) globals: Vec<Initial<'a, 'b>>,
+}
+
+impl<'a, 'b> TopLevel<'a, 'b> {
+    pub(crate) fn class(&mut self, node: &'b js::Class<'a>) {
+        self.types.push(TypeSource::Class(node));
+        // Their values are given where the class is written.
+        if static_fields(node).next().is_some() {
+            self.globals.push(Initial::Statics(node));
+        }
+    }
 }
 
 impl Lowerer {
@@ -48,16 +69,16 @@ impl Lowerer {
                 }
                 // Followed once every file's names are known.
                 Statement::ImportDeclaration(_) => {}
-                Statement::VariableDeclaration(node) => found.globals.push(node),
+                Statement::VariableDeclaration(node) => {
+                    found.globals.push(Initial::Variables(node));
+                }
                 Statement::TSInterfaceDeclaration(node) => {
                     found.types.push(TypeSource::Interface(node));
                 }
                 Statement::TSTypeAliasDeclaration(node) => {
                     found.types.push(TypeSource::Alias(node));
                 }
-                Statement::ClassDeclaration(node) => {
-                    found.types.push(TypeSource::Class(node));
-                }
+                Statement::ClassDeclaration(node) => found.class(node),
                 Statement::ExportDeclaration(export) => {
                     self.exported(&export.declaration, &mut found)?;
                 }
@@ -86,8 +107,10 @@ impl Lowerer {
             }
         }
         // After the functions, so that a clash is reported at the variable.
-        for declaration in &found.globals {
-            self.declare_globals(declaration)?;
+        for initial in &found.globals {
+            if let Initial::Variables(declaration) = initial {
+                self.declare_globals(declaration)?;
+            }
         }
         Ok(found)
     }

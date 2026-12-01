@@ -5,15 +5,14 @@ metadata:
   type: project
 ---
 
-State on 2026-12-01: milestones M1 to M49 are done. All checks were clean after
-M49 on macOS (Apple silicon).
+State on 2026-12-01: milestones M1 to M50 are done. All checks were clean after
+M50 on macOS (Apple silicon).
 
-**Recommended next:** M50, `static` methods and fields of classes.
+**Recommended next:** M51, getters (`get area(): number`), perhaps with setters.
 
-**Why this one:** common TypeScript, no design choice, and Node can run it, so it
-can be compared. (`enum` cannot: Node 26 refuses it.)
+**Why this one:** common in TypeScript classes and Node can run it.
 
-**How to apply:** offered after M49, with an example (see [[history]]); do it on
+**How to apply:** offered after M50, with an example (see [[history]]); do it on
 "ok" or "continue", following [[autonomous-milestones]].
 
 Open questions that need the user:

@@ -2,7 +2,7 @@
 
 use crate::ast::{Files, Function, Global, Program, TypeDecl};
 use crate::diagnostic::LineIndex;
-use crate::lower::{FunctionKind, Initials, Lowered, Lowerer, TopLevel, Written};
+use crate::lower::{FunctionKind, Initial, Initials, Lowered, Lowerer, TopLevel, Written};
 use crate::scope::FileScope;
 use crate::types::TypeSource;
 use oxc_ast::ast as js;
@@ -118,9 +118,14 @@ impl Lowerer {
         if let Some(directive) = program.directives.first() {
             return Err(self.error(directive.span, "directives are not supported"));
         }
-        let found = self.top_level(&program.body)?;
+        let mut found = self.top_level(&program.body)?;
         for source in &found.types {
             self.register_type(source)?;
+        }
+        // A class has its name in the program only now.
+        let classes: Vec<&js::Class> = found.types.iter().filter_map(TypeSource::class).collect();
+        for class in classes {
+            self.declare_statics(class, &mut found)?;
         }
         Ok(found)
     }
@@ -128,12 +133,12 @@ impl Lowerer {
     /// The variables of all the files, which get their values in the order the
     /// files run.
     fn variables(&mut self, found: &[TopLevel], runs: &[bool]) -> Lowered<Variables> {
-        let of = |wanted: bool| -> Vec<(usize, &js::VariableDeclaration)> {
+        let of = |wanted: bool| -> Vec<(usize, Initial)> {
             found
                 .iter()
                 .enumerate()
                 .filter(|&(at, _)| runs[at] == wanted)
-                .flat_map(|(at, file)| file.globals.iter().map(move |&node| (at, node)))
+                .flat_map(|(at, file)| file.globals.iter().map(move |&initial| (at, initial)))
                 .collect()
         };
         let (mut globals, mut initializer, initials) = self.lower_globals(&of(true))?;
@@ -170,6 +175,7 @@ impl Lowerer {
                         self.function(node, name, exported, FunctionKind::Plain)?
                     }
                     Written::Const(node, at) => self.const_function(node, name, exported, at)?,
+                    Written::Static(node, class) => self.static_method(node, name, class)?,
                 });
             }
         }

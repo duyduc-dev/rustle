@@ -67,6 +67,12 @@ impl Lowerer {
 
     pub(crate) fn this(&mut self, span: Span) -> Lowered<ExprKind> {
         if !self.in_class {
+            if let Some(class) = self.current_class.as_ref().filter(|_| self.in_static) {
+                let message = "`this` cannot be used in a `static` member";
+                return Err(self
+                    .error(span, message)
+                    .with_help(format!("write the name of the class: `{class}`")));
+            }
             return Err(self.error(span, "`this` can only be used in a method or constructor"));
         }
         for closure in &mut self.closures {

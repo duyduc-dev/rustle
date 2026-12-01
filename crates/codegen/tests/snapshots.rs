@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn static_members() {
+    check("tests/run/static_members.ts");
+}
+
+#[test]
 fn param_patterns() {
     check("tests/run/param_patterns.ts");
 }

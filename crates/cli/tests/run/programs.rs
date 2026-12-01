@@ -38,6 +38,15 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn static_members_match_js() {
+    compare_with_js(
+        "tests/run/static_members.ts",
+        "tests/run/static_members.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn destructured_parameters_match_js() {
     compare_with_js(
         "tests/run/param_patterns.ts",

@@ -47,6 +47,9 @@ impl Lowerer {
         if self.is_math(&node.object) {
             return self.math_constant(node);
         }
+        if let Some(found) = self.static_member(node)? {
+            return self.static_value(&found, node);
+        }
         self.check_known_object(&node.object, property)?;
         Ok(ExprKind::Member {
             object: Box::new(self.expression(&node.object)?),

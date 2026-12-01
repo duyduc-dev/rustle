@@ -47,10 +47,6 @@ fn rejects_unsupported_type_declarations() {
             "interface B {} class A implements B {}",
             "`implements` is not supported yet",
         ),
-        (
-            "class A { static x: i32 = 0; }",
-            "static members are not supported yet",
-        ),
         ("class A { x = 0; }", "field `x` needs a type annotation"),
         (
             "class A { #x: i32 = 0; }",

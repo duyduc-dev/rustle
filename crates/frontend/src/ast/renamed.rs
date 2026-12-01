@@ -21,6 +21,11 @@ impl Renamed {
         name
     }
 
+    /// Records the made-up name of a `static` member, written `Class.member`.
+    pub(crate) fn add_member(&mut self, name: String, written: String, file: String) {
+        self.names.insert(name, (written, file));
+    }
+
     pub fn is_empty(&self) -> bool {
         self.names.is_empty()
     }

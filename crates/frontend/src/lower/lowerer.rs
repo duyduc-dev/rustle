@@ -10,6 +10,7 @@ use crate::ast::TypeKind;
 use crate::diagnostic::Diagnostic;
 use crate::lower::BUILTINS;
 use crate::lower::DeclaredConst;
+use crate::lower::Static;
 use crate::scope::FileScope;
 use oxc_span::Span;
 use std::collections::{HashMap, HashSet};
@@ -64,6 +65,12 @@ pub(crate) struct Lowerer {
     pub(crate) default_functions: Vec<Function>,
     /// The interfaces and classes of the program.
     pub(crate) types: HashMap<String, TypeKind>,
+    /// The `static` members, by class and member.
+    pub(crate) statics: HashMap<(String, String), Static>,
+    /// The class whose members are being lowered, for what is `private`.
+    pub(crate) current_class: Option<String>,
+    /// Set while lowering a `static` member, which has no `this`.
+    pub(crate) in_static: bool,
     /// Whether `this` means something here.
     pub(crate) in_class: bool,
     /// Innermost scope last.
