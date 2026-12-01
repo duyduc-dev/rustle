@@ -120,6 +120,16 @@ function doer(item: Item, label: string): Doer {
   return made;
 }
 
+let grid: i32[][] = [[0], [1, 2]];
+
+// Changes the grid in the middle of a read of it, and gives a position.
+function churn(by: i32): i32 {
+  if (grid.length > 4) grid = [[by % 2]];
+  grid.push([by, by + 1]);
+  grid[0] = [(by + grid.length) % 2, by];
+  return by % 2;
+}
+
 // Takes its arguments apart, then changes the objects they came from.
 function taken({ n, tag: t, list, mode }: Item, other: Item, { n: m, extra }: Item = make(tick("T"))): string {
   const before = `${n}${t}${list.length}${mode}`;
@@ -335,7 +345,7 @@ class Program:
         pad = "  " * indent
         d = 2
         kinds = ["trace", "trace", "nums", "one", "maybe", "link", "push", "destructure", "chars", "text", "mode",
-                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer"]
+                 "set", "map", "box", "literal", "literal", "extra", "extra", "lookup", "lookup", "view", "taken", "tally", "meter", "doer", "grid"]
         if depth > 0:
             kinds += ["if", "loop", "entries", "modes", "strings", "pairs", "counted", "counted", "codes", "untyped", "truthy", "taken_apart"]
         kind = R.choice(kinds)
@@ -345,6 +355,12 @@ class Program:
             return [f"{pad}nums = {self.array(d)};"]
         if kind == "one":
             return [f"{pad}{R.choice(['one', 'two'])} = {self.item(d)};"]
+        if kind == "grid":
+            at = f"{self.number(1)} % grid.length"
+            at = f"(({at}) + grid.length) % grid.length"
+            return [f"{pad}trace += `${{grid[{at}][0]}}${{grid[grid[0][0] % grid.length][grid[0].length - 1]}}`;",
+                    f"{pad}trace += `${{grid[churn(tick(\"g\") & 7)][churn(grid.length) % 1]}}${{grid[grid.length - 1][0]}}`;",
+                    f"{pad}trace += `${{grid[0][churn({self.number(1)} & 3) % grid[0].length]}}${{grid[{at}].length}};`;"]
         if kind == "doer":
             n = self.name("d")
             return [f"{pad}{{", f"{pad}  const {n} = doer({self.item(d)}, {self.string(1)});",

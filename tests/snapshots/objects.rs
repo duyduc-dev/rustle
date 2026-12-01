@@ -508,9 +508,9 @@ fn sharing() -> Str {
     // from objects.ts:54
     points.set(2, points.get(0));
     // from objects.ts:55
-    points.get(2).y.set(points.get(2).y.get() + 100.0);
+    points.get(2).y.set(points.with_item(2, |__item1| __item1.y.get()) + 100.0);
     // from objects.ts:56
-    return Str::concat(&[&Str::from(a.x.get()), &Str::ascii(" "), &Str::from(a.y.get()), &Str::ascii(" "), &Str::from(points.get(1).x.get()), &Str::ascii(" "), &Str::from(points.get(1).y.get())]);
+    return Str::concat(&[&Str::from(a.x.get()), &Str::ascii(" "), &Str::from(a.y.get()), &Str::ascii(" "), &Str::from(points.with_item(1, |__item2| __item2.x.get())), &Str::ascii(" "), &Str::from(points.with_item(1, |__item3| __item3.y.get()))]);
 }
 
 // from objects.ts:59
@@ -583,7 +583,7 @@ fn loopOverObjects(n: i32) -> f64 {
         let mut i: i32 = 0;
         while i < points.length() {
             // from objects.ts:83
-            total += points.get(i).x.get();
+            total += points.with_item(i, |__item4| __item4.x.get());
             // from objects.ts:82
             i += 1;
         }
@@ -681,7 +681,7 @@ fn fieldOrder() -> Str {
         __object.n.set(__old + 1.0);
     }
     // from objects.ts:124
-    return Str::concat(&[&Str::from(items.get(0).i.get()), &Str::ascii(" "), &Str::from(items.get(0).n.get()), &Str::ascii(" "), &Str::from(log.length())]);
+    return Str::concat(&[&Str::from(items.with_item(0, |__item5| __item5.i.get())), &Str::ascii(" "), &Str::from(items.with_item(0, |__item6| __item6.n.get())), &Str::ascii(" "), &Str::from(log.length())]);
 }
 
 // from objects.ts:127
@@ -914,7 +914,7 @@ fn cycle() -> i32 {
     // from objects.ts:377
     b.add(Rc::clone(&a));
     // from objects.ts:378
-    return a.children.get().get(0).children.get().get(0).value.get() + b.children.get().get(0).value.get();
+    return a.children.get().with_item(0, |__item8| __item8.children.get()).with_item(0, |__item7| __item7.value.get()) + b.children.get().with_item(0, |__item9| __item9.value.get());
 }
 
 // from objects.ts:395

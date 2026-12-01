@@ -251,6 +251,11 @@ fn loop_counters() {
 }
 
 #[test]
+fn lent_items() {
+    check("tests/run/lent_items.ts");
+}
+
+#[test]
 fn literal_methods() {
     check("tests/run/literal_methods.ts");
 }

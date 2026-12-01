@@ -31,6 +31,8 @@ pub(crate) struct Generator {
     /// Innermost loop last.
     pub(crate) loops: Vec<LoopLabels>,
     pub(crate) loop_count: usize,
+    /// How many items of arrays have been lent, which names the next one.
+    pub(crate) lent_count: usize,
     /// What the code written so far relies on.
     pub(crate) needs: HashSet<Need>,
     /// The number of each string literal, by its code units.

@@ -19,6 +19,7 @@ impl Generator {
             last_comment_line: 0,
             loops: Vec::new(),
             loop_count: 0,
+            lent_count: 0,
             needs: HashSet::new(),
             literals: HashMap::new(),
             logged_functions: BTreeSet::new(),

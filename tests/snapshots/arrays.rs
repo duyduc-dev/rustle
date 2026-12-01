@@ -40,7 +40,7 @@ fn literals() -> f64 {
     // from arrays.ts:13
     total += f64::from(flags.length() * 10 + words.length() + nothing.length());
     // from arrays.ts:14
-    return total + numbers.get(1) + f64::from(integers.get(2)) + f64::from(words.get(1).length());
+    return total + numbers.get(1) + f64::from(integers.get(2)) + f64::from(words.with_item(1, |__item1| __item1.length()));
 }
 
 // from arrays.ts:17
@@ -278,9 +278,9 @@ fn nested(size: i32) -> Str {
         let mut y: i32 = 0;
         while y < size {
             // from arrays.ts:96
-            grid.get(y).set(y, grid.get(y).get(y) + 100);
+            grid.get(y).set(y, grid.with_item(y, |__item2| __item2.get(y)) + 100);
             // from arrays.ts:97
-            grid.get(y).set(0, grid.get(y).get(0) + 1);
+            grid.get(y).set(0, grid.with_item(y, |__item3| __item3.get(0)) + 1);
             // from arrays.ts:95
             y += 1;
         }
@@ -326,7 +326,7 @@ fn sameRowTwice() -> i32 {
     // from arrays.ts:115
     grid.get(1).set(0, 5);
     // from arrays.ts:116
-    return grid.get(1).length() * 10 + row.get(0);
+    return grid.with_item(1, |__item4| __item4.length()) * 10 + row.get(0);
 }
 
 // from arrays.ts:121
@@ -963,7 +963,7 @@ fn nestedAt(y: i32, x: i32) -> i32 {
     if x > 100 {
         // from arrays.ts:349
         return 0;
-    } else if grid.get(y).get(x) > 0 {
+    } else if grid.with_item(y, |__item5| __item5.get(x)) > 0 {
         // from arrays.ts:351
         return 1;
     }

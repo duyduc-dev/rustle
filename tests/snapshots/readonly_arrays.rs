@@ -164,7 +164,7 @@ fn views(n: i32) -> Str {
     // from readonly_arrays.ts:53
     items.push(f64::from(n));
     // from readonly_arrays.ts:54
-    rows.get(1).set(0, rows.get(1).get(0) + 1.0);
+    rows.get(1).set(0, rows.with_item(1, |__item1| __item1.get(0)) + 1.0);
     // from readonly_arrays.ts:55
     __console::call(__console::Method::Log, &[&view, &maybe, &held.held.get(), &basket, &list]);
     // from readonly_arrays.ts:56

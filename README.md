@@ -6,7 +6,7 @@ then to Wasm (browser) and later to a native binary (server).
 The full plan is in [docs/BRIEF.md](docs/BRIEF.md), and the current state and next
 step are in [docs/STATUS.md](docs/STATUS.md).
 
-**Status: M59, methods in interfaces and object literals.** Numbers, `i32`, booleans, strings, arrays,
+**Status: M60, faster reads inside arrays of arrays and of objects.** Numbers, `i32`, booleans, strings, arrays,
 interfaces, classes, nullable values, unions (of simple types and of objects),
 functions, closures, branches, `switch`, loops, page elements, inputs and listeners
 are type-checked, compiled, and run in the browser. `tsrs serve` rebuilds and
@@ -1230,6 +1230,19 @@ let calls: Array<i32> = Array::new();
 When no part calls a function, `a[i] += v` is simply
 `a.set(i, a.get(i) + v)`.
 
+Reading something **inside** an item, as in `grid[y][x]`, `items[i].score` or
+`rows[i].length`, borrows the item where it stands:
+
+```rust
+sum += a.with_item(i, |__item1| __item1.get(k)) * b.with_item(k, |__item2| __item2.get(j));
+```
+
+`get(i)` would take a handle of its own to the item (counting it up and down
+again), which made a matrix product 1.7 times slower. `with_item` runs the closure
+`|__item1| ...` on the item while it is borrowed, like passing a callback in TS.
+It is used only where nothing that runs in between can change the array: a call
+or a change to the page between the brackets reads the item the other way.
+
 - Arrays are **shared**, as in JS. `Array<T>` wraps `Rc<RefCell<Vec<T>>>`, and
   `a.clone()` copies only a handle to the same items.
 - Element types must match exactly: an `i32[]` is not a `number[]`.
@@ -2202,53 +2215,58 @@ once `rustc` ships a fixed LLVM.
 ## Performance
 
 Plain JS (the same `.ts` file, run by Node) against the generated Wasm.
-Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-12-01. Median of 7
+Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-12-02. Median of 7
 runs after 2 warm-up runs, minimum and maximum in brackets.
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 603 ms [602-635] | 266 ms [261-271] | Wasm 2.26x faster (see below) |
-| `leibnizPi(500000000)` | 418 ms [417-424] | 387 ms [386-391] | equal |
-| `sumRemainders(200000000)` | 146 ms [145-150] | 208 ms [206-221] | Wasm 1.42x slower |
-| `fibI32(40)` | 605 ms [601-650] | 291 ms [285-295] | Wasm 2.08x faster (see below) |
-| `sumRemaindersI32(200000000)` | 146 ms [145-146] | 135 ms [134-135] | equal |
-| `sumArray(5000)` | 64 ms [64-74] | 33 ms [33-34] | Wasm 1.93x faster |
-| `sieve(5000000)` | 57 ms [53-84] | 23 ms [23-24] | Wasm 2.45x faster |
-| `sortNumbers(1000000)` | 75 ms [75-76] | 63 ms [63-64] | Wasm 1.19x faster |
-| `multiplyMatrices(300)` | 36 ms [34-55] | 91 ms [91-94] | **Wasm 2.50x slower** |
-| `moveParticles(1000)` | 13 ms [13-66] | 19 ms [18-23] | Wasm 1.39x slower |
-| `addVectors(10000000)` | 50 ms [50-50] | 66 ms [66-67] | Wasm 1.32x slower |
-| `buildTrees(10)` | 46 ms [43-46] | 62 ms [62-62] | Wasm 1.36x slower |
-| `walkList(100)` | 41 ms [38-45] | 114 ms [113-119] | **Wasm 2.79x slower** |
-| `buildText(10000000)` | 227 ms [223-368] | 59 ms [58-59] | Wasm 3.88x faster |
-| `countLetters(2000)` | 20 ms [18-20] | 4 ms [4-4] | Wasm 4.60x faster |
-| `formatNumbers(1000000)` | 27 ms [27-29] | 67 ms [67-68] | **Wasm 2.46x slower** |
-| `pipeline(100000, 100)` | 141 ms [141-144] | 30 ms [30-30] | Wasm 4.66x faster |
-| `sumWithForEach(100000, 200)` | 89 ms [87-150] | 14 ms [14-14] | Wasm 6.31x faster |
-| `integrateParabola(50000000)` | 63 ms [62-149] | 34 ms [34-34] | Wasm 1.86x faster |
-| `manyClosures(5000000)` | 15 ms [15-15] | 54 ms [54-54] | **Wasm 3.54x slower** |
-| `sumMixed(100000, 200)` | 41 ms [22-131] | 15 ms [15-15] | Wasm 2.75x faster |
-| `totalArea(1000, 20000)` | 55 ms [55-55] | 32 ms [32-32] | Wasm 1.70x faster |
-| `sumWaves(10000000)`: `sin` and `cos` | 145 ms [145-146] | 139 ms [139-140] | equal |
-| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 31 ms [31-31] | 19 ms [19-19] | Wasm 1.60x faster |
-| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 8 ms [7-8] | equal |
-| `searchText(2000)`: `indexOf` in a loop | 33 ms [31-34] | 18 ms [17-21] | Wasm 1.89x faster |
-| `splitAndJoin(200)`: `split`, `toUpperCase` | 12 ms [12-14] | 4 ms [4-4] | Wasm 3.05x faster |
-| `replaceText(1000)`: `replaceAll` | 34 ms [34-35] | 15 ms [15-15] | Wasm 2.29x faster |
-| `sortScattered(10)`: sort 100,000 numbers | 198 ms [197-205] | 72 ms [72-73] | Wasm 2.74x faster |
-| `sortEntries(10)`: sort 100,000 objects | 211 ms [211-217] | 117 ms [117-117] | Wasm 1.81x faster |
-| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-46] | 90 ms [90-90] | Wasm 2.03x slower |
-| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 64 ms [64-65] | 104 ms [104-104] | Wasm 1.62x slower |
-| `countWords(100)`: count words in a `Map` | 12 ms [12-12] | 22 ms [21-22] | Wasm 1.82x slower |
-| `churnSet(1000000)`: fill, ask and empty a `Set` | 60 ms [60-62] | 34 ms [34-34] | Wasm 1.78x faster |
-| `walkMap(100)`: loop over a `Map` | 18 ms [17-58] | 9 ms [8-9] | Wasm 2.07x faster |
-| `parseLines(200)`: `split` and `Number` | 23 ms [23-26] | 18 ms [18-18] | Wasm 1.29x faster |
+| `fib(40)` | 609 ms [603-642] | 261 ms [261-264] | Wasm 2.33x faster |
+| `leibnizPi(500000000)` | 417 ms [417-421] | 299 ms [298-305] | Wasm 1.40x faster |
+| `sumRemainders(200000000)` | 145 ms [145-146] | 231 ms [231-234] | Wasm 1.59x slower |
+| `fibI32(40)` | 602 ms [600-623] | 275 ms [275-279] | Wasm 2.19x faster |
+| `sumRemaindersI32(200000000)` | 145 ms [145-148] | 135 ms [135-138] | equal |
+| `sumArray(5000)` | 64 ms [64-71] | 35 ms [34-35] | Wasm 1.85x faster |
+| `sieve(5000000)` | 63 ms [54-88] | 24 ms [23-24] | Wasm 2.65x faster |
+| `sortNumbers(1000000)` | 75 ms [75-76] | 65 ms [65-65] | Wasm 1.16x faster |
+| `multiplyMatrices(300)` | 36 ms [34-56] | 51 ms [51-51] | Wasm 1.43x slower |
+| `moveParticles(1000)` | 13 ms [13-66] | 18 ms [18-22] | Wasm 1.39x slower |
+| `addVectors(10000000)` | 46 ms [45-46] | 70 ms [68-72] | Wasm 1.53x slower |
+| `buildTrees(10)` | 43 ms [42-47] | 63 ms [63-65] | Wasm 1.49x slower |
+| `walkList(100)` | 28 ms [27-28] | 117 ms [117-117] | **Wasm 4.24x slower** |
+| `buildText(10000000)` | 240 ms [217-389] | 61 ms [61-61] | Wasm 3.91x faster |
+| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.46x faster |
+| `formatNumbers(1000000)` | 28 ms [27-30] | 69 ms [69-70] | **Wasm 2.46x slower** |
+| `pipeline(100000, 100)` | 140 ms [139-142] | 30 ms [30-30] | Wasm 4.73x faster |
+| `sumWithForEach(100000, 200)` | 88 ms [87-147] | 14 ms [14-14] | Wasm 6.21x faster |
+| `integrateParabola(50000000)` | 62 ms [62-152] | 34 ms [34-34] | Wasm 1.81x faster |
+| `manyClosures(5000000)` | 16 ms [16-16] | 54 ms [54-58] | **Wasm 3.39x slower** |
+| `sumMixed(100000, 200)` | 41 ms [22-131] | 15 ms [15-15] | Wasm 2.78x faster |
+| `totalArea(1000, 20000)` | 55 ms [54-55] | 32 or 64 ms [32-64] | 1.70x faster, or 1.16x slower (see below) |
+| `sumWaves(10000000)`: `sin` and `cos` | 145 ms [143-146] | 139 ms [136-140] | equal |
+| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 31 ms [31-31] | 19 ms [19-19] | Wasm 1.62x faster |
+| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 8 ms [8-8] | equal |
+| `searchText(2000)`: `indexOf` in a loop | 30 ms [30-30] | 17 ms [17-17] | Wasm 1.77x faster |
+| `splitAndJoin(200)`: `split`, `toUpperCase` | 12 ms [12-12] | 4 ms [4-4] | Wasm 3.13x faster |
+| `replaceText(1000)`: `replaceAll` | 34 ms [34-35] | 15 ms [15-16] | Wasm 2.22x faster |
+| `sortScattered(10)`: sort 100,000 numbers | 198 ms [197-199] | 72 ms [72-73] | Wasm 2.75x faster |
+| `sortEntries(10)`: sort 100,000 objects | 213 ms [211-217] | 117 ms [117-119] | Wasm 1.82x faster |
+| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-45] | 91 ms [91-92] | Wasm 2.05x slower |
+| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 65 ms [65-66] | 105 ms [105-107] | Wasm 1.61x slower |
+| `countWords(100)`: count words in a `Map` | 12 ms [12-25] | 22 ms [22-22] | Wasm 1.86x slower |
+| `churnSet(1000000)`: fill, ask and empty a `Set` | 59 ms [59-69] | 34 ms [34-34] | Wasm 1.76x faster |
+| `walkMap(100)`: loop over a `Map` | 18 ms [16-57] | 9 ms [8-9] | Wasm 2.09x faster |
+| `parseLines(200)`: `split` and `Number` | 23 ms [23-26] | 18 ms [18-18] | Wasm 1.31x faster |
 
 - `powers` took 105 ms while `x ** 0.5` called `Math.pow` from Wasm each time.
 - `sumMixed` reads a list of `number | string`, and `totalArea` runs a `switch`
   over a list of shapes 20 million times. Plain JS ranges widely on `sumMixed`,
   so treat that ratio as rough.
-- `multiplyMatrices` has measured between 91 and 106 ms in Wasm.
+- Lending the rows (see [Arrays](#arrays)) took `multiplyMatrices` from 91 to 51
+  ms. Each of its reads still checks the position and that the array is not being
+  changed, which plain JS does not need.
+- `totalArea` takes 32 ms in some runs of Node and 64 ms in others, steadily
+  within each: of five runs, three gave 32. The Wasm is the same. The cause has
+  not been looked for.
 - Searching a number array runs at about one comparison per processor cycle, and
   stayed there when items were taken eight at a time, also with Wasm SIMD
   enabled. JavaScript's `indexOf` compares several numbers at once. Doing that in

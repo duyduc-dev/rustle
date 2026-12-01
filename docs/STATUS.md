@@ -69,6 +69,7 @@ Last updated 2026-12-01.
 | M57 `!` and `as` | done |
 | M58 optional calls, `**=`, `Date.now`, `performance.now` | done |
 | M59 method syntax in interfaces and object literals | done |
+| M60 reading inside items of arrays without a new handle | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -89,9 +90,9 @@ machine, down from 19: the end-to-end tests about 130 s (279 s before) and
 warnings, which had compiled the libraries from nothing for each program. A first
 run of the end-to-end tests, with nothing compiled, takes longer.
 
-After M59 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
+After M60 (on macOS, Apple silicon) all fast and end-to-end tests, `cargo fmt`,
 `clippy` and `tsc` were clean, and the random-program tests of
-`DOM=1 sh tools/fuzz/sweep.sh 15` found nothing. M46 was also the first full run
+`DOM=1 sh tools/fuzz/sweep.sh 16` found nothing. M46 was also the first full run
 of M40 to M45 on that machine, which passed before it was begun.
 
 ## How the work goes on

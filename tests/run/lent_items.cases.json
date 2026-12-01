@@ -1,0 +1,13 @@
+{
+  "calls": {
+    "nested": [[1], [2], [5]],
+    "changing": [[2], [4]],
+    "objects": [[1], [4]],
+    "past": [[0, 0], [2, 2]]
+  },
+  "messages": [
+    { "fn": "past", "args": [3, 0], "file": "lent_items.ts", "marker": "past", "reason": "index 3 is out of range for length 3" },
+    { "fn": "past", "args": [1, 5], "file": "lent_items.ts", "marker": "past", "reason": "index 5 is out of range for length 3" },
+    { "fn": "past", "args": [-1, 0], "file": "lent_items.ts", "marker": "past", "reason": "index -1 is out of range for length 3" }
+  ]
+}

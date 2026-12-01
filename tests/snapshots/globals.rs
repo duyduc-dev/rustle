@@ -258,9 +258,9 @@ fn list(id: i32, name: Str) -> Str {
     let items: Array<Rc<Item>> = __g_items.read();
     items.push(Rc::new(Item { id: Cell::new(id), name: Field::new(name.clone()) }));
     // from globals.ts:59
-    items.get(0).id.set(items.get(0).id.get() + 1);
+    items.get(0).id.set(items.with_item(0, |__item1| __item1.id.get()) + 1);
     // from globals.ts:60
-    items.set(0, Rc::new(Item { id: Cell::new(items.get(0).id.get()), name: Field::new(Str::concat(&[&items.get(0).name.get(), &Str::ascii("!")])) }));
+    items.set(0, Rc::new(Item { id: Cell::new(items.with_item(0, |__item2| __item2.id.get())), name: Field::new(Str::concat(&[&items.with_item(0, |__item3| __item3.name.get()), &Str::ascii("!")])) }));
     // from globals.ts:61
     let mut all: Str = Str::ascii("");
     // from globals.ts:62

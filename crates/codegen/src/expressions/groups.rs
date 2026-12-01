@@ -13,7 +13,12 @@ impl Generator {
             // Strings.
             ExprKind::Concat(parts) => self.joined(parts),
             ExprKind::ToStr(inner) => self.text_of(inner),
-            ExprKind::Length(object) => format!("{}.length()", self.borrowed(object)),
+            ExprKind::Length(object) => {
+                match self.lent_item(object, &mut |_, item| format!("{item}.length()")) {
+                    Some(text) => text,
+                    None => format!("{}.length()", self.borrowed(object)),
+                }
+            }
             ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
                 self.get_text(object, index)
             }
@@ -133,8 +138,14 @@ impl Generator {
                 let optional = matches!(&object.ty, Type::Object(owner)
                     if is_optional_property(&self.stored_type(owner, field)));
                 let flat = if optional { ".flatten()" } else { "" };
-                let object = self.borrowed(object);
-                format!("{object}.{}.get(){flat}", rust_name(field))
+                let read = |item: &str| format!("{item}.{}.get(){flat}", rust_name(field));
+                match self.lent_item(object, &mut |_, item| read(item)) {
+                    Some(text) => text,
+                    None => {
+                        let object = self.borrowed(object);
+                        read(&object)
+                    }
+                }
             }
             _ => unreachable!("every other kind is written by `expression`"),
         }

@@ -38,6 +38,12 @@ fn variables_without_types_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn lent_items_match_js() {
+    compare_with_js("tests/run/lent_items.ts", "tests/run/lent_items.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn method_syntax_matches_js() {
     compare_with_js(
         "tests/run/literal_methods.ts",

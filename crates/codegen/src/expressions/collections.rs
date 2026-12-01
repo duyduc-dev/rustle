@@ -1,5 +1,6 @@
 //! Arrays and strings: literals, parts and text.
 
+use crate::expressions::is_quiet;
 use crate::generator::Generator;
 use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
@@ -55,6 +56,14 @@ impl Generator {
 
     /// `array[index]` and `string[index]`.
     pub(crate) fn get_text(&mut self, object: &Expr, index: &Expr) -> String {
+        if is_quiet(index) {
+            let lent = self.lent_item(object, &mut |this, item| {
+                format!("{item}.get({})", this.index_text(index))
+            });
+            if let Some(text) = lent {
+                return text;
+            }
+        }
         let object = self.borrowed(object);
         format!("{object}.get({})", self.index_text(index))
     }

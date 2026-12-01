@@ -277,4 +277,5 @@ Added after the original brief.
 | 2026-12-02 | M57: `!` and `as` are checked when the program runs and stop it, rather than being only believed: a value that is missing would otherwise reach code the checker has proved safe. `as` allows what a declaration of that type would, plus saying that a value is there and that an element is an `<input>`. Other downcasts stay errors. |
 | 2026-12-02 | M58: `f?.()` is the same node as other `?.` chains, an application of what was found; its arguments run only then. `performance.now` is an import of the global, declared in the generated file, so programs without the page can use it in Node too. |
 | 2026-12-02 | M59: `name(): R` in an interface is a field of a function type, and a method in an object literal an arrow function held by that field. `this` in such a method is refused, since it would have to mean the object. |
+| 2026-12-02 | M60: `a[i][j]` and `a[i].x` borrow the item with a closure (`with_item`) instead of cloning its handle, where what runs meanwhile cannot call anything or touch the page. Returning a reference was not chosen: it needs lifetimes and a guard held across the statement. |
 

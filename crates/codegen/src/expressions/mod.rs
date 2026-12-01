@@ -8,6 +8,7 @@ mod conditional;
 mod counters;
 mod dispatch;
 mod groups;
+mod lent;
 mod lists;
 mod literals;
 mod maps;
@@ -24,6 +25,7 @@ mod strings;
 mod truthy;
 mod variables;
 
+pub(crate) use lent::is_quiet;
 pub(crate) use literals::*;
 pub(crate) use operators::*;
 pub(crate) use places::*;

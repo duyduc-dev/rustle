@@ -54,6 +54,16 @@ impl<T: Clone> Array<T> {
         items[index.position(items.len())].clone()
     }
 
+    /// `f(a[index])`, with the item lent to `f`: reading something inside it then
+    /// takes no handle of its own to it. `f` must not change this array.
+    // `impl FnOnce(&T) -> R` is a closure that borrows the item and gives an `R`.
+    #[inline]
+    #[track_caller]
+    pub fn with_item<R>(&self, index: impl Index, f: impl FnOnce(&T) -> R) -> R {
+        let items = self.items.borrow();
+        f(&items[index.position(items.len())])
+    }
+
     /// `a[index] = value`. Stops where JS would make the array longer.
     #[track_caller]
     pub fn set(&self, index: impl Index, value: T) {
