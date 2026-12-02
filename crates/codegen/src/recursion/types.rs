@@ -1,6 +1,7 @@
 //! Types whose objects can form long chains.
 
 use crate::recursion::Graph;
+use crate::recursion::in_cycles;
 use crate::recursion::reaches;
 use std::collections::HashSet;
 use tsrs_checker::typed::{Program, Type};
@@ -39,6 +40,7 @@ pub(crate) fn holds_functions(ty: &Type, holding: &HashSet<String>) -> bool {
 }
 
 /// Which types can refer to themselves through their fields.
+#[derive(Clone)]
 pub(crate) struct CyclicTypes {
     /// For each type, the types its fields mention.
     pub(crate) mentions: Graph,
@@ -80,6 +82,24 @@ pub(crate) fn objects_inside(ty: &Type) -> Vec<&str> {
 }
 
 impl CyclicTypes {
+    /// The types whose objects can be part of a cycle of objects: those that can
+    /// refer to themselves through their fields.
+    pub(crate) fn can_cycle(&self) -> HashSet<String> {
+        in_cycles(&self.mentions)
+    }
+
+    /// Those, and the types that lead to them.
+    pub(crate) fn lead_to_cycles(&self) -> HashSet<String> {
+        let cycling = self.can_cycle();
+        self.mentions
+            .keys()
+            .filter(|name| {
+                cycling.contains(*name) || cycling.iter().any(|c| reaches(&self.mentions, name, c))
+            })
+            .cloned()
+            .collect()
+    }
+
     /// Is the field a plain link to the next object of the same type?
     pub(crate) fn is_self_link(owner: &str, field: &Type) -> bool {
         matches!(field, Type::Nullable(held, _) if matches!(&**held, Type::Object(name) if name == owner))

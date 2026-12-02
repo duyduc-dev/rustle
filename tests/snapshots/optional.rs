@@ -41,6 +41,18 @@ impl Drop for Item {
     }
 }
 
+impl __rt::Trace for Item {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Item {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 // from optional.ts:10
 struct Counter {
     count: Cell<i32>,
@@ -60,6 +72,18 @@ impl Drop for Counter {
     }
 }
 
+impl __rt::Trace for Counter {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.child, visit);
+    }
+}
+
+impl __rt::Collect for Counter {
+    fn clear(&self) {
+        self.child.clear();
+    }
+}
+
 impl Counter {
     // from optional.ts:10
     fn new() -> Rc<Counter> {
@@ -70,7 +94,7 @@ impl Counter {
         // from optional.ts:13
         let __this_child: Option<Rc<Counter>> = None;
         // from optional.ts:10
-        let this = Rc::new(Counter { count: Cell::new(__this_count), note: Field::new(__this_note.clone()), child: Field::new(__this_child.clone()) });
+        let this = __rt::register(Rc::new(Counter { count: Cell::new(__this_count), note: Field::new(__this_note.clone()), child: Field::new(__this_child.clone()) }));
         return this;
     }
 
@@ -114,7 +138,7 @@ fn chain(length: i32) -> Option<Rc<Item>> {
         let mut i: i32 = 0;
         while i < length {
             // from optional.ts:29
-            head = Some(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("n"), &Str::from(i)])), next: Field::new(head.clone()), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])) }));
+            head = Some(__rt::register(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("n"), &Str::from(i)])), next: Field::new(head.clone()), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])) })));
             // from optional.ts:28
             i += 1;
         }
@@ -136,6 +160,7 @@ pub fn __export_read(length: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&read(__exact_i32(length)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -168,6 +193,7 @@ pub fn __export_compare(length: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&compare(__exact_i32(length)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -205,6 +231,7 @@ pub fn __export_calls(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&calls(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -267,6 +294,7 @@ pub fn __export_stored(n: f64) -> i32 {
     __stops::enter();
     let __result = stored(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

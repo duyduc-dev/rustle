@@ -60,3 +60,11 @@ impl<T: Key + Trace> Trace for Set<T> {
         self.members.trace(visit);
     }
 }
+
+impl<T: Trace + 'static> Trace for super::Chained<T> {
+    fn trace(&self, visit: &mut dyn Visit) {
+        if let Some(value) = self.value.borrow().as_ref() {
+            value.trace(visit);
+        }
+    }
+}

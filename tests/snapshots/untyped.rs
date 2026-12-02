@@ -49,12 +49,24 @@ impl Drop for Node1 {
     }
 }
 
+impl __rt::Trace for Node1 {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Node1 {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 impl Node1 {
     // from untyped.ts:4
     fn new() -> Rc<Node1> {
         let __this_next: Option<Rc<Node1>> = None;
         let __this_value: i32 = 1;
-        let this = Rc::new(Node1 { next: Field::new(__this_next.clone()), value: Cell::new(__this_value) });
+        let this = __rt::register(Rc::new(Node1 { next: Field::new(__this_next.clone()), value: Cell::new(__this_value) }));
         return this;
     }
 }
@@ -110,6 +122,7 @@ pub fn __export_numbers(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&numbers(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -167,6 +180,7 @@ pub fn __export_texts(word: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&texts(__js::argument(word)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -209,6 +223,7 @@ pub fn __export_objects(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&objects(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -272,6 +287,7 @@ pub fn __export_looping(n: f64) -> i32 {
     __stops::enter();
     let __result = looping(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -312,6 +328,7 @@ pub fn __export_narrowed(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&narrowed(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

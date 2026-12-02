@@ -64,6 +64,11 @@ pub(crate) struct Generator {
     pub(crate) recursive: HashSet<String>,
     /// Types whose objects can form chains.
     pub(crate) cyclic_types: recursion::CyclicTypes,
+    /// The object types whose objects can be part of a cycle: each is registered
+    /// with the cycle collector when made.
+    pub(crate) gc_types: HashSet<String>,
+    /// Those, and the types that lead to them: the collector walks these.
+    pub(crate) traced_types: HashSet<String>,
     pub(crate) in_constructor: bool,
     /// Where `this` is a local variable called `this`, not `self`.
     pub(crate) this_is_local: bool,

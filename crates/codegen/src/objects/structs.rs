@@ -36,6 +36,7 @@ impl Generator {
         self.depth -= 1;
         self.line("}");
         self.drop_implementation(declaration);
+        self.collector_implementations(declaration);
 
         let Some(constructor) = &declaration.constructor else {
             // An interface has no functions.

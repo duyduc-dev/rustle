@@ -45,6 +45,18 @@ impl Drop for Size {
     }
 }
 
+impl __rt::Trace for Size {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.held, visit);
+    }
+}
+
+impl __rt::Collect for Size {
+    fn clear(&self) {
+        self.held.clear();
+    }
+}
+
 impl Size {
     // from accessors.ts:10
     fn new() -> Rc<Size> {
@@ -59,7 +71,7 @@ impl Size {
         // from accessors.ts:15
         let __this_held: Option<Rc<Size>> = None;
         // from accessors.ts:10
-        let this = Rc::new(Size { width: Cell::new(__this_width), height: Cell::new(__this_height), stored: Cell::new(__this_stored), words: Field::new(__this_words.clone()), held: Field::new(__this_held.clone()) });
+        let this = __rt::register(Rc::new(Size { width: Cell::new(__this_width), height: Cell::new(__this_height), stored: Cell::new(__this_stored), words: Field::new(__this_words.clone()), held: Field::new(__this_held.clone()) }));
         return this;
     }
 
@@ -217,6 +229,7 @@ pub fn __export_reading(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&reading(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -247,6 +260,7 @@ pub fn __export_writing(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&writing(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -291,6 +305,7 @@ pub fn __export_chained(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&chained(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

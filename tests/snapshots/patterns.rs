@@ -40,6 +40,18 @@ impl Drop for Options {
     }
 }
 
+impl __rt::Trace for Options {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Options {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 thread_local! {
     static __g_seen: Global<Str> = const { Global::new() };
 }
@@ -60,7 +72,7 @@ fn note(value: i32) -> i32 {
 // from patterns.ts:17
 fn options(n: i32) -> Rc<Options> {
     // from patterns.ts:18
-    let made: Rc<Options> = Rc::new(Options { tags: Field::new(Array::from_vec(vec![Str::ascii("a"), Str::ascii("b"), Str::ascii("c")]).slice(0.0, n)), next: Field::new(None), size: Cell::new(None), label: Field::new(None) });
+    let made: Rc<Options> = __rt::register(Rc::new(Options { tags: Field::new(Array::from_vec(vec![Str::ascii("a"), Str::ascii("b"), Str::ascii("c")]).slice(0.0, n)), next: Field::new(None), size: Cell::new(None), label: Field::new(None) }));
     // from patterns.ts:19
     if n > 1 {
         made.size.set(Some(Some(n * 10)));
@@ -89,6 +101,7 @@ pub fn __export_objects(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&objects(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -117,6 +130,7 @@ pub fn __export_arrays(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&arrays(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -166,6 +180,7 @@ pub fn __export_defaults(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&defaults(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -198,6 +213,7 @@ pub fn __export_parameters(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&parameters(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -236,6 +252,7 @@ pub fn __export_short(n: f64) -> i32 {
     __stops::enter();
     let __result = short(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

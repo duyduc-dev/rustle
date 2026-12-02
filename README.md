@@ -573,8 +573,7 @@ for word in text.split(&Str::ascii(" ")).iter() {
   there.
 - Pairs are looped over [by destructuring](#destructuring). A `Map` cannot be
   started with entries yet.
-- Maps cannot cross to or from JavaScript, and one that holds itself
-  is never freed. Long chains of maps are freed without running out of stack.
+- Maps cannot cross to or from JavaScript. Long chains of maps are freed without running out of stack.
 
 ## `Record` and `Object.keys`
 
@@ -1469,7 +1468,12 @@ An interface becomes the same kind of struct, without the functions.
   in the body (not inside `if` or a loop) before `this` is used for anything
   else.
 - `private` and `readonly` are enforced.
-- **Memory leak:** objects that refer to each other in a cycle are never freed.
+- **Cycles are freed between calls.** Objects that refer to each other (a tree
+  whose nodes point to their parent) cannot be freed by their reference counts, so
+  each type that can refer to itself is registered with a [cycle
+  collector](#cycles), which runs when a call from JavaScript ends. A cycle that
+  goes through a function value, or through a field that is never `null`, is still
+  never freed.
 - Exported functions cannot take or return objects, and classes cannot be
   exported.
 - Not yet: inheritance, `implements`, parameter properties
@@ -2297,7 +2301,69 @@ works, including chains that go through a union. The same applies to chains of c
 the runtime's `Captured` wrapper, freeing 10,000 of them overflowed the stack and
 could break the module. **Calling** a chain is still limited by the engine, to
 between 10,000 and 20,000 links in Node, much as in plain JS. Objects and
-functions in a **cycle** are never freed.
+functions in a **cycle** are freed between calls by the [cycle collector](#cycles),
+except for a cycle through a function value.
+
+## Cycles
+
+JavaScript frees objects that only refer to each other. Rust's `Rc` counts the
+references to an object and frees it at zero, so two objects that refer to each
+other keep each other alive for ever:
+
+```ts
+const root: Tree = { depth: 0, parent: null, children: [] };
+const child: Tree = { depth: 1, parent: root, children: [] };
+root.children.push(child);   // root -> child, and child.parent -> root
+```
+
+Without a collector, 4,000 trees of 364 nodes like this took Wasm memory from 1.1
+MB to 101 MB (about 70 bytes a node), and without the `parent` link it stayed at
+1.1 MB (`bench/cycles.mjs`).
+
+**How it works.** The types that can refer to themselves through their fields are
+found at build time; their objects are registered when made (`__rt::register`).
+When a call from JavaScript ends, and many have been made, `__rt::collect_if_needed`
+may run `collect`, as CPython's collector does: for each registered object it
+starts from its count, subtracts the references that come from other registered
+objects (and from the arrays and maps between them), and what is left over is held
+from outside, by a variable, a closure or the page. Those objects and everything
+they reach stay. The rest only refers to itself, and clearing its `null`-able,
+array and map fields lets `Rc` free it.
+
+```rust
+impl __rt::Trace for Tree {                 // which objects it holds
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.parent, visit);
+        __rt::Trace::trace(&self.children, visit);
+    }
+}
+impl __rt::Collect for Tree {               // how to let go of them
+    fn clear(&self) { self.parent.clear(); self.children.clear(); }
+}
+```
+
+| Rust | Meaning | TS comparison |
+|---|---|---|
+| `Rc<T>` | a shared pointer with a count | a reference, freed when the count is 0 |
+| `trait Trace` | says which objects a value holds | a method that lists a value's references |
+| `dyn Visit` | "any type that has `edge`": what the collector does at each reference | a callback interface |
+
+- **Safe by counting.** A function value is never looked into, but what it holds has
+  a count that no traced reference explains, so it counts as held from outside.
+  Nothing in use is freed, and a cycle through a closure stays.
+- **Between calls only.** A call that builds a million cyclic objects holds them all
+  until it ends: in `bench/cycles.mjs`, 364,000 objects in one call peak at 56 MB,
+  and memory then stays flat for as many calls as you like.
+- **Cost.** An object of a type that can refer to itself costs about 7 ns more to
+  make and a 16-byte registry entry until it is freed. On `examples/objects.ts`
+  `buildTrees` this was +10% (146 to 162 ms), and on a linked list of 100,000
+  nodes built 100 times (`walkList`) +40% (239 to 336 ms). A type that cannot refer
+  to itself pays nothing. The registry is cleaned of freed objects each time it
+  doubles, and a full collection runs only when as many registered objects are
+  still alive as the last one left.
+- **Limits.** A field that is never `null` cannot be cleared, so a cycle made only
+  of such fields is kept; so is any cycle through a function value or a `Chained`
+  union field. The collector reads fields, so it runs only when no call is half done.
 
 ## A compiler bug worked around
 

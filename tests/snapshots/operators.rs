@@ -75,6 +75,18 @@ impl Drop for Link {
     }
 }
 
+impl __rt::Trace for Link {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Link {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 impl Link {
     // from operators.ts:128
     fn new(value: i32) -> Rc<Link> {
@@ -82,7 +94,7 @@ impl Link {
         let __this_next: Option<Rc<Link>> = None;
         // from operators.ts:129
         let __this_value: i32 = value;
-        let this = Rc::new(Link { next: Field::new(__this_next.clone()), value: Cell::new(__this_value) });
+        let this = __rt::register(Rc::new(Link { next: Field::new(__this_next.clone()), value: Cell::new(__this_value) }));
         // from operators.ts:128
         return this;
     }
@@ -107,6 +119,7 @@ pub fn __export_whole(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&whole(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -123,6 +136,7 @@ pub fn __export_fractions(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&fractions(a, b));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -139,6 +153,7 @@ pub fn __export_mixed(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&mixed(a, __exact_i32(b)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -155,6 +170,7 @@ pub fn __export_grouped(a: f64, b: f64, c: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&grouped(__exact_i32(a), __exact_i32(b), __exact_i32(c)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -173,6 +189,7 @@ pub fn __export_compounds(a: f64, n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&compounds(__exact_i32(a), n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -217,6 +234,7 @@ pub fn __export_assigning(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&assigning(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -261,6 +279,7 @@ pub fn __export_digits(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&digits(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -296,6 +315,7 @@ pub fn __export_skipping(n: f64) -> i32 {
     __stops::enter();
     let __result = skipping(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -337,6 +357,7 @@ pub fn __export_shadowed(n: f64) -> i32 {
     __stops::enter();
     let __result = shadowed(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -372,6 +393,7 @@ pub fn __export_nested(n: f64) -> i32 {
     __stops::enter();
     let __result = nested(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -423,6 +445,7 @@ pub fn __export_walk(n: f64) -> i32 {
     __stops::enter();
     let __result = walk(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -481,6 +504,7 @@ pub fn __export_hash(text: js_sys::JsString) -> f64 {
     __stops::enter();
     let __result = hash(__js::argument(text));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

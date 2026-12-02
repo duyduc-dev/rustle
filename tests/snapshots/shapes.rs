@@ -26,6 +26,16 @@ enum Expr {
     Num(Rc<Num>),
 }
 
+impl __rt::Trace for Expr {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        match self {
+            Expr::Add(value) => __rt::Trace::trace(value, visit),
+            Expr::Multiply(value) => __rt::Trace::trace(value, visit),
+            _ => {}
+        }
+    }
+}
+
 impl Expr {
     // Used where a check has shown which one it is.
     fn as_Add(&self) -> &Rc<Add> {
@@ -133,10 +143,34 @@ struct Add {
     right: Chained<Expr>,
 }
 
+impl __rt::Trace for Add {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.left, visit);
+        __rt::Trace::trace(&self.right, visit);
+    }
+}
+
+impl __rt::Collect for Add {
+    fn clear(&self) {
+    }
+}
+
 // from shapes.ts:84
 struct Multiply {
     left: Chained<Expr>,
     right: Chained<Expr>,
+}
+
+impl __rt::Trace for Multiply {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.left, visit);
+        __rt::Trace::trace(&self.right, visit);
+    }
+}
+
+impl __rt::Collect for Multiply {
+    fn clear(&self) {
+    }
 }
 
 // from shapes.ts:18
@@ -203,6 +237,7 @@ pub fn __export_report(count: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&report(__exact_i32(count)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -228,6 +263,7 @@ pub fn __export_totalArea(count: f64, rounds: f64) -> f64 {
     __stops::enter();
     let __result = totalArea(__exact_i32(count), __exact_i32(rounds));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -301,15 +337,16 @@ pub fn __export_calculate(x: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&calculate(x));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
 // from shapes.ts:114
 fn calculate(x: f64) -> Str {
     // from shapes.ts:115
-    let sum: Expr = Expr::Add(Rc::new(Add { left: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(x) }))), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(2.0) }))) }));
+    let sum: Expr = Expr::Add(__rt::register(Rc::new(Add { left: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(x) }))), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(2.0) }))) })));
     // from shapes.ts:116
-    let product: Expr = Expr::Multiply(Rc::new(Multiply { left: Chained::new(sum.clone()), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(3.0) }))) }));
+    let product: Expr = Expr::Multiply(__rt::register(Rc::new(Multiply { left: Chained::new(sum.clone()), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(3.0) }))) })));
     // from shapes.ts:117
     return Str::concat(&[&show(product.clone()), &Str::ascii(" = "), &Str::from(evaluate(product.clone()))]);
 }

@@ -81,6 +81,18 @@ impl Drop for Node {
     }
 }
 
+impl __rt::Trace for Node {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Node {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 impl Node {
     // from console.ts:26
     fn new(value: i32) -> Rc<Node> {
@@ -90,7 +102,7 @@ impl Node {
         let __this_tags: Array<Str> = Array::new();
         // from console.ts:27
         let __this_value: i32 = value;
-        let this = Rc::new(Node { value: Cell::new(__this_value), next: Field::new(__this_next.clone()), tags: Field::new(__this_tags.clone()) });
+        let this = __rt::register(Rc::new(Node { value: Cell::new(__this_value), next: Field::new(__this_next.clone()), tags: Field::new(__this_tags.clone()) }));
         // from console.ts:26
         return this;
     }
@@ -174,6 +186,7 @@ pub fn __export_simple(a: f64, i: f64, b: bool, s: js_sys::JsString) {
     __stops::enter();
     simple(a, __exact_i32(i), b, __js::argument(s));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:41
@@ -195,6 +208,7 @@ pub fn __export_special() {
     __stops::enter();
     special();
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:48
@@ -216,6 +230,7 @@ pub fn __export_nullable(n: f64) {
     __stops::enter();
     nullable(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:55
@@ -235,6 +250,7 @@ pub fn __export_arrays(n: f64) {
     __stops::enter();
     arrays(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:61
@@ -270,6 +286,7 @@ pub fn __export_objects() {
     __stops::enter();
     objects();
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:73
@@ -301,6 +318,7 @@ pub fn __export_classes(length: f64) {
     __stops::enter();
     classes(__exact_i32(length));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:85
@@ -336,6 +354,7 @@ pub fn __export_cycles() {
     __stops::enter();
     cycles();
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:97
@@ -371,6 +390,7 @@ pub fn __export_functions(first: bool) {
     __stops::enter();
     functions(first);
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:113
@@ -399,6 +419,7 @@ pub fn __export_methods(n: f64) {
     __stops::enter();
     methods(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:134
@@ -434,6 +455,7 @@ pub fn __export_down(n: f64) {
     __stops::enter();
     down(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:147
@@ -455,6 +477,7 @@ pub fn __export_levels(n: f64) {
     __stops::enter();
     levels(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:154
@@ -480,6 +503,7 @@ pub fn __export_showing(n: f64) {
     __stops::enter();
     showing(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:163
@@ -517,6 +541,7 @@ pub fn __export_grouping(n: f64) {
     __stops::enter();
     grouping(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:178
@@ -570,6 +595,7 @@ pub fn __export_timing(label: js_sys::JsString, n: f64) {
     __stops::enter();
     timing(__js::argument(label), __exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from console.ts:197
@@ -595,6 +621,7 @@ pub fn __export_asserting(n: f64) -> i32 {
     __stops::enter();
     let __result = asserting(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -621,6 +648,7 @@ pub fn __export_long(length: f64) -> i32 {
     __stops::enter();
     let __result = long(__exact_i32(length));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

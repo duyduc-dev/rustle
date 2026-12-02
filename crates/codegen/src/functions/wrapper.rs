@@ -79,6 +79,18 @@ impl Generator {
             self.line(&line);
         }
         self.line(leave);
+        if !self.gc_types.is_empty() {
+            // Between calls nothing is half done, and what is not held can be
+            // told from what is.
+            self.need(Need::Gc);
+            if self.uses_dom {
+                self.line("if __web::outermost() {");
+                self.line("    __rt::collect_if_needed();");
+                self.line("}");
+            } else {
+                self.line("__rt::collect_if_needed();");
+            }
+        }
         if returns {
             self.line("__result");
         }

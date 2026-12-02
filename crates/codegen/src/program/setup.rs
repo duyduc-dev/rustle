@@ -10,6 +10,9 @@ impl Generator {
     /// Nothing is written yet. What can be learned from the whole program is
     /// worked out here.
     pub(crate) fn new(program: &Program) -> Generator {
+        let cyclic_types = recursion::types_in_cycles(program);
+        let gc_types = cyclic_types.can_cycle();
+        let traced_types = cyclic_types.lead_to_cycles();
         Generator {
             files: program.files.clone(),
             aliased: program.aliased.clone(),
@@ -54,7 +57,9 @@ impl Generator {
             holding_functions: recursion::types_holding_functions(program),
             class: None,
             recursive: recursion::functions_to_check(program),
-            cyclic_types: recursion::types_in_cycles(program),
+            cyclic_types,
+            gc_types,
+            traced_types,
             in_constructor: false,
             this_is_local: false,
             in_closure: false,

@@ -113,6 +113,18 @@ impl Drop for __m1_Tag {
     }
 }
 
+impl __rt::Trace for __m1_Tag {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for __m1_Tag {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 impl __m1_Tag {
     // from same_names/price.ts:11
     fn new() -> Rc<__m1_Tag> {
@@ -121,7 +133,7 @@ impl __m1_Tag {
         // from same_names/price.ts:13
         let __this_next: Option<Rc<__m1_Tag>> = None;
         // from same_names/price.ts:11
-        let this = Rc::new(__m1_Tag { text: Field::new(__this_text.clone()), next: Field::new(__this_next.clone()) });
+        let this = __rt::register(Rc::new(__m1_Tag { text: Field::new(__this_text.clone()), next: Field::new(__this_next.clone()) }));
         return this;
     }
 }
@@ -296,6 +308,7 @@ pub fn __export_labels(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&labels(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -312,6 +325,7 @@ pub fn __export_items(n: f64) -> i32 {
     __stops::enter();
     let __result = items(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -336,6 +350,7 @@ pub fn __export_tags() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&tags());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -362,6 +377,7 @@ pub fn __export_marks(n: f64, size: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&marks(__exact_i32(n), __js::argument(size)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -384,6 +400,7 @@ pub fn __export_mapped(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&mapped(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

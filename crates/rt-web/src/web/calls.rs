@@ -22,6 +22,11 @@ pub struct Call {
     calling_out: bool,
 }
 
+/// Is no call under way, so that nothing up the stack is half done?
+pub fn outermost() -> bool {
+    DEPTH.get() == 0
+}
+
 /// Every call from JavaScript, an export or a click, starts with this and ends
 /// with `leave`.
 ///

@@ -52,14 +52,27 @@ thread_local! {
     static REGISTERED_SINCE: Cell<usize> = const { Cell::new(0) };
     /// How many may be registered before the next one.
     static LIMIT: Cell<usize> = const { Cell::new(FIRST_LIMIT) };
+    /// How long the registry may grow before dead entries are removed.
+    static CLEAN_AT: Cell<usize> = const { Cell::new(CLEAN_FIRST) };
 }
 
 const FIRST_LIMIT: usize = 20_000;
+const CLEAN_FIRST: usize = 4_096;
 
 /// Notes a new object, so that the collector can find it. Gives it back.
 pub fn register<T: Collect + 'static>(object: Rc<T>) -> Rc<T> {
     let weak: Weak<T> = Rc::downgrade(&object);
-    REGISTRY.with(|registry| registry.borrow_mut().push(weak));
+    REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        registry.push(weak);
+        // An object that was freed leaves its entry, which keeps its memory from
+        // being used again. Most objects are freed by their counts, so the list
+        // is cleaned whenever it has doubled: the cost stays in proportion.
+        if registry.len() >= CLEAN_AT.get() {
+            registry.retain(|entry| entry.strong_count() > 0);
+            CLEAN_AT.set((registry.len() * 2).max(CLEAN_FIRST));
+        }
+    });
     REGISTERED_SINCE.set(REGISTERED_SINCE.get() + 1);
     object
 }
@@ -69,11 +82,23 @@ pub fn registered() -> usize {
     REGISTRY.with(|registry| registry.borrow().len())
 }
 
-/// Runs a collection if many objects were made since the last one. The program
-/// calls this when a call from JavaScript ends, when nothing is half done.
+/// Runs a collection if many objects were made since the last one and many of
+/// them are still there. The program calls this when a call from JavaScript ends,
+/// when nothing is half done.
 pub fn collect_if_needed() {
-    if REGISTERED_SINCE.get() >= LIMIT.get() {
+    if REGISTERED_SINCE.get() < LIMIT.get() {
+        return;
+    }
+    // Objects that were freed by their counts have no cycles to find.
+    let alive = REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        registry.retain(|entry| entry.strong_count() > 0);
+        registry.len()
+    });
+    if alive >= LIMIT.get() {
         collect();
+    } else {
+        REGISTERED_SINCE.set(0);
     }
 }
 

@@ -28,6 +28,31 @@ pub(crate) fn arms(
 }
 
 impl Generator {
+    /// How the cycle collector walks a union that holds objects it walks.
+    fn union_trace(&self, name: &str, members: &[Type]) -> String {
+        let walked: Vec<&Type> = members
+            .iter()
+            .filter(|member| self.holds_traced(member))
+            .collect();
+        if walked.is_empty() {
+            return String::new();
+        }
+        let mut text = format!(
+            "\nimpl __rt::Trace for {name} {{\n    fn trace(&self, visit: &mut dyn __rt::Visit) {{\n        match self {{\n"
+        );
+        for member in &walked {
+            text.push_str(&format!(
+                "            {name}::{}(value) => __rt::Trace::trace(value, visit),\n",
+                variant(member)
+            ));
+        }
+        if walked.len() < members.len() {
+            text.push_str("            _ => {}\n");
+        }
+        text.push_str("        }\n    }\n}\n");
+        text
+    }
+
     /// The enums the file uses, each with the methods it needs, and the `kind`
     /// methods of object types.
     pub(crate) fn union_declarations(&mut self) -> String {
@@ -50,6 +75,7 @@ impl Generator {
                 text.push_str(&format!("    {}({ty}),\n", variant(member)));
             }
             text.push_str("}\n");
+            text.push_str(&self.union_trace(name, &union.members));
 
             let mut methods = Vec::new();
             for &position in &union.accessed {

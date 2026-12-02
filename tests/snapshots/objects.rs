@@ -332,6 +332,18 @@ impl Drop for Tree {
     }
 }
 
+impl __rt::Trace for Tree {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.children, visit);
+    }
+}
+
+impl __rt::Collect for Tree {
+    fn clear(&self) {
+        self.children.clear();
+    }
+}
+
 impl Tree {
     // from objects.ts:342
     fn new(value: i32) -> Rc<Tree> {
@@ -339,7 +351,7 @@ impl Tree {
         let __this_children: Array<Rc<Tree>> = Array::new();
         // from objects.ts:343
         let __this_value: i32 = value;
-        let this = Rc::new(Tree { value: Cell::new(__this_value), children: Field::new(__this_children.clone()) });
+        let this = __rt::register(Rc::new(Tree { value: Cell::new(__this_value), children: Field::new(__this_children.clone()) }));
         // from objects.ts:342
         return this;
     }
@@ -418,6 +430,7 @@ pub fn __export_literals(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&literals(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -442,6 +455,7 @@ pub fn __export_shorthand(x: f64) -> f64 {
     __stops::enter();
     let __result = shorthand(x);
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -462,6 +476,7 @@ pub fn __export_propertiesInOrder() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&propertiesInOrder());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -490,6 +505,7 @@ pub fn __export_sharing() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&sharing());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -530,6 +546,7 @@ pub fn __export_identity() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&identity());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -554,6 +571,7 @@ pub fn __export_loopOverObjects(n: f64) -> f64 {
     __stops::enter();
     let __result = loopOverObjects(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -599,6 +617,7 @@ pub fn __export_compoundFields(k: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&compoundFields(__exact_i32(k)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -639,6 +658,7 @@ pub fn __export_zeroByZero(k: f64) -> f64 {
     __stops::enter();
     let __result = zeroByZero(__exact_i32(k));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -659,6 +679,7 @@ pub fn __export_fieldOrder() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&fieldOrder());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -707,6 +728,7 @@ pub fn __export_counters(times: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&counters(__exact_i32(times)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -751,6 +773,7 @@ pub fn __export_construction(start: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&construction(start));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -769,6 +792,7 @@ pub fn __export_constructedAndDropped() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&constructedAndDropped());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -791,6 +815,7 @@ pub fn __export_noConstructor() -> i32 {
     __stops::enter();
     let __result = noConstructor();
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -824,6 +849,7 @@ pub fn __export_accounts(name: js_sys::JsString, amount: f64) -> js_sys::JsStrin
     __stops::enter();
     let __result = __js::str_to_js(&accounts(__js::argument(name), __exact_i32(amount)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -844,6 +870,7 @@ pub fn __export_oddNames() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&oddNames());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -870,6 +897,7 @@ pub fn __export_tree(depth: f64) -> i32 {
     __stops::enter();
     let __result = tree(__exact_i32(depth));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -900,6 +928,7 @@ pub fn __export_cycle() -> i32 {
     __stops::enter();
     let __result = cycle();
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -924,6 +953,7 @@ pub fn __export_popStack(extra: f64) -> i32 {
     __stops::enter();
     let __result = popStack(__exact_i32(extra));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -956,6 +986,7 @@ pub fn __export_construct(index: f64) -> i32 {
     __stops::enter();
     let __result = construct(__exact_i32(index));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -972,6 +1003,7 @@ pub fn __export_addToField(amount: f64) -> i32 {
     __stops::enter();
     let __result = addToField(__exact_i32(amount));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

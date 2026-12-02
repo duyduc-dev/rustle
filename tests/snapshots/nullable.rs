@@ -35,6 +35,18 @@ impl Drop for Node {
     }
 }
 
+impl __rt::Trace for Node {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Node {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 // from nullable.ts:9
 struct Maybe {
     n: Cell<Option<f64>>,
@@ -46,6 +58,12 @@ struct Maybe {
 struct List {
     head: Field<Option<Rc<Node>>>,
     size: Cell<i32>,
+}
+
+impl __rt::Trace for List {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.head, visit);
+    }
 }
 
 impl List {
@@ -63,7 +81,7 @@ impl List {
     // from nullable.ts:262
     fn push(self: &Rc<Self>, value: i32) -> Rc<List> {
         // from nullable.ts:263
-        self.head.set(Some(Rc::new(Node { value: Cell::new(value), next: Field::new(self.head.get()) })));
+        self.head.set(Some(__rt::register(Rc::new(Node { value: Cell::new(value), next: Field::new(self.head.get()) }))));
         // from nullable.ts:264
         self.size.set(self.size.get() + 1);
         // from nullable.ts:265
@@ -139,6 +157,18 @@ impl Drop for Chain {
     }
 }
 
+impl __rt::Trace for Chain {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.inner, visit);
+    }
+}
+
+impl __rt::Collect for Chain {
+    fn clear(&self) {
+        self.inner.clear();
+    }
+}
+
 // from nullable.ts:369
 struct Walker {
     steps: Cell<i32>,
@@ -192,7 +222,7 @@ fn list(n: i32) -> Option<Rc<Node>> {
         let mut i: i32 = n;
         while i > 0 {
             // from nullable.ts:18
-            head = Some(Rc::new(Node { value: Cell::new(i), next: Field::new(head.clone()) }));
+            head = Some(__rt::register(Rc::new(Node { value: Cell::new(i), next: Field::new(head.clone()) })));
             // from nullable.ts:17
             i -= 1;
         }
@@ -208,6 +238,7 @@ pub fn __export_walk(n: f64) -> i32 {
     __stops::enter();
     let __result = walk(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -235,6 +266,7 @@ pub fn __export_walkWithFor(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&walkWithFor(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -270,6 +302,7 @@ pub fn __export_branches(pick: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&branches(__exact_i32(pick)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -310,6 +343,7 @@ pub fn __export_earlyExits(n: f64) -> i32 {
     __stops::enter();
     let __result = earlyExits(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -361,6 +395,7 @@ pub fn __export_shortCircuit(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&shortCircuit(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -400,6 +435,7 @@ pub fn __export_narrowingByAssignment(start: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&narrowingByAssignment(__exact_i32(start)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -446,6 +482,7 @@ pub fn __export_loopForgets(n: f64) -> i32 {
     __stops::enter();
     let __result = loopForgets(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -481,6 +518,7 @@ pub fn __export_refill(rounds: f64) -> i32 {
     __stops::enter();
     let __result = refill(__exact_i32(rounds));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -519,6 +557,7 @@ pub fn __export_whileNull(n: f64) -> i32 {
     __stops::enter();
     let __result = whileNull(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -535,7 +574,7 @@ fn whileNull(n: i32) -> i32 {
         // from nullable.ts:156
         if tries >= n {
             // from nullable.ts:157
-            found = Some(Rc::new(Node { value: Cell::new(tries * 2), next: Field::new(None) }));
+            found = Some(__rt::register(Rc::new(Node { value: Cell::new(tries * 2), next: Field::new(None) })));
         }
     }
     // from nullable.ts:160
@@ -549,6 +588,7 @@ pub fn __export_fallbacks(pick: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&fallbacks(__exact_i32(pick)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -585,6 +625,7 @@ pub fn __export_numberFallbacks(pick: f64) -> f64 {
     __stops::enter();
     let __result = numberFallbacks(__exact_i32(pick));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -624,6 +665,7 @@ pub fn __export_comparisons(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&comparisons(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -648,6 +690,7 @@ pub fn __export_notANumber() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&notANumber());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -670,17 +713,18 @@ pub fn __export_identity() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&identity());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
 // from nullable.ts:214
 fn identity() -> Str {
     // from nullable.ts:215
-    let a: Rc<Node> = Rc::new(Node { value: Cell::new(1), next: Field::new(None) });
+    let a: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(1), next: Field::new(None) }));
     // from nullable.ts:216
-    let twin: Rc<Node> = Rc::new(Node { value: Cell::new(1), next: Field::new(None) });
+    let twin: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(1), next: Field::new(None) }));
     // from nullable.ts:217
-    let holder: Rc<Node> = Rc::new(Node { value: Cell::new(2), next: Field::new(Some(Rc::clone(&a))) });
+    let holder: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(2), next: Field::new(Some(Rc::clone(&a))) }));
     // from nullable.ts:218
     let nothing: Option<Rc<Node>> = None;
     // from nullable.ts:219
@@ -703,6 +747,7 @@ pub fn __export_containers() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&containers());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -765,6 +810,7 @@ pub fn __export_linkedList(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&linkedList(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -799,6 +845,7 @@ pub fn __export_Some(__None: f64) -> i32 {
     __stops::enter();
     let __result = __Some(__exact_i32(__None));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -817,6 +864,7 @@ pub fn __export_longList(n: f64) -> i32 {
     __stops::enter();
     let __result = longList(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -840,19 +888,20 @@ pub fn __export_longChainThroughArrays(n: f64) -> i32 {
     __stops::enter();
     let __result = longChainThroughArrays(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
 // from nullable.ts:333
 fn longChainThroughArrays(n: i32) -> i32 {
     // from nullable.ts:334
-    let mut top: Rc<Chain> = Rc::new(Chain { inner: Field::new(Array::new()), depth: Cell::new(0) });
+    let mut top: Rc<Chain> = __rt::register(Rc::new(Chain { inner: Field::new(Array::new()), depth: Cell::new(0) }));
     // from nullable.ts:335
     {
         let mut i: i32 = 1;
         while i < n {
             // from nullable.ts:336
-            top = Rc::new(Chain { inner: Field::new(Array::from_vec(vec![Rc::clone(&top)])), depth: Cell::new(i) });
+            top = __rt::register(Rc::new(Chain { inner: Field::new(Array::from_vec(vec![Rc::clone(&top)])), depth: Cell::new(i) }));
             // from nullable.ts:335
             i += 1;
         }
@@ -868,6 +917,7 @@ pub fn __export_recursiveSum(n: f64) -> i32 {
     __stops::enter();
     let __result = recursiveSum(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -896,6 +946,7 @@ pub fn __export_countDown(n: f64) -> i32 {
     __stops::enter();
     let __result = countDown(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -917,6 +968,7 @@ pub fn __export_describe(n: f64) -> i32 {
     __stops::enter();
     let __result = describe(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -941,6 +993,7 @@ pub fn __export_mutual(n: f64) -> bool {
     __stops::enter();
     let __result = mutual(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -957,6 +1010,7 @@ pub fn __export_missing(n: f64) -> i32 {
     __stops::enter();
     let __result = missing(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

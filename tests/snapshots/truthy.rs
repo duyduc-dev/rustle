@@ -44,6 +44,18 @@ impl Drop for Item {
     }
 }
 
+impl __rt::Trace for Item {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Item {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 thread_local! {
     static __g_made: Global<i32> = const { Global::new() };
 }
@@ -58,7 +70,7 @@ fn make() -> Rc<Item> {
     // from truthy.ts:13
     __g_made.write(__g_made.read() + 1);
     // from truthy.ts:14
-    return Rc::new(Item { name: Field::new(Str::ascii("m")), next: Field::new(None), flag: Cell::new(None), count: Cell::new(Some(__g_made.read() % 3)) });
+    return __rt::register(Rc::new(Item { name: Field::new(Str::ascii("m")), next: Field::new(None), flag: Cell::new(None), count: Cell::new(Some(__g_made.read() % 3)) }));
 }
 
 // from truthy.ts:17
@@ -80,6 +92,7 @@ pub fn __export_numbers(x: f64, y: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&numbers(x, y));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -121,6 +134,7 @@ pub fn __export_wholes(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&wholes(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -162,6 +176,7 @@ pub fn __export_texts(s: js_sys::JsString, t: js_sys::JsString) -> js_sys::JsStr
     __stops::enter();
     let __result = __js::str_to_js(&texts(__js::argument(s), __js::argument(t)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -196,6 +211,7 @@ pub fn __export_objects(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&objects(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -294,6 +310,7 @@ pub fn __export_shared(n: f64) -> i32 {
     __stops::enter();
     let __result = shared(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

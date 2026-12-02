@@ -1,18 +1,19 @@
 //! The collection itself: see `gc`.
 
 use super::gc::{Collect, Edge, Trace, Visit, restore_registry, take_registry};
+use super::hash::QuickHash;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 /// What the passes know. An object is `held[i]`, and `index` says where.
 struct Graph {
-    index: HashMap<usize, usize>,
+    index: HashMap<usize, usize, QuickHash>,
     /// How many references to each thing come from outside what the collector
     /// has seen, after subtracting those it has.
-    outside: HashMap<usize, isize>,
+    outside: HashMap<usize, isize, QuickHash>,
     /// Objects found to be in use, and things such as arrays that were walked.
-    live: HashSet<usize>,
-    walked: HashSet<usize>,
+    live: HashSet<usize, QuickHash>,
+    walked: HashSet<usize, QuickHash>,
     /// Objects found to be in use whose fields have not been walked yet.
     work: Vec<usize>,
 }
@@ -50,7 +51,7 @@ impl Visit for Mark<'_> {
 
 /// Pass 2 also looks inside the arrays and maps that something outside holds,
 /// even if the object that holds them is not in use.
-struct Find<'a>(&'a mut Graph, HashSet<usize>);
+struct Find<'a>(&'a mut Graph, HashSet<usize, QuickHash>);
 
 impl Visit for Find<'_> {
     fn edge(&mut self, edge: Edge<'_>) {
@@ -83,8 +84,8 @@ pub fn collect() -> usize {
             .iter()
             .map(|object| (key(object), Rc::strong_count(object) as isize - 1))
             .collect(),
-        live: HashSet::new(),
-        walked: HashSet::new(),
+        live: HashSet::default(),
+        walked: HashSet::default(),
         work: Vec::new(),
     };
     for object in &held {
@@ -96,7 +97,7 @@ pub fn collect() -> usize {
             graph.work.push(at);
         }
     }
-    let mut find = Find(&mut graph, HashSet::new());
+    let mut find = Find(&mut graph, HashSet::default());
     for object in &held {
         object.trace(&mut find);
     }

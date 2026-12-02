@@ -53,6 +53,18 @@ struct Tree {
     children: Field<Map<i32, Rc<Tree>>>,
 }
 
+impl __rt::Trace for Tree {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.children, visit);
+    }
+}
+
+impl __rt::Collect for Tree {
+    fn clear(&self) {
+        self.children.clear();
+    }
+}
+
 impl Tree {
     // from maps.ts:10
     fn new(name: Str) -> Rc<Tree> {
@@ -60,7 +72,7 @@ impl Tree {
         let __this_children: Map<i32, Rc<Tree>> = Map::<i32, Rc<Tree>>::new();
         // from maps.ts:11
         let __this_name: Str = name.clone();
-        let this = Rc::new(Tree { name: Field::new(__this_name.clone()), children: Field::new(__this_children.clone()) });
+        let this = __rt::register(Rc::new(Tree { name: Field::new(__this_name.clone()), children: Field::new(__this_children.clone()) }));
         // from maps.ts:10
         return this;
     }
@@ -210,6 +222,7 @@ pub fn __export_basics(words: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&basics(__js::argument(words)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -256,6 +269,7 @@ pub fn __export_numbers(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&numbers(a, b));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -298,6 +312,7 @@ pub fn __export_identity(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&identity(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -340,6 +355,7 @@ pub fn __export_changing(mode: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&changing(__exact_i32(mode)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -432,6 +448,7 @@ pub fn __export_churn(rounds: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&churn(__exact_i32(rounds)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -492,6 +509,7 @@ pub fn __export_callbacks(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&callbacks(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -560,6 +578,7 @@ pub fn __export_trees(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&trees(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -607,6 +626,7 @@ pub fn __export_printing() {
     __stops::enter();
     printing();
     __stops::leave();
+    __rt::collect_if_needed();
 }
 
 // from maps.ts:202
@@ -636,6 +656,7 @@ pub fn __export_deep(n: f64) -> i32 {
     __stops::enter();
     let __result = deep(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -663,6 +684,7 @@ pub fn __export_script(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&script(__js::argument(text)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

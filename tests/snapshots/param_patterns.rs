@@ -48,6 +48,18 @@ impl Drop for Item {
     }
 }
 
+impl __rt::Trace for Item {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Item {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 // from param_patterns.ts:16
 struct Point {
     x: Cell<i32>,
@@ -194,7 +206,7 @@ fn build(n: i32) -> Array<Rc<Item>> {
         let mut i: i32 = 0;
         while i < n {
             // from param_patterns.ts:83
-            items.push(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(i)])), count: Cell::new(i), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])), next: Field::new((if i > 0 { Some(items.get(i - 1)) } else { None })), note: Field::new(None) }));
+            items.push(__rt::register(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(i)])), count: Cell::new(i), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])), next: Field::new((if i > 0 { Some(items.get(i - 1)) } else { None })), note: Field::new(None) })));
             // from param_patterns.ts:82
             i += 1;
         }
@@ -210,6 +222,7 @@ pub fn __export_shapes(w: f64, h: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&shapes(w, h));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -231,6 +244,7 @@ pub fn __export_items(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&items(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -271,6 +285,7 @@ pub fn __export_changes(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&changes(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -295,6 +310,7 @@ pub fn __export_points(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&points(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

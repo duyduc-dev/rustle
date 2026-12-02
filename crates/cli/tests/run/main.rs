@@ -27,6 +27,20 @@ pub(crate) fn compare_with_js(source: &str, cases: &str) {
 }
 
 pub(crate) fn compare(source: &str, cases: &str, build_flags: &[&str]) {
+    let (root, name, work_dir) = build(source, build_flags);
+    run(Command::new("node")
+        .arg(root.join("tests/run/compare.mjs"))
+        .arg(root.join(source))
+        .arg(work_dir.join("build").join(&name).join("pkg"))
+        .arg(root.join(cases)));
+}
+
+/// Builds `source`, which is relative to the repository root. Gives the root, the
+/// name of the program and the folder it was built in.
+pub(crate) fn build(
+    source: &str,
+    build_flags: &[&str],
+) -> (std::path::PathBuf, String, std::path::PathBuf) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     // Tests take the folders in turn. An atomic number can be changed by many
     // threads at once.
@@ -46,9 +60,5 @@ pub(crate) fn compare(source: &str, cases: &str, build_flags: &[&str]) {
         .arg(&source)
         .args(build_flags)
         .current_dir(&work_dir));
-    run(Command::new("node")
-        .arg(root.join("tests/run/compare.mjs"))
-        .arg(&source)
-        .arg(work_dir.join("build").join(name).join("pkg"))
-        .arg(root.join(cases)));
+    (root, name.to_string(), work_dir)
 }

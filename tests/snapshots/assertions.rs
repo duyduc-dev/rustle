@@ -43,6 +43,18 @@ impl Drop for Item {
     }
 }
 
+impl __rt::Trace for Item {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Item {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 // from assertions.ts:8
 fn take(mode: Str) -> Str {
     // from assertions.ts:9
@@ -53,7 +65,7 @@ fn take(mode: Str) -> Str {
 fn build(n: i32) -> Option<Rc<Item>> {
     __stack_check();
     // from assertions.ts:13
-    return if n > 0 { Some(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(n)])), next: Field::new(build(n - 1)) })) } else { None };
+    return if n > 0 { Some(__rt::register(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(n)])), next: Field::new(build(n - 1)) }))) } else { None };
 }
 
 // from assertions.ts:16
@@ -63,6 +75,7 @@ pub fn __export_present(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&present(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -110,6 +123,7 @@ pub fn __export_asserted(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&asserted(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -148,6 +162,7 @@ pub fn __export_none(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&none(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -166,6 +181,7 @@ pub fn __export_asNone(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&asNone(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

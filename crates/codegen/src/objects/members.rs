@@ -49,11 +49,19 @@ impl Generator {
                 format!("{}: {cell}::new({value})", rust_name(field))
             })
             .collect();
+        let registered = self.gc_types.contains(name);
         let name = rust_name(name);
-        if fields.is_empty() {
+        let made = if fields.is_empty() {
             format!("Rc::new({name} {{}})")
         } else {
             format!("Rc::new({name} {{ {} }})", fields.join(", "))
+        };
+        if registered {
+            // The cycle collector must be able to find it.
+            self.need(Need::Gc);
+            format!("__rt::register({made})")
+        } else {
+            made
         }
     }
 

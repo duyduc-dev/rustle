@@ -58,6 +58,18 @@ impl Drop for Box1 {
     }
 }
 
+impl __rt::Trace for Box1 {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Box1 {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 impl Box1 {
     // from destructure.ts:15
     fn new() -> Rc<Box1> {
@@ -66,7 +78,7 @@ impl Box1 {
         // from destructure.ts:17
         let __this_next: Option<Rc<Box1>> = None;
         // from destructure.ts:15
-        let this = Rc::new(Box1 { width: Cell::new(__this_width), next: Field::new(__this_next.clone()) });
+        let this = __rt::register(Rc::new(Box1 { width: Cell::new(__this_width), next: Field::new(__this_next.clone()) }));
         return this;
     }
 }
@@ -87,6 +99,7 @@ pub fn __export_declared(a: f64, b: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&declared(__exact_i32(a), __exact_i32(b)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -119,6 +132,7 @@ pub fn __export_nested(a: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&nested(__exact_i32(a)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -164,6 +178,7 @@ pub fn __export_once() -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&once());
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -187,6 +202,7 @@ pub fn __export_looped(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&looped(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -245,6 +261,7 @@ pub fn __export_pairs(text: js_sys::JsString) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&pairs(__js::argument(text)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -308,6 +325,7 @@ pub fn __export_grouped(n: f64) -> i32 {
     __stops::enter();
     let __result = grouped(__exact_i32(n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 

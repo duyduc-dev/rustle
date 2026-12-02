@@ -39,6 +39,18 @@ impl Drop for Watcher {
     }
 }
 
+impl __rt::Trace for Watcher {
+    fn trace(&self, visit: &mut dyn __rt::Visit) {
+        __rt::Trace::trace(&self.next, visit);
+    }
+}
+
+impl __rt::Collect for Watcher {
+    fn clear(&self) {
+        self.next.clear();
+    }
+}
+
 thread_local! {
     static __g_seen: Global<Str> = const { Global::new() };
 }
@@ -81,6 +93,7 @@ pub fn __export_calls(n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&calls(__exact_i32(n)));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -89,11 +102,11 @@ fn calls(n: i32) -> Str {
     // from optional_calls.ts:26
     __g_seen.write(Str::ascii(""));
     // from optional_calls.ts:27
-    let quiet: Rc<Watcher> = Rc::new(Watcher { name: Field::new(Str::ascii("q")), next: Field::new(None), changed: Field::new(None) });
+    let quiet: Rc<Watcher> = __rt::register(Rc::new(Watcher { name: Field::new(Str::ascii("q")), next: Field::new(None), changed: Field::new(None) }));
     // from optional_calls.ts:28
-    let loud: Rc<Watcher> = Rc::new(Watcher { name: Field::new(Str::ascii("l")), next: Field::new(Some(Rc::clone(&quiet))), changed: Field::new(Some(Some(Rc::new(move |value: i32| {
+    let loud: Rc<Watcher> = __rt::register(Rc::new(Watcher { name: Field::new(Str::ascii("l")), next: Field::new(Some(Rc::clone(&quiet))), changed: Field::new(Some(Some(Rc::new(move |value: i32| {
         __g_seen.write(Str::concat(&[&__g_seen.read(), &Str::concat(&[&Str::ascii("["), &Str::from(value), &Str::ascii("]")])]));
-    })))) });
+    })))) }));
     // from optional_calls.ts:30
     if let Some(__it9) = quiet.changed.get().flatten() {
         __it9(note(1));
@@ -134,6 +147,7 @@ pub fn __export_powers(x: f64, n: f64) -> js_sys::JsString {
     __stops::enter();
     let __result = __js::str_to_js(&powers(x, n));
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
@@ -162,6 +176,7 @@ pub fn __export_clocks() -> bool {
     __stops::enter();
     let __result = clocks();
     __stops::leave();
+    __rt::collect_if_needed();
     __result
 }
 
