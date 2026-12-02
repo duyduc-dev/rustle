@@ -35,3 +35,5 @@ so far are in the table in `docs/BRIEF.md`.
 "Open bugs". The author wants each resolved in turn, test first. Start with the
 one they name; otherwise B1 (math), then B7 and B6 (leaks). Update the table when
 one is fixed.
+
+**Paused** (2026-12-02): after M71 (`try`/`catch`, pushed as 6c896cf) the author said to note it and stop. The autonomous run is paused until they say continue. Next when resumed: enum E3 (export/import of enums), then errors reaching a JS caller as exceptions, `finally`.
