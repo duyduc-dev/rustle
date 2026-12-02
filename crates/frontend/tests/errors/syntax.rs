@@ -81,8 +81,8 @@ fn only_part_of_math_is_supported() {
             "`Object.keys` takes one argument",
         ),
         (
-            "const r: Record<i32, i32> = {};",
-            "the key of a `Record` must be `string`",
+            "const r: Record<boolean, i32> = {};",
+            "the key of a `Record` must be `string` or `number`",
         ),
         (
             "const r: Record<string> = {};",

@@ -63,3 +63,24 @@ export function removal(): string {
   r["y"] = "again";
   return Object.keys(r).join(",") + "|" + Object.values(r).join(",");
 }
+
+// Keys that are numbers: JavaScript turns them into text.
+export function keyed(key: number): string {
+  const r: Record<number, string> = {};
+  r[3] = "c";
+  r[key] = "k";
+  r[1] = "a";
+  r[2.5] = "h";
+  return Object.keys(r).join(",") + "|" + Object.values(r).join(",") + "|" + (key in r) + (7 in r);
+}
+
+export function numbered(): string {
+  const r: Record<number, string> = { 10: "ten", 2: "two", 1: "one" };
+  r[0] = "zero";
+  delete r[2];
+  const counts: Record<i32, i32> = {};
+  for (const n of [5, 3, 5, 5, 3, 9]) {
+    counts[n] = (counts[n] ?? 0) + 1;
+  }
+  return Object.keys(r).join(",") + "|" + Object.values(r).join(",") + "|" + Object.keys(counts).join(",") + "|" + Object.values(counts).join(",");
+}

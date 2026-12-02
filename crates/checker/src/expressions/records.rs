@@ -1,10 +1,11 @@
-//! `Record<string, V>`: read, write, literal, `Object.keys` and `Object.values`.
-//! A record is a runtime `Map` from strings; JS puts the keys that are array
+//! `Record<string, V>` and `Record<number, V>`: read, write, `in`, `delete`, literal,
+//! `Object.keys` and `Object.values`. A record is a runtime `Map` from strings; a
+//! number key is turned into its JS text, as JS does. JS puts the keys that are array
 //! indexes first, which `Object.keys` takes care of.
 
 use crate::state::Checker;
 use crate::typed::{self, CollectionMethod as Method};
-use tsrs_frontend::ast::{self, Access, AssignOp, Nothing, Pos, Property, Type};
+use tsrs_frontend::ast::{self, Access, AssignOp, Nothing, Pos, Property, RecordKey, Type};
 
 fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -> typed::Expr {
     typed::Expr {
@@ -18,6 +19,25 @@ fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -
 }
 
 impl Checker {
+    /// The key of `record[key]`, `key in record` and `delete record[key]`. As in
+    /// TypeScript and JavaScript, any record takes a string or a number, which JS turns
+    /// into text (`1.5` is `"1.5"`, `-0` is `"0"`); a `Record<number, V>` takes no text.
+    pub(crate) fn record_key(&mut self, key: &ast::Expr, kind: RecordKey) -> Option<typed::Expr> {
+        let checked = self.value(key, Some(&Type::Number))?;
+        match (&checked.ty, kind) {
+            (Type::String, RecordKey::String) => Some(checked),
+            (Type::Number | Type::I32, _) => Some(crate::expressions::as_text(checked)),
+            (found, kind) => {
+                let message = format!(
+                    "expected `{}`, found `{}`",
+                    kind.word(),
+                    crate::type_name::type_name(found)
+                );
+                self.fail(key.pos, message)
+            }
+        }
+    }
+
     /// `record[key]`: `undefined` where the key is missing, so the value is a
     /// `V | undefined`, as it would be with `noUncheckedIndexedAccess`.
     pub(crate) fn record_get(
@@ -41,9 +61,9 @@ impl Checker {
         key: &ast::Expr,
         op: AssignOp,
         value: &ast::Expr,
-        held: &Type,
+        (held, kind): (&Type, RecordKey),
     ) -> Option<typed::StmtKind> {
-        let key = self.expect(key, &Type::String);
+        let key = self.record_key(key, kind);
         if op != AssignOp::Set {
             let help = "write `record[key] = (record[key] ?? 0) + 1`";
             return self.fail_with_help(
@@ -75,14 +95,14 @@ impl Checker {
             let help = "work out the key first: `const found: string = ...;`";
             return self.fail_with_help(pos, "`in` has a call on both sides", help);
         }
-        let key = self.expect(key, &Type::String);
         let object = self.value(object, None)?;
-        if !matches!(object.ty, Type::Record(_)) {
+        let Type::Record(_, kind) = object.ty else {
             let found = crate::type_name::type_name(&object.ty);
             let message = format!("the `in` operator takes a `Record`, found `{found}`");
             return self.fail(pos, message);
-        }
-        Some(call(Type::Boolean, object, Method::Has, vec![key?]))
+        };
+        let key = self.record_key(key, kind)?;
+        Some(call(Type::Boolean, object, Method::Has, vec![key]))
     }
 
     /// `delete record[key];`
@@ -93,12 +113,12 @@ impl Checker {
         key: &ast::Expr,
     ) -> Option<typed::StmtKind> {
         let object = self.value(object, None)?;
-        if !matches!(object.ty, Type::Record(_)) {
+        let Type::Record(_, kind) = object.ty else {
             let found = crate::type_name::type_name(&object.ty);
             let message = format!("`delete` takes a key of a `Record`, found `{found}`");
             return self.fail(pos, message);
-        }
-        let key = self.expect(key, &Type::String)?;
+        };
+        let key = self.record_key(key, kind)?;
         Some(typed::StmtKind::Call(call(
             Type::Boolean,
             object,
@@ -112,8 +132,9 @@ impl Checker {
         &mut self,
         properties: &[Property],
         held: &Type,
+        kind: RecordKey,
     ) -> Option<typed::Expr> {
-        let ty = Type::Record(Box::new(held.clone()));
+        let ty = Type::Record(Box::new(held.clone()), kind);
         let mut record = typed::Expr {
             ty: ty.clone(),
             kind: typed::ExprKind::NewCollection(Vec::new()),
@@ -122,6 +143,10 @@ impl Checker {
         for property in properties {
             if property.name == "..." {
                 return self.fail(property.pos, "`...` is not supported in a `Record` literal");
+            }
+            if kind == RecordKey::Number && property.name.parse::<f64>().is_err() {
+                let message = "a `Record<number, V>` literal takes number keys";
+                return self.fail(property.pos, message);
             }
             match self.expect(&property.value, held) {
                 Some(value) => {
@@ -146,7 +171,7 @@ impl Checker {
         values: bool,
     ) -> Option<typed::Expr> {
         let object = self.value(object, None)?;
-        let Type::Record(held) = &object.ty else {
+        let Type::Record(held, _) = &object.ty else {
             let found = crate::type_name::type_name(&object.ty);
             let name = if values { "values" } else { "keys" };
             let message = format!("`Object.{name}` takes a `Record`, found `{found}`");
@@ -172,7 +197,7 @@ impl Checker {
     /// has no target to show.
     pub(crate) fn unprintable(&self, ty: &Type, seen: &mut Vec<String>) -> Option<&'static str> {
         match ty {
-            Type::Record(_) => Some("Record"),
+            Type::Record(..) => Some("Record"),
             Type::WeakRef(_) => Some("WeakRef"),
             Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.unprintable(inner, seen)

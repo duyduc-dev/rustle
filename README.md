@@ -603,7 +603,14 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 | `key in r` | `has(&key)` | `r` must be a `Record`; with a call on both sides the key is worked out first |
 | `delete r[key];` | `delete(&key)` | only as a statement: JS gives `true` also for a missing key |
 
-- Only `string` keys. `Object.entries` and `for ... in` are not supported yet.
+- **Keys.** As in TypeScript, `K` is `string`, `number` (or `i32`), or `string | number`.
+  JavaScript keeps every key as text, so `Record<number, V>` stores `1` as `"1"`, `1.5` as
+  `"1.5"` and `-0` as `"0"`, and `Object.keys` gives strings (`string[]`), the whole
+  numbers first, in order. Any record can be indexed with a number as well as with a
+  string (`r[1]`, `1 in r`, `delete r[1]`), as in TS; a `Record<number, V>` does not take
+  text. `boolean`, objects and the like are errors in TS too, and `symbol` does not exist
+  here. Not yet: keys that are a union of texts (`Record<"a" | "b", V>`).
+- `Object.entries` and `for ... in` are not supported yet.
 - `console.log` of a record (or of anything holding one) is refused: it would be
   printed as a `Map`, which Node does not.
 

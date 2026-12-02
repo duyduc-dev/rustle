@@ -6,7 +6,7 @@ use super::expect_accepted;
 fn source(body: &str) -> String {
     format!(
         "class Holder {{ inner: Record<string, i32> = {{}}; }}\n\
-         function f(r: Record<string, i32>, m: Map<string, i32>, i: i32, t: string): void {{ {body} }}"
+         function f(r: Record<string, i32>, rn: Record<number, string>, m: Map<string, i32>, i: i32, t: string): void {{ {body} }}"
     )
 }
 
@@ -14,7 +14,6 @@ fn source(body: &str) -> String {
 fn records_are_checked() {
     for (body, message) in [
         ("i = r[t];", "expected `i32`, found `i32 | undefined`"),
-        ("r[i] = 1;", "expected `string`, found `i32`"),
         ("r[t] = t;", "expected `i32`, found `string`"),
         (
             "r[t] += 1;",
@@ -40,7 +39,6 @@ fn records_are_checked() {
             "const k: i32[] = Object.keys(r);",
             "expected `i32[]`, found `string[]`",
         ),
-        ("delete r[i];", "expected `string`, found `i32`"),
         (
             "delete m[t];",
             "`delete` takes a key of a `Record`, found `Map<string, i32>`",
@@ -49,11 +47,20 @@ fn records_are_checked() {
             "const b: boolean = t in m;",
             "the `in` operator takes a `Record`, found `Map<string, i32>`",
         ),
-        (
-            "const b: boolean = i in r;",
-            "expected `string`, found `i32`",
-        ),
         ("const b: i32 = t in r;", "expected `i32`, found `boolean`"),
+        ("rn[t] = \"x\";", "expected `number`, found `string`"),
+        (
+            "const x: string = rn[i];",
+            "expected `string`, found `string | undefined`",
+        ),
+        (
+            "const b: boolean = t in rn;",
+            "expected `number`, found `string`",
+        ),
+        (
+            "const x: Record<string, string> = rn;",
+            "expected `Record<string, string>`, found `Record<number, string>`",
+        ),
         (
             "console.log(r);",
             "a `Record` cannot be printed yet: print `Object.keys(r)` or its values",
@@ -81,6 +88,12 @@ fn records_are_accepted() {
         "r[t] = (r[t] ?? 0) + 1; const x: Record<string, string> = { a: t, \"b-c\": t }; \
          const k: string[] = Object.keys(r); const v: i32[] = Object.values(r); \
          for (const key of Object.keys(r)) { i = r[key] ?? 0; } const e: Record<string, i32[]> = {}; \
+         rn[1] = \"a\"; rn[i] = \"b\"; rn[2.5] = \"c\"; const s: string | undefined = rn[i]; \
+         r[i] = 1; r[0.5] = 2; delete r[i]; const numbered: boolean = i in r; const back: i32 | undefined = r[i]; \
+         const known: boolean = i in rn; delete rn[i]; const ks: string[] = Object.keys(rn); \
+         const lit: Record<number, string> = { 1: \"x\", 2: \"y\" }; const vs: string[] = Object.values(rn); \
+         const mixed: Record<string | number, i32> = {}; mixed[i] = 1; mixed[t] = 2; \
+         const ints: Record<i32, boolean> = {}; ints[i] = true; \
          if (t in r) { delete r[t]; } const has: boolean = \"a\" in r && !(t in r); delete r[\"b\"];",
     ));
 }

@@ -10,7 +10,7 @@ use tsrs_checker::typed::{Field, Type, TypeDecl};
 fn can_be_emptied(ty: &Type) -> bool {
     matches!(
         ty,
-        Type::Nullable(..) | Type::Array(..) | Type::Map(..) | Type::Set(_) | Type::Record(_)
+        Type::Nullable(..) | Type::Array(..) | Type::Map(..) | Type::Set(_) | Type::Record(..)
     )
 }
 

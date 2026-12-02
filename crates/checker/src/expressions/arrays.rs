@@ -114,10 +114,10 @@ impl Checker {
         let object_ast = object;
         let object = self.value(object, None);
         if let Some(record) = &object
-            && let Type::Record(value) = &record.ty
+            && let Type::Record(value, kind) = &record.ty
         {
-            let value = (**value).clone();
-            let key = self.expect(index, &Type::String);
+            let (value, kind) = ((**value).clone(), *kind);
+            let key = self.record_key(index, kind);
             return Some(self.record_get(object?, key?, &value));
         }
         let index = self.index_value(index);

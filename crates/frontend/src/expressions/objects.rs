@@ -102,6 +102,13 @@ impl Lowerer {
             // A quoted name is only useful for a `Record`: no field has one.
             let (name, key_span) = match &property.key {
                 js::PropertyKey::StaticIdentifier(key) => (key.name.to_string(), key.span),
+                // `{ 1: "a" }`: JavaScript keeps the name as the text of the number.
+                js::PropertyKey::StaticNumericLiteral(key)
+                    if key.value.fract() == 0.0
+                        && (0.0..=9_007_199_254_740_991.0).contains(&key.value) =>
+                {
+                    ((key.value as u64).to_string(), key.span)
+                }
                 js::PropertyKey::StaticStringLiteral(key) => {
                     (key.value.as_str().unwrap_or("").to_string(), key.span)
                 }

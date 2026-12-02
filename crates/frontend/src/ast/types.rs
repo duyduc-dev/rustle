@@ -75,8 +75,9 @@ pub enum Type {
     SubmitEvent,
     /// `Map<K, V>`
     Map(Box<Type>, Box<Type>),
-    /// `Record<string, V>`: an object used as a dictionary.
-    Record(Box<Type>),
+    /// `Record<string, V>` or `Record<number, V>`: an object used as a dictionary.
+    /// Its keys are text either way; a number is turned into its JS text.
+    Record(Box<Type>, RecordKey),
     /// `WeakRef<T>`: a pointer that does not keep its target alive. `T` is an
     /// object or an element.
     WeakRef(Box<Type>),
@@ -97,5 +98,22 @@ impl Type {
     /// A `T | undefined`.
     pub fn is_undefinable(&self) -> bool {
         matches!(self, Type::Nullable(_, Nothing::Undefined))
+    }
+}
+
+/// What a `Record` is written with as its key. JavaScript keeps both as text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RecordKey {
+    String,
+    Number,
+}
+
+impl RecordKey {
+    /// How the key is written in a type.
+    pub fn word(self) -> &'static str {
+        match self {
+            RecordKey::String => "string",
+            RecordKey::Number => "number",
+        }
     }
 }

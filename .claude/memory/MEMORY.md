@@ -4,5 +4,6 @@
 - [Autonomous milestones](autonomous-milestones.md) — decide and implement without approval until told to stop; goal is phase 1, the browser
 - [Commits: no AI author, no email](commits-no-ai-author-no-email.md) — no Co-Authored-By or email in any commit; checks before push
 - [Working lessons](working-lessons.md) — mistakes made before and how to avoid them
+- [Follow JS/TS behavior first](follow-js-ts-behavior.md) — new features start from what JS and tsc do; deviate only when Rust forces it, and say so
 - [Long commands in Herdr](long-commands-in-herdr.md) — run them in the background, in the shells tab
 - [History of requests](history.md) — what the user asked for and chose, in order

@@ -138,10 +138,10 @@ impl Checker {
         let object_ast = object;
         let object = self.value(object, None);
         if let Some(record) = &object
-            && let Type::Record(held) = &record.ty
+            && let Type::Record(held, kind) = &record.ty
         {
-            let held = (**held).clone();
-            return self.record_assignment(pos, object?, index, op, value, &held);
+            let (held, kind) = ((**held).clone(), *kind);
+            return self.record_assignment(pos, object?, index, op, value, (&held, kind));
         }
         let index = self.index_value(index);
         if let Some(checked) = &object

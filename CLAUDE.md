@@ -43,6 +43,7 @@ no path is committed.
 @.claude/memory/autonomous-milestones.md
 @.claude/memory/commits-no-ai-author-no-email.md
 @.claude/memory/working-lessons.md
+@.claude/memory/follow-js-ts-behavior.md
 @.claude/memory/long-commands-in-herdr.md
 @.claude/memory/history.md
 

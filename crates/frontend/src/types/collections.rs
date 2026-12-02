@@ -1,6 +1,6 @@
 //! `Map<K, V>` and `Set<T>`.
 
-use crate::ast::Type;
+use crate::ast::{RecordKey, Type};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast as js;
 use oxc_span::{GetSpan, Span};
@@ -89,12 +89,25 @@ impl Lowerer {
             let message = "`Record` needs its key and value types, as in `Record<string, i32>`";
             return Err(self.error(span, message));
         };
-        if !matches!(self.value_type(key)?, Type::String) {
-            let message = "the key of a `Record` must be `string`";
-            let help = "for other keys use `Map`, or an interface for fixed names";
-            return Err(self.error(key.span(), message).with_help(help));
-        }
-        Ok(Type::Record(Box::new(self.held_type(value)?)))
+        let kind = match self.value_type(key)? {
+            Type::String => RecordKey::String,
+            Type::Number | Type::I32 => RecordKey::Number,
+            // `string | number`, which TypeScript allows: it takes both.
+            Type::Union(members)
+                if members.contains(&Type::String)
+                    && members
+                        .iter()
+                        .all(|m| matches!(m, Type::String | Type::Number | Type::I32)) =>
+            {
+                RecordKey::String
+            }
+            _ => {
+                let message = "the key of a `Record` must be `string` or `number`";
+                let help = "for other keys use `Map`, or an interface for fixed names";
+                return Err(self.error(key.span(), message).with_help(help));
+            }
+        };
+        Ok(Type::Record(Box::new(self.held_type(value)?), kind))
     }
 
     /// Is `Map` or `Set` here the built-in one? `true` is for `Set`.

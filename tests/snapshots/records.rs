@@ -190,6 +190,61 @@ fn removal() -> Str {
     return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &r.object_values().join(&Str::ascii(","))]);
 }
 
+// from records.ts:68
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "keyed")]
+pub fn __export_keyed(key: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&keyed(key));
+    __stops::leave();
+    __result
+}
+
+// from records.ts:68
+fn keyed(key: f64) -> Str {
+    // from records.ts:69
+    let r: Map<Str, Str> = Map::<Str, Str>::new();
+    // from records.ts:70
+    r.set(Str::from(3.0), Str::ascii("c"));
+    // from records.ts:71
+    r.set(Str::from(key), Str::ascii("k"));
+    // from records.ts:72
+    r.set(Str::from(1.0), Str::ascii("a"));
+    // from records.ts:73
+    r.set(Str::from(2.5), Str::ascii("h"));
+    // from records.ts:74
+    return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &r.object_values().join(&Str::ascii(",")), &Str::ascii("|"), &Str::from(r.has(&Str::from(key))), &Str::from(r.has(&Str::from(7.0)))]);
+}
+
+// from records.ts:77
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "numbered")]
+pub fn __export_numbered() -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&numbered());
+    __stops::leave();
+    __result
+}
+
+// from records.ts:77
+fn numbered() -> Str {
+    // from records.ts:78
+    let r: Map<Str, Str> = Map::<Str, Str>::new().set(Str::ascii("10"), Str::ascii("ten")).set(Str::ascii("2"), Str::ascii("two")).set(Str::ascii("1"), Str::ascii("one"));
+    // from records.ts:79
+    r.set(Str::from(0.0), Str::ascii("zero"));
+    // from records.ts:80
+    r.delete(&Str::from(2.0));
+    // from records.ts:81
+    let counts: Map<Str, i32> = Map::<Str, i32>::new();
+    // from records.ts:82
+    for n in Array::from_vec(vec![5.0, 3.0, 5.0, 5.0, 3.0, 9.0]).iter() {
+        // from records.ts:83
+        counts.set(Str::from(n), counts.get(&Str::from(n)).unwrap_or_else(|| 0) + 1);
+    }
+    // from records.ts:85
+    return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &r.object_values().join(&Str::ascii(",")), &Str::ascii("|"), &counts.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &counts.object_values().join(&Str::ascii(","))]);
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {
