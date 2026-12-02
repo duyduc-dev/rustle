@@ -3,16 +3,27 @@
 #![allow(unreachable_code, unused_comparisons)]
 #![allow(arithmetic_overflow, unconditional_panic)]
 
+use std::rc::Rc;
+
 mod __rt;
 use __rt::Array;
-use __rt::Map;
+use __rt::Field;
+use __rt::Record;
 use __rt::Str;
 
 mod __js;
 
+mod __console;
+
 mod __stops;
 
 use wasm_bindgen::prelude::*;
+
+// from records.ts:111
+struct Crate {
+    label: Field<Str>,
+    items: Field<Record<i32>>,
+}
 
 // from records.ts:3
 // Called from JavaScript: checks and converts the values.
@@ -27,7 +38,7 @@ pub fn __export_wordCounts(text: js_sys::JsString) -> js_sys::JsString {
 // from records.ts:3
 fn wordCounts(text: Str) -> Str {
     // from records.ts:4
-    let counts: Map<Str, i32> = Map::<Str, i32>::new();
+    let counts: Record<i32> = Record::<i32>::new();
     // from records.ts:5
     for word in text.split(&Str::ascii(" ")).iter() {
         // from records.ts:6
@@ -57,7 +68,7 @@ pub fn __export_order() -> js_sys::JsString {
 // from records.ts:16
 fn order() -> Str {
     // from records.ts:17
-    let r: Map<Str, Str> = Map::<Str, Str>::new().set(Str::ascii("b"), Str::ascii("x")).set(Str::ascii("2"), Str::ascii("y"));
+    let r: Record<Str> = Record::<Str>::new().set(Str::ascii("b"), Str::ascii("x")).set(Str::ascii("2"), Str::ascii("y"));
     // from records.ts:18
     r.set(Str::ascii("10"), Str::ascii("z"));
     // from records.ts:19
@@ -81,7 +92,7 @@ pub fn __export_total(a: f64, b: f64) -> f64 {
 // from records.ts:24
 fn total(a: i32, b: i32) -> f64 {
     // from records.ts:25
-    let r: Map<Str, f64> = Map::<Str, f64>::new().set(Str::ascii("first"), f64::from(a)).set(Str::ascii("second"), f64::from(b));
+    let r: Record<f64> = Record::<f64>::new().set(Str::ascii("first"), f64::from(a)).set(Str::ascii("second"), f64::from(b));
     // from records.ts:26
     let mut sum: f64 = 0.0;
     // from records.ts:27
@@ -106,7 +117,7 @@ pub fn __export_missing(key: js_sys::JsString) -> js_sys::JsString {
 // from records.ts:33
 fn missing(key: Str) -> Str {
     // from records.ts:34
-    let r: Map<Str, Str> = Map::<Str, Str>::new().set(Str::ascii("known"), Str::ascii("yes"));
+    let r: Record<Str> = Record::<Str>::new().set(Str::ascii("known"), Str::ascii("yes"));
     // from records.ts:35
     return r.get(&key).unwrap_or_else(|| Str::ascii("none"));
 }
@@ -124,7 +135,7 @@ pub fn __export_overwrite() -> f64 {
 // from records.ts:38
 fn overwrite() -> f64 {
     // from records.ts:39
-    let r: Map<Str, f64> = Map::<Str, f64>::new();
+    let r: Record<f64> = Record::<f64>::new();
     // from records.ts:40
     r.set(Str::ascii("a"), 1.0);
     // from records.ts:41
@@ -146,7 +157,7 @@ pub fn __export_membership(key: js_sys::JsString) -> js_sys::JsString {
 // from records.ts:46
 fn membership(key: Str) -> Str {
     // from records.ts:47
-    let r: Map<Str, i32> = Map::<Str, i32>::new().set(Str::ascii("a"), 1).set(Str::ascii("b"), 2);
+    let r: Record<i32> = Record::<i32>::new().set(Str::ascii("a"), 1).set(Str::ascii("b"), 2);
     // from records.ts:48
     r.set(Str::ascii("10"), 3);
     // from records.ts:49
@@ -174,7 +185,7 @@ pub fn __export_removal() -> js_sys::JsString {
 // from records.ts:56
 fn removal() -> Str {
     // from records.ts:57
-    let r: Map<Str, Str> = Map::<Str, Str>::new();
+    let r: Record<Str> = Record::<Str>::new();
     // from records.ts:58
     for word in Array::from_vec(vec![Str::ascii("x"), Str::ascii("y"), Str::ascii("z"), Str::ascii("y")]).iter() {
         // from records.ts:59
@@ -203,7 +214,7 @@ pub fn __export_keyed(key: f64) -> js_sys::JsString {
 // from records.ts:68
 fn keyed(key: f64) -> Str {
     // from records.ts:69
-    let r: Map<Str, Str> = Map::<Str, Str>::new();
+    let r: Record<Str> = Record::<Str>::new();
     // from records.ts:70
     r.set(Str::from(3.0), Str::ascii("c"));
     // from records.ts:71
@@ -229,13 +240,13 @@ pub fn __export_numbered() -> js_sys::JsString {
 // from records.ts:77
 fn numbered() -> Str {
     // from records.ts:78
-    let r: Map<Str, Str> = Map::<Str, Str>::new().set(Str::ascii("10"), Str::ascii("ten")).set(Str::ascii("2"), Str::ascii("two")).set(Str::ascii("1"), Str::ascii("one"));
+    let r: Record<Str> = Record::<Str>::new().set(Str::ascii("10"), Str::ascii("ten")).set(Str::ascii("2"), Str::ascii("two")).set(Str::ascii("1"), Str::ascii("one"));
     // from records.ts:79
     r.set(Str::from(0.0), Str::ascii("zero"));
     // from records.ts:80
     r.delete(&Str::from(2.0));
     // from records.ts:81
-    let counts: Map<Str, i32> = Map::<Str, i32>::new();
+    let counts: Record<i32> = Record::<i32>::new();
     // from records.ts:82
     for n in Array::from_vec(vec![5.0, 3.0, 5.0, 5.0, 3.0, 9.0]).iter() {
         // from records.ts:83
@@ -258,13 +269,13 @@ pub fn __export_palette(first: js_sys::JsString) -> js_sys::JsString {
 // from records.ts:91
 fn palette(first: Str) -> Str {
     // from records.ts:92
-    let hex: Map<Str, Str> = Map::<Str, Str>::new().set(Str::ascii("blue"), Str::ascii("#00f")).set(Str::ascii("red"), Str::ascii("#f00")).set(Str::ascii("green"), Str::ascii("#0f0"));
+    let hex: Record<Str> = Record::<Str>::new().set(Str::ascii("blue"), Str::ascii("#00f")).set(Str::ascii("red"), Str::ascii("#f00")).set(Str::ascii("green"), Str::ascii("#0f0"));
     // from records.ts:93
     hex.set(first.clone(), Str::concat(&[&hex.get(&first).as_ref().unwrap(), &Str::ascii("!")]));
     // from records.ts:94
     hex.set(Str::ascii("green"), Str::concat(&[&hex.get(&Str::ascii("green")).as_ref().unwrap(), &Str::ascii("?")]));
     // from records.ts:95
-    let tally: Map<Str, f64> = Map::<Str, f64>::new().set(Str::ascii("red"), 0.0).set(Str::ascii("green"), 0.0).set(Str::ascii("blue"), 0.0);
+    let tally: Record<f64> = Record::<f64>::new().set(Str::ascii("red"), 0.0).set(Str::ascii("green"), 0.0).set(Str::ascii("blue"), 0.0);
     // from records.ts:96
     tally.set(first.clone(), tally.get(&first).unwrap() + 2.0);
     // from records.ts:97
@@ -286,7 +297,7 @@ pub fn __export_dotted() -> js_sys::JsString {
 // from records.ts:102
 fn dotted() -> Str {
     // from records.ts:103
-    let r: Map<Str, f64> = Map::<Str, f64>::new();
+    let r: Record<f64> = Record::<f64>::new();
     // from records.ts:104
     r.set(Str::ascii("apple"), 3.0);
     // from records.ts:105
@@ -295,6 +306,94 @@ fn dotted() -> Str {
     r.delete(&Str::ascii("apple"));
     // from records.ts:107
     return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &Str::from(r.get(&Str::ascii("pear")).unwrap_or_else(|| -1.0)), &Str::from(r.get(&Str::ascii("apple")).unwrap_or_else(|| -1.0))]);
+}
+
+// from records.ts:116
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "show")]
+pub fn __export_show() {
+    __stops::enter();
+    show();
+    __stops::leave();
+}
+
+// from records.ts:116
+fn show() {
+    // from records.ts:117
+    let r: Record<i32> = Record::<i32>::new().set(Str::ascii("b"), 1).set(Str::ascii("a"), 2);
+    // from records.ts:118
+    r.set(Str::ascii("10"), 3);
+    // from records.ts:119
+    r.set(Str::ascii("my-key"), 4);
+    // from records.ts:120
+    __console::call(__console::Method::Log, &[&r]);
+    // from records.ts:121
+    __console::call(__console::Method::Log, &[&Array::from_vec(vec![r.clone(), Record::<i32>::new()])]);
+    // from records.ts:122
+    let counts: Record<Str> = Record::<Str>::new().set(Str::ascii("5"), Str::ascii("five")).set(Str::ascii("1"), Str::ascii("one"));
+    // from records.ts:123
+    __console::call(__console::Method::Log, &[&counts, &counts.object_keys()]);
+    // from records.ts:124
+    let fixed: Record<i32> = Record::<i32>::new().set(Str::ascii("red"), 1).set(Str::ascii("green"), 2).set(Str::ascii("blue"), 3);
+    // from records.ts:125
+    __console::call(__console::Method::Log, &[&fixed]);
+    // from records.ts:126
+    let __crate: Rc<Crate> = Rc::new(Crate { label: Field::new(Str::ascii("x")), items: Field::new(Record::<i32>::new().set(Str::ascii("z"), 26)) });
+    // from records.ts:127
+    __console::call(__console::Method::Log, &[&__crate]);
+    // from records.ts:128
+    let nested: Record<Record<i32>> = Record::<Record<i32>>::new().set(Str::ascii("outer"), Record::<i32>::new().set(Str::ascii("inner"), 1)).set(Str::ascii("other"), Record::<i32>::new());
+    // from records.ts:129
+    __console::call(__console::Method::Log, &[&nested]);
+}
+
+// from records.ts:133
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "listed")]
+pub fn __export_listed() -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&listed());
+    __stops::leave();
+    __result
+}
+
+// from records.ts:133
+fn listed() -> Str {
+    // from records.ts:134
+    let r: Record<i32> = Record::<i32>::new().set(Str::ascii("b"), 1).set(Str::ascii("a"), 2);
+    // from records.ts:135
+    r.set(Str::ascii("10"), 3);
+    // from records.ts:136
+    r.set(Str::ascii("2"), 4);
+    // from records.ts:137
+    let mut out: Str = Str::ascii("");
+    // from records.ts:138
+    for (key, value) in r.object_entries() {
+        // from records.ts:139
+        out.append(Str::concat(&[&key, &Str::ascii("="), &Str::from(value), &Str::ascii(";")]));
+    }
+    // from records.ts:141
+    let fixed: Record<i32> = Record::<i32>::new().set(Str::ascii("blue"), 3).set(Str::ascii("red"), 1).set(Str::ascii("green"), 2);
+    // from records.ts:142
+    for (color, number) in fixed.object_entries() {
+        // from records.ts:143
+        out.append(Str::concat(&[&color, &Str::from(number)]));
+        // from records.ts:144
+        delete_nothing();
+    }
+    // from records.ts:146
+    let numbered: Record<Str> = Record::<Str>::new().set(Str::ascii("9"), Str::ascii("n")).set(Str::ascii("1"), Str::ascii("o"));
+    // from records.ts:147
+    for (key, text) in numbered.object_entries() {
+        // from records.ts:148
+        out.append(Str::concat(&[&Str::ascii("["), &key, &Str::ascii(":"), &text, &Str::ascii("]")]));
+    }
+    // from records.ts:150
+    return out.clone();
+}
+
+// from records.ts:153
+fn delete_nothing() {
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
@@ -315,4 +414,15 @@ fn __one_of(value: Str, texts: &[&str]) -> Str {
         panic!("expected one of {texts:?}");
     }
     value
+}
+
+impl __console::LogObject for Crate {
+    const CLASS: &'static str = "";
+
+    fn fields(&self) -> Vec<__console::Field> {
+        vec![
+            __console::field("label", self.label.get()),
+            __console::field("items", self.items.get()),
+        ]
+    }
 }

@@ -629,9 +629,15 @@ it is a type of its own, as in TS: it has no `get` or `set`.
   `!` here, and `r[k] += 1` is refused (JS would give `NaN` the first time).
 - Not supported: a union of numbers as the key (`1 | 2`, tsrs has no number literal types),
   `symbol`, and an `enum`, which tsrs has not got yet.
-- `Object.entries` and `for ... in` are not supported yet.
-- `console.log` of a record (or of anything holding one) is refused: it would be
-  printed as a `Map`, which Node does not.
+- **`Object.entries(r)`** can be looped over, with the pair taken apart:
+  `for (const [key, value] of Object.entries(r))`, in the order of `Object.keys`. Its pairs
+  are tuples, which tsrs has not got, so it cannot be stored or passed on (`for ... in` is
+  not supported either). `Record<V>` is a type of its own in Rust, a handle to a map from
+  text, and `object_entries()` gives the pairs.
+- **`console.log(r)`** prints a plain object, as Node does: `{ '10': 3, b: 1, a: 2, 'my-key': 4 }`,
+  also when a record is inside an array, another record or an object. The console builds a
+  JavaScript object with the keys in the order they were added, and the engine puts the
+  whole-number ones first, as for any object.
 
 ## Destructuring
 

@@ -11,6 +11,7 @@ pub(crate) enum Need {
     /// The variables at the top of the file.
     Globals,
     Map,
+    Record,
     Set,
     Str,
     /// V8's math, in `__rt::v8_math`.

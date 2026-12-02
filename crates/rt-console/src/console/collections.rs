@@ -4,7 +4,7 @@ use wasm_bindgen::{JsCast, JsValue};
 
 use super::Copier;
 use super::Log;
-use crate::__rt::{Key, Map, Set};
+use crate::__rt::{Key, Map, Record, Set};
 
 impl<K: Log + Key, V: Log + Clone + 'static> Log for Map<K, V> {
     fn copy(&self, copier: &mut Copier) -> JsValue {
@@ -29,6 +29,22 @@ impl<T: Log + Key> Log for Set<T> {
             let target: &js_sys::Set = target.unchecked_ref();
             for item in set.iter() {
                 target.add(&item.copy(copier));
+            }
+        })
+    }
+}
+
+/// A record is printed as a plain object, whose keys JavaScript puts in order.
+impl<V: Log + Clone + 'static> Log for Record<V> {
+    fn copy(&self, copier: &mut Copier) -> JsValue {
+        let record = self.clone();
+        let create = || js_sys::Object::new().into();
+        copier.shared(self.address(), create, move |copier, target| {
+            for (key, value) in record.added() {
+                let key = key.copy(copier);
+                let value = value.copy(copier);
+                // `Reflect.set` keeps the key as text, whatever it looks like.
+                let _ = js_sys::Reflect::set(target, &key, &value);
             }
         })
     }

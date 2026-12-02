@@ -5,7 +5,9 @@
 
 use crate::state::{Checker, Place};
 use crate::typed::{self, CollectionMethod as Method};
-use tsrs_frontend::ast::{self, Access, AssignOp, Nothing, Pos, Property, RecordKey, Type};
+use tsrs_frontend::ast::{
+    self, Access, AssignOp, Nothing, ObjectViewKind, Pos, Property, RecordKey, Type,
+};
 
 fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -> typed::Expr {
     typed::Expr {
@@ -270,24 +272,33 @@ impl Checker {
         (!failed).then_some(record)
     }
 
-    /// `Object.keys(record)` and `Object.values(record)`.
+    /// `Object.keys(record)` and `Object.values(record)`. `Object.entries` can only
+    /// be looped over: its pairs are tuples, which tsrs does not have.
     pub(crate) fn object_view(
         &mut self,
         pos: Pos,
         object: &ast::Expr,
-        values: bool,
+        view: ObjectViewKind,
     ) -> Option<typed::Expr> {
         let object = self.value(object, None)?;
         let Type::Record(held, _) = &object.ty else {
             let found = crate::type_name::type_name(&object.ty);
-            let name = if values { "values" } else { "keys" };
+            let name = match view {
+                ObjectViewKind::Keys => "keys",
+                ObjectViewKind::Values => "values",
+                ObjectViewKind::Entries => "entries",
+            };
             let message = format!("`Object.{name}` takes a `Record`, found `{found}`");
             return self.fail(pos, message);
         };
-        let (method, item) = if values {
-            (Method::ObjectValues, held.clone())
-        } else {
-            (Method::ObjectKeys, Box::new(Type::String))
+        let (method, item) = match view {
+            ObjectViewKind::Values => (Method::ObjectValues, held.clone()),
+            ObjectViewKind::Keys => (Method::ObjectKeys, Box::new(Type::String)),
+            ObjectViewKind::Entries => {
+                let message = "`Object.entries` can only be looped over, as in \
+                               `for (const [key, value] of Object.entries(r))`";
+                return self.fail(pos, message);
+            }
         };
         Some(call(
             Type::Array(item, Access::Full),
@@ -300,11 +311,9 @@ impl Checker {
 
 impl Checker {
     /// What printing a value of this type would reach that the console cannot
-    /// print as Node does: a `Record` would be shown as a `Map`, and a `WeakRef`
-    /// has no target to show.
+    /// show: a `WeakRef` has no target to show.
     pub(crate) fn unprintable(&self, ty: &Type, seen: &mut Vec<String>) -> Option<&'static str> {
         match ty {
-            Type::Record(..) => Some("Record"),
             Type::WeakRef(_) => Some("WeakRef"),
             Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.unprintable(inner, seen)

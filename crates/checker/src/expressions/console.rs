@@ -50,20 +50,10 @@ impl Checker {
             }
             _ => {
                 let value = self.value(arg, None)?;
-                match self.unprintable(&value.ty, &mut Vec::new()) {
-                    Some("Record") => {
-                        let message = "a `Record` cannot be printed yet: print `Object.keys(r)` or its values";
-                        return self.fail(arg.pos, message);
-                    }
-                    Some(kind) => {
-                        let message = format!("a `{kind}` cannot be printed yet");
-                        return self.fail_with_help(
-                            arg.pos,
-                            message,
-                            "print what it points to: `weak.deref()`",
-                        );
-                    }
-                    None => {}
+                if let Some(kind) = self.unprintable(&value.ty, &mut Vec::new()) {
+                    let message = format!("a `{kind}` cannot be printed yet");
+                    let help = "print what it points to: `weak.deref()`";
+                    return self.fail_with_help(arg.pos, message, help);
                 }
                 Some(value)
             }

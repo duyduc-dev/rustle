@@ -1,6 +1,6 @@
 //! JavaScript's `Object.keys` and `Object.values`, for a `Record`.
 
-use crate::ast::ExprKind;
+use crate::ast::{ExprKind, ObjectViewKind};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, Expression};
 
@@ -22,14 +22,15 @@ impl Lowerer {
         arguments: &[js::Argument],
     ) -> Lowered<ExprKind> {
         let name = callee.property.name.as_str();
-        let values = match name {
-            "keys" => false,
-            "values" => true,
+        let view = match name {
+            "keys" => ObjectViewKind::Keys,
+            "values" => ObjectViewKind::Values,
+            "entries" => ObjectViewKind::Entries,
             _ => {
                 let message = format!("`Object.{name}` is not supported");
-                return Err(self
-                    .error(callee.span, message)
-                    .with_help("`Object` has `keys` and `values`, for a `Record`, so far"));
+                return Err(self.error(callee.span, message).with_help(
+                    "`Object` has `keys`, `values` and `entries`, for a `Record`, so far",
+                ));
             }
         };
         let [argument] = arguments else {
@@ -41,7 +42,7 @@ impl Lowerer {
         };
         Ok(ExprKind::ObjectView {
             object: Box::new(self.expression(object)?),
-            values,
+            view,
         })
     }
 }

@@ -33,6 +33,7 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "RefCell",
     "Result",
     "Self",
+    "Record",
     "Str",
     "WeakElement",
     "String",

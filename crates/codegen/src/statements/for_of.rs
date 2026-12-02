@@ -31,7 +31,13 @@ impl Generator {
         let (pattern, walk) = match second {
             Some(second) => {
                 let pair = format!("({}, {})", pattern(first), pattern(second));
-                (pair, "entries")
+                // A record goes through its pairs as `Object.entries` orders them.
+                let walk = if matches!(iterable_type, Type::Record(..)) {
+                    "object_entries"
+                } else {
+                    "entries"
+                };
+                (pair, walk)
             }
             None => (pattern(first), "iter"),
         };
@@ -46,6 +52,7 @@ impl Generator {
             Type::Array(element, _) if second.is_some() => (Type::I32, Some((**element).clone())),
             Type::Array(element, _) | Type::Set(element) => ((**element).clone(), None),
             Type::Map(key, value) => ((**key).clone(), Some((**value).clone())),
+            Type::Record(value, _) => (Type::String, Some((**value).clone())),
             // Going through a string gives strings.
             other => (other.clone(), None),
         };

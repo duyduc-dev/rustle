@@ -129,10 +129,10 @@ pub enum ExprKind {
     AsConst(Box<Expr>),
     /// `{ name: value, ... }`
     Object(Vec<Property>),
-    /// `Object.keys(object)` (`values` false) or `Object.values(object)`.
+    /// `Object.keys(object)`, `Object.values(object)` or `Object.entries(object)`.
     ObjectView {
         object: Box<Expr>,
-        values: bool,
+        view: ObjectViewKind,
     },
     /// `key in object`
     In {
@@ -185,4 +185,12 @@ pub struct Property {
     pub name: String,
     pub pos: Pos,
     pub value: Expr,
+}
+
+/// What `Object.keys`, `Object.values` and `Object.entries` give.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ObjectViewKind {
+    Keys,
+    Values,
+    Entries,
 }

@@ -91,24 +91,24 @@ fn records_are_checked() {
             "expected `Record<\"green\" | \"red\", i32>`, found `Record<string, i32>`",
         ),
         (
+            "const e = Object.entries(r);",
+            "`Object.entries` can only be looped over, as in `for (const [key, value] of Object.entries(r))`",
+        ),
+        (
+            "for (const [k, v] of Object.entries(m)) {}",
+            "`Object.entries` takes a `Record`, found `Map<string, i32>`",
+        ),
+        (
+            "for (const [k, v] of Object.entries(r)) { i = k; }",
+            "expected `i32`, found `string`",
+        ),
+        (
             "const x = rn.foo;",
             "`Record<number, string>` has no property `foo`",
         ),
         (
             "r.apple += 1;",
             "a missing key makes `record[key]` an `undefined`, so it cannot be changed in place",
-        ),
-        (
-            "console.log(r);",
-            "a `Record` cannot be printed yet: print `Object.keys(r)` or its values",
-        ),
-        (
-            "console.log([r]);",
-            "a `Record` cannot be printed yet: print `Object.keys(r)` or its values",
-        ),
-        (
-            "console.log(new Holder());",
-            "a `Record` cannot be printed yet: print `Object.keys(r)` or its values",
         ),
     ] {
         let found: Vec<String> = errors(&source(body))
@@ -129,6 +129,10 @@ fn records_are_accepted() {
          r[i] = 1; r[0.5] = 2; delete r[i]; const numbered: boolean = i in r; const back: i32 | undefined = r[i]; \
          const known: boolean = i in rn; delete rn[i]; const ks: string[] = Object.keys(rn); \
          const lit: Record<number, string> = { 1: \"x\", 2: \"y\" }; const vs: string[] = Object.values(rn); \
+         for (const [k, v] of Object.entries(r)) { t = k; i = v; } \
+         for (const [k, v] of Object.entries(rn)) { t = k + v; } \
+         for (const [k, v] of Object.entries(fx)) { t = k; i = v + 1; } \
+         console.log(r); console.log([r, r]); console.log(new Holder()); console.log(fx); \
          const mixed: Record<string | number, i32> = {}; mixed[i] = 1; mixed[t] = 2; \
          fx.red = 1; fx[\"green\"] = 2; fx[c] = 3; i = fx.red + fx[c] + fx[\"green\"]; fx[c] += 1; fx.green *= 2; \
          const lit2: Record<Color, string> = { green: \"g\", red: \"r\" }; const none: boolean = \"blue\" in fx || t in rn || i in fx; \

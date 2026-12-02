@@ -121,8 +121,7 @@ The author paused the run after M67 and resumed it for M68 (`Record`,
 `Object.keys`, `Object.values`) on 2026-12-02. They asked for TDD: write the
 failing test first.
 
-Next candidates, by how much everyday TypeScript meets them: `Object.entries`
-(needs tuples) and printing a `Record`; `extends`; `enum`; generics;
+Next candidates, by how much everyday TypeScript meets them: `extends`; `enum`; generics;
 `try`/`catch`; and speed: string
 allocations, arrays across the boundary, DOM-heavy code.
 
@@ -184,9 +183,9 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 | B6 | **Fixed 2026-12-02 (3 steps), with limits.** Objects that refer to each other in a cycle are collected between calls: the runtime collector (`rt-core`), registration of the types that can refer to themselves, a collection when any call ends (also a listener or a timer in a page), also through `Map`, `Set` and `Record`. Memory after a warm-up call grew 0.0 MB over 3,100 calls in Node and over 40 clicks in Chrome (before: about 25 MB per 1,000 trees). Still kept: a cycle through a function value or a never-`null` field. Cost: `buildTrees` +10%, `walkList` +40% | `Rc` counts never reach 0 in a cycle | a cycle through a closure: use `WeakRef` (built, see the README) |
 | B7 | **Fixed 2026-12-02 for what a listener captures directly.** A listener that held its row, another element of the row, or an input that reads its own value kept the whole part of the page alive after removal (30,000 DOM nodes per 10,000 removed rows, still so after B6) | Rust's handle to an element is a strong root for JavaScript, and the element holds the listener that holds the handle: a cycle that neither collector sees | an inline listener holds its elements weakly (`WeakRef`) and the element it is on holds them (`keep`), so JavaScript sees one graph; 0 nodes kept in all 5 shapes. Not covered by that: elements reached through `this`, an object, a variable holding the listener, or a timer; those take a `WeakRef<HTMLElement>` |
 
-Not bugs, but in the same list: `console.log` of a `Record` is refused (it would
-print as a `Map`); `Object.entries` is not supported (`in` and `delete r[k]` are,
-since M69); the language gaps and speed gaps below.
+Not bugs, but in the same list: the language gaps and speed gaps below. (`Record` is
+complete since M69: number and fixed keys, `in`, `delete`, `Object.entries` in a loop,
+printing.)
 
 ## Known limits and rough edges
 

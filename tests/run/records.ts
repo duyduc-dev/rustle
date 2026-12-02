@@ -106,3 +106,48 @@ export function dotted(): string {
   delete r.apple;
   return Object.keys(r).join() + "|" + (r.pear ?? -1) + (r.apple ?? -1);
 }
+
+// Printing a record: a plain object, as in Node. Nested ones too.
+interface Crate {
+  label: string;
+  items: Record<string, i32>;
+}
+
+export function show(): void {
+  const r: Record<string, i32> = { b: 1, a: 2 };
+  r["10"] = 3;
+  r["my-key"] = 4;
+  console.log(r);
+  console.log([r, {}]);
+  const counts: Record<number, string> = { 5: "five", 1: "one" };
+  console.log(counts, Object.keys(counts));
+  const fixed: Record<Color, i32> = { red: 1, green: 2, blue: 3 };
+  console.log(fixed);
+  const crate: Crate = { label: "x", items: { z: 26 } };
+  console.log(crate);
+  const nested: Record<string, Record<string, i32>> = { outer: { inner: 1 }, other: {} };
+  console.log(nested);
+}
+
+// `Object.entries`: the pairs in the order of `Object.keys`.
+export function listed(): string {
+  const r: Record<string, i32> = { b: 1, a: 2 };
+  r["10"] = 3;
+  r["2"] = 4;
+  let out = "";
+  for (const [key, value] of Object.entries(r)) {
+    out += key + "=" + value + ";";
+  }
+  const fixed: Record<Color, i32> = { blue: 3, red: 1, green: 2 };
+  for (const [color, number] of Object.entries(fixed)) {
+    out += color + number;
+    delete_nothing();
+  }
+  const numbered: Record<number, string> = { 9: "n", 1: "o" };
+  for (const [key, text] of Object.entries(numbered)) {
+    out += `[${key}:${text}]`;
+  }
+  return out;
+}
+
+function delete_nothing(): void {}

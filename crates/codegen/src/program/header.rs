@@ -41,6 +41,7 @@ impl Generator {
             (self.has(Need::Globals), "Global"),
             (self.has(Need::Globals), "GlobalVariable"),
             (self.has(Need::Map), "Map"),
+            (self.has(Need::Record), "Record"),
             (self.has(Need::Set), "Set"),
             (self.has(Need::Str), "Str"),
         ]

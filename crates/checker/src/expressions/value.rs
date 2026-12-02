@@ -138,7 +138,7 @@ impl Checker {
             ExprKind::Index { object, index } => self.index(expr.pos, object, index),
             ExprKind::In { key, object } => self.record_in(expr.pos, key, object),
             ExprKind::NewWeak { ty, value } => self.new_weak(expr.pos, ty.as_ref(), value),
-            ExprKind::ObjectView { object, values } => self.object_view(expr.pos, object, *values),
+            ExprKind::ObjectView { object, view } => self.object_view(expr.pos, object, *view),
         }?;
         // What ran just now may have changed a top-level variable.
         self.note_code_ran(&checked);

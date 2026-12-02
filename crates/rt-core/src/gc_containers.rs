@@ -68,3 +68,9 @@ impl<T: Trace + 'static> Trace for super::Chained<T> {
         }
     }
 }
+
+impl<V: Clone + Trace + 'static> Trace for super::Record<V> {
+    fn trace(&self, visit: &mut dyn Visit) {
+        self.entries.trace(visit);
+    }
+}

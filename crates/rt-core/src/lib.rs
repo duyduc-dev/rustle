@@ -64,6 +64,7 @@ pub use global::*;
 pub use index::*;
 pub use key::*;
 pub use map::*;
+pub use record::*;
 pub use release::*;
 pub use same::*;
 pub use set::*;

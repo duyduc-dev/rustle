@@ -64,6 +64,21 @@ impl Checker {
     /// a map, written as itself or as its `entries()`, or the `entries()` of an
     /// array.
     pub(crate) fn pairs(&mut self, expr: &ast::Expr) -> Option<(typed::Expr, Type, Type)> {
+        // `Object.entries(record)`: the key as text, and the value.
+        if let ExprKind::ObjectView {
+            object,
+            view: ast::ObjectViewKind::Entries,
+        } = &expr.kind
+        {
+            let record = self.value(object, None)?;
+            let Type::Record(held, _) = &record.ty else {
+                let found = type_name(&record.ty);
+                let message = format!("`Object.entries` takes a `Record`, found `{found}`");
+                return self.fail(expr.pos, message);
+            };
+            let held = (**held).clone();
+            return Some((record, Type::String, held));
+        }
         let (source, entries) = match &expr.kind {
             ExprKind::MethodCall {
                 object,
