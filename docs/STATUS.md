@@ -85,7 +85,8 @@ Last updated 2026-12-02.
 | M73 an error thrown in a method reaches a `try` in its caller (found with a recursive-descent parser) | done |
 | M74 parameter properties (`constructor(private x: T)`), made in the frontend into a field and a first statement `this.x = x` | done |
 | M75 `new Map([[key, value], ...])` with the pairs written out | done |
-| Next: the same for constructors, arrow functions and getters; `finally`; errors reaching a JS caller | open |
+| M76 `finally` (a new statement around the `try`; a `return` inside runs it first) | done |
+| Next: the same for constructors, arrow functions and getters; errors reaching a JS caller | open |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -151,7 +152,7 @@ Ideas, roughly by how much a program is likely to want them:
 - `T | null | undefined`; collections that hold `undefined`;
 - keeping the hash of a string, for word counting, which is still 1.8x slower
   than JavaScript;
-- errors that reach the JS caller of an export as exceptions, and `finally`;
+- errors that reach the JS caller of an export as exceptions;
 - `async` and `fetch`, which need a design of their own.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:

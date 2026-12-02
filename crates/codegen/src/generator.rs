@@ -91,6 +91,9 @@ pub(crate) struct Generator {
     pub(crate) result_function: bool,
     /// The labels of the `try` bodies around the code, innermost last.
     pub(crate) tries: Vec<usize>,
+    /// The `finally` blocks around the code, innermost last, each with the number of
+    /// `tries` around it: a `return` runs them first.
+    pub(crate) finalizers: Vec<(Vec<tsrs_checker::typed::Stmt>, usize)>,
     pub(crate) try_count: usize,
     /// The variables of the top level that have their values before any function
     /// can run.

@@ -1102,8 +1102,14 @@ block that can be left early with a value.
   `try` body, or calls one that does. The others, and every program without a
   `try`, are written as before, so they cost nothing.
 - `catch (e)` or `catch`; `e` is an `Error` with `name` and `message`, both
-  strings. `e instanceof Error`, `RangeError` and `TypeError` work on it. `finally`,
-  a destructured `e`, and `instanceof` with anything else are errors that say so.
+  strings. `e instanceof Error`, `RangeError` and `TypeError` work on it. A
+  destructured `e`, and `instanceof` with anything else, are errors that say so.
+- **`finally`** runs on every way out of the `try`: the end of the body or of the
+  `catch`, a `return` in either (its value is worked out first, as in JS), and an
+  error that nothing catches (which goes on after it). A `return` in the `finally`
+  wins over what was being returned or thrown. `break` and `continue` cannot
+  leave a `try` that has a `finally`, as for any `try`. In Rust the `finally` is
+  written once after the `try`, and again before each `return` inside it.
 - **Where it differs from TypeScript:**
   - `e` is typed `Error`, where TS has `unknown` (with `strict`), so `e.message`
     works without a check. A file that tsrs accepts is still valid TS.

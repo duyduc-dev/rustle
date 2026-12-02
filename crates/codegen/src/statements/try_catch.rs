@@ -45,8 +45,14 @@ impl Generator {
         if let (false, ExprKind::NewError { class, message }) = (self.uses_try, &error.kind) {
             return self.throw_statement(class, message);
         }
-        self.need(Need::Error);
         let error = self.whole(error);
+        self.throw_text(&error);
+    }
+
+    /// Throws the `Error` that this text makes: to the nearest `try`, or to the
+    /// caller, or by stopping the program.
+    fn throw_text(&mut self, error: &str) {
+        self.need(Need::Error);
         if let Some(label) = self.tries.last() {
             self.line(&format!("break '__try_{label} Some({error});"));
         } else if self.passes_errors() {
@@ -55,6 +61,62 @@ impl Generator {
             self.need(Need::Rethrow);
             self.line(&format!("__rethrow(&{error});"));
         }
+    }
+
+    /// `try { body } finally { finalizer }`: the body is a block that is left with
+    /// the error, if one is not caught in it; the finalizer follows, and then the
+    /// error goes on. A `return` in the body runs the finalizer itself, first.
+    pub(crate) fn finally_statement(&mut self, body: &[Stmt], finalizer: &[Stmt]) {
+        self.need(Need::Error);
+        self.try_count += 1;
+        let label = self.try_count;
+        self.line(&format!(
+            "let __caught_{label}: Option<Error> = '__try_{label}: {{"
+        ));
+        self.finalizers.push((finalizer.to_vec(), self.tries.len()));
+        self.tries.push(label);
+        self.block(body);
+        self.tries.pop();
+        self.finalizers.pop();
+        self.depth += 1;
+        self.line("None");
+        self.depth -= 1;
+        self.line("};");
+        // `block` indents one level more than the statement it belongs to.
+        self.depth -= 1;
+        self.block(finalizer);
+        self.depth += 1;
+        self.line(&format!("match __caught_{label} {{"));
+        self.depth += 1;
+        self.line("Some(error) => {");
+        self.depth += 1;
+        self.throw_text("error");
+        self.depth -= 1;
+        self.line("}");
+        // Where the body never ends normally, nothing is caught here by no error.
+        if diverges(body) {
+            self.line("None => unreachable!(),");
+        } else {
+            self.line("None => {}");
+        }
+        self.depth -= 1;
+        self.line("}");
+    }
+
+    /// The `finally` blocks around a `return`, innermost first. Each is written
+    /// as if it stood outside the `try` that it belongs to.
+    pub(crate) fn run_finalizers(&mut self) {
+        let tries = self.tries.clone();
+        let finalizers = self.finalizers.clone();
+        for (index, (statements, outside)) in finalizers.iter().enumerate().rev() {
+            self.tries.truncate(*outside);
+            self.finalizers.truncate(index);
+            self.depth -= 1;
+            self.block(statements);
+            self.depth += 1;
+        }
+        self.tries = tries;
+        self.finalizers = finalizers;
     }
 
     pub(crate) fn try_statement(&mut self, body: &[Stmt], binding: Option<&str>, handler: &[Stmt]) {

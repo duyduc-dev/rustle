@@ -116,6 +116,7 @@ impl Generator {
                 binding,
                 handler,
             } => self.try_statement(body, binding.as_deref(), handler),
+            StmtKind::Finally { body, finalizer } => self.finally_statement(body, finalizer),
         }
     }
 }

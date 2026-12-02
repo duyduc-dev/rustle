@@ -19,6 +19,7 @@ pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::
         StmtKind::Return(_) | StmtKind::Stop { .. } | StmtKind::Throw(_) => true,
         StmtKind::Block(body) => returns(body),
         StmtKind::Try { body, catch } => diverges(body) && returns(&catch.body),
+        StmtKind::Finally { body, finalizer } => diverges(body) || returns(finalizer),
         StmtKind::If {
             then_body,
             else_body: Some(else_body),
@@ -44,6 +45,7 @@ fn diverges(statements: &[ast::Stmt]) -> bool {
             ..
         } => diverges(then_body) && diverges(else_body),
         StmtKind::Try { body, catch } => diverges(body) && diverges(&catch.body),
+        StmtKind::Finally { body, finalizer } => diverges(body) || diverges(finalizer),
         _ => false,
     })
 }

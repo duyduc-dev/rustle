@@ -111,3 +111,8 @@ fn param_properties() {
 fn map_entries() {
     check("tests/run/map_entries.ts");
 }
+
+#[test]
+fn finally() {
+    check("tests/run/finally.ts");
+}

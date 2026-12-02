@@ -40,6 +40,26 @@ impl Generator {
     }
 
     pub(crate) fn return_statement(&mut self, value: Option<&Expr>) {
+        // What is returned is worked out before the `finally` blocks run.
+        if !self.finalizers.is_empty() {
+            self.line("{");
+            self.depth += 1;
+            let held = value.map(|value| {
+                let text = self.whole(value);
+                let ty = self.type_text(&value.ty);
+                self.line(&format!("let __ret: {ty} = {text};"));
+            });
+            self.run_finalizers();
+            match (held, self.passes_errors()) {
+                (Some(()), true) => self.line("return Ok(__ret);"),
+                (Some(()), false) => self.line("return __ret;"),
+                (None, true) => self.line("return Ok(());"),
+                (None, false) => self.line("return;"),
+            }
+            self.depth -= 1;
+            self.line("}");
+            return;
+        }
         match value {
             // The last line of a constructor hands over the new object.
             Some(Expr {

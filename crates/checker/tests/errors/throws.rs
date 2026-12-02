@@ -60,3 +60,27 @@ fn errors_are_accepted() {
         "function g(n: i32): void { try { throw new Error(\"x\"); } catch (e) { throw e; } }",
     );
 }
+
+#[test]
+fn finally_is_checked_as_a_whole() {
+    let found = |body: &str| errors(&format!("function g(n: i32): i32 {{ {body} }}"));
+    // The body returns, so the function does.
+    assert!(found("try { return 1; } finally { n = 2; }").is_empty());
+    assert!(found("try { n = 1; } finally { return 2; }").is_empty());
+    assert!(found("try { return 1; } catch (e) { return 2; } finally { n = 3; }").is_empty());
+    // Neither does, so the function can end without a value.
+    let missing = found("try { n = 1; } finally { n = 2; }");
+    assert_eq!(missing.len(), 1, "{missing:?}");
+    let missing = found("try { n = 1; } catch (e) { return 2; } finally { n = 2; }");
+    assert_eq!(missing.len(), 1, "{missing:?}");
+    // What the body assigned is not known in the `finally`.
+    let narrowed = errors(
+        "function h(n: i32 | null): i32 { let x: i32 | null = 1; \
+         try { x = null; } finally { const y: i32 = x; } return 0; }",
+    );
+    assert_eq!(narrowed.len(), 1, "{narrowed:?}");
+    expect_accepted(
+        "function h(): i32 { let x: i32 | null = null; \
+         try { x = 1; } finally { x = 2; } return x ?? 0; }",
+    );
+}

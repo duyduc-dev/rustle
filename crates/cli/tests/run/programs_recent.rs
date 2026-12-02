@@ -244,3 +244,9 @@ fn map_entries_match_js() {
         "tests/run/map_entries.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn finally_matches_js() {
+    compare_with_js("tests/run/finally.ts", "tests/run/finally.cases.json");
+}

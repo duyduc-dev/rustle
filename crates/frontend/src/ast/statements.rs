@@ -122,6 +122,12 @@ pub enum StmtKind {
         body: Vec<Stmt>,
         catch: Catch,
     },
+    /// `try { ... } finally { finalizer }`: the `body` is the `try` (with its `catch`
+    /// as a `Try` inside it), and `finalizer` runs however the body is left.
+    Finally {
+        body: Vec<Stmt>,
+        finalizer: Vec<Stmt>,
+    },
 }
 
 /// The `catch` of a `try`.

@@ -20,6 +20,29 @@ impl Checker {
         Some(typed::StmtKind::Throw(error))
     }
 
+    /// The `finally` can run after any part of the body has run, so what the body
+    /// assigned is not known there, nor after the whole statement.
+    pub(crate) fn finally(
+        &mut self,
+        body: &[ast::Stmt],
+        finalizer: &[ast::Stmt],
+    ) -> Option<typed::StmtKind> {
+        // An error that the body does not catch goes on after the `finally`.
+        self.uses_try = true;
+        let entry = self.narrowed.clone();
+        let mut changed = HashSet::new();
+        narrow::assigned(body, &mut changed);
+        let checked_body = self.block(body);
+        self.narrowed = narrow::without(&entry, &changed);
+        let checked_finalizer = self.block(finalizer);
+        narrow::assigned(finalizer, &mut changed);
+        self.narrowed = narrow::without(&entry, &changed);
+        Some(typed::StmtKind::Finally {
+            body: checked_body,
+            finalizer: checked_finalizer,
+        })
+    }
+
     /// The `catch` can run after any part of the `try` body has run, so what the
     /// body assigned is not known there, nor after the whole statement.
     pub(crate) fn try_catch(

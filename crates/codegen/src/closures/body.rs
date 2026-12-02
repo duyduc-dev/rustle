@@ -39,6 +39,7 @@ impl Generator {
         let outer_line = self.current_line;
         let outer_closure = self.in_closure;
         let outer_tries = std::mem::take(&mut self.tries);
+        let outer_finalizers = std::mem::take(&mut self.finalizers);
         self.in_closure = true;
 
         let returns = match &arrow.return_type {
@@ -69,6 +70,7 @@ impl Generator {
         self.current_line = outer_line;
         self.in_closure = outer_closure;
         self.tries = outer_tries;
+        self.finalizers = outer_finalizers;
         text
     }
 }

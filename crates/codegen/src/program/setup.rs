@@ -79,6 +79,7 @@ impl Generator {
             uses_try: program.uses_try,
             result_function: false,
             tries: Vec::new(),
+            finalizers: Vec::new(),
             try_count: 0,
             ready_early: program
                 .initializer

@@ -30,6 +30,10 @@ pub(crate) fn every_statement(statement: &Stmt) -> Vec<&Stmt> {
                 found.extend(body);
                 found.extend(handler);
             }
+            StmtKind::Finally { body, finalizer } => {
+                found.extend(body);
+                found.extend(finalizer);
+            }
             StmtKind::Switch { cases, .. } => {
                 found.extend(cases.iter().flat_map(|case| &case.body));
             }

@@ -25,17 +25,30 @@ impl Lowerer {
         Ok(StmtKind::Throw(Box::new(self.expression(&node.argument)?)))
     }
 
-    /// `try { ... } catch (e) { ... }`. The caught error is named, or not at all.
+    /// `try { ... } catch (e) { ... } finally { ... }`. The caught error is named,
+    /// or not at all.
     pub(crate) fn try_statement(&mut self, node: &js::TryStatement) -> Lowered<StmtKind> {
-        if node.finalizer.is_some() {
-            let help = "put what has to happen last after the `try`, and again in the `catch`";
-            return Err(self
-                .error(node.span, "`finally` is not supported yet")
-                .with_help(help));
-        }
-        let Some(handler) = &node.handler else {
-            return Err(self.error(node.span, "a `try` needs a `catch`"));
+        let pos = self.position(node.span);
+        let Some(finalizer) = &node.finalizer else {
+            return self.try_catch(node);
         };
+        // Everything up to the `finally` is a block in Rust, which a jump cannot
+        // leave, and so is the `finally`, which is copied before each `return`.
+        self.try_bases.push((self.loop_depth, self.switch_depth));
+        let body = if node.handler.is_some() {
+            self.try_catch(node).map(|kind| vec![Stmt { pos, kind }])
+        } else {
+            self.scoped(&node.block.body)
+        };
+        let finalizer = body.and_then(|body| Ok((body, self.scoped(&finalizer.body)?)));
+        self.try_bases.pop();
+        let (body, finalizer) = finalizer?;
+        Ok(StmtKind::Finally { body, finalizer })
+    }
+
+    /// `try { ... } catch (e) { ... }`
+    fn try_catch(&mut self, node: &js::TryStatement) -> Lowered<StmtKind> {
+        let handler = node.handler.as_ref().expect("the caller has seen it");
         self.try_bases.push((self.loop_depth, self.switch_depth));
         let body = self.scoped(&node.block.body);
         self.try_bases.pop();

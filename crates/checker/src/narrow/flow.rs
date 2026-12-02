@@ -42,6 +42,10 @@ pub(crate) fn assigned(statements: &[ast::Stmt], found: &mut HashSet<BindingId>)
                 assigned(body, found);
                 assigned(&catch.body, found);
             }
+            StmtKind::Finally { body, finalizer } => {
+                assigned(body, found);
+                assigned(finalizer, found);
+            }
             StmtKind::Switch { cases, .. } => {
                 for case in cases {
                     assigned(&case.body, found);
@@ -65,6 +69,9 @@ pub(crate) fn jumps_away(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) 
         StmtKind::Block(body) => jumps_away(exhaustive, body),
         StmtKind::Try { body, catch } => {
             jumps_away(exhaustive, body) && jumps_away(exhaustive, &catch.body)
+        }
+        StmtKind::Finally { body, finalizer } => {
+            jumps_away(exhaustive, body) || jumps_away(exhaustive, finalizer)
         }
         StmtKind::If {
             then_body,

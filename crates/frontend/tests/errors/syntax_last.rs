@@ -53,9 +53,14 @@ fn errors_are_new_errors() {
             "`new Error(...)` takes only a message",
         ),
         (
-            "try { n = 1; } finally { n = 2; }",
-            "`finally` is not supported yet",
+            "while (n > 0) { try { n = 1; } finally { break; } }",
+            "`break` cannot leave a `try` body yet",
         ),
+        (
+            "while (n > 0) { try { n = 1; } catch { continue; } finally { n = 2; } }",
+            "`continue` cannot leave a `try` body yet",
+        ),
+        ("try { n = 1; }", "Missing catch or finally clause"),
         (
             "while (n > 0) { try { break; } catch {} }",
             "`break` cannot leave a `try` body yet",

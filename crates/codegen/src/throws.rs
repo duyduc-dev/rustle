@@ -51,6 +51,10 @@ fn escapes(statements: &[Stmt], throwers: &HashSet<String>) -> bool {
         StmtKind::Throw(_) => true,
         // An error of the body is caught here.
         StmtKind::Try { handler, .. } => escapes(handler, throwers),
+        // An error that the body does not catch goes on after the `finally`.
+        StmtKind::Finally { body, finalizer } => {
+            escapes(body, throwers) || escapes(finalizer, throwers)
+        }
         StmtKind::If {
             condition,
             then_body,
@@ -117,6 +121,7 @@ pub(crate) fn diverges(statements: &[Stmt]) -> bool {
             ..
         } => diverges(then_body) && diverges(else_body),
         StmtKind::Try { body, handler, .. } => diverges(body) && diverges(handler),
+        StmtKind::Finally { body, finalizer } => diverges(body) || diverges(finalizer),
         _ => false,
     })
 }

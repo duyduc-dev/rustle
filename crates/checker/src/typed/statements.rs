@@ -151,4 +151,10 @@ pub enum StmtKind {
         binding: Option<String>,
         handler: Vec<Stmt>,
     },
+    /// `try { ... } finally { finalizer }`: the `finalizer` runs however the `body`
+    /// is left, including by a `return` in it.
+    Finally {
+        body: Vec<Stmt>,
+        finalizer: Vec<Stmt>,
+    },
 }

@@ -92,6 +92,7 @@ impl Checker {
             },
             StmtKind::Throw(error) => self.throw(pos, error)?,
             StmtKind::Try { body, catch } => self.try_catch(body, catch)?,
+            StmtKind::Finally { body, finalizer } => self.finally(body, finalizer)?,
         };
         Some(typed::Stmt {
             line: pos.line,
