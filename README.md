@@ -2655,55 +2655,64 @@ once `rustc` ships a fixed LLVM.
 ## Performance
 
 Plain JS (the same `.ts` file, run by Node) against the generated Wasm.
-Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-12-02. Median of 7
+Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-12-03. Median of 7
 runs after 2 warm-up runs, minimum and maximum in brackets.
 
-*Measured again on 2026-12-03, after the work from M72 to M78 (`try`/`finally`
-changes, constructors and methods that return `Result`, lookups): every row
-agrees with this table within the run-to-run spread of this machine, which is
-about 10 to 20% from one hour to the next (`walkList` took 117 ms on 12-02 and 148
-to 153 ms on 12-03, for both the old and the new build). Programs without a `try`
-generate the same code as before, so none of them can have changed.*
+*The 2026-12-02 table and a run on 12-03 before the allocator below agreed within
+the run-to-run spread of this machine, which is 10 to 20% from one hour to the
+next (`walkList` took 117 ms on 12-02 and 148 to 153 ms on 12-03, for the same
+build). The work from M72 to M78 changed no row.*
 
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
-| `fib(40)` | 609 ms [603-642] | 261 ms [261-264] | Wasm 2.33x faster |
-| `leibnizPi(500000000)` | 417 ms [417-421] | 299 ms [298-305] | Wasm 1.40x faster |
-| `sumRemainders(200000000)` | 145 ms [145-146] | 140 ms [140-145] | equal |
-| `fibI32(40)` | 602 ms [600-623] | 275 ms [275-279] | Wasm 2.19x faster |
-| `sumRemaindersI32(200000000)` | 145 ms [145-148] | 135 ms [135-138] | equal |
-| `sumArray(5000)` | 64 ms [64-71] | 35 ms [34-35] | Wasm 1.85x faster |
-| `sieve(5000000)` | 63 ms [54-88] | 24 ms [23-24] | Wasm 2.65x faster |
-| `sortNumbers(1000000)` | 75 ms [75-76] | 65 ms [65-65] | Wasm 1.16x faster |
-| `multiplyMatrices(300)` | 36 ms [34-56] | 51 ms [51-51] | Wasm 1.43x slower |
-| `moveParticles(1000)` | 13 ms [13-66] | 18 ms [18-22] | Wasm 1.39x slower |
-| `addVectors(10000000)` | 46 ms [45-46] | 70 ms [68-72] | Wasm 1.53x slower |
-| `buildTrees(10)` | 43 ms [42-47] | 63 ms [63-65] | Wasm 1.49x slower |
-| `walkList(100)` | 28 ms [27-28] | 117 ms [117-117] | **Wasm 4.24x slower** |
-| `buildText(10000000)` | 240 ms [217-389] | 61 ms [61-61] | Wasm 3.91x faster |
-| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.46x faster |
-| `formatNumbers(1000000)` | 28 ms [27-30] | 69 ms [69-70] | **Wasm 2.46x slower** |
-| `pipeline(100000, 100)` | 140 ms [139-142] | 30 ms [30-30] | Wasm 4.73x faster |
-| `sumWithForEach(100000, 200)` | 88 ms [87-147] | 14 ms [14-14] | Wasm 6.21x faster |
-| `integrateParabola(50000000)` | 62 ms [62-152] | 34 ms [34-34] | Wasm 1.81x faster |
-| `manyClosures(5000000)` | 16 ms [16-16] | 54 ms [54-58] | **Wasm 3.39x slower** |
-| `sumMixed(100000, 200)` | 41 ms [22-131] | 15 ms [15-15] | Wasm 2.78x faster |
+| `fib(40)` | 603 ms [601-605] | 234 ms [231-236] | Wasm 2.57x faster |
+| `leibnizPi(500000000)` | 416 ms [416-416] | 296 ms [296-297] | Wasm 1.40x faster |
+| `sumRemainders(200000000)` | 145 ms [145-146] | 140 ms [140-145] | Wasm 1.04x faster |
+| `fibI32(40)` | 602 ms [601-665] | 275 ms [275-282] | Wasm 2.19x faster |
+| `sumRemaindersI32(200000000)` | 146 ms [145-148] | 130 ms [130-131] | Wasm 1.12x faster |
+| `sumArray(5000)` | 64 ms [64-71] | 34 ms [34-34] | Wasm 1.92x faster |
+| `sieve(5000000)` | 57 ms [52-80] | 23 ms [23-25] | Wasm 2.45x faster |
+| `sortNumbers(1000000)` | 75 ms [75-76] | 63 ms [63-64] | Wasm 1.19x faster |
+| `multiplyMatrices(300)` | 35 ms [34-57] | 55 ms [55-55] | Wasm 1.56x slower |
+| `moveParticles(1000)` | 13 ms [13-66] | 17 ms [17-18] | Wasm 1.31x slower |
+| `addVectors(10000000)` | 50 ms [50-50] | 23 ms [23-23] | Wasm 2.21x faster |
+| `buildTrees(10)` | 42 ms [41-42] | 82 ms [80-82] | Wasm 1.96x slower |
+| `walkList(100)` | 27 ms [27-28] | 120 ms [116-122] | **Wasm 4.36x slower** |
+| `buildText(10000000)` | 225 ms [217-329] | 62 ms [62-62] | Wasm 3.64x faster |
+| `countLetters(2000)` | 20 ms [18-21] | 4 ms [4-4] | Wasm 4.48x faster |
+| `formatNumbers(1000000)` | 27 ms [27-29] | 55 ms [54-55] | Wasm 2.01x slower |
+| `pipeline(100000, 100)` | 140 ms [140-141] | 29 ms [29-29] | Wasm 4.84x faster |
+| `sumWithForEach(100000, 200)` | 88 ms [86-147] | 14 ms [14-14] | Wasm 6.42x faster |
+| `integrateParabola(50000000)` | 62 ms [62-149] | 33 ms [33-34] | Wasm 1.86x faster |
+| `manyClosures(5000000)` | 15 ms [15-15] | 54 ms [54-54] | **Wasm 3.64x slower** |
+| `sumMixed(100000, 200)` | 41 ms [22-133] | 16 ms [15-16] | Wasm 2.65x faster |
 | `totalArea(1000, 20000)` | 55 ms [54-55] | 32 or 64 ms [32-64] | 1.70x faster, or 1.16x slower (see below) |
-| `sumWaves(10000000)`: `sin` and `cos` | 145 ms [143-146] | 139 ms [136-140] | equal |
-| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 31 ms [31-31] | 19 ms [19-19] | Wasm 1.62x faster |
-| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 8 ms [8-8] | equal |
-| `searchText(2000)`: `indexOf` in a loop | 30 ms [30-30] | 17 ms [17-17] | Wasm 1.77x faster |
-| `splitAndJoin(200)`: `split`, `toUpperCase` | 12 ms [12-12] | 4 ms [4-4] | Wasm 3.13x faster |
-| `replaceText(1000)`: `replaceAll` | 34 ms [34-35] | 15 ms [15-16] | Wasm 2.22x faster |
-| `sortScattered(10)`: sort 100,000 numbers | 198 ms [197-199] | 72 ms [72-73] | Wasm 2.75x faster |
-| `sortEntries(10)`: sort 100,000 objects | 213 ms [211-217] | 117 ms [117-119] | Wasm 1.82x faster |
-| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [44-45] | 91 ms [91-92] | Wasm 2.05x slower |
-| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 65 ms [65-66] | 105 ms [105-107] | Wasm 1.61x slower |
-| `countWords(100)`: count words in a `Map` | 12 ms [12-25] | 22 ms [22-22] | Wasm 1.86x slower |
-| `churnSet(1000000)`: fill, ask and empty a `Set` | 59 ms [59-69] | 34 ms [34-34] | Wasm 1.76x faster |
-| `walkMap(100)`: loop over a `Map` | 18 ms [16-57] | 9 ms [8-9] | Wasm 2.09x faster |
-| `parseLines(200)`: `split` and `Number` | 23 ms [23-26] | 18 ms [18-18] | Wasm 1.31x faster |
+| `sumWaves(10000000)`: `sin` and `cos` | 144 ms [144-202] | 140 ms [138-141] | Wasm 1.03x faster |
+| `distances(20000000)`: `sqrt`, `floor`, `min`, `max` | 31 ms [31-31] | 19 ms [19-19] | Wasm 1.59x faster |
+| `powers(10000000)`: `x ** 0.5` | 8 ms [8-8] | 8 ms [8-11] | Wasm 1.02x faster |
+| `searchText(2000)`: `indexOf` in a loop | 31 ms [30-31] | 17 ms [17-17] | Wasm 1.80x faster |
+| `splitAndJoin(200)`: `split`, `toUpperCase` | 12 ms [12-12] | 4 ms [4-4] | Wasm 2.78x faster |
+| `replaceText(1000)`: `replaceAll` | 36 ms [35-39] | 15 ms [15-15] | Wasm 2.45x faster |
+| `sortScattered(10)`: sort 100,000 numbers | 212 ms [199-288] | 83 ms [79-85] | Wasm 2.55x faster |
+| `sortEntries(10)`: sort 100,000 objects | 215 ms [211-227] | 127 ms [127-131] | Wasm 1.70x faster |
+| `searchNumbers(20000)`: `indexOf`, `includes` | 44 ms [43-46] | 90 ms [90-90] | Wasm 2.02x slower |
+| `copyAndJoin(1000)`: `slice`, `concat`, `join` | 66 ms [64-68] | 102 ms [102-102] | Wasm 1.54x slower |
+| `countWords(100)`: count words in a `Map` | 12 ms [12-12] | 22 ms [22-22] | Wasm 1.80x slower |
+| `churnSet(1000000)`: fill, ask and empty a `Set` | 60 ms [60-68] | 33 ms [33-33] | Wasm 1.80x faster |
+| `walkMap(100)`: loop over a `Map` | 20 ms [17-65] | 9 ms [9-9] | Wasm 2.27x faster |
+| `parseLines(200)`: `split` and `Number` | 25 ms [24-26] | 16 ms [16-17] | Wasm 1.50x faster |
 
+- **The allocator.** Wasm builds serve blocks of up to 256 bytes from free lists, one
+  per size (`rt-core/src/pool.rs`), where Rust's default `dlmalloc` spent about 11 ns
+  on each allocation and free. `addVectors` went from 67 to 23 ms (from slower than
+  JS to 2.2x faster), `walkList` from 140 to 120, `formatNumbers` from 68 to 55 and
+  `parseLines` from 18 to 16. The price: `buildTrees`, which builds a tree of 130,000
+  objects and frees it again and again, went from 63 to 82 ms, because `dlmalloc`
+  merges what is freed and gives the next tree its memory in the order it was made,
+  while a free list gives it in the order it was freed. Memory use is the same
+  (56 MB against 56.6 MB on `tests/run/cycles.ts`), except that a freed block can
+  only be reused for a block of its own size class. It is the first `unsafe` code in
+  the library; it is one file of about 60 lines that its tests call directly.
 - `powers` took 105 ms while `x ** 0.5` called `Math.pow` from Wasm each time.
 - `sumMixed` reads a list of `number | string`, and `totalArea` runs a `switch`
   over a list of shapes 20 million times. Plain JS ranges widely on `sumMixed`,
