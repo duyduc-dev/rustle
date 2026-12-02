@@ -32,6 +32,8 @@ pub(crate) enum Need {
     /// `__whole_rem`, `%` on integers.
     WholeRem,
     Rethrow,
+    /// `__js_error`: an `Error` made into the exception that JavaScript gets.
+    JsError,
     Same,
     Throw,
     ToI32,

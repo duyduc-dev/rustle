@@ -1042,12 +1042,16 @@ fn __throw(error: &str, message: &Str) -> ! { /* panics: see below */ }
 - An error is made with `new Error(message)`, `new RangeError(message)` or
   `new TypeError(message)` (the message may be left out), and thrown with
   `throw`, also from a variable: `const problem: Error = ...; throw problem;`.
-- An error that nothing catches [stops the program](#when-a-program-stops), with
-  its message and the line of the `throw` that made it. **This differs from
-  JavaScript** in two ways: the caller of the export gets a
-  `WebAssembly.RuntimeError` rather than your `Error` (the message is reported on
-  the console), and the program starts again from the beginning, so top-level
-  variables lose their values.
+- In a program with a [`try`](#try-and-catch), an error that nothing catches
+  **reaches the JavaScript that called the export, as an exception of the same class
+  (`Error`, `RangeError` or `TypeError`) with the same message**, and the program
+  goes on as in JS: top-level variables keep their values. Only a `throw` in an
+  arrow function, a getter or at the top of the file, and any `throw` in a program
+  with no `try` at all, [stops the program](#when-a-program-stops) instead, with its
+  message and the line of the `throw`. **That differs from JavaScript**: the caller
+  of the export gets a `WebAssembly.RuntimeError` rather than your `Error` (the
+  message is reported on the console), and the program starts again from the
+  beginning, so top-level variables lose their values.
 
 ## `try` and `catch`
 

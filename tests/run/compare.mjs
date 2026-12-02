@@ -6,6 +6,8 @@
 // The cases file has up to three parts:
 //   calls:    both must return identical results
 //   stops:    the Wasm must stop with an error (where JS would carry on)
+//   throws:   calls where JS throws an error that nothing catches. The Wasm must throw
+//             an error with the same `name` and `message` (not stop), and go on working.
 //   messages: stops whose exact report is checked. `marker` names the source line
 //             ending in `// stop: <marker>`, in `file` if it is not the one
 //             that is built (a path from its folder). `restarts` is set for a
@@ -37,7 +39,7 @@ const name = basename(sourcePath, ".ts");
 const load = (path) => import(pathToFileURL(resolve(path)).href);
 
 const cases = JSON.parse(readFileSync(casesPath, "utf8"));
-const { calls, close = {}, stops = {}, messages = [], overflows = [], libm = [] } = cases;
+const { calls, close = {}, stops = {}, throws = {}, messages = [], overflows = [], libm = [] } = cases;
 if (process.arch !== "x64") {
   for (const fn of libm) {
     close[fn] = calls[fn];
@@ -174,6 +176,40 @@ for (const [fn, args] of overflows) {
   }
 }
 
+/** What a call throws, or `undefined` if it returns. */
+function thrownBy(target, fn, args) {
+  try {
+    target[fn](...decode(args));
+  } catch (error) {
+    return error;
+  }
+}
+
+let throwCount = 0;
+for (const [fn, argumentLists] of Object.entries(throws)) {
+  for (const args of argumentLists) {
+    throwCount++;
+    reports.length = 0;
+    const expected = thrownBy(js, fn, args);
+    const actual = thrownBy(wasm, fn, args);
+    if (!(expected instanceof Error)) {
+      failures.push(`${fn}(${show(args)}): expected JS to throw an Error, got ${show(expected)}`);
+    } else if (actual instanceof WebAssembly.RuntimeError) {
+      failures.push(`${fn}(${show(args)}): JS threw "${expected.message}", Wasm stopped: ${show(reports)}`);
+    } else if (!(actual instanceof Error)) {
+      failures.push(`${fn}(${show(args)}): JS threw "${expected.message}", Wasm threw ${show(actual)}`);
+    } else if (
+      actual.name !== expected.name ||
+      actual.message !== expected.message ||
+      Object.getPrototypeOf(actual) !== Object.getPrototypeOf(expected)
+    ) {
+      failures.push(
+        `${fn}(${show(args)}): JS threw ${expected.name}: ${expected.message}, Wasm threw ${actual.name}: ${actual.message}`,
+      );
+    }
+  }
+}
+
 // These run after the stops, which also shows the module keeps working.
 let callCount = 0;
 for (const [fn, argumentLists] of Object.entries(calls)) {
@@ -243,4 +279,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 const overflowed = overflowCount ? `, ${overflowCount} overflows recovered` : "";
-printLog(`${callCount} calls match, ${stopCount} stop as expected${overflowed}`);
+const thrown = throwCount ? `, ${throwCount} throw as expected` : "";
+printLog(`${callCount} calls match, ${stopCount} stop as expected${thrown}${overflowed}`);

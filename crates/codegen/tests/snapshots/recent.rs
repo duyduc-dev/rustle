@@ -121,3 +121,8 @@ fn finally() {
 fn constructor_throws() {
     check("tests/run/constructor_throws.ts");
 }
+
+#[test]
+fn export_throws() {
+    check("tests/run/export_throws.ts");
+}

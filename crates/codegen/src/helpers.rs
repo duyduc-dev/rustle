@@ -151,6 +151,19 @@ fn __rethrow(error: &Error) -> ! {
 }
 ";
 
+pub(crate) const JS_ERROR: &str = "
+/// An error that nothing caught, as the exception that the JavaScript caller gets.
+fn __js_error(error: &Error) -> JsValue {
+    let made: JsValue = match error.name {
+        \"RangeError\" => js_sys::RangeError::new(\"\").into(),
+        \"TypeError\" => js_sys::TypeError::new(\"\").into(),
+        _ => js_sys::Error::new(\"\").into(),
+    };
+    let _ = js_sys::Reflect::set(&made, &JsValue::from_str(\"message\"), &__js::str_to_js(&error.message));
+    made
+}
+";
+
 pub(crate) const THROW: &str = "
 /// `throw new Error(message)`: nothing can catch it, so the program stops. `!`
 /// says that this function never returns.

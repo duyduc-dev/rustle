@@ -36,22 +36,30 @@ impl Generator {
             args.push(argument);
         }
         let wrapper = format!("__export_{}", function.name);
-        let returns = match &function.return_type {
+        let mut returns = match &function.return_type {
             ty if ty.is_string() => "js_sys::JsString".to_string(),
             ty if nullable(ty) || array(ty) => "JsValue".to_string(),
             ty => self.type_text(ty),
         };
-        self.signature(true, &wrapper, &params, &function.return_type, &returns);
+        // An error that nothing caught is thrown in the JavaScript that called.
+        let throws = self.throwers.contains(&function.name);
+        let mut return_type = function.return_type.clone();
+        if throws {
+            returns = format!("Result<{returns}, JsValue>");
+            return_type = Type::Error;
+        }
+        self.signature(true, &wrapper, &params, &return_type, &returns);
         // A parameter may share the function's name and would hide it. `self::`
         // means "the item in this module".
         let hidden = function.params.iter().any(|p| p.name == function.name);
         let path = if hidden { "self::" } else { "" };
-        let mut call = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
-        if self.throwers.contains(&function.name) {
-            // An error that nothing caught stops the program.
-            self.need(Need::Rethrow);
-            call = format!("{call}.unwrap_or_else(|e| __rethrow(&e))");
-        }
+        let outcome = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
+        // What the function gives, or the value that it gave inside its `Ok`.
+        let mut call = if throws {
+            "__value".to_string()
+        } else {
+            outcome.clone()
+        };
         if function.return_type.is_string() {
             self.need(Need::JsRuntime);
             call = format!("__js::str_to_js(&{call})");
@@ -74,8 +82,16 @@ impl Generator {
         for line in &lending.borrow {
             self.line(line);
         }
-        let returns = function.return_type != Type::Void;
-        if returns {
+        let returns = function.return_type != Type::Void || throws;
+        if throws {
+            self.need(Need::JsError);
+            self.need(Need::JsRuntime);
+            self.line(&format!("let __outcome = {outcome};"));
+            self.line(&format!(
+                "let __result = match __outcome {{ Ok(__value) => Ok({call}), \
+                 Err(__error) => Err(__js_error(&__error)) }};"
+            ));
+        } else if returns {
             self.line(&format!("let __result = {call};"));
         } else {
             self.line(&format!("{call};"));

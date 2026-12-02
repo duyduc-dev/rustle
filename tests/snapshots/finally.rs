@@ -276,9 +276,10 @@ fn valueFirst() -> f64 {
 // from finally.ts:94
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "overridden")]
-pub fn __export_overridden(fail: bool) -> f64 {
+pub fn __export_overridden(fail: bool) -> Result<f64, JsValue> {
     __stops::enter();
-    let __result = overridden(fail).unwrap_or_else(|e| __rethrow(&e));
+    let __outcome = overridden(fail);
+    let __result = match __outcome { Ok(__value) => Ok(__value), Err(__error) => Err(__js_error(&__error)) };
     __stops::leave();
     __result
 }
@@ -405,4 +406,15 @@ fn inLoop(count: f64) -> Str {
 fn __rethrow(error: &Error) -> ! {
     __stops::thrown_at(error.line);
     panic!("{}: {}", error.name, String::from_utf16_lossy(error.message.units()));
+}
+
+/// An error that nothing caught, as the exception that the JavaScript caller gets.
+fn __js_error(error: &Error) -> JsValue {
+    let made: JsValue = match error.name {
+        "RangeError" => js_sys::RangeError::new("").into(),
+        "TypeError" => js_sys::TypeError::new("").into(),
+        _ => js_sys::Error::new("").into(),
+    };
+    let _ = js_sys::Reflect::set(&made, &JsValue::from_str("message"), &__js::str_to_js(&error.message));
+    made
 }

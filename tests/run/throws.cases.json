@@ -114,60 +114,10 @@
       ]
     ]
   },
-  "messages": [
-    {
-      "fn": "rethrow",
-      "args": [
-        0
-      ],
-      "marker": "again",
-      "reason": "TypeError: again: zero",
-      "restarts": true
-    },
-    {
-      "fn": "rethrow",
-      "args": [
-        -1
-      ],
-      "marker": "again",
-      "reason": "TypeError: again: negative: -1",
-      "restarts": true
-    },
-    {
-      "fn": "counted",
-      "args": [
-        3
-      ],
-      "marker": "many",
-      "reason": "Error: too many",
-      "restarts": true
-    },
-    {
-      "fn": "uncaught",
-      "args": [
-        0
-      ],
-      "marker": "zero",
-      "reason": "Error: zero",
-      "restarts": true
-    },
-    {
-      "fn": "uncaught",
-      "args": [
-        -4
-      ],
-      "marker": "negative",
-      "reason": "RangeError: negative: -4",
-      "restarts": true
-    },
-    {
-      "fn": "gate",
-      "args": [
-        9
-      ],
-      "marker": "gate",
-      "reason": "RangeError: over the limit",
-      "restarts": true
-    }
-  ]
+  "throws": {
+    "rethrow": [[0], [-1]],
+    "counted": [[3]],
+    "uncaught": [[0], [-4]],
+    "gate": [[9]]
+  }
 }

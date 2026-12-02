@@ -87,7 +87,8 @@ Last updated 2026-12-02.
 | M75 `new Map([[key, value], ...])` with the pairs written out | done |
 | M76 `finally` (a new statement around the `try`; a `return` inside runs it first) | done |
 | M77 an error thrown in a constructor reaches the `try` around `new` | done |
-| Next: the same for arrow functions (every callback type would carry a `Result`) and getters; errors reaching a JS caller | open |
+| M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
+| Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`

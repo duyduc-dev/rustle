@@ -175,9 +175,10 @@ fn after(n: i32) -> i32 {
 // from throws.ts:43
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "rethrow")]
-pub fn __export_rethrow(n: f64) -> i32 {
+pub fn __export_rethrow(n: f64) -> Result<i32, JsValue> {
     __stops::enter();
-    let __result = rethrow(__exact_i32(n)).unwrap_or_else(|e| __rethrow(&e));
+    let __outcome = rethrow(__exact_i32(n));
+    let __result = match __outcome { Ok(__value) => Ok(__value), Err(__error) => Err(__js_error(&__error)) };
     __stops::leave();
     __result
 }
@@ -202,9 +203,10 @@ fn rethrow(n: i32) -> Result<i32, Error> {
 // from throws.ts:51
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "uncaught")]
-pub fn __export_uncaught(n: f64) -> i32 {
+pub fn __export_uncaught(n: f64) -> Result<i32, JsValue> {
     __stops::enter();
-    let __result = uncaught(__exact_i32(n)).unwrap_or_else(|e| __rethrow(&e));
+    let __outcome = uncaught(__exact_i32(n));
+    let __result = match __outcome { Ok(__value) => Ok(__value), Err(__error) => Err(__js_error(&__error)) };
     __stops::leave();
     __result
 }
@@ -315,9 +317,10 @@ fn reachesBottom(n: i32) -> Str {
 // from throws.ts:92
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "counted")]
-pub fn __export_counted(n: f64) -> i32 {
+pub fn __export_counted(n: f64) -> Result<i32, JsValue> {
     __stops::enter();
-    let __result = counted(__exact_i32(n)).unwrap_or_else(|e| __rethrow(&e));
+    let __outcome = counted(__exact_i32(n));
+    let __result = match __outcome { Ok(__value) => Ok(__value), Err(__error) => Err(__js_error(&__error)) };
     __stops::leave();
     __result
 }
@@ -338,9 +341,10 @@ fn counted(n: i32) -> Result<i32, Error> {
 // from throws.ts:121
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "gate")]
-pub fn __export_gate(n: f64) -> i32 {
+pub fn __export_gate(n: f64) -> Result<i32, JsValue> {
     __stops::enter();
-    let __result = gate(__exact_i32(n)).unwrap_or_else(|e| __rethrow(&e));
+    let __outcome = gate(__exact_i32(n));
+    let __result = match __outcome { Ok(__value) => Ok(__value), Err(__error) => Err(__js_error(&__error)) };
     __stops::leave();
     __result
 }
@@ -489,8 +493,13 @@ fn __stack_check() {
     }
 }
 
-/// An error that nothing caught stops the program, at the place that made it.
-fn __rethrow(error: &Error) -> ! {
-    __stops::thrown_at(error.line);
-    panic!("{}: {}", error.name, String::from_utf16_lossy(error.message.units()));
+/// An error that nothing caught, as the exception that the JavaScript caller gets.
+fn __js_error(error: &Error) -> JsValue {
+    let made: JsValue = match error.name {
+        "RangeError" => js_sys::RangeError::new("").into(),
+        "TypeError" => js_sys::TypeError::new("").into(),
+        _ => js_sys::Error::new("").into(),
+    };
+    let _ = js_sys::Reflect::set(&made, &JsValue::from_str("message"), &__js::str_to_js(&error.message));
+    made
 }

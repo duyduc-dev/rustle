@@ -1,0 +1,1 @@
+{"calls": {"root": [[4], [0]], "label": [[1], [7]], "spend": [[10, 3], [5, 5]], "check": [[false]], "safe": [[0], [3]], "guarded": [[9]]}, "throws": {"root": [[-1], [-0.5]], "label": [[0]], "spend": [[10, 11], [-1, 0]], "check": [[true]], "guarded": [[-4]]}, "transpile": true}

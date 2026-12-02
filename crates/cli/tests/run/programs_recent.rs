@@ -259,3 +259,12 @@ fn constructor_errors_match_js() {
         "tests/run/constructor_throws.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn errors_reach_the_js_caller() {
+    compare_with_js(
+        "tests/run/export_throws.ts",
+        "tests/run/export_throws.cases.json",
+    );
+}
