@@ -47,3 +47,28 @@ fn top_level_variables_have_rules() {
         }
     }
 }
+
+#[test]
+fn for_in_takes_one_name() {
+    use super::expect_body_error;
+    for (body, message) in [
+        (
+            "const r: Record<string, number> = {}; for (const [a, b] in r) {}",
+            "the loop variable of `for ... in` is a name: `for (const key in record)`",
+        ),
+        (
+            "const r: Record<string, number> = {}; let k: string = \"\"; for (k in r) {}",
+            "declare the loop variable here: `for (const key in record)`",
+        ),
+        (
+            "const r: Record<string, number> = {}; for (var k in r) {}",
+            "use `const` or `let` here",
+        ),
+        (
+            "const r: Record<string, number> = {}; for (const k: string in r) {}",
+            "the loop variable of `for ... in` cannot have a type annotation",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}

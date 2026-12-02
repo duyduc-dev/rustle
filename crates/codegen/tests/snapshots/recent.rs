@@ -126,3 +126,8 @@ fn constructor_throws() {
 fn export_throws() {
     check("tests/run/export_throws.ts");
 }
+
+#[test]
+fn for_in() {
+    check("tests/run/for_in.ts");
+}

@@ -33,6 +33,18 @@ fn records_are_checked() {
             "`Object.keys` takes a `Record`, found `Map<string, i32>`",
         ),
         (
+            "for (const k in m) {}",
+            "`for ... in` takes a `Record`, found `Map<string, i32>`",
+        ),
+        (
+            "for (const k in i) {}",
+            "`for ... in` takes a `Record`, found `i32`",
+        ),
+        (
+            "for (const k in r) { i = k; }",
+            "expected `i32`, found `string`",
+        ),
+        (
             "const k: i32[] = Object.keys(r);",
             "expected `i32[]`, found `string[]`",
         ),
@@ -116,7 +128,8 @@ fn records_are_accepted() {
     expect_accepted(&source(
         "r[t] = (r[t] ?? 0) + 1; const x: Record<string, string> = { a: t, \"b-c\": t }; \
          const k: string[] = Object.keys(r); const v: i32[] = Object.values(r); \
-         for (const key of Object.keys(r)) { i = r[key] ?? 0; } const e: Record<string, i32[]> = {}; \
+         for (const key of Object.keys(r)) { i = r[key] ?? 0; } for (const key in r) { i += r[key] ?? 0; } \
+         for (let key in fx) { t = key; } const e: Record<string, i32[]> = {}; \
          rn[1] = \"a\"; rn[i] = \"b\"; rn[2.5] = \"c\"; const s: string | undefined = rn[i]; \
          r[i] = 1; r[0.5] = 2; delete r[i]; const numbered: boolean = i in r; const back: i32 | undefined = r[i]; \
          const known: boolean = i in rn; delete rn[i]; const ks: string[] = Object.keys(rn); \

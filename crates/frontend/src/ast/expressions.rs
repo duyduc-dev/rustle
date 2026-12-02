@@ -211,6 +211,8 @@ pub struct Property {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ObjectViewKind {
     Keys,
+    /// The keys, as `for (const key in record)` takes them.
+    InKeys,
     Values,
     Entries,
 }

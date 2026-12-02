@@ -72,16 +72,19 @@ impl Checker {
         let Type::Record(held, _) = &object.ty else {
             let found = crate::type_name::type_name(&object.ty);
             let name = match view {
-                ObjectViewKind::Keys => "keys",
-                ObjectViewKind::Values => "values",
-                ObjectViewKind::Entries => "entries",
+                ObjectViewKind::InKeys => "for ... in".to_string(),
+                ObjectViewKind::Keys => "Object.keys".to_string(),
+                ObjectViewKind::Values => "Object.values".to_string(),
+                ObjectViewKind::Entries => "Object.entries".to_string(),
             };
-            let message = format!("`Object.{name}` takes a `Record`, found `{found}`");
+            let message = format!("`{name}` takes a `Record`, found `{found}`");
             return self.fail(pos, message);
         };
         let (method, item) = match view {
             ObjectViewKind::Values => (Method::ObjectValues, held.clone()),
-            ObjectViewKind::Keys => (Method::ObjectKeys, Box::new(Type::String)),
+            ObjectViewKind::Keys | ObjectViewKind::InKeys => {
+                (Method::ObjectKeys, Box::new(Type::String))
+            }
             ObjectViewKind::Entries => {
                 let message = "`Object.entries` can only be looped over, as in \
                                `for (const [key, value] of Object.entries(r))`";

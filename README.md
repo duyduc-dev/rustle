@@ -601,6 +601,7 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 | `r[key] = v` | `set(key, v)` | `+=` and the like are refused: write `r[k] = (r[k] ?? 0) + 1` |
 | `Object.keys(r)`, `Object.values(r)` | `object_keys()`, `object_values()` | in JS order: keys that are array indexes (`"0"`, `"42"`) first, ascending, then the rest as added |
 
+| `for (const key in r)` | `for key in r.object_keys().iter()` | only for a `Record`; the keys are taken before the first turn, so an entry added or removed in the loop does not change it (JS may or may not visit them). The variable is a plain name, with `const` or `let`; `for ... in` over an array or a class is refused |
 | `key in r` | `has(&key)` | `r` must be a `Record`; with a call on both sides the key is worked out first |
 | `delete r[key];` | `delete(&key)` | only as a statement: JS gives `true` also for a missing key |
 
@@ -633,8 +634,7 @@ it is a type of its own, as in TS: it has no `get` or `set`.
   and `symbol`.
 - **`Object.entries(r)`** can be looped over, with the pair taken apart:
   `for (const [key, value] of Object.entries(r))`, in the order of `Object.keys`. Its pairs
-  are tuples, which tsrs has not got, so it cannot be stored or passed on (`for ... in` is
-  not supported either). `Record<V>` is a type of its own in Rust, a handle to a map from
+  are tuples, which tsrs has not got, so it cannot be stored or passed on. `Record<V>` is a type of its own in Rust, a handle to a map from
   text, and `object_entries()` gives the pairs.
 - **`console.log(r)`** prints a plain object, as Node does: `{ '10': 3, b: 1, a: 2, 'my-key': 4 }`,
   also when a record is inside an array, another record or an object. The console builds a

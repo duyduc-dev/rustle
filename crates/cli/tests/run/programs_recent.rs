@@ -268,3 +268,9 @@ fn errors_reach_the_js_caller() {
         "tests/run/export_throws.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn for_in_matches_js() {
+    compare_with_js("tests/run/for_in.ts", "tests/run/for_in.cases.json");
+}

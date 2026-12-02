@@ -43,3 +43,5 @@ one is fixed.
 **Update** (2026-12-03): M78 (errors reach a JS caller) and M79 (a pool allocator, `rt-core/src/pool.rs`, the first `unsafe` in the runtime; see the decisions table for numbers and the one loss, `buildTrees`) are done. Open: errors thrown in arrow functions and getters still stop; `buildTrees` could be won back with a chunk-returning slab allocator; `walkList` is still 4x slower than JS (registry `Weak` per object is about 20% of it).
 
 **Update** (2026-12-03): M80 (cycle registry places, `Slot`): `buildTrees` is back to JS parity (45 ms) and `walkList` is 102 ms against 28 in JS. Still open: `walkList` (registry push/pop per object is the rest of the gap), errors in arrow functions and getters.
+
+**Update** (2026-12-03): M81 (`for ... in` over a `Record`) done. Still rejected, by how often everyday TS meets them: generics, `extends`/`implements` and methods in interfaces, tuples, `JSON`, regular expressions, `async`, `Date`. Plan: tuples (M82), then generics, then interfaces with methods.

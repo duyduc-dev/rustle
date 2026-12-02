@@ -51,6 +51,7 @@ impl Lowerer {
             Statement::SwitchStatement(node) => self.switch(node)?,
             Statement::ForStatement(node) => self.for_loop(node)?,
             Statement::ForOfStatement(node) => self.for_of(node)?,
+            Statement::ForInStatement(node) => self.for_in(node)?,
             Statement::BreakStatement(node) => {
                 self.check_jump(span, "break", node.label.is_some())?;
                 StmtKind::Break
@@ -67,7 +68,6 @@ impl Lowerer {
             Statement::TryStatement(node) => self.try_statement(node)?,
             other => {
                 let message = match other {
-                    Statement::ForInStatement(_) => "`for ... in` is not supported",
                     Statement::LabeledStatement(_) => "labels are not supported",
                     Statement::FunctionDeclaration(_) => "nested functions are not supported yet",
                     Statement::ClassDeclaration(_) => "classes are not supported yet",
