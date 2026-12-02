@@ -2,7 +2,8 @@
 
 use crate::generator::Generator;
 use crate::objects;
-use tsrs_checker::typed::{Expr, ExprKind};
+use crate::throws::method_key;
+use tsrs_checker::typed::{Expr, ExprKind, Type};
 
 impl Generator {
     /// A call of a function value.
@@ -22,8 +23,11 @@ impl Generator {
         method: &str,
         args: &[Expr],
     ) -> String {
+        let throws = matches!(&object.ty, Type::Object(owner)
+            if self.throwers.contains(&method_key(owner, method)));
         let object = self.borrowed(object);
         let args = self.list(args);
-        format!("{object}.{}({args})", objects::method_name(method))
+        let call = format!("{object}.{}({args})", objects::method_name(method));
+        if throws { self.escaping(call) } else { call }
     }
 }

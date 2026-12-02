@@ -72,7 +72,7 @@ impl Generator {
             this_is_local: false,
             in_closure: false,
             throwers: if program.uses_try {
-                crate::throws::throwers(&program.functions)
+                crate::throws::throwers(program)
             } else {
                 HashSet::new()
             },

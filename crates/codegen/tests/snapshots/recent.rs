@@ -96,3 +96,8 @@ fn union_assertions() {
 fn lookup() {
     check("tests/run/lookup.ts");
 }
+
+#[test]
+fn method_throws() {
+    check("tests/run/method_throws.ts");
+}

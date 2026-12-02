@@ -37,14 +37,14 @@ impl Gate {
     }
 
     // from throws.ts:104
-    fn enter(self: &Rc<Self>, n: i32) -> i32 {
+    fn enter(self: &Rc<Self>, n: i32) -> Result<i32, Error> {
         // from throws.ts:105
         if n > self.limit.get() {
             // from throws.ts:106
-            __rethrow(&Error::new("RangeError", Str::literal(0, "over the limit")));
+            return Err(Error::new("RangeError", Str::literal(0, "over the limit")));
         }
         // from throws.ts:108
-        return n;
+        return Ok(n);
     }
 
     // from throws.ts:112
@@ -52,7 +52,7 @@ impl Gate {
         // from throws.ts:113
         let __caught_1: Option<Error> = '__try_1: {
             // from throws.ts:114
-            return self.enter(n);
+            return (match self.enter(n) { Ok(value) => value, Err(error) => break '__try_1 Some(error) });
             None
         };
         match __caught_1 {
@@ -340,15 +340,15 @@ fn counted(n: i32) -> Result<i32, Error> {
 #[wasm_bindgen(js_name = "gate")]
 pub fn __export_gate(n: f64) -> i32 {
     __stops::enter();
-    let __result = gate(__exact_i32(n));
+    let __result = gate(__exact_i32(n)).unwrap_or_else(|e| __rethrow(&e));
     __stops::leave();
     __result
 }
 
 // from throws.ts:121
-fn gate(n: i32) -> i32 {
+fn gate(n: i32) -> Result<i32, Error> {
     // from throws.ts:122
-    return Gate::new().enter(n);
+    return Ok(Gate::new().enter(n)?);
 }
 
 // from throws.ts:126

@@ -9,16 +9,33 @@
 use crate::recursion::expressions;
 use crate::walk::children;
 use std::collections::HashSet;
-use tsrs_checker::typed::{Expr, ExprKind, Function, Stmt, StmtKind};
+use tsrs_checker::typed::{Expr, ExprKind, Program, Stmt, StmtKind, Type};
 
-pub(crate) fn throwers(functions: &[Function]) -> HashSet<String> {
+/// The key of a method in the set of throwers: `Class.method`. A plain function
+/// is kept under its own name.
+pub(crate) fn method_key(owner: &str, method: &str) -> String {
+    format!("{owner}.{method}")
+}
+
+pub(crate) fn throwers(program: &Program) -> HashSet<String> {
+    let methods = program.types.iter().flat_map(|declaration| {
+        declaration
+            .methods
+            .iter()
+            .map(|method| (method_key(&declaration.name, &method.name), &method.body))
+    });
+    let functions = program
+        .functions
+        .iter()
+        .map(|function| (function.name.clone(), &function.body));
+    let all: Vec<(String, &Vec<Stmt>)> = functions.chain(methods).collect();
     let mut found = HashSet::new();
     // A function that calls a thrower is one too, so go on until nothing is added.
     loop {
         let before = found.len();
-        for function in functions {
-            if !found.contains(&function.name) && escapes(&function.body, &found) {
-                found.insert(function.name.clone());
+        for (key, body) in &all {
+            if !found.contains(key) && escapes(body, &found) {
+                found.insert(key.clone());
             }
         }
         if found.len() == before {
@@ -75,7 +92,14 @@ fn escapes(statements: &[Stmt], throwers: &HashSet<String>) -> bool {
 
 /// Does evaluating this expression call a function that passes errors on?
 fn calls_thrower(expr: &Expr, throwers: &HashSet<String>) -> bool {
-    matches!(&expr.kind, ExprKind::Call { callee, .. } if throwers.contains(callee))
+    let throws = match &expr.kind {
+        ExprKind::Call { callee, .. } => throwers.contains(callee),
+        ExprKind::MethodCall { object, method, .. } => {
+            matches!(&object.ty, Type::Object(owner) if throwers.contains(&method_key(owner, method)))
+        }
+        _ => false,
+    };
+    throws
         || children(expr)
             .into_iter()
             .any(|child| calls_thrower(child, throwers))

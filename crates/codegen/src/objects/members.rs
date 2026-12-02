@@ -6,6 +6,7 @@ use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
+use crate::throws::method_key;
 use crate::types::is_optional_property;
 use crate::walk::has_effects;
 use tsrs_checker::typed::{AssignOp, Expr, ExprKind, Function, Type};
@@ -28,11 +29,31 @@ impl Generator {
             // `self` is the handle itself, so a method can hand out `this`.
             params.insert(0, "self: &Rc<Self>".to_string());
         }
-        let returns = self.type_text(&function.return_type);
-        self.signature(false, name, &params, &function.return_type, &returns);
+        let mut returns = self.type_text(&function.return_type);
+        let mut return_type = function.return_type.clone();
+        // A method that can throw returns the value, or the error.
+        let throws = takes_self && self.throwers.contains(&method_key(owner, &function.name));
+        if throws {
+            let value = if return_type == Type::Void {
+                "()"
+            } else {
+                &returns
+            };
+            returns = format!("Result<{value}, Error>");
+            return_type = Type::Error;
+            self.need(Need::Error);
+        }
+        self.signature(false, name, &params, &return_type, &returns);
+        self.result_function = throws;
         self.stack_check(&format!("{owner}.{}", function.name));
         self.share_parameters(&function.params);
         self.block(&function.body);
+        self.result_function = false;
+        if throws && function.return_type == Type::Void {
+            self.depth += 1;
+            self.line("Ok(())");
+            self.depth -= 1;
+        }
         self.line("}");
     }
 

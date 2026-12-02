@@ -217,3 +217,12 @@ fn union_assertions_match_js_or_stop() {
 fn lookups_match_js() {
     compare_with_js("tests/run/lookup.ts", "tests/run/lookup.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn errors_thrown_in_methods_match_js() {
+    compare_with_js(
+        "tests/run/method_throws.ts",
+        "tests/run/method_throws.cases.json",
+    );
+}
