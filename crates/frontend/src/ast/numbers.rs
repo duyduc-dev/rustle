@@ -19,6 +19,8 @@ pub enum NumberFn {
     /// The whole numbers from 0 up to the argument, as a list: the frontend
     /// makes it for `Array.from({ length: n }, ...)`.
     Range,
+    /// `String.fromCharCode(codes)`
+    FromCharCode,
 }
 
 impl NumberFn {
@@ -76,6 +78,7 @@ impl NumberFn {
             Epsilon => "Number.EPSILON",
             ToFixed => "toFixed",
             Range => "Array.from",
+            FromCharCode => "String.fromCharCode",
         }
     }
 }

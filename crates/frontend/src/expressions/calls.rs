@@ -90,6 +90,11 @@ impl Lowerer {
                 self.number_call(member, &node.arguments)
             }
             Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_string_object(&member.object) =>
+            {
+                self.string_object_call(member, &node.arguments)
+            }
+            Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_math(&member.object) =>
             {
                 self.math_call(member, &node.arguments)

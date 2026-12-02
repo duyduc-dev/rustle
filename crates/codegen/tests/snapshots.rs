@@ -266,6 +266,11 @@ fn push_many() {
 }
 
 #[test]
+fn char_codes() {
+    check("tests/run/char_codes.ts");
+}
+
+#[test]
 fn array_from_length() {
     check("tests/run/array_from_length.ts");
 }

@@ -44,6 +44,11 @@ impl Generator {
                 format!("__is_safe_integer({})", self.whole(value))
             }
             (Range, [length]) => format!("Array::range({})", self.whole(length)),
+            (FromCharCode, codes) => {
+                self.need(Need::Str);
+                let codes: Vec<String> = codes.iter().map(|code| self.whole(code)).collect();
+                format!("Str::from_char_codes(&[{}])", codes.join(", "))
+            }
             (MaxSafeInteger, _) => "9007199254740991.0".to_string(),
             (MinSafeInteger, _) => "-9007199254740991.0".to_string(),
             (Epsilon, _) => "f64::EPSILON".to_string(),

@@ -840,6 +840,12 @@ parameter must be named with a leading `_`, since JS passes `undefined` there. A
 length that is not a whole number from 0 up stops the program (JS throws a
 `RangeError`). `Array.from({ length: n })` without a callback is not supported.
 
+## `String.fromCharCode`
+
+`String.fromCharCode(a, b, ...)` makes a string of UTF-16 code units, each number
+taken modulo 65536 as in JS (`NaN` and infinities give 0). It is the other half
+of `s.charCodeAt(i)`. `String.fromCodePoint` and `String.raw` are not supported.
+
 ## Rest parameters
 
 ```ts

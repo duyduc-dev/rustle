@@ -23,6 +23,7 @@ impl Checker {
         let (required, most) = match func {
             MaxSafeInteger | MinSafeInteger | Epsilon => (0, 0),
             ParseInt => (1, 2),
+            FromCharCode => (0, usize::MAX),
             _ => (1, 1),
         };
         self.argument_range(pos, func.name(), args.len(), required, most)?;
@@ -47,6 +48,7 @@ impl Checker {
         let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
         let ty = match func {
             IsNaN | IsFinite | IsInteger | IsSafeInteger => Type::Boolean,
+            FromCharCode => Type::String,
             _ => Type::Number,
         };
         Some(number_op(ty, func, args))

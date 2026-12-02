@@ -311,6 +311,10 @@ fn built_in_calls_with_types() {
             "write `{ length: n }` and nothing else",
         ),
         (
+            "String.fromCodePoint(n);",
+            "`String.fromCodePoint` is not supported",
+        ),
+        (
             "Array.from({ length: n }, n);",
             "the second argument must be an arrow function",
         ),

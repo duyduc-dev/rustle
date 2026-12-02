@@ -41,6 +41,35 @@ impl Lowerer {
         })
     }
 
+    /// Is this JavaScript's `String`, not something of the same name that the
+    /// file declares?
+    pub(crate) fn is_string_object(&self, expression: &Expression) -> bool {
+        matches!(expression, Expression::Identifier(id)
+            if id.name == "String"
+                && self.find("String").is_none()
+                && !self.has_value("String")
+                && !self.has_type("String"))
+    }
+
+    /// `String.fromCharCode(codes)`
+    pub(crate) fn string_object_call(
+        &mut self,
+        callee: &js::StaticMemberExpression,
+        arguments: &[js::Argument],
+    ) -> Lowered<ExprKind> {
+        let name = callee.property.name.as_str();
+        if name != "fromCharCode" {
+            let message = format!("`String.{name}` is not supported");
+            return Err(self
+                .error(callee.span, message)
+                .with_help("`String` has `fromCharCode` so far"));
+        }
+        Ok(ExprKind::NumberOp {
+            func: NumberFn::FromCharCode,
+            args: self.arguments(arguments)?,
+        })
+    }
+
     /// `Number.EPSILON` and the like.
     pub(crate) fn number_constant(&self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
         let name = node.property.name.as_str();
