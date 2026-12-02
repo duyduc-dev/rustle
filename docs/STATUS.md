@@ -181,8 +181,7 @@ to surprise:
 - Objects and functions that refer to each other in a cycle are never freed.
 - Exports pass only numbers, booleans and strings, which one at a time may also
   be `null` or `undefined`, and arrays of these. Passing arrays is usually slower
-  than plain JavaScript, and string arrays by far (see the README). `null` for a plain parameter with a default value gets the
-  default.
+  than plain JavaScript, and string arrays by far (see the README).
 - An error just short of the engine's limit on nested calls may lose its report,
   and so may an error in the next call (see
   [stops](../README.md#running-out-of-stack-or-memory)). The stack check itself
@@ -202,8 +201,6 @@ to surprise:
 - `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
   guards against it in `rt-web`. Check again when upgrading; the author may want
   to report it upstream.
-- `sort` with an inconsistent comparison (`NaN`, or `a - b` with two equal
-  infinities) gives another order than JS.
 - `toUpperCase` and `toLowerCase` differ from Node for 41 characters (a newer
   Unicode in Rust). Check again when either is upgraded, with
   `tools/fuzz/check_unicode.mjs`.

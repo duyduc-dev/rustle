@@ -18,6 +18,7 @@ mod array_range;
 mod array_search;
 mod array_sort;
 mod array_splice;
+mod array_timsort;
 mod captured;
 mod chained;
 mod field;

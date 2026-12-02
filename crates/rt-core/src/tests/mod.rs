@@ -2,6 +2,7 @@
 
 mod arrays;
 mod release;
+mod sorting;
 mod strings;
 
 use crate::*;

@@ -854,9 +854,10 @@ greet(__default0());  // a call inside the file that leaves the argument out
 - A function used as a value takes every argument: its type says nothing of
   default values.
 - A [`?` parameter](#t--undefined) is one whose value is `undefined`.
-- From JavaScript, `null` passed to an exported parameter with a default value
-  also gets that value, where plain JavaScript would pass `null` on. This is not
-  so for a type [with `null` or `undefined`](#exports-that-may-be-empty).
+- From JavaScript, an exported parameter with a default value gets it when the
+  argument is left out or `undefined`. `null` is not a value of its type, so it
+  stops the program. Only a type [with `null` or `undefined`](#exports-that-may-be-empty)
+  accepts it.
 - Not supported: defaults of arrow functions.
 
 ## `Array.from({ length: n }, ...)`
@@ -1377,6 +1378,8 @@ let high: Option<f64> = best.find(|n: f64, _: i32| -> bool {
   both, but **not the same order** as JS. Nothing is lost and nothing stops.
 - The comparison is called in a different order than in JS, which shows only if it
   counts or prints its calls.
+- `sort` is a port of V8's own, so even a comparison that is not consistent (a
+  `NaN` in `a - b`) gives the order that Node gives.
 - `sort` keeps equal items in their order, as JS does. It sorts a copy and writes
   it back, so the comparison sees the array as it was.
 - `find` **stops** if the callback shortens the array, like `findIndex`.
