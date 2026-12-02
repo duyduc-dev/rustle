@@ -30,3 +30,8 @@ Questions that were waiting for the user, now to be decided and recorded (see
 
 Other candidates, and the known limits, are in `docs/STATUS.md`. Decisions made
 so far are in the table in `docs/BRIEF.md`.
+
+**Open bugs** (2026-12-02): B1 to B7 are listed in `docs/STATUS.md`, section
+"Open bugs". The author wants each resolved in turn, test first. Start with the
+one they name; otherwise B1 (math), then B7 and B6 (leaks). Update the table when
+one is fixed.

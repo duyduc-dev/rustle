@@ -167,6 +167,27 @@ Possible later:
 - the native and server phase, only when the author asks for it. `pow` and
   `random` call JavaScript and need another way there.
 
+## Open bugs (2026-12-02)
+
+The author asked for these to be written down and then resolved one at a time,
+test first (TDD). Fixed already: `sort` with an inconsistent comparison
+(`array_timsort.rs`), `null` for a parameter with a default value, and the
+`non_camel_case_types` warning for lowercase type names.
+
+| # | Bug | Why it is open | Likely fix |
+|---|---|---|---|
+| B1 | `sin`, `cos`, `log`, `log10` and similar differ from V8 in the last digit (`sin` 1892 of 200000 random inputs, `log10` 7716; `tan` and `exp` 0) | Rust's math library is not V8's | port V8's `ieee754` functions into `rt-core`, test against Node on random inputs |
+| B2 | `toUpperCase`/`toLowerCase` differ from Node for 41 characters | Rust's Unicode is newer than Node's ICU; a browser may agree with Rust | check Chrome first (`tests/dom`); patch only if browsers agree with Node |
+| B3 | An error just short of the engine's call-depth limit may lose its report, and so may the next call | the engine cuts the call off before the panic hook runs | measure with `--stack-size` as in the 2026-12-01 stack check fix |
+| B4 | A top-level `let` cannot be narrowed by a check | a function may change it between the check and the use | narrow only until the next call that may touch it |
+| B5 | After a stop, top-level variables start again | a stop replaces the Wasm instance | keep the values, or say so in the report of the stop |
+| B6 | Objects or functions that refer to each other in a cycle are never freed (`Rc`) | no cycle collector | a design of its own: `Weak` links, or a collector for cycles |
+| B7 | A listener that holds an element of its own part of the page keeps that part alive after removal | the listener and the element point at each other | free the listener when its element is removed |
+
+Not bugs, but in the same list: `console.log` of a `Record` is refused (it would
+print as a `Map`); `Object.entries`, `delete r[k]` and `k in r` are not
+supported; the language gaps and speed gaps below.
+
 ## Known limits and rough edges
 
 The full list per feature is in the [README](../README.md). The ones most likely
