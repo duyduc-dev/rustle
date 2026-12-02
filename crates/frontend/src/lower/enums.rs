@@ -160,3 +160,23 @@ impl Lowerer {
         })
     }
 }
+
+impl Lowerer {
+    /// `[Color.Red]: ...` in an object literal: the text of the member's value, which
+    /// is the name of the property.
+    pub(crate) fn enum_key_text(&self, key: &Expression) -> Option<String> {
+        let Expression::StaticMemberExpression(member) = key else {
+            return None;
+        };
+        let name = self.enum_object(&member.object)?;
+        let found = self
+            .enum_declared(&name)?
+            .members
+            .iter()
+            .find(|found| found.name == member.property.name.as_str())?;
+        Some(match &found.value {
+            EnumValue::Number(number) => number.to_string(),
+            EnumValue::Text(text) => text.clone(),
+        })
+    }
+}

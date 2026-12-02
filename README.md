@@ -611,6 +611,7 @@ it is a type of its own, as in TS: it has no `get` or `set`.
   | `string`, `string \| number` | any text key | `V \| undefined` |
   | `number`, `i32` | any number key, kept as text | `V \| undefined` |
   | a union of texts, `Color` with `type Color = "red" \| "green"` | exactly these keys, **all required** | `V` |
+  | an enum, `Record<Color, V>` | one key for the value of each member, all required | `V` |
 
   JavaScript keeps every key as text, so `Record<number, V>` stores `1` as `"1"`, `1.5` as
   `"1.5"` and `-0` as `"0"`, and `Object.keys` gives strings (`string[]`), the whole numbers
@@ -627,8 +628,8 @@ it is a type of its own, as in TS: it has no `get` or `set`.
   `V` (unless `noUncheckedIndexedAccess`): JS gives `undefined` for a missing key and a Rust `V`
   cannot hold it, so a program that `tsc` accepts as `const x: number = r[k]` needs `?? 0` or
   `!` here, and `r[k] += 1` is refused (JS would give `NaN` the first time).
-- Not supported: a union of numbers as the key (`1 | 2`, tsrs has no number literal types),
-  `symbol`, and an `enum`, which tsrs has not got yet.
+- Not supported: a union of numbers as the key (`1 | 2`, tsrs has no number literal types)
+  and `symbol`.
 - **`Object.entries(r)`** can be looped over, with the pair taken apart:
   `for (const [key, value] of Object.entries(r))`, in the order of `Object.keys`. Its pairs
   are tuples, which tsrs has not got, so it cannot be stored or passed on (`for ... in` is
@@ -2417,9 +2418,16 @@ plain number, and Rust sees an `i32` (or a string for a text enum). As in TypeSc
 **Differences from TypeScript.** A plain `number` is not assignable to an enum type here
 (`const c: Color = n` is an error, where `tsc` accepts it for a numeric enum): an enum could
 then hold a value that is no member, and `Color[c]` and `switch` would no longer be complete.
-Make a member with `Color.Green`. Also not yet: enums as `Record` keys, `export enum` and
-importing one (each is an error that says so), computed members (`A = f()`), the enum as an
-object (`Object.keys(Color)`, `typeof Color`), and `declare enum`.
+Make a member with `Color.Green`. Also not yet: `export enum` and importing one (an
+error that says so), computed members (`A = f()`), the enum as an object
+(`Object.keys(Color)`, `typeof Color`), and `declare enum`.
+
+**As the key of a `Record`.** `Record<Color, string>` has one key for the value of each
+member, all required, as in TS (`{ [P in Color]: string }`). The object is written with the
+members as computed keys, `{ [Color.Red]: "r", [Color.Green]: "g", [Color.Blue]: "b" }`, and
+read with `labels[c]` or `labels[Color.Red]`; `labels[c] += "!"` works, and `delete` is an
+error. The properties are named by the values (`"0"`, `"5"`, `"6"`, or `"UP"`), so `labels.Red`
+is an error, as in TS, and `Object.keys(labels)` lists the values.
 
 ## Cycles
 

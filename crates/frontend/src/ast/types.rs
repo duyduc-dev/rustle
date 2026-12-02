@@ -113,6 +113,8 @@ pub enum RecordKey {
     Number,
     /// A union of texts, `"red" | "green"`: exactly these keys, all there. Sorted.
     Fixed(Vec<String>),
+    /// An enum, by its name in the program: one key for the value of each member.
+    Enum(String),
 }
 
 impl RecordKey {
@@ -121,6 +123,7 @@ impl RecordKey {
         match self {
             RecordKey::String => "string".to_string(),
             RecordKey::Number => "number".to_string(),
+            RecordKey::Enum(name) => name.clone(),
             RecordKey::Fixed(keys) => keys
                 .iter()
                 .map(|key| format!("\"{key}\""))

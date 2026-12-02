@@ -95,3 +95,18 @@ export function keyed(): string {
   }
   return out;
 }
+
+// An enum as the key of a record: one entry for each member, all there.
+export function labelled(n: i32): string {
+  const labels: Record<Color, string> = { [Color.Blue]: "b", [Color.Red]: "r", [Color.Green]: "g" };
+  const c: Color = pick(n);
+  labels[c] = labels[c] + "!";
+  labels[Color.Green] += "?";
+  const speeds: Record<Dir, number> = { [Dir.Up]: 1, [Dir.Down]: 2 };
+  speeds[Dir.Down] *= 5;
+  let out = "";
+  for (const [key, label] of Object.entries(labels)) {
+    out += key + "=" + label + ";";
+  }
+  return out + Object.keys(speeds).join(",") + Object.values(speeds).join(",") + ("5" in labels);
+}

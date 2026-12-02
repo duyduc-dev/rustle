@@ -29,6 +29,26 @@ fn named(name: &str) -> typed::Expr {
 }
 
 impl Checker {
+    /// The keys a record has, if there is a list: the texts of a union, or the values
+    /// of an enum's members.
+    pub(crate) fn fixed_keys(&self, kind: &RecordKey) -> Option<Vec<String>> {
+        match kind {
+            RecordKey::Fixed(keys) => Some(keys.clone()),
+            RecordKey::Enum(name) => Some(
+                self.enums
+                    .get(name)?
+                    .members
+                    .iter()
+                    .map(|member| match &member.value {
+                        ast::EnumValue::Number(number) => number.to_string(),
+                        ast::EnumValue::Text(text) => text.clone(),
+                    })
+                    .collect(),
+            ),
+            _ => None,
+        }
+    }
+
     /// The key of `record[key]` and `delete record[key]`. As in TypeScript and
     /// JavaScript, any record takes a string or a number, which JS turns into text
     /// (`1.5` is `"1.5"`, `-0` is `"0"`); a `Record<number, V>` takes no text, and
@@ -36,15 +56,31 @@ impl Checker {
     pub(crate) fn record_key(&mut self, key: &ast::Expr, kind: &RecordKey) -> Option<typed::Expr> {
         let hint = match kind {
             RecordKey::Fixed(keys) => Type::Text(keys.clone()),
+            RecordKey::Enum(name) => Type::Enum(name.clone()),
             _ => Type::Number,
         };
         let checked = self.value(key, Some(&hint))?;
+        // A member of an enum is its number or text, as a key too, but a record
+        // whose keys are an enum takes only that enum.
+        let checked = match (&checked.ty, kind) {
+            (Type::Enum(of), RecordKey::Enum(wanted)) if of == wanted => {
+                self.enum_as_value(checked)
+            }
+            (Type::Enum(_), RecordKey::Enum(_)) => checked,
+            (Type::Enum(_), _) => self.enum_as_value(checked),
+            _ => checked,
+        };
         let fits = match (&checked.ty, kind) {
             (Type::String, RecordKey::String) => true,
             (Type::Text(texts), RecordKey::Fixed(keys)) => texts.iter().all(|t| keys.contains(t)),
             (Type::Number | Type::I32, RecordKey::String | RecordKey::Number) => {
                 return Some(crate::expressions::as_text(checked));
             }
+            // The enum's own numbers or texts: its members, and nothing else.
+            (Type::I32, RecordKey::Enum(_)) => {
+                return Some(crate::expressions::as_text(checked));
+            }
+            (Type::String, RecordKey::Enum(_)) => true,
             _ => false,
         };
         if fits {
@@ -82,16 +118,14 @@ impl Checker {
         let Type::Record(_, kind) = record else {
             unreachable!("only a record comes here");
         };
-        match kind {
-            RecordKey::String => Some(named(property)),
-            RecordKey::Fixed(keys) if keys.iter().any(|key| key == property) => {
-                Some(named(property))
-            }
-            RecordKey::Fixed(_) => {
+        match (kind, self.fixed_keys(kind)) {
+            (RecordKey::String, _) => Some(named(property)),
+            (_, Some(keys)) if keys.iter().any(|key| key == property) => Some(named(property)),
+            (_, Some(_)) => {
                 let found = crate::type_name::type_name(record);
                 self.fail(pos, format!("`{property}` is not a key of `{found}`"))
             }
-            RecordKey::Number => {
+            _ => {
                 let found = crate::type_name::type_name(record);
                 self.fail(pos, format!("`{found}` has no property `{property}`"))
             }
@@ -111,7 +145,7 @@ impl Checker {
         let found = |ty| call(ty, object, Method::Get, vec![key]);
         match (value, kind) {
             (Type::Nullable(..), _) => found(value.clone()),
-            (other, RecordKey::Fixed(_)) => {
+            (other, RecordKey::Fixed(_) | RecordKey::Enum(_)) => {
                 let read = found(Type::Nullable(Box::new(other.clone()), Nothing::Undefined));
                 typed::Expr {
                     ty: other.clone(),
@@ -134,7 +168,7 @@ impl Checker {
         (held, kind): (&Type, &RecordKey),
     ) -> Option<typed::StmtKind> {
         let (object_ast, key_source, key) = target;
-        let fixed = matches!(kind, RecordKey::Fixed(_));
+        let fixed = matches!(kind, RecordKey::Fixed(_) | RecordKey::Enum(_));
         if op != AssignOp::Set && !fixed {
             let help = "write `record[key] = (record[key] ?? 0) + 1`";
             return self.fail_with_help(
@@ -203,7 +237,7 @@ impl Checker {
             let message = format!("`delete` takes a key of a `Record`, found `{found}`");
             return self.fail(pos, message);
         };
-        if matches!(kind, RecordKey::Fixed(_)) {
+        if matches!(kind, RecordKey::Fixed(_) | RecordKey::Enum(_)) {
             let found = crate::type_name::type_name(&object.ty);
             let message = format!("a key of `{found}` cannot be deleted: its keys are fixed");
             return self.fail(pos, message);
@@ -228,7 +262,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let ty = Type::Record(Box::new(held.clone()), kind.clone());
         // A record of fixed keys has exactly those, as in TS.
-        if let RecordKey::Fixed(keys) = kind {
+        if let Some(keys) = self.fixed_keys(kind) {
             let written = |key: &str| properties.iter().any(|p| p.name == key);
             let shown = crate::type_name::type_name(&ty);
             if let Some(missing) = keys.iter().find(|key| !written(key)) {

@@ -36,6 +36,18 @@ fn enums_are_checked() {
         ),
         ("t = c;", "expected `string`, found `Color`"),
         ("const v: Dir = c;", "expected `Dir`, found `Color`"),
+        (
+            "const r: Record<Color, string> = { [Color.Red]: \"r\" };",
+            "property `5` is missing, which `Record<Color, string>` requires",
+        ),
+        (
+            "const r: Record<Color, string> = { [Color.Red]: \"a\", [Color.Green]: \"b\", [Color.Blue]: \"c\" }; r[d] = \"x\";",
+            "expected `Color`, found `Dir`",
+        ),
+        (
+            "const r: Record<Dir, number> = { [Dir.Up]: 1, [Dir.Down]: 2 }; delete r[Dir.Up];",
+            "a key of `Record<Dir, number>` cannot be deleted: its keys are fixed",
+        ),
     ] {
         let found: Vec<String> = errors(&source(body))
             .into_iter()
@@ -54,6 +66,10 @@ fn enums_are_accepted() {
          const word: Dir = Dir.Down; d = Dir.Up; const text: string = d; t = d + \"!\"; t = `${c}${d}`; \
          const same2: boolean = d === Dir.Up; const items: Color[] = [Color.Red, c]; const m: Map<Color, Dir> = new Map(); m.set(c, d); \
          const q: Color | null = null; const w: Color | null = c; \
+         const labels: Record<Color, string> = { [Color.Blue]: \"b\", [Color.Red]: \"r\", [Color.Green]: \"g\" }; \
+         t = labels[c] + labels[Color.Red]; labels[c] = \"x\"; labels[Color.Green] += \"!\"; \
+         const speeds: Record<Dir, number> = { [Dir.Up]: 1, [Dir.Down]: 2 }; x = speeds[d] + speeds[Dir.Up]; speeds[d] *= 2; \
+         const keys: string[] = Object.keys(labels); const open: Record<string, number> = {}; open[c] = 1; open[Color.Blue] = 2; \
          switch (c) { case Color.Red: n = 1; break; case Color.Green: n = 2; break; default: n = 3; } \
          switch (d) { case Dir.Up: t = \"u\"; break; case Dir.Down: t = \"d\"; break; }",
     ));

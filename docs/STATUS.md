@@ -121,7 +121,7 @@ The author paused the run after M67 and resumed it for M68 (`Record`,
 `Object.keys`, `Object.values`) on 2026-12-02. They asked for TDD: write the
 failing test first.
 
-Next candidates, by how much everyday TypeScript meets them: `try`/`catch` (next, chosen by the author); `extends`; generics; enums as `Record` keys and exported enums;
+Next candidates, by how much everyday TypeScript meets them: `try`/`catch` (next, chosen by the author); `extends`; generics; exported enums;
 `try`/`catch`; and speed: string
 allocations, arrays across the boundary, DOM-heavy code.
 

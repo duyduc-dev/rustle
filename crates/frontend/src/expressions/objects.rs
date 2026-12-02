@@ -109,6 +109,15 @@ impl Lowerer {
                 {
                     ((key.value as u64).to_string(), key.span)
                 }
+                // `[Color.Red]: ...`: the property is named by the member's value.
+                key if key
+                    .as_expression()
+                    .and_then(|expression| self.enum_key_text(expression))
+                    .is_some() =>
+                {
+                    let text = key.as_expression().and_then(|e| self.enum_key_text(e));
+                    (text.unwrap_or_default(), property.span)
+                }
                 js::PropertyKey::StaticStringLiteral(key) => {
                     (key.value.as_str().unwrap_or("").to_string(), key.span)
                 }

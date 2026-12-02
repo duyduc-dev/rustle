@@ -85,7 +85,9 @@ pub(crate) fn may_run_code(expr: &ast::Expr) -> bool {
         | ExprKind::Global(_)
         | ExprKind::This
         | ExprKind::FunctionValue(_)
+        | ExprKind::EnumMember { .. }
         | ExprKind::Arrow(_) => false,
+        ExprKind::EnumName { index, .. } => may_run_code(index),
         ExprKind::Unary { operand, .. } => may_run_code(operand),
         ExprKind::Binary { left, right, .. } | ExprKind::Coalesce { left, right } => {
             may_run_code(left) || may_run_code(right)

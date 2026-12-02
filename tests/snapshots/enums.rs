@@ -7,6 +7,7 @@
 mod __rt;
 use __rt::Array;
 use __rt::Map;
+use __rt::Record;
 use __rt::Str;
 
 mod __js;
@@ -226,6 +227,41 @@ fn keyed() -> Str {
     }
     // from enums.ts:96
     return out.clone();
+}
+
+// from enums.ts:100
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "labelled")]
+pub fn __export_labelled(n: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&labelled(__exact_i32(n)));
+    __stops::leave();
+    __result
+}
+
+// from enums.ts:100
+fn labelled(n: i32) -> Str {
+    // from enums.ts:101
+    let labels: Record<Str> = Record::<Str>::new().set(Str::ascii("6"), Str::ascii("b")).set(Str::ascii("0"), Str::ascii("r")).set(Str::ascii("5"), Str::ascii("g"));
+    // from enums.ts:102
+    let c: i32 = pick(n);
+    // from enums.ts:103
+    labels.set(Str::from(c), Str::concat(&[&labels.get(&Str::from(c)).as_ref().unwrap(), &Str::ascii("!")]));
+    // from enums.ts:104
+    labels.set(Str::from(5), Str::concat(&[&labels.get(&Str::from(5)).as_ref().unwrap(), &Str::ascii("?")]));
+    // from enums.ts:105
+    let speeds: Record<f64> = Record::<f64>::new().set(Str::ascii("UP"), 1.0).set(Str::ascii("DOWN"), 2.0);
+    // from enums.ts:106
+    speeds.set(Str::ascii("DOWN"), speeds.get(&Str::ascii("DOWN")).unwrap() * 5.0);
+    // from enums.ts:107
+    let mut out: Str = Str::ascii("");
+    // from enums.ts:108
+    for (key, label) in labels.object_entries() {
+        // from enums.ts:109
+        out.append(Str::concat(&[&key, &Str::ascii("="), &label, &Str::ascii(";")]));
+    }
+    // from enums.ts:111
+    return Str::concat(&[&out, &speeds.object_keys().join(&Str::ascii(",")), &speeds.object_values().join(&Str::ascii(",")), &Str::from(labels.has(&Str::ascii("5")))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

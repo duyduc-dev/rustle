@@ -82,7 +82,7 @@ fn only_part_of_math_is_supported() {
         ),
         (
             "const r: Record<boolean, i32> = {};",
-            "the key of a `Record` must be `string`, `number` or a union of texts",
+            "the key of a `Record` must be `string`, `number`, an enum or a union of texts",
         ),
         (
             "const r: Record<string> = {};",
