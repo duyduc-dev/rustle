@@ -1113,9 +1113,10 @@ block that can be left early with a value.
 - **Where it differs from TypeScript:**
   - `e` is typed `Error`, where TS has `unknown` (with `strict`), so `e.message`
     works without a check. A file that tsrs accepts is still valid TS.
-  - Plain functions and **methods** pass an error on to their caller (a method
-    that can throw returns `Result<T, Error>` and `?` follows its calls). In a
-    **constructor, an arrow function, a getter or at the top of the file** an error
+  - Plain functions, **methods** and **constructors** pass an error on to their
+    caller (one that can throw returns `Result<T, Error>`, a constructor's `T` being
+    the new object, and `?` follows its calls). In an **arrow function, a getter or
+    at the top of the file** an error
     that is not caught there **stops the program**, as `throw` did before `try`
     existed: it cannot be caught by a `try` around the call.
   - `break` and `continue` cannot leave a `try` body (an error says so): set a
@@ -2639,7 +2640,7 @@ once `rustc` ships a fixed LLVM.
   array and string methods (`keys` of an array, `codePointAt` and so on). For
   imports, see [Programs of more than one
   file](#programs-of-more-than-one-file).
-- A `throw` inside a constructor, arrow function or getter is not caught by a
+- A `throw` inside an arrow function or getter is not caught by a
   `try` in its caller: the program stops, with the line of the `throw` (see
   [`try` and `catch`](#try-and-catch)).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because

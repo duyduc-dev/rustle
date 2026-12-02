@@ -7,6 +7,7 @@ use crate::names::{global_name, rust_name};
 use crate::needs::Need;
 use crate::program::enum_name_function;
 use crate::statements::once_name;
+use crate::throws::method_key;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
 
 impl Generator {
@@ -102,7 +103,12 @@ impl Generator {
             }
             ExprKind::New { class, args } => {
                 let args = self.list(args);
-                format!("{}::new({args})", rust_name(class))
+                let call = format!("{}::new({args})", rust_name(class));
+                if self.throwers.contains(&method_key(class, "new")) {
+                    self.escaping(call)
+                } else {
+                    call
+                }
             }
             ExprKind::MethodCall {
                 object,

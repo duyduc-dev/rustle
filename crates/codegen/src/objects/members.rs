@@ -31,8 +31,8 @@ impl Generator {
         }
         let mut returns = self.type_text(&function.return_type);
         let mut return_type = function.return_type.clone();
-        // A method that can throw returns the value, or the error.
-        let throws = takes_self && self.throwers.contains(&method_key(owner, &function.name));
+        // A method or constructor that can throw returns the value, or the error.
+        let throws = self.throwers.contains(&method_key(owner, &function.name));
         if throws {
             let value = if return_type == Type::Void {
                 "()"

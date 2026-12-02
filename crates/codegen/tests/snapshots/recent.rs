@@ -116,3 +116,8 @@ fn map_entries() {
 fn finally() {
     check("tests/run/finally.ts");
 }
+
+#[test]
+fn constructor_throws() {
+    check("tests/run/constructor_throws.ts");
+}

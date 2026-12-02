@@ -65,7 +65,13 @@ impl Generator {
             Some(Expr {
                 kind: ExprKind::This,
                 ..
-            }) if self.in_constructor && !self.in_closure => self.line("return this;"),
+            }) if self.in_constructor && !self.in_closure => {
+                if self.passes_errors() {
+                    self.line("return Ok(this);");
+                } else {
+                    self.line("return this;");
+                }
+            }
             Some(value) => {
                 let value = self.whole(value);
                 if self.passes_errors() {

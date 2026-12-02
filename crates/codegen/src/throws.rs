@@ -19,9 +19,11 @@ pub(crate) fn method_key(owner: &str, method: &str) -> String {
 
 pub(crate) fn throwers(program: &Program) -> HashSet<String> {
     let methods = program.types.iter().flat_map(|declaration| {
+        // A constructor is kept as `Class.new`.
         declaration
-            .methods
+            .constructor
             .iter()
+            .chain(&declaration.methods)
             .map(|method| (method_key(&declaration.name, &method.name), &method.body))
     });
     let functions = program
@@ -98,6 +100,7 @@ fn escapes(statements: &[Stmt], throwers: &HashSet<String>) -> bool {
 fn calls_thrower(expr: &Expr, throwers: &HashSet<String>) -> bool {
     let throws = match &expr.kind {
         ExprKind::Call { callee, .. } => throwers.contains(callee),
+        ExprKind::New { class, .. } => throwers.contains(&method_key(class, "new")),
         ExprKind::MethodCall { object, method, .. } => {
             matches!(&object.ty, Type::Object(owner) if throwers.contains(&method_key(owner, method)))
         }

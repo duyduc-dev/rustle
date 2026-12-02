@@ -86,7 +86,8 @@ Last updated 2026-12-02.
 | M74 parameter properties (`constructor(private x: T)`), made in the frontend into a field and a first statement `this.x = x` | done |
 | M75 `new Map([[key, value], ...])` with the pairs written out | done |
 | M76 `finally` (a new statement around the `try`; a `return` inside runs it first) | done |
-| Next: the same for constructors, arrow functions and getters; errors reaching a JS caller | open |
+| M77 an error thrown in a constructor reaches the `try` around `new` | done |
+| Next: the same for arrow functions (every callback type would carry a `Result`) and getters; errors reaching a JS caller | open |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`

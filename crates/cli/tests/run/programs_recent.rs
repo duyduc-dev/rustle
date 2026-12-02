@@ -250,3 +250,12 @@ fn map_entries_match_js() {
 fn finally_matches_js() {
     compare_with_js("tests/run/finally.ts", "tests/run/finally.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn constructor_errors_match_js() {
+    compare_with_js(
+        "tests/run/constructor_throws.ts",
+        "tests/run/constructor_throws.cases.json",
+    );
+}
