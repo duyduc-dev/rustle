@@ -467,7 +467,199 @@ fn angle(y: f64, x: f64) -> f64 {
     return f64::atan2(y, x);
 }
 
-// from math.ts:127
+// from math.ts:126
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "arcasinOf")]
+pub fn __export_arcasinOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = arcasinOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:126
+fn arcasinOf(x: f64) -> f64 {
+    // from math.ts:127
+    return f64::asin(x);
+}
+
+// from math.ts:130
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "arcacosOf")]
+pub fn __export_arcacosOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = arcacosOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:130
+fn arcacosOf(x: f64) -> f64 {
+    // from math.ts:131
+    return f64::acos(x);
+}
+
+// from math.ts:134
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "arcatanOf")]
+pub fn __export_arcatanOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = arcatanOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:134
+fn arcatanOf(x: f64) -> f64 {
+    // from math.ts:135
+    return f64::atan(x);
+}
+
+// from math.ts:138
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "sinhOf")]
+pub fn __export_sinhOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = sinhOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:138
+fn sinhOf(x: f64) -> f64 {
+    // from math.ts:139
+    return f64::sinh(x);
+}
+
+// from math.ts:142
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "coshOf")]
+pub fn __export_coshOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = coshOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:142
+fn coshOf(x: f64) -> f64 {
+    // from math.ts:143
+    return f64::cosh(x);
+}
+
+// from math.ts:146
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "tanhOf")]
+pub fn __export_tanhOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = tanhOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:146
+fn tanhOf(x: f64) -> f64 {
+    // from math.ts:147
+    return f64::tanh(x);
+}
+
+// from math.ts:150
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "cbrtOf")]
+pub fn __export_cbrtOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = cbrtOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:150
+fn cbrtOf(x: f64) -> f64 {
+    // from math.ts:151
+    return f64::cbrt(x);
+}
+
+// from math.ts:154
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "log2Of")]
+pub fn __export_log2Of(x: f64) -> f64 {
+    __stops::enter();
+    let __result = log2Of(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:154
+fn log2Of(x: f64) -> f64 {
+    // from math.ts:155
+    return f64::log2(x);
+}
+
+// from math.ts:158
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "log1pOf")]
+pub fn __export_log1pOf(x: f64) -> f64 {
+    __stops::enter();
+    let __result = log1pOf(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:158
+fn log1pOf(x: f64) -> f64 {
+    // from math.ts:159
+    return f64::ln_1p(x);
+}
+
+// from math.ts:162
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "expm1Of")]
+pub fn __export_expm1Of(x: f64) -> f64 {
+    __stops::enter();
+    let __result = expm1Of(x);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:162
+fn expm1Of(x: f64) -> f64 {
+    // from math.ts:163
+    return f64::exp_m1(x);
+}
+
+// from math.ts:166
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "distance")]
+pub fn __export_distance(x: f64, y: f64) -> f64 {
+    __stops::enter();
+    let __result = distance(x, y);
+    __stops::leave();
+    __result
+}
+
+// from math.ts:166
+fn distance(x: f64, y: f64) -> f64 {
+    // from math.ts:167
+    return f64::hypot(x, y);
+}
+
+// from math.ts:170
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "logConstants")]
+pub fn __export_logConstants() -> f64 {
+    __stops::enter();
+    let __result = logConstants();
+    __stops::leave();
+    __result
+}
+
+// from math.ts:170
+fn logConstants() -> f64 {
+    // from math.ts:171
+    return std::f64::consts::LN_2 + std::f64::consts::LN_10 + std::f64::consts::LOG2_E + std::f64::consts::LOG10_E + std::f64::consts::SQRT_2 + std::f64::consts::FRAC_1_SQRT_2;
+}
+
+// from math.ts:175
 // Called from JavaScript.
 #[wasm_bindgen(js_name = "endless")]
 pub fn __export_endless(x: f64) -> f64 {
@@ -477,10 +669,10 @@ pub fn __export_endless(x: f64) -> f64 {
     __result
 }
 
-// from math.ts:127
+// from math.ts:175
 fn endless(x: f64) -> f64 {
     __stack_check();
-    // from math.ts:128
+    // from math.ts:176
     return endless(f64::sin(x) + 1.0) + f64::cos(x);
 }
 
