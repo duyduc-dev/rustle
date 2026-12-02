@@ -20,6 +20,11 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         // Set when the errors are returned, once their lines say which file.
         file: String::new(),
         signatures,
+        enums: program
+            .enums
+            .iter()
+            .map(|declared| (declared.name.clone(), declared.clone()))
+            .collect(),
         globals: HashMap::new(),
         global_ids: HashMap::new(),
         untyped_globals: HashMap::new(),
@@ -84,6 +89,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             aliased: program.aliased.clone(),
             renamed: program.renamed.clone(),
             union_names: program.union_names.clone(),
+            enums: program.enums.clone(),
             types,
             functions,
             globals: program

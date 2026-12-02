@@ -2,6 +2,7 @@
 
 mod const_functions;
 mod declarations;
+mod enums;
 mod globals;
 mod modules;
 mod names;

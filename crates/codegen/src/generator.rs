@@ -41,6 +41,10 @@ pub(crate) struct Generator {
     pub(crate) logged_functions: BTreeSet<String>,
     /// The helpers behind `Math` that the file calls.
     pub(crate) math_helpers: BTreeSet<&'static str>,
+    /// The enums, by their names in the program.
+    pub(crate) enums: HashMap<String, tsrs_checker::typed::EnumDecl>,
+    /// The enums whose member names are looked up by value, and so need a function.
+    pub(crate) enum_names: BTreeSet<String>,
     /// The enums for the unions in the file, by name.
     pub(crate) unions: BTreeMap<String, unions::UnionUse>,
     /// The names the source gives unions of objects.

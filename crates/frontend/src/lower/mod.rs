@@ -11,6 +11,7 @@
 mod const_functions;
 mod defaults;
 mod early_calls;
+mod enums;
 mod exports;
 mod function_body;
 mod functions;

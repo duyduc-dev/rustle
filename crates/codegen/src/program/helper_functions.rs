@@ -30,5 +30,6 @@ impl Generator {
         for text in &self.math_helpers {
             self.out.push_str(text);
         }
+        self.enum_name_functions();
     }
 }

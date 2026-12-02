@@ -16,6 +16,7 @@ pub struct Program {
     pub renamed: Renamed,
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
+    pub enums: Vec<tsrs_frontend::ast::EnumDecl>,
     pub types: Vec<TypeDecl>,
     pub functions: Vec<Function>,
     /// The variables declared at the top of a file, with their types.

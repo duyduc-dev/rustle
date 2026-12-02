@@ -24,6 +24,27 @@ impl Checker {
             return self.fail(pos, "`switch` is only supported on a variable");
         };
         let value = self.read(*variable, name);
+        // An enum is switched on as its numbers, or as the texts it has.
+        let value = match &value.ty {
+            Type::Enum(of) => match self.enums.get(of) {
+                Some(declared) if declared.text => {
+                    let texts = declared
+                        .members
+                        .iter()
+                        .filter_map(|member| match &member.value {
+                            tsrs_frontend::ast::EnumValue::Text(text) => Some(text.clone()),
+                            _ => None,
+                        })
+                        .collect();
+                    typed::Expr {
+                        ty: Type::Text(texts),
+                        kind: value.kind,
+                    }
+                }
+                _ => self.enum_as_value(value),
+            },
+            _ => value,
+        };
         if matches!(value.ty, Type::Number | Type::I32) {
             return self.number_switch(id, value, name, cases);
         }

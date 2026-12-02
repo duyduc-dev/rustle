@@ -25,6 +25,16 @@ impl Lowerer {
         if self.is_console(expression) {
             return Err(self.console_value(span));
         }
+        if let Some(enum_name) = self.enum_object(expression) {
+            let first = self
+                .enum_declared(&enum_name)
+                .and_then(|declared| declared.members.first())
+                .map_or("Member", |member| member.name.as_str())
+                .to_string();
+            let message =
+                format!("an enum can only be used through its members, as in `{name}.{first}`");
+            return Err(self.error(span, message));
+        }
         if self.is_math(expression) {
             return Err(self
                 .error(span, "`Math` cannot be used as a value")

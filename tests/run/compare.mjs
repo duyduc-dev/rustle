@@ -11,6 +11,8 @@
 //             that is built (a path from its folder). `restarts` is set for a
 //             program with top-level variables, whose report says that they
 //             start again.
+//   transpile: true when the source has an `enum` (or anything else that Node's type
+//             stripping refuses): the JS side is then what `tsc` makes of the file.
 //   close:    numbers that may differ in the last digit, because Rust's math
 //             library computes them: at most two representable numbers apart
 //   overflows: endless recursions, as [function, arguments]. Each is run many
@@ -19,19 +21,35 @@
 // usage: node compare.mjs <source.ts> <pkg directory> <cases.json>
 
 import "../../types/tsrs-runtime.mjs";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { format as printed } from "node:util";
 
 const [sourcePath, pkgDir, casesPath] = process.argv.slice(2);
 const name = basename(sourcePath, ".ts");
 const load = (path) => import(pathToFileURL(resolve(path)).href);
 
-const js = await load(sourcePath);
+const cases = JSON.parse(readFileSync(casesPath, "utf8"));
+const { calls, close = {}, stops = {}, messages = [], overflows = [] } = cases;
+
+// JavaScript that `tsc` makes of the file, for what Node cannot strip.
+function transpiled(path) {
+  const out = mkdtempSync(join(tmpdir(), "tsrs-tsc-"));
+  execFileSync(
+    "npx",
+    ["-p", "typescript", "tsc", "--ignoreConfig", "--target", "es2022", "--module", "es2022", "--outDir", out, resolve(path), resolve(dirname(fileURLToPath(import.meta.url)), "../../types/tsrs.d.ts")],
+    { stdio: "inherit" },
+  );
+  copyFileSync(join(out, `${name}.js`), join(out, `${name}.mjs`));
+  return join(out, `${name}.mjs`);
+}
+
+const js = await load(cases.transpile ? transpiled(sourcePath) : sourcePath);
 const wasm = await load(join(pkgDir, `${name}.js`));
 wasm.initSync({ module: readFileSync(join(pkgDir, `${name}_bg.wasm`)) });
-const { calls, close = {}, stops = {}, messages = [], overflows = [] } = JSON.parse(readFileSync(casesPath, "utf8"));
 
 // The Wasm reports why it stopped through `console.error`.
 const reports = [];

@@ -33,6 +33,22 @@ impl Lowerer {
         if node.optional && self.substitute(node.object.span()).is_none() {
             return Err(self.error(span, "optional chaining `?.` is not supported"));
         }
+        if let Some(name) = self.enum_object(&node.object) {
+            let declared = self.enum_declared(&name).expect("an enum that was found");
+            if !declared
+                .members
+                .iter()
+                .any(|member| member.name == property)
+            {
+                let written = &declared.name;
+                let message = format!("`{property}` is not a member of the enum `{written}`");
+                return Err(self.error(span, message));
+            }
+            return Ok(ExprKind::EnumMember {
+                name,
+                member: property.to_string(),
+            });
+        }
         if self.is_document(&node.object) {
             return Err(self
                 .error(span, format!("`document.{property}` is not supported"))
@@ -61,6 +77,18 @@ impl Lowerer {
     pub(crate) fn index(&mut self, node: &js::ComputedMemberExpression) -> Lowered<ExprKind> {
         if node.optional && self.substitute(node.object.span()).is_none() {
             return Err(self.error(node.span, "optional chaining `?.` is not supported"));
+        }
+        // `Color[value]`: the name of a numeric enum's member.
+        if let Some(name) = self.enum_object(&node.object) {
+            let declared = self.enum_declared(&name).expect("an enum that was found");
+            if declared.text {
+                let message = "a string enum has no reverse lookup, as in `Dir[value]`";
+                return Err(self.error(node.span, message));
+            }
+            return Ok(ExprKind::EnumName {
+                name,
+                index: Box::new(self.expression(&node.expression)?),
+            });
         }
         Ok(ExprKind::Index {
             object: Box::new(self.expression(&node.object)?),

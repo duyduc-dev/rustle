@@ -138,6 +138,12 @@ fn stops_near_the_call_limit_are_reported() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn enums_match_js() {
+    compare_with_js("tests/run/enums.ts", "tests/run/enums.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn stop_state_matches_js() {
     compare_with_js("tests/run/stop_state.ts", "tests/run/stop_state.cases.json");
 }

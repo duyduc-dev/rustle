@@ -91,6 +91,8 @@ pub(crate) struct Lowerer {
     /// What each other `type` name stands for.
     pub(crate) aliases: HashMap<String, Type>,
     pub(crate) union_names: Vec<(String, Vec<String>)>,
+    /// The enums, in the order declared.
+    pub(crate) enums: Vec<crate::ast::EnumDecl>,
     /// Set when a type could not be lowered only because it uses a pending name.
     pub(crate) waiting: std::cell::Cell<bool>,
     /// The arrow functions being lowered, innermost last.

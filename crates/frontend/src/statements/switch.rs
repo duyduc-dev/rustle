@@ -51,7 +51,10 @@ impl Lowerer {
             match &case.test {
                 None => is_default = true,
                 Some(test) => {
-                    let Some(label) = label(test.without_parentheses()) else {
+                    let Some(label) = self
+                        .enum_label(test.without_parentheses())
+                        .or_else(|| label(test.without_parentheses()))
+                    else {
                         let message = "each `case` must be a string or a number, written out";
                         return Err(self.error(test.span(), message));
                     };

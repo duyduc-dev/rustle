@@ -102,6 +102,15 @@ impl Checker {
         if checked.ty == *target {
             return Some(checked);
         }
+        // A member of an enum is the number or the text that it is: where one is
+        // wanted, it fits.
+        if let Type::Enum(name) = &checked.ty {
+            let under = self.enum_underlying(name);
+            if under == *target || (under == Type::I32 && *target == Type::Number) {
+                let value = self.enum_as_value(checked);
+                return self.convert(expr, value, target);
+            }
+        }
         if is_wider_text(&checked.ty, target) || is_readonly_view(&checked.ty, target) {
             return Some(retyped(checked, target));
         }

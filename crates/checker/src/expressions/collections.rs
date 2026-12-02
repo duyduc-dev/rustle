@@ -81,6 +81,7 @@ impl Checker {
                         | Type::Boolean
                         | Type::String
                         | Type::Text(_)
+                        | Type::Enum(_)
                         | Type::Object(_)
                 ) =>
             {

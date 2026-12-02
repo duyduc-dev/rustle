@@ -83,6 +83,7 @@ impl Lowerer {
             files,
             types,
             union_names: std::mem::take(&mut self.union_names),
+            enums: std::mem::take(&mut self.enums),
             functions,
             globals: variables.globals,
             initializer: variables.initializer,

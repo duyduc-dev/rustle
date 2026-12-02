@@ -33,6 +33,7 @@ impl Lowerer {
                 | Type::Boolean
                 | Type::String
                 | Type::Text(_)
+                | Type::Enum(_)
                 | Type::Object(_)
         );
         if !usable {

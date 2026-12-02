@@ -29,6 +29,13 @@ pub enum ExprKind {
     Truthy(Box<Expr>),
     /// `value!`: what is inside, or the program stops.
     Present(Box<Expr>),
+    /// `Color[value]`: the name of the member of a numeric enum that has this value.
+    /// `always` is set where `value` is itself a member, so there is a name.
+    EnumName {
+        name: String,
+        index: Box<Expr>,
+        always: bool,
+    },
     /// `new WeakRef(value)`
     NewWeak(Box<Expr>),
     /// `weak.deref()`: the target if something still holds it.

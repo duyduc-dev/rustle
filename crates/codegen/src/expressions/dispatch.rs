@@ -5,6 +5,7 @@ use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use crate::names::{global_name, rust_name};
 use crate::needs::Need;
+use crate::program::enum_name_function;
 use crate::statements::once_name;
 use tsrs_checker::typed::{Expr, ExprKind, Type};
 
@@ -25,6 +26,23 @@ impl Generator {
                 let value = self.wrap(value, precedence(value) < UNARY);
                 let message = "a value is missing where `!` or `as` says there is one";
                 format!("{value}.expect(\"{message}\")")
+            }
+            ExprKind::EnumName {
+                name,
+                index,
+                always,
+            } => {
+                self.enum_names.insert(name.clone());
+                let value = match index.ty {
+                    Type::Number => self.whole(index),
+                    _ => format!("f64::from({})", self.whole(index)),
+                };
+                let call = format!("{}({value})", enum_name_function(name));
+                if *always {
+                    format!("{call}.expect(\"a member of the enum\")")
+                } else {
+                    call
+                }
             }
             ExprKind::NewWeak(value) => {
                 self.need(Need::Rc);

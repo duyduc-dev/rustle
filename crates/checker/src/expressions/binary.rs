@@ -43,10 +43,17 @@ impl Checker {
         &mut self,
         pos: Pos,
         op: BinaryOp,
-        mut left: typed::Expr,
-        mut right: typed::Expr,
+        left: typed::Expr,
+        right: typed::Expr,
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
+        // Members of an enum are numbers or texts, as in JavaScript.
+        let (mut left, mut right) =
+            if matches!(left.ty, Type::Enum(_)) || matches!(right.ty, Type::Enum(_)) {
+                self.enum_operands(pos, op, left, right)?
+            } else {
+                (left, right)
+            };
         // An input compared with any element is compared as an element.
         if matches!(op, Equal | NotEqual) && is_element(&left.ty) && is_element(&right.ty) {
             left = as_element(left);

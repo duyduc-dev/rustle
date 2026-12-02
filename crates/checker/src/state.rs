@@ -38,6 +38,8 @@ pub(crate) struct Checker {
     pub(crate) untyped_globals: HashMap<String, bool>,
     pub(crate) literal_globals: HashSet<String>,
     pub(crate) types: HashMap<String, objects::TypeInfo>,
+    /// The enums, by their names in the program.
+    pub(crate) enums: HashMap<String, tsrs_frontend::ast::EnumDecl>,
     pub(crate) errors: Vec<Diagnostic>,
     // The fields below describe the function being checked.
     pub(crate) function_name: String,

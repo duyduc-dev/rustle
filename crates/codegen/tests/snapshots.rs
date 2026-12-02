@@ -56,6 +56,11 @@ fn global_narrowing() {
 }
 
 #[test]
+fn enums() {
+    check("tests/run/enums.ts");
+}
+
+#[test]
 fn weak_refs() {
     let rust = generated("tests/run/weak_refs.ts");
     check("tests/run/weak_refs.ts");

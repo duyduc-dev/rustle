@@ -134,6 +134,16 @@ pub enum ExprKind {
         object: Box<Expr>,
         view: ObjectViewKind,
     },
+    /// `Color.Red`: a member of an enum, by the enum's name in the program.
+    EnumMember {
+        name: String,
+        member: String,
+    },
+    /// `Color[value]`: the name of a numeric enum's member.
+    EnumName {
+        name: String,
+        index: Box<Expr>,
+    },
     /// `key in object`
     In {
         key: Box<Expr>,

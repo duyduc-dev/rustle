@@ -68,6 +68,7 @@ impl Checker {
     /// An expression turned into a string.
     pub(crate) fn text(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
+        let checked = self.enum_as_value(checked);
         if !has_text(&checked.ty) {
             return self.no_text(expr.pos, &checked.ty);
         }
@@ -89,6 +90,7 @@ impl Checker {
     /// member has a text.
     pub(crate) fn in_template(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
+        let checked = self.enum_as_value(checked);
         if !matches!(checked.ty, Type::Union(_)) && !has_text(&checked.ty) {
             return self.no_text(expr.pos, &checked.ty);
         }

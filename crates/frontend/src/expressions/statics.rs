@@ -118,6 +118,9 @@ impl Lowerer {
         op: AssignOp,
         value: impl FnOnce(&mut Lowerer) -> Lowered<Expr>,
     ) -> Lowered<StmtKind> {
+        if self.enum_object(&node.object).is_some() {
+            return Err(self.error(node.span, "a member of an enum cannot be assigned"));
+        }
         if let Some(found) = self.static_member(node)? {
             let value = value(self)?;
             return self.static_assignment(&found, node, op, value);

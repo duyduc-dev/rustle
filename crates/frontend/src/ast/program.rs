@@ -26,6 +26,8 @@ pub struct Program {
     pub files: Files,
     /// Interfaces and classes.
     pub types: Vec<TypeDecl>,
+    /// The enums.
+    pub enums: Vec<EnumDecl>,
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub functions: Vec<Function>,
@@ -152,4 +154,26 @@ pub struct Param {
     pub default: Option<String>,
     /// `...name: T[]`: the last parameter, which takes all the arguments left.
     pub rest: bool,
+}
+
+/// `enum Name { A, B = 5, C }` or `enum Name { A = "a" }`. It is a type; the values
+/// are numbers or texts, and a member is written `Name.A`.
+#[derive(Debug, Clone)]
+pub struct EnumDecl {
+    pub name: String,
+    /// The members hold texts, and not numbers.
+    pub text: bool,
+    pub members: Vec<EnumMember>,
+}
+
+#[derive(Debug, Clone)]
+pub struct EnumMember {
+    pub name: String,
+    pub value: EnumValue,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum EnumValue {
+    Number(i32),
+    Text(String),
 }

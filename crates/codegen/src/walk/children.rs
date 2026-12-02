@@ -40,6 +40,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Truthy(inner)
         | ExprKind::Present(inner)
         | ExprKind::NewWeak(inner)
+        | ExprKind::EnumName { index: inner, .. }
         | ExprKind::DerefWeak(inner)
         | ExprKind::Field { object: inner, .. }
         | ExprKind::Wrap(inner)

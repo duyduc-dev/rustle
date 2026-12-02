@@ -41,6 +41,7 @@ impl Lowerer {
             pending_aliases: HashSet::new(),
             aliases: HashMap::new(),
             union_names: Vec::new(),
+            enums: Vec::new(),
             waiting: std::cell::Cell::new(false),
             closures: Vec::new(),
             captured: HashSet::new(),

@@ -2382,6 +2382,45 @@ between 10,000 and 20,000 links in Node, much as in plain JS. Objects and
 functions in a **cycle** are freed between calls by the [cycle collector](#cycles),
 except for a cycle through a function value.
 
+## `enum`
+
+```ts
+enum Color { Red, Green = 5, Blue }       // 0, 5, 6
+enum Dir { Up = "UP", Down = "DOWN" }
+const c: Color = Color.Blue;
+const name: string = Color[c];            // "Blue"
+```
+
+```rust
+let c: i32 = 6;                           // a numeric enum is an `i32`, a text enum a `Str`
+let name: Str = __enum_name_Color(f64::from(c)).expect("a member of the enum");
+```
+
+An enum is a type whose values are numbers or texts that have names. In JavaScript
+`Color.Red` is the number `0`, so that is what it is here: the checker tells an enum from a
+plain number, and Rust sees an `i32` (or a string for a text enum). As in TypeScript:
+
+- Numbers count on from the last value (`Blue` is 6 after `Green = 5`); a text enum needs
+  a text for every member. `const enum` is the same. A value is a whole number in the range of an
+  `i32`, a negative one too, or a text written out: not `1 + 1`.
+- An enum member is a number or a text where one is wanted (`n = c`, `c + 1`, `c | Flag.Write`,
+  `` `${c}` ``, `"UP" + d`), and `===`, `<` and `switch` work on them. A `switch` on a text enum
+  with all its members and no `default` is complete, as for a union of texts.
+- **Reverse lookup:** `Color[c]` is the name of the member that has the value: a `string` for a
+  member, and a `string | undefined` for any other number (`Color[7]`), as in JS. A text enum has
+  none (`Dir[d]` is an error, as in TS).
+- Two enums cannot be compared (`Color.Red === Shape.Circle`), nor a text enum with other text
+  (`d === "UP"`); both are errors in TS too.
+- Enums work as `Map` and `Set` keys, in arrays and objects, and are printed as what they are:
+  `console.log(Color.Green)` shows `5`.
+
+**Differences from TypeScript.** A plain `number` is not assignable to an enum type here
+(`const c: Color = n` is an error, where `tsc` accepts it for a numeric enum): an enum could
+then hold a value that is no member, and `Color[c]` and `switch` would no longer be complete.
+Make a member with `Color.Green`. Also not yet: enums as `Record` keys, `export enum` and
+importing one (each is an error that says so), computed members (`A = f()`), the enum as an
+object (`Object.keys(Color)`, `typeof Color`), and `declare enum`.
+
 ## Cycles
 
 JavaScript frees objects that only refer to each other. Rust's `Rc` counts the

@@ -10,6 +10,7 @@ mod comparisons;
 mod conditional;
 mod conditions;
 mod console;
+mod enums;
 mod fitted;
 mod list_methods;
 mod literals;

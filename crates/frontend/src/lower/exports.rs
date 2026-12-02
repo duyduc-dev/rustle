@@ -30,6 +30,11 @@ impl Lowerer {
                 self.file_mut().exported_types.insert(name);
                 found.types.push(TypeSource::Alias(node));
             }
+            js::Declaration::TSEnumDeclaration(node) => {
+                return Err(self
+                    .error(node.span, "an enum cannot be exported to JavaScript yet")
+                    .with_help("remove `export`: other files cannot use it yet"));
+            }
             js::Declaration::ClassDeclaration(node) if entry => {
                 return Err(self
                     .error(node.span, "classes cannot be exported to JavaScript yet")

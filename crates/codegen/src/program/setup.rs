@@ -27,6 +27,12 @@ impl Generator {
             literals: HashMap::new(),
             logged_functions: BTreeSet::new(),
             math_helpers: BTreeSet::new(),
+            enums: program
+                .enums
+                .iter()
+                .map(|declared| (declared.name.clone(), declared.clone()))
+                .collect(),
+            enum_names: BTreeSet::new(),
             unions: BTreeMap::new(),
             union_names: program.union_names.clone(),
             type_names: program

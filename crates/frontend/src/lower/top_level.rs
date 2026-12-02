@@ -78,6 +78,7 @@ impl Lowerer {
                 Statement::TSTypeAliasDeclaration(node) => {
                     found.types.push(TypeSource::Alias(node));
                 }
+                Statement::TSEnumDeclaration(node) => self.declare_enum(node)?,
                 Statement::ClassDeclaration(node) => found.class(node),
                 Statement::ExportDeclaration(export) => {
                     self.exported(&export.declaration, &mut found)?;

@@ -45,6 +45,7 @@ pub fn type_name(ty: &Type) -> String {
             return format!("({}) => {}", params.join(", "), type_name(returns));
         }
         Type::Object(name) => return name.clone(),
+        Type::Enum(name) => return name.clone(),
         Type::WeakRef(target) => return format!("WeakRef<{}>", type_name(target)),
         Type::Record(value, key) => {
             return format!("Record<{}, {}>", key.describe(), type_name(value));

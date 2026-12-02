@@ -6,6 +6,7 @@ mod basics;
 mod callbacks;
 mod closures;
 mod collections;
+mod enums;
 mod functions;
 mod global_narrowing;
 mod inference;
