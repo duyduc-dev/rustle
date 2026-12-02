@@ -1,7 +1,7 @@
 //! The parameters of the function JavaScript calls. Those that may be `null` or
 //! `undefined` are in `nothing`.
 
-use crate::functions::nothing::optional_attribute;
+use crate::functions::nothing::typescript;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
@@ -10,9 +10,7 @@ use tsrs_checker::typed::{Param, Type};
 
 impl Generator {
     /// How the parameter is written, and the argument made from it.
-    /// `by_hand` is set when a parameter with a default value must be declared
-    /// optional to TypeScript by an attribute.
-    pub(crate) fn wrapper_param(&mut self, param: &Param, by_hand: bool) -> (String, String) {
+    pub(crate) fn wrapper_param(&mut self, param: &Param) -> (String, String) {
         if let Type::Nullable(inner, nothing) = &param.ty {
             return self.empty_param(param, inner, *nothing);
         }
@@ -20,11 +18,19 @@ impl Generator {
             return self.array_param(&param.name, &param.ty);
         }
         let name = rust_name(&param.name);
-        // With a default value, JS may leave it out: it is then `None`.
-        let value = match param.default {
-            Some(_) => "value".to_string(),
-            None => name.clone(),
-        };
+        if let Some(default) = &param.default {
+            // Left out or `undefined` gets the default. `null` is not a value of
+            // this type, so it stops, as for the types with `| null`.
+            let checked = self.checked_value(&name, &param.ty);
+            let argument =
+                format!("if {name}.is_undefined() {{ {default}() }} else {{ {checked} }}");
+            let declared = format!(
+                "#[wasm_bindgen(unchecked_optional_param_type = \"{}\")] ",
+                typescript(&param.ty)
+            );
+            return (format!("{declared}{name}: JsValue"), argument);
+        }
+        let value = name.clone();
         let (ty, converted) = match &param.ty {
             Type::I32 => {
                 self.need(Need::ExactI32);
@@ -44,19 +50,6 @@ impl Generator {
             }
             other => (self.type_text(other), value.clone()),
         };
-        let Some(default) = &param.default else {
-            return (format!("{name}: {ty}"), converted);
-        };
-        let argument = if converted == value {
-            format!("{name}.unwrap_or_else({default})")
-        } else {
-            format!("match {name} {{ Some(value) => {converted}, None => {default}() }}")
-        };
-        let declared = if by_hand {
-            optional_attribute(&param.ty)
-        } else {
-            String::new()
-        };
-        (format!("{declared}{name}: Option<{ty}>"), argument)
+        (format!("{name}: {ty}"), converted)
     }
 }

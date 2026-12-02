@@ -78,9 +78,9 @@ fn twice(n: f64) -> f64 {
 // from const_functions.ts:9
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "greet")]
-pub fn __export_greet(#[wasm_bindgen(unchecked_optional_param_type = "string | null")] name: Option<js_sys::JsString>, #[wasm_bindgen(unchecked_optional_param_type = "string | undefined")] mark: JsValue) -> js_sys::JsString {
+pub fn __export_greet(#[wasm_bindgen(unchecked_optional_param_type = "string")] name: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "string | undefined")] mark: JsValue) -> js_sys::JsString {
     __stops::enter();
-    let __result = __js::str_to_js(&greet(match name { Some(value) => __js::argument(value), None => __default2() }, if mark.is_undefined() { __default3() } else { Some(__js::argument(mark.unchecked_into())) }));
+    let __result = __js::str_to_js(&greet(if name.is_undefined() { __default2() } else { __js::argument(name.unchecked_into()) }, if mark.is_undefined() { __default3() } else { Some(__js::argument(mark.unchecked_into())) }));
     __stops::leave();
     __result
 }

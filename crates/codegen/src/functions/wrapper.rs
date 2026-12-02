@@ -30,14 +30,8 @@ impl Generator {
         self.export_attribute(function);
         let mut params = Vec::new();
         let mut args = Vec::new();
-        // wasm-bindgen declares an `Option` as one that may be left out, but not
-        // before a parameter declared by hand. Then each is declared by hand.
-        let by_hand = function
-            .params
-            .iter()
-            .any(|p| nullable(&p.ty) && p.default.is_some());
         for param in &function.params {
-            let (written, argument) = self.wrapper_param(param, by_hand);
+            let (written, argument) = self.wrapper_param(param);
             params.push(written);
             args.push(argument);
         }

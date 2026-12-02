@@ -84,9 +84,9 @@ fn note(text: Str) -> i32 {
 // from defaults.ts:20
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "greet")]
-pub fn __export_greet(name: Option<js_sys::JsString>, mark: Option<js_sys::JsString>, times: Option<f64>) -> js_sys::JsString {
+pub fn __export_greet(#[wasm_bindgen(unchecked_optional_param_type = "string")] name: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "string")] mark: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "number")] times: JsValue) -> js_sys::JsString {
     __stops::enter();
-    let __result = __js::str_to_js(&greet(match name { Some(value) => __js::argument(value), None => __default4() }, match mark { Some(value) => __js::argument(value), None => __default5() }, match times { Some(value) => __exact_i32(value), None => __default6() }));
+    let __result = __js::str_to_js(&greet(if name.is_undefined() { __default4() } else { __js::argument(name.unchecked_into()) }, if mark.is_undefined() { __default5() } else { __js::argument(mark.unchecked_into()) }, if times.is_undefined() { __default6() } else { __exact_i32(__js_number(times)) }));
     __stops::leave();
     __result
 }
@@ -100,9 +100,9 @@ fn greet(name: Str, mark: Str, times: i32) -> Str {
 // from defaults.ts:24
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "mixed")]
-pub fn __export_mixed(a: f64, b: Option<f64>, c: Option<bool>, mode: Option<js_sys::JsString>, d: Option<f64>) -> js_sys::JsString {
+pub fn __export_mixed(a: f64, #[wasm_bindgen(unchecked_optional_param_type = "number")] b: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "boolean")] c: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "string")] mode: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "number")] d: JsValue) -> js_sys::JsString {
     __stops::enter();
-    let __result = __js::str_to_js(&mixed(__exact_i32(a), b.unwrap_or_else(__default7), c.unwrap_or_else(__default8), match mode { Some(value) => __one_of(__js::argument(value), &["loud", "quiet"]), None => __default9() }, match d { Some(value) => __exact_i32(value), None => __default10() }));
+    let __result = __js::str_to_js(&mixed(__exact_i32(a), if b.is_undefined() { __default7() } else { __js_number(b) }, if c.is_undefined() { __default8() } else { __js_boolean(c) }, if mode.is_undefined() { __default9() } else { __one_of(__js::argument(mode.unchecked_into()), &["loud", "quiet"]) }, if d.is_undefined() { __default10() } else { __exact_i32(__js_number(d)) }));
     __stops::leave();
     __result
 }
@@ -295,6 +295,24 @@ fn __exact_i32(value: f64) -> i32 {
         value as i32
     } else {
         panic!("expected an i32, got {value}");
+    }
+}
+
+/// A value from JavaScript that must be a number here.
+#[track_caller]
+fn __js_number(value: JsValue) -> f64 {
+    match value.as_f64() {
+        Some(number) => number,
+        None => panic!("expected a number"),
+    }
+}
+
+/// A value from JavaScript that must be a boolean here.
+#[track_caller]
+fn __js_boolean(value: JsValue) -> bool {
+    match value.as_bool() {
+        Some(boolean) => boolean,
+        None => panic!("expected a boolean"),
     }
 }
 

@@ -157,9 +157,9 @@ fn undefinedOr(a: Option<i32>) -> Option<i32> {
 // from empty_exports.ts:44
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "mixed")]
-pub fn __export_mixed(#[wasm_bindgen(unchecked_param_type = "string | null")] a: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "number | null")] b: Option<f64>, #[wasm_bindgen(unchecked_optional_param_type = "number | undefined")] c: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "boolean | null")] d: Option<bool>) -> js_sys::JsString {
+pub fn __export_mixed(#[wasm_bindgen(unchecked_param_type = "string | null")] a: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "number")] b: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "number | undefined")] c: JsValue, #[wasm_bindgen(unchecked_optional_param_type = "boolean")] d: JsValue) -> js_sys::JsString {
     __stops::enter();
-    let __result = __js::str_to_js(&mixed(if a.is_null() { None } else { Some(__js::argument(a.unchecked_into())) }, match b { Some(value) => __exact_i32(value), None => __default8() }, if c.is_undefined() { __default9() } else { Some(__js_number(c)) }, d.unwrap_or_else(__default10)));
+    let __result = __js::str_to_js(&mixed(if a.is_null() { None } else { Some(__js::argument(a.unchecked_into())) }, if b.is_undefined() { __default8() } else { __exact_i32(__js_number(b)) }, if c.is_undefined() { __default9() } else { Some(__js_number(c)) }, if d.is_undefined() { __default10() } else { __js_boolean(d) }));
     __stops::leave();
     __result
 }

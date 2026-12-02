@@ -59,7 +59,7 @@ impl Generator {
     }
 
     /// The `T` in the `JsValue` called `name`, checked.
-    fn checked_value(&mut self, name: &str, ty: &Type) -> String {
+    pub(crate) fn checked_value(&mut self, name: &str, ty: &Type) -> String {
         let string = format!("__js::argument({name}.unchecked_into())");
         match ty {
             Type::Number => {

@@ -1,1 +1,1 @@
-{"calls": {"greet": [[], ["you"], ["a", "?"], ["b", ".", 3]], "mixed": [[1], [1, 0], [1, 9.5, true], [1, 2, true, "loud"], [1, 2, false, "quiet", 4]], "calls_": [[0], [4]]}}
+{"calls": {"greet": [[], ["you"], ["a", "?"], ["b", ".", 3]], "mixed": [[1], [1, 0], [1, 9.5, true], [1, 2, true, "loud"], [1, 2, false, "quiet", 4]], "calls_": [[0], [4]]}, "stops": {"greet": [[null], ["a", null], ["a", "!", null]], "mixed": [[1, null], [1, 2, null], [1, 2, true, null], [1, 2, true, "loud", null]]}}
