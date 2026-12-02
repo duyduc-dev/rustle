@@ -47,6 +47,11 @@ impl Generator {
         let hidden = function.params.iter().any(|p| p.name == function.name);
         let path = if hidden { "self::" } else { "" };
         let mut call = format!("{path}{}({})", rust_name(&function.name), args.join(", "));
+        if self.throwers.contains(&function.name) {
+            // An error that nothing caught stops the program.
+            self.need(Need::Rethrow);
+            call = format!("{call}.unwrap_or_else(|e| __rethrow(&e))");
+        }
         if function.return_type.is_string() {
             self.need(Need::JsRuntime);
             call = format!("__js::str_to_js(&{call})");

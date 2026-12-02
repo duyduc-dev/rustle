@@ -64,12 +64,10 @@ impl Lowerer {
                 None => None,
             }),
             Statement::ThrowStatement(node) => self.throw(node)?,
+            Statement::TryStatement(node) => self.try_statement(node)?,
             other => {
                 let message = match other {
                     Statement::ForInStatement(_) => "`for ... in` is not supported",
-                    Statement::TryStatement(_) => {
-                        "`try` is not supported: a thrown error stops the program"
-                    }
                     Statement::LabeledStatement(_) => "labels are not supported",
                     Statement::FunctionDeclaration(_) => "nested functions are not supported yet",
                     Statement::ClassDeclaration(_) => "classes are not supported yet",
@@ -116,6 +114,16 @@ impl Lowerer {
         let leaves_switch = keyword == "break" && self.switch_depth > 0;
         if self.loop_depth == 0 && !leaves_switch {
             return Err(self.error(span, format!("`{keyword}` is only allowed inside a loop")));
+        }
+        // A `try` body is a block in Rust, and a jump cannot leave it.
+        if let Some(&(loops, switches)) = self.try_bases.last() {
+            let inside =
+                self.loop_depth > loops || (keyword == "break" && self.switch_depth > switches);
+            if !inside {
+                let message = format!("`{keyword}` cannot leave a `try` body yet");
+                let help = "set a flag in the `try` body and act on it after the statement";
+                return Err(self.error(span, message).with_help(help));
+            }
         }
         Ok(())
     }

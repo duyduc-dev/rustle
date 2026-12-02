@@ -26,6 +26,9 @@ pub(crate) fn is_i32(reference: &js::TSTypeReference) -> bool {
     reference.type_arguments.is_none() && is_named(reference, "i32")
 }
 
+/// The errors that JavaScript has built in, which can be thrown.
+pub(crate) const ERRORS: [&str; 3] = ["Error", "RangeError", "TypeError"];
+
 pub(crate) fn is_named(reference: &js::TSTypeReference, name: &str) -> bool {
     matches!(
         &reference.type_name,
@@ -87,6 +90,14 @@ impl Lowerer {
                 let set = is_named(reference, "Set");
                 let arguments = reference.type_arguments.as_deref();
                 self.collection_type(set, reference.span, arguments)
+            }
+            TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_none()
+                    && ERRORS
+                        .iter()
+                        .any(|error| is_named(reference, error) && !self.has_type(error)) =>
+            {
+                Ok(Type::Error)
             }
             TSType::TSTypeReference(reference)
                 if is_named(reference, "WeakRef") && !self.has_type("WeakRef") =>

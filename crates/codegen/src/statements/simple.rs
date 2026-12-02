@@ -48,8 +48,13 @@ impl Generator {
             }) if self.in_constructor && !self.in_closure => self.line("return this;"),
             Some(value) => {
                 let value = self.whole(value);
-                self.line(&format!("return {value};"));
+                if self.passes_errors() {
+                    self.line(&format!("return Ok({value});"));
+                } else {
+                    self.line(&format!("return {value};"));
+                }
             }
+            None if self.passes_errors() => self.line("return Ok(());"),
             None => self.line("return;"),
         }
     }

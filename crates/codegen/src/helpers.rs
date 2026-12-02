@@ -143,6 +143,14 @@ fn __one_of(value: Str, texts: &[&str]) -> Str {
 }
 ";
 
+pub(crate) const RETHROW: &str = "
+/// An error that nothing caught stops the program, at the place that made it.
+fn __rethrow(error: &Error) -> ! {
+    __stops::thrown_at(error.line);
+    panic!(\"{}: {}\", error.name, String::from_utf16_lossy(error.message.units()));
+}
+";
+
 pub(crate) const THROW: &str = "
 /// `throw new Error(message)`: nothing can catch it, so the program stops. `!`
 /// says that this function never returns.

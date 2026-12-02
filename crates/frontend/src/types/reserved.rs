@@ -7,6 +7,10 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "ArrayIter",
     "Box",
     "Captured",
+    "Error",
+    "RangeError",
+    "Thrown",
+    "TypeError",
     "Cell",
     "Chained",
     "Field",
@@ -70,6 +74,9 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
 /// Names that already mean a type.
 pub(crate) const BUILT_IN_TYPES: &[&str] = &[
     "Array",
+    "Error",
+    "RangeError",
+    "TypeError",
     "HTMLElement",
     "HTMLInputElement",
     "KeyboardEvent",

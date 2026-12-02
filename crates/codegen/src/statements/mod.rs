@@ -9,6 +9,7 @@ mod jumps;
 mod loops;
 mod once;
 mod simple;
+mod try_catch;
 
 pub(crate) use jumps::*;
 pub(crate) use once::*;

@@ -109,12 +109,27 @@ pub enum StmtKind {
     Break,
     Continue,
     Return(Option<Expr>),
-    /// `throw new Error(message)`, where `error` is `Error` or another built-in
-    /// error class. The message may be left out.
-    Throw {
+    /// An error that stops the program, which the program itself makes: `error` is
+    /// the name of a built-in error class.
+    Stop {
         error: &'static str,
         message: Box<Expr>,
     },
+    /// `throw error;`: an `Error`, thrown to the nearest `catch`.
+    Throw(Box<Expr>),
+    /// `try { body } catch (name) { handler }`
+    Try {
+        body: Vec<Stmt>,
+        catch: Catch,
+    },
+}
+
+/// The `catch` of a `try`.
+#[derive(Debug, Clone)]
+pub struct Catch {
+    /// The caught error, if the `catch` names it.
+    pub binding: Option<(BindingId, String)>,
+    pub body: Vec<Stmt>,
 }
 
 /// What one `case` names.

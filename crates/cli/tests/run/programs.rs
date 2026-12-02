@@ -144,6 +144,12 @@ fn enums_match_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn throws_match_js() {
+    compare_with_js("tests/run/throws.ts", "tests/run/throws.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn stop_state_matches_js() {
     compare_with_js("tests/run/stop_state.ts", "tests/run/stop_state.cases.json");
 }

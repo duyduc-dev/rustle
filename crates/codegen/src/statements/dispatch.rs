@@ -109,7 +109,13 @@ impl Generator {
             StmtKind::Break => self.break_statement(),
             StmtKind::Continue => self.continue_statement(),
             StmtKind::Return(value) => self.return_statement(value.as_ref()),
-            StmtKind::Throw { error, message } => self.throw_statement(error, message),
+            StmtKind::Stop { error, message } => self.throw_statement(error, message),
+            StmtKind::Throw(error) => self.throw_error(error),
+            StmtKind::Try {
+                body,
+                binding,
+                handler,
+            } => self.try_statement(body, binding.as_deref(), handler),
         }
     }
 }

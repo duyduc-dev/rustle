@@ -52,7 +52,11 @@ impl Checker {
                 let value = self.value(arg, None)?;
                 if let Some(kind) = self.unprintable(&value.ty, &mut Vec::new()) {
                     let message = format!("a `{kind}` cannot be printed yet");
-                    let help = "print what it points to: `weak.deref()`";
+                    let help = if kind == "Error" {
+                        "print its text: `error.message`"
+                    } else {
+                        "print what it points to: `weak.deref()`"
+                    };
                     return self.fail_with_help(arg.pos, message, help);
                 }
                 Some(value)

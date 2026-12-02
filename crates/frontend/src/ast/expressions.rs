@@ -144,6 +144,16 @@ pub enum ExprKind {
         name: String,
         index: Box<Expr>,
     },
+    /// `new Error(message)`, `new RangeError(message)` or `new TypeError(message)`.
+    NewError {
+        class: String,
+        message: Box<Expr>,
+    },
+    /// `error instanceof Error` (or `RangeError`, `TypeError`).
+    InstanceOf {
+        value: Box<Expr>,
+        class: String,
+    },
     /// `key in object`
     In {
         key: Box<Expr>,

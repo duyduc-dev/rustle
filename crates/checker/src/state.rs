@@ -38,6 +38,8 @@ pub(crate) struct Checker {
     pub(crate) untyped_globals: HashMap<String, bool>,
     pub(crate) literal_globals: HashSet<String>,
     pub(crate) types: HashMap<String, objects::TypeInfo>,
+    /// Does the program have a `try`? Without one, a thrown error stops it.
+    pub(crate) uses_try: bool,
     /// The enums, by their names in the program.
     pub(crate) enums: HashMap<String, tsrs_frontend::ast::EnumDecl>,
     pub(crate) errors: Vec<Diagnostic>,

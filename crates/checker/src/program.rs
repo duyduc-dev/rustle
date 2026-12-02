@@ -20,6 +20,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         // Set when the errors are returned, once their lines say which file.
         file: String::new(),
         signatures,
+        uses_try: false,
         enums: program
             .enums
             .iter()
@@ -100,6 +101,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
                 .collect(),
             initializer,
             uses_dom: program.uses_dom,
+            uses_try: checker.uses_try,
         })
     } else {
         Err(placed(checker.errors, program))

@@ -24,6 +24,7 @@ pub(crate) fn contains_jump(body: &[Stmt], jump: Jump) -> bool {
                     .is_some_and(|body| contains_jump(body, jump))
         }
         StmtKind::Block(body) => contains_jump(body, jump),
+        StmtKind::Try { handler, .. } => contains_jump(handler, jump),
         // A `break` in a `switch` leaves only that, but `continue` goes on to
         // the loop.
         StmtKind::Switch { cases, .. } => {
@@ -45,6 +46,7 @@ pub(crate) fn continues_in_switch(body: &[Stmt]) -> bool {
             continues_in_switch(then_body) || else_body.as_deref().is_some_and(continues_in_switch)
         }
         StmtKind::Block(body) => continues_in_switch(body),
+        StmtKind::Try { handler, .. } => continues_in_switch(handler),
         StmtKind::Switch { cases, .. } => cases
             .iter()
             .any(|case| contains_jump(&case.body, Jump::Continue)),

@@ -18,6 +18,7 @@ mod statements;
 mod stops;
 mod switch;
 mod text_switch;
+mod throws;
 mod types;
 mod unions;
 mod walk;

@@ -10,5 +10,6 @@ mod globals;
 mod iterable;
 mod loops;
 mod returns;
+mod throws;
 
 pub(crate) use returns::*;

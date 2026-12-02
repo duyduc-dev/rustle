@@ -1,0 +1,98 @@
+//! Which functions can pass an error on to the one that called them.
+//!
+//! Such a function returns a `Result` in Rust: `Ok(value)` for the value, `Err(error)`
+//! for a thrown error. In TypeScript the error simply flies up the calls, until a
+//! `catch`. A function passes an error on if it throws outside of any `try` body,
+//! or calls one that does, and it does so in the same way for an error thrown
+//! inside a `catch`.
+
+use crate::recursion::expressions;
+use crate::walk::children;
+use std::collections::HashSet;
+use tsrs_checker::typed::{Expr, ExprKind, Function, Stmt, StmtKind};
+
+pub(crate) fn throwers(functions: &[Function]) -> HashSet<String> {
+    let mut found = HashSet::new();
+    // A function that calls a thrower is one too, so go on until nothing is added.
+    loop {
+        let before = found.len();
+        for function in functions {
+            if !found.contains(&function.name) && escapes(&function.body, &found) {
+                found.insert(function.name.clone());
+            }
+        }
+        if found.len() == before {
+            return found;
+        }
+    }
+}
+
+/// Can an error leave these statements?
+fn escapes(statements: &[Stmt], throwers: &HashSet<String>) -> bool {
+    let calls = |expr: Option<&Expr>| expr.is_some_and(|expr| calls_thrower(expr, throwers));
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::Throw(_) => true,
+        // An error of the body is caught here.
+        StmtKind::Try { handler, .. } => escapes(handler, throwers),
+        StmtKind::If {
+            condition,
+            then_body,
+            else_body,
+        } => {
+            calls(Some(condition))
+                || escapes(then_body, throwers)
+                || else_body
+                    .as_deref()
+                    .is_some_and(|body| escapes(body, throwers))
+        }
+        StmtKind::Loop {
+            init,
+            condition,
+            update,
+            body,
+            ..
+        } => {
+            escapes(init, throwers)
+                || calls(condition.as_ref())
+                || update
+                    .as_deref()
+                    .is_some_and(|update| escapes(std::slice::from_ref(update), throwers))
+                || escapes(body, throwers)
+        }
+        StmtKind::ForOf { iterable, body, .. } => calls(Some(iterable)) || escapes(body, throwers),
+        StmtKind::Block(body) => escapes(body, throwers),
+        StmtKind::Switch { subject, cases, .. } => {
+            calls(Some(subject)) || cases.iter().any(|case| escapes(&case.body, throwers))
+        }
+        // The others hold no statements.
+        _ => {
+            let mut found = Vec::new();
+            expressions(std::slice::from_ref(statement), &mut found);
+            found.into_iter().any(|expr| calls_thrower(expr, throwers))
+        }
+    })
+}
+
+/// Does evaluating this expression call a function that passes errors on?
+fn calls_thrower(expr: &Expr, throwers: &HashSet<String>) -> bool {
+    matches!(&expr.kind, ExprKind::Call { callee, .. } if throwers.contains(callee))
+        || children(expr)
+            .into_iter()
+            .any(|child| calls_thrower(child, throwers))
+}
+
+/// Does this code never run to its end, so that what follows is not reached? This
+/// must say so wherever the checker lets a function end in a `try`.
+pub(crate) fn diverges(statements: &[Stmt]) -> bool {
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::Return(_) | StmtKind::Stop { .. } | StmtKind::Throw(_) => true,
+        StmtKind::Block(body) => diverges(body),
+        StmtKind::If {
+            then_body,
+            else_body: Some(else_body),
+            ..
+        } => diverges(then_body) && diverges(else_body),
+        StmtKind::Try { body, handler, .. } => diverges(body) && diverges(handler),
+        _ => false,
+    })
+}

@@ -110,6 +110,7 @@ fn continues(statements: &[Stmt]) -> bool {
             ..
         } => continues(then_body) || else_body.as_deref().is_some_and(continues),
         StmtKind::Block(body) => continues(body),
+        StmtKind::Try { catch, .. } => continues(&catch.body),
         StmtKind::Switch { cases, .. } => cases.iter().any(|case| continues(&case.body)),
         // An inner loop has its own.
         _ => false,

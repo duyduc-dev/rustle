@@ -349,6 +349,7 @@ impl Checker {
     pub(crate) fn unprintable(&self, ty: &Type, seen: &mut Vec<String>) -> Option<&'static str> {
         match ty {
             Type::WeakRef(_) => Some("WeakRef"),
+            Type::Error => Some("Error"),
             Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.unprintable(inner, seen)
             }

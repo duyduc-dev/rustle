@@ -26,6 +26,10 @@ pub(crate) fn every_statement(statement: &Stmt) -> Vec<&Stmt> {
                 found.extend(body);
             }
             StmtKind::ForOf { body, .. } | StmtKind::Block(body) => found.extend(body),
+            StmtKind::Try { body, handler, .. } => {
+                found.extend(body);
+                found.extend(handler);
+            }
             StmtKind::Switch { cases, .. } => {
                 found.extend(cases.iter().flat_map(|case| &case.body));
             }

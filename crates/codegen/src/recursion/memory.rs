@@ -95,7 +95,12 @@ pub(crate) fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>)
                 }
             }
             StmtKind::Return(value) => found.extend(value),
-            StmtKind::Throw { message, .. } => found.push(message),
+            StmtKind::Stop { message, .. } => found.push(message),
+            StmtKind::Throw(error) => found.push(error),
+            StmtKind::Try { body, handler, .. } => {
+                divides |= expressions(body, found);
+                divides |= expressions(handler, found);
+            }
             StmtKind::StepCounter { .. } | StmtKind::Break | StmtKind::Continue => {}
         }
     }

@@ -82,6 +82,16 @@ pub(crate) struct Generator {
     /// Where `this` is a local variable called `this`, not `self`.
     pub(crate) this_is_local: bool,
     pub(crate) in_closure: bool,
+    /// The functions that can pass an error on to their caller: they return a
+    /// `Result`.
+    pub(crate) throwers: HashSet<String>,
+    /// Does the program have a `try`?
+    pub(crate) uses_try: bool,
+    /// Is the function being written one of them?
+    pub(crate) result_function: bool,
+    /// The labels of the `try` bodies around the code, innermost last.
+    pub(crate) tries: Vec<usize>,
+    pub(crate) try_count: usize,
     /// The variables of the top level that have their values before any function
     /// can run.
     pub(crate) ready_early: HashSet<String>,

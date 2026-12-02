@@ -83,6 +83,10 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/gc_containers.rs"),
     ),
     (
+        "__rt/error.rs",
+        include_str!("../../../../rt-core/src/error.rs"),
+    ),
+    (
         "__rt/record.rs",
         include_str!("../../../../rt-core/src/record.rs"),
     ),

@@ -71,6 +71,15 @@ impl Generator {
             in_constructor: false,
             this_is_local: false,
             in_closure: false,
+            throwers: if program.uses_try {
+                crate::throws::throwers(&program.functions)
+            } else {
+                HashSet::new()
+            },
+            uses_try: program.uses_try,
+            result_function: false,
+            tries: Vec::new(),
+            try_count: 0,
             ready_early: program
                 .initializer
                 .as_ref()

@@ -86,10 +86,12 @@ impl Checker {
             StmtKind::Return(value) => {
                 typed::StmtKind::Return(self.returned_value(pos, value.as_ref())?)
             }
-            StmtKind::Throw { error, message } => typed::StmtKind::Throw {
+            StmtKind::Stop { error, message } => typed::StmtKind::Stop {
                 error,
                 message: self.expect(message, &Type::String)?,
             },
+            StmtKind::Throw(error) => self.throw(pos, error)?,
+            StmtKind::Try { body, catch } => self.try_catch(body, catch)?,
         };
         Some(typed::Stmt {
             line: pos.line,

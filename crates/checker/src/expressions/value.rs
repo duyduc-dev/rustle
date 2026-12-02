@@ -138,6 +138,8 @@ impl Checker {
             ExprKind::Index { object, index } => self.index(expr.pos, object, index),
             ExprKind::EnumMember { name, member } => self.enum_member(name, member),
             ExprKind::EnumName { name, index } => self.enum_name(expr.pos, name, index),
+            ExprKind::NewError { class, message } => self.new_error(class, message),
+            ExprKind::InstanceOf { value, class } => self.instance_of(expr.pos, value, class),
             ExprKind::In { key, object } => self.record_in(expr.pos, key, object),
             ExprKind::NewWeak { ty, value } => self.new_weak(expr.pos, ty.as_ref(), value),
             ExprKind::ObjectView { object, view } => self.object_view(expr.pos, object, *view),

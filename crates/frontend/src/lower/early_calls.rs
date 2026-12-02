@@ -74,7 +74,7 @@ fn guard(function: &mut Function, written: &str) {
     let expr = |kind| Expr { pos, kind };
     let throw = Stmt {
         pos,
-        kind: StmtKind::Throw {
+        kind: StmtKind::Stop {
             error: "Error",
             message: Box::new(expr(ExprKind::String(message.encode_utf16().collect()))),
         },

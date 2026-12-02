@@ -42,6 +42,25 @@ impl Lowerer {
         if node.operator == BinaryOperator::Exponential {
             return self.power(node);
         }
+        if node.operator == BinaryOperator::Instanceof {
+            let class = match node.right.without_parentheses() {
+                js::Expression::Identifier(id)
+                    if crate::types::ERRORS.contains(&id.name.as_str())
+                        && !self.has_type(id.name.as_str()) =>
+                {
+                    id.name.to_string()
+                }
+                _ => {
+                    let message =
+                        "`instanceof` only works with `Error`, `RangeError` or `TypeError`";
+                    return Err(self.error(span, message));
+                }
+            };
+            return Ok(ExprKind::InstanceOf {
+                value: Box::new(self.expression(&node.left)?),
+                class,
+            });
+        }
         if node.operator == BinaryOperator::In {
             return Ok(ExprKind::In {
                 key: Box::new(self.expression(&node.left)?),

@@ -37,6 +37,7 @@ impl Generator {
             (self.has(Need::Array), "Array"),
             (self.has(Need::Captured), "Captured"),
             (self.has(Need::Chained), "Chained"),
+            (self.has(Need::Error), "Error"),
             (self.has(Need::Field), "Field"),
             (self.has(Need::Globals), "Global"),
             (self.has(Need::Globals), "GlobalVariable"),

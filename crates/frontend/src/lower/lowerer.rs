@@ -80,6 +80,9 @@ pub(crate) struct Lowerer {
     pub(crate) next_id: BindingId,
     pub(crate) reassigned: HashSet<BindingId>,
     pub(crate) loop_depth: usize,
+    /// For each `try` body being lowered: the loop and `switch` depths where it
+    /// begins. A `break` or `continue` there cannot leave it.
+    pub(crate) try_bases: Vec<(usize, usize)>,
     /// How many `switch` statements surround the code, inside the innermost
     /// function.
     pub(crate) switch_depth: usize,

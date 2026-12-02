@@ -1038,13 +1038,85 @@ fn __throw(error: &str, message: &Str) -> ! { /* panics: see below */ }
 - `!` is the type of a function that never returns, like `never` in TypeScript.
   So the compiler knows that no `return` is missing, and narrowing after
   `if (x === null) { throw ... }` works as in TypeScript.
-- Only `throw new Error(message)` is supported, also with `RangeError` and
-  `TypeError`. There is no `try`.
-- A thrown error [stops the program](#when-a-program-stops), with its message
-  and line. **This differs from JavaScript** in two ways: the caller of the
-  export gets a `WebAssembly.RuntimeError` rather than your `Error` (the message
-  is reported on the console), and the program starts again from the beginning,
-  so top-level variables lose their values.
+- An error is made with `new Error(message)`, `new RangeError(message)` or
+  `new TypeError(message)` (the message may be left out), and thrown with
+  `throw`, also from a variable: `const problem: Error = ...; throw problem;`.
+- An error that nothing catches [stops the program](#when-a-program-stops), with
+  its message and the line of the `throw` that made it. **This differs from
+  JavaScript** in two ways: the caller of the export gets a
+  `WebAssembly.RuntimeError` rather than your `Error` (the message is reported on
+  the console), and the program starts again from the beginning, so top-level
+  variables lose their values.
+
+## `try` and `catch`
+
+```ts
+function check(n: i32): i32 {
+  if (n < 0) {
+    throw new RangeError(`negative: ${n}`);
+  }
+  return n * 2;
+}
+
+function safe(n: i32): string {
+  try {
+    return "ok " + check(n);
+  } catch (e) {
+    return e instanceof RangeError ? "range " + e.message : "other";
+  }
+}
+```
+
+```rust
+// `check` can throw, so it returns `Result`: the value, or the error.
+fn check(n: i32) -> Result<i32, Error> {
+    if n < 0 {
+        return Err(Error::new("RangeError", /* "negative: " + n */));
+    }
+    return Ok(n * 2);
+}
+
+fn safe(n: i32) -> Str {
+    // The `try` body is a block that can be left early with the error.
+    let __caught: Option<Error> = '__try: {
+        return Str::concat(&[&Str::ascii("ok "), &Str::from(
+            match check(n) { Ok(value) => value, Err(error) => break '__try Some(error) },
+        )]);
+        None
+    };
+    match __caught {
+        Some(e) => { /* the catch */ }
+        None => unreachable!(),
+    }
+}
+```
+
+New Rust concepts: **`Result<T, E>`** is `Ok(value)` or `Err(error)`, which is how
+Rust reports a failure without exceptions; **`?`** after a call means "if it is an
+`Err`, return it from this function too", which is how an error flies up through
+calls here; a **labelled block** (`'name: { ... break 'name value; ... }`) is a
+block that can be left early with a value.
+
+- Only a function that can throw returns a `Result`: one that throws outside of any
+  `try` body, or calls one that does. The others, and every program without a
+  `try`, are written as before, so they cost nothing.
+- `catch (e)` or `catch`; `e` is an `Error` with `name` and `message`, both
+  strings. `e instanceof Error`, `RangeError` and `TypeError` work on it. `finally`,
+  a destructured `e`, and `instanceof` with anything else are errors that say so.
+- **Where it differs from TypeScript:**
+  - `e` is typed `Error`, where TS has `unknown` (with `strict`), so `e.message`
+    works without a check. A file that tsrs accepts is still valid TS.
+  - Only plain functions pass an error on to their caller. In a **method, a
+    constructor, an arrow function, a getter or at the top of the file** an error
+    that is not caught there **stops the program**, as `throw` did before `try`
+    existed: it cannot be caught by a `try` around the call.
+  - `break` and `continue` cannot leave a `try` body (an error says so): set a
+    flag and act on it after the statement. They work in the `catch`, and in loops
+    inside the body.
+  - A runtime stop (an index out of range, `!` on `null`, an unfinished call) is
+    **not** an error that `catch` gets: it stops the program, as before.
+  - `Error` has no `stack` or `cause`, cannot be printed with `console.log`
+    (print `e.message`), and cannot be compared or put in a union yet.
 
 ## Conditions
 

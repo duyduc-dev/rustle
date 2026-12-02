@@ -7,6 +7,7 @@ pub(crate) enum Need {
     Array,
     Captured,
     Chained,
+    Error,
     Field,
     /// The variables at the top of the file.
     Globals,
@@ -30,6 +31,7 @@ pub(crate) enum Need {
     Rem,
     /// `__whole_rem`, `%` on integers.
     WholeRem,
+    Rethrow,
     Same,
     Throw,
     ToI32,

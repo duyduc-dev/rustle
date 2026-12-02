@@ -2,7 +2,8 @@
 
 use crate::generator::Generator;
 use crate::helpers::{
-    DIV, EXACT_I32, JS_BOOLEAN, JS_NUMBER, ONE_OF, REM, SAME, STACK_CHECK, THROW, TO_I32, WHOLE_REM,
+    DIV, EXACT_I32, JS_BOOLEAN, JS_NUMBER, ONE_OF, REM, RETHROW, SAME, STACK_CHECK, THROW, TO_I32,
+    WHOLE_REM,
 };
 use crate::needs::Need;
 
@@ -21,6 +22,7 @@ impl Generator {
             (self.has(Need::Same), SAME),
             (self.has(Need::OneOf), ONE_OF),
             (self.has(Need::Throw), THROW),
+            (self.has(Need::Rethrow), RETHROW),
         ];
         for (used, text) in helpers {
             if used {

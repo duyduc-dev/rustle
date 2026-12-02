@@ -1,6 +1,6 @@
 # Status and handover
 
-Last updated 2026-12-01.
+Last updated 2026-12-02.
 
 ## Where the work stands
 
@@ -77,6 +77,10 @@ Last updated 2026-12-01.
 | M65 more of `Math`: inverse and hyperbolic functions, `cbrt`, `log2`, `log1p`, `expm1`, `hypot`, constants | done |
 | M66 `Array.from({ length: n }, (_, i) => ...)` | done |
 | M67 `String.fromCharCode` | done |
+| M68 `Record`, `Object.keys`, `Object.values` | done |
+| M69 `Record` in full: number and fixed keys, `in`, `delete`, `Object.entries`, printing | done |
+| M70 `enum` (numeric and text), as the key of a `Record`; not yet exported or imported | done |
+| M71 `try`/`catch`, `Error`, `instanceof`; no `finally`, and an error reaches a JS caller only as a stop | done |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -121,8 +125,8 @@ The author paused the run after M67 and resumed it for M68 (`Record`,
 `Object.keys`, `Object.values`) on 2026-12-02. They asked for TDD: write the
 failing test first.
 
-Next candidates, by how much everyday TypeScript meets them: `try`/`catch` (next, chosen by the author); `extends`; generics; exported enums;
-`try`/`catch`; and speed: string
+Next candidates, by how much everyday TypeScript meets them: `extends`; generics; exported enums;
+and speed: string
 allocations, arrays across the boundary, DOM-heavy code.
 
 Parameter properties (`constructor(private x: i32)`) are common too, but like
@@ -132,7 +136,7 @@ Parameter properties (`constructor(private x: i32)`) are common too, but like
 refuses it, and the flag that translated it is gone), so tests could only compare
 with a build by `tsc`.
 
-Also rejected today, from a check of common TypeScript: generics, `try`/`catch`,
+Also rejected today, from a check of common TypeScript: generics,
 `async`, `extends`, methods in interfaces, `enum`, `Record`,
 tuples, `JSON`, regular expressions, `Date`, `for ... in` and `Object.keys`.
 
@@ -140,13 +144,12 @@ Smaller gains still open: strings still cost one allocation each; a function wit
 a changeable array parameter that it never changes could be treated as
 `readonly`.
 
-`try`/`catch` changes how all the generated code looks, so it waits for the
-author's choice. Ideas, roughly by how much a program is likely to want them:
+Ideas, roughly by how much a program is likely to want them:
 
 - `T | null | undefined`; collections that hold `undefined`;
 - keeping the hash of a string, for word counting, which is still 1.8x slower
   than JavaScript;
-- `try`/`catch`, which needs errors to travel back through every function;
+- errors that reach the JS caller of an export as exceptions, and `finally`;
 - `async` and `fetch`, which need a design of their own.
 
 Looked at on 2026-12-01 and put aside, with the reasons in the decisions table:

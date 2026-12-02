@@ -81,6 +81,8 @@ pub enum Type {
     /// `WeakRef<T>`: a pointer that does not keep its target alive. `T` is an
     /// object or an element.
     WeakRef(Box<Type>),
+    /// `Error`, `RangeError` and `TypeError`: an error that can be thrown.
+    Error,
     /// An `enum`, by its name in the program: numbers, or texts, that have names.
     Enum(String),
     /// `Set<T>`

@@ -61,6 +61,18 @@ fn enums() {
 }
 
 #[test]
+fn throws() {
+    let rust = generated("tests/run/throws.ts");
+    check("tests/run/throws.ts");
+    // A function that can throw returns a `Result`; one that cannot does not.
+    assert!(
+        rust.contains("fn check(n: i32) -> Result<i32, Error>"),
+        "{rust}"
+    );
+    assert!(rust.contains("fn safe(n: i32) -> Str {"), "{rust}");
+}
+
+#[test]
 fn weak_refs() {
     let rust = generated("tests/run/weak_refs.ts");
     check("tests/run/weak_refs.ts");

@@ -64,6 +64,13 @@ impl Checker {
                 let members = members.clone();
                 self.shared_field(pos, object_ast, object, &members, property)
             }
+            Type::Error if property == "name" || property == "message" => Some(typed::Expr {
+                ty: Type::String,
+                kind: typed::ExprKind::ErrorPart {
+                    error: Box::new(object),
+                    name: property == "name",
+                },
+            }),
             Type::Element | Type::Input => self.element_property(pos, object, property),
             Type::KeyboardEvent => self.event_property(pos, object, property),
             Type::SubmitEvent => {

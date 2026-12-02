@@ -78,7 +78,27 @@ impl Generator {
             ExprKind::Apply { callee, args } => self.apply_text(callee, args),
             ExprKind::Call { callee, args } => {
                 let args = self.list(args);
-                format!("{}({args})", self.function_path(callee))
+                let call = format!("{}({args})", self.function_path(callee));
+                if self.throwers.contains(callee) {
+                    self.escaping(call)
+                } else {
+                    call
+                }
+            }
+            ExprKind::NewError { class, message } => {
+                self.need(Need::Error);
+                format!("Error::new({class:?}, {})", self.whole(message))
+            }
+            ExprKind::ErrorPart { error, name } => {
+                let error = self.whole(error);
+                if *name {
+                    format!("{error}.name()")
+                } else {
+                    format!("{error}.message.clone()")
+                }
+            }
+            ExprKind::InstanceOf { value, class } => {
+                format!("{}.is({class:?})", self.whole(value))
             }
             ExprKind::New { class, args } => {
                 let args = self.list(args);

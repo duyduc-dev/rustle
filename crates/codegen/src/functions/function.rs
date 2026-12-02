@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::names::rust_name;
+use crate::needs::Need;
 use tsrs_checker::typed::{Function, Param, Type};
 
 impl Generator {
@@ -22,11 +23,32 @@ impl Generator {
 
         let name = rust_name(&function.name);
         let params = self.parameters(function);
-        let returns = self.type_text(&function.return_type);
-        self.signature(false, &name, &params, &function.return_type, &returns);
+        let mut returns = self.type_text(&function.return_type);
+        let mut return_type = function.return_type.clone();
+        let throws = self.throwers.contains(&function.name);
+        if throws {
+            // The value, or the error that was thrown. `Type::Error` only stands
+            // for "something is returned".
+            let value = if return_type == Type::Void {
+                "()"
+            } else {
+                &returns
+            };
+            returns = format!("Result<{value}, Error>");
+            return_type = Type::Error;
+            self.need(Need::Error);
+        }
+        self.signature(false, &name, &params, &return_type, &returns);
+        self.result_function = throws;
         self.stack_check(&function.name);
         self.share_parameters(&function.params);
         self.block(&function.body);
+        self.result_function = false;
+        if throws && function.return_type == Type::Void {
+            self.depth += 1;
+            self.line("Ok(())");
+            self.depth -= 1;
+        }
         self.line("}");
     }
 

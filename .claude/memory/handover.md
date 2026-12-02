@@ -5,8 +5,8 @@ metadata:
   type: project
 ---
 
-State on 2026-12-02: milestones M1 to M68 are done. All checks were clean after
-M68 on Linux (WSL).
+State on 2026-12-02: milestones M1 to M71 are done (M71 is `try`/`catch`). All checks were clean after
+M71 on Linux (WSL).
 
 **Resumed** (2026-12-02): the author paused after M67, then said "yes try it" for M68 (`Record`, `Object.keys`, `Object.values`) and asked for **TDD**: write the failing test first, see it fail for the right reason, then implement. Keep going one milestone at a time with [[autonomous-milestones]] unless they stop again.
 

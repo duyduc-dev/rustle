@@ -16,8 +16,9 @@ pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::
     let returns = |body: &[ast::Stmt]| always_returns_in(exhaustive, body);
     statements.iter().any(|statement| match &statement.kind {
         // After `throw` nothing runs either.
-        StmtKind::Return(_) | StmtKind::Throw { .. } => true,
+        StmtKind::Return(_) | StmtKind::Stop { .. } | StmtKind::Throw(_) => true,
         StmtKind::Block(body) => returns(body),
+        StmtKind::Try { body, catch } => diverges(body) && returns(&catch.body),
         StmtKind::If {
             then_body,
             else_body: Some(else_body),
@@ -27,6 +28,22 @@ pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::
             condition, body, ..
         } => is_endless(condition.as_ref()) && !has_break(body),
         StmtKind::Switch { id, cases, .. } => switch::switch_returns(exhaustive, *id, cases),
+        _ => false,
+    })
+}
+
+/// Does this code never reach its end? Narrower than `always_returns_in`: it is
+/// what the code generator can see, and it needs it to write a `try`.
+fn diverges(statements: &[ast::Stmt]) -> bool {
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::Return(_) | StmtKind::Stop { .. } | StmtKind::Throw(_) => true,
+        StmtKind::Block(body) => diverges(body),
+        StmtKind::If {
+            then_body,
+            else_body: Some(else_body),
+            ..
+        } => diverges(then_body) && diverges(else_body),
+        StmtKind::Try { body, catch } => diverges(body) && diverges(&catch.body),
         _ => false,
     })
 }
@@ -41,6 +58,7 @@ pub(crate) fn has_break(statements: &[ast::Stmt]) -> bool {
     statements.iter().any(|statement| match &statement.kind {
         StmtKind::Break => true,
         StmtKind::Block(body) => has_break(body),
+        StmtKind::Try { catch, .. } => has_break(&catch.body),
         StmtKind::If {
             then_body,
             else_body,

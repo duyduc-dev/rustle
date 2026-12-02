@@ -137,9 +137,18 @@ pub enum StmtKind {
     Break,
     Continue,
     Return(Option<Expr>),
-    /// `throw new Error(message)`, which stops the program.
-    Throw {
+    /// An error that the program makes and that stops it.
+    Stop {
         error: &'static str,
         message: Expr,
+    },
+    /// `throw error;`
+    Throw(Expr),
+    /// `try { body } catch (e) { handler }`. `binding` is the name of the caught
+    /// error in Rust, if it is named.
+    Try {
+        body: Vec<Stmt>,
+        binding: Option<String>,
+        handler: Vec<Stmt>,
     },
 }

@@ -145,10 +145,17 @@ __LINES__];
 use std::cell::RefCell;
 
 thread_local! {
+    /// Where an error that stops the program was made, if it is not where it stops.
+    static THROWN_AT: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     /// The report of a stop, until it has been shown.
     static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
     /// The line of the generated Rust that a stop was at, until it has been shown.
     static PENDING_LINE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
+/// The next stop is of an error made at this line of the generated Rust.
+pub fn thrown_at(line: u32) {
+    THROWN_AT.set(Some(line));
 }
 
 /// Shows the report of a stop that was cut off before it was shown. A call that is
@@ -174,12 +181,16 @@ __ON_START__
     // A "panic hook" runs when Rust stops the program, like a last-chance `catch`.
     std::panic::set_hook(Box::new(|info| {
         // The least that is worth keeping, taken before anything else: where.
-        PENDING_LINE.set(info.location().map(|location| location.line()));
-        let place = info
-            .location()
-            // Only places in the generated file can be traced to the source.
-            .filter(|location| location.file().ends_with(__RUST_FILE__))
-            .map(|location| format!(" at {}", source_place(location.line())))
+        let thrown = THROWN_AT.take();
+        PENDING_LINE.set(thrown.or(info.location().map(|location| location.line())));
+        let place = thrown
+            .or_else(|| {
+                info.location()
+                    // Only places in the generated file can be traced to the source.
+                    .filter(|location| location.file().ends_with(__RUST_FILE__))
+                    .map(|location| location.line())
+            })
+            .map(|line| format!(" at {}", source_place(line)))
             .unwrap_or_default();
         let reason = info.payload_as_str().unwrap_or("unknown error");
         let report = format!("tsrs stopped{place}: {reason}__RESTARTS__");

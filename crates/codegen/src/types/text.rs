@@ -54,6 +54,10 @@ impl Generator {
                 let members = unions::members_of(ty).expect("a union");
                 return self.union_type(&members);
             }
+            Type::Error => {
+                self.need(Need::Error);
+                "Error"
+            }
             Type::Enum(name) => {
                 if self.enums.get(name).is_some_and(|declared| declared.text) {
                     self.need(Need::Str);

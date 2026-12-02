@@ -25,6 +25,8 @@ pub struct Program {
     pub initializer: Option<Function>,
     /// The file mentions the page, so it can only run in a browser.
     pub uses_dom: bool,
+    /// Does it have a `try`? If not, a thrown error stops the program.
+    pub uses_try: bool,
 }
 
 /// An interface or a class. Both become a Rust struct.

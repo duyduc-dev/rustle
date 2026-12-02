@@ -38,6 +38,7 @@ impl Generator {
         let outer_comment = self.last_comment_line;
         let outer_line = self.current_line;
         let outer_closure = self.in_closure;
+        let outer_tries = std::mem::take(&mut self.tries);
         self.in_closure = true;
 
         let returns = match &arrow.return_type {
@@ -67,6 +68,7 @@ impl Generator {
         self.last_comment_line = outer_comment;
         self.current_line = outer_line;
         self.in_closure = outer_closure;
+        self.tries = outer_tries;
         text
     }
 }

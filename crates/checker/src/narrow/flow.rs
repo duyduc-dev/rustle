@@ -38,6 +38,10 @@ pub(crate) fn assigned(statements: &[ast::Stmt], found: &mut HashSet<BindingId>)
                 }
             }
             StmtKind::ForOf { body, .. } | StmtKind::Block(body) => assigned(body, found),
+            StmtKind::Try { body, catch } => {
+                assigned(body, found);
+                assigned(&catch.body, found);
+            }
             StmtKind::Switch { cases, .. } => {
                 for case in cases {
                     assigned(&case.body, found);
@@ -53,8 +57,15 @@ pub(crate) fn assigned(statements: &[ast::Stmt], found: &mut HashSet<BindingId>)
 /// match a case.
 pub(crate) fn jumps_away(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) -> bool {
     statements.iter().any(|statement| match &statement.kind {
-        StmtKind::Return(_) | StmtKind::Throw { .. } | StmtKind::Break | StmtKind::Continue => true,
+        StmtKind::Return(_)
+        | StmtKind::Stop { .. }
+        | StmtKind::Throw(_)
+        | StmtKind::Break
+        | StmtKind::Continue => true,
         StmtKind::Block(body) => jumps_away(exhaustive, body),
+        StmtKind::Try { body, catch } => {
+            jumps_away(exhaustive, body) && jumps_away(exhaustive, &catch.body)
+        }
         StmtKind::If {
             then_body,
             else_body: Some(else_body),

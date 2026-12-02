@@ -36,6 +36,21 @@ pub enum ExprKind {
         index: Box<Expr>,
         always: bool,
     },
+    /// `new Error(message)`, or `RangeError` or `TypeError`: `class` is its name.
+    NewError {
+        class: String,
+        message: Box<Expr>,
+    },
+    /// `error.name` or `error.message`.
+    ErrorPart {
+        error: Box<Expr>,
+        name: bool,
+    },
+    /// `error instanceof class`
+    InstanceOf {
+        value: Box<Expr>,
+        class: String,
+    },
     /// `new WeakRef(value)`
     NewWeak(Box<Expr>),
     /// `weak.deref()`: the target if something still holds it.

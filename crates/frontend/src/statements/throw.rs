@@ -1,48 +1,70 @@
-//! `throw`.
+//! `throw`, and `try` with `catch`.
 
-use crate::ast::{Expr, ExprKind, StmtKind};
+use crate::ast::Stmt;
+use crate::ast::{Catch, StmtKind};
 use crate::lower::{Lowered, Lowerer};
-use oxc_ast::ast::{self as js, Expression};
-use oxc_span::GetSpan;
-
-/// The errors JavaScript has built in that can be thrown.
-const ERRORS: [&str; 3] = ["Error", "RangeError", "TypeError"];
+use oxc_ast::ast::{self as js, BindingPattern, Statement};
+use std::collections::HashMap;
 
 impl Lowerer {
-    /// `throw new Error(message)`. Since nothing can catch it, only the text of
-    /// an error is of any use.
-    pub(crate) fn throw(&mut self, node: &js::ThrowStatement) -> Lowered<StmtKind> {
-        let help = "write `throw new Error(\"what went wrong\")`";
-        let unsupported = || {
-            self.error(node.span, "only a new `Error` can be thrown")
-                .with_help(help)
-        };
-        let Expression::NewExpression(new) = node.argument.without_parentheses() else {
-            return Err(unsupported());
-        };
-        let Expression::Identifier(class) = &new.callee else {
-            return Err(unsupported());
-        };
-        let name = class.name.as_str();
-        // A class or variable of the file may have the same name.
-        let own = self.find(name).is_some() || self.has_type(name);
-        let Some(error) = ERRORS.into_iter().find(|error| *error == name && !own) else {
-            return Err(unsupported());
-        };
-        if new.type_arguments.is_some() || new.arguments.len() > 1 {
-            let message = format!("`new {error}(...)` takes only a message");
-            return Err(self.error(new.span, message));
+    /// The statements of a block, in a scope of their own.
+    fn scoped(&mut self, statements: &[Statement]) -> Lowered<Vec<Stmt>> {
+        self.scopes.push(HashMap::new());
+        self.predeclare_all(statements)?;
+        let mut out = Vec::new();
+        for statement in statements {
+            self.statement(statement, &mut out)?;
         }
-        let message = match self.arguments(&new.arguments)?.pop() {
-            Some(message) => message,
-            None => Expr {
-                pos: self.position(node.argument.span()),
-                kind: ExprKind::String(Vec::new()),
+        self.scopes.pop();
+        Ok(out)
+    }
+
+    /// `throw error;`, where `error` is any `Error` value. The checker sees to it that
+    /// it is one.
+    pub(crate) fn throw(&mut self, node: &js::ThrowStatement) -> Lowered<StmtKind> {
+        Ok(StmtKind::Throw(Box::new(self.expression(&node.argument)?)))
+    }
+
+    /// `try { ... } catch (e) { ... }`. The caught error is named, or not at all.
+    pub(crate) fn try_statement(&mut self, node: &js::TryStatement) -> Lowered<StmtKind> {
+        if node.finalizer.is_some() {
+            let help = "put what has to happen last after the `try`, and again in the `catch`";
+            return Err(self
+                .error(node.span, "`finally` is not supported yet")
+                .with_help(help));
+        }
+        let Some(handler) = &node.handler else {
+            return Err(self.error(node.span, "a `try` needs a `catch`"));
+        };
+        self.try_bases.push((self.loop_depth, self.switch_depth));
+        let body = self.scoped(&node.block.body);
+        self.try_bases.pop();
+        let body = body?;
+        self.scopes.push(HashMap::new());
+        let binding = match &handler.param {
+            None => None,
+            Some(param) => match &param.pattern {
+                BindingPattern::BindingIdentifier(id) => {
+                    let name = id.name.as_str();
+                    let bound = self.declare(name, true, id.span)?;
+                    self.mark_initialized(name);
+                    Some((bound, name.to_string()))
+                }
+                _ => {
+                    self.scopes.pop();
+                    let message = "the error that `catch` names must be a plain name";
+                    return Err(self.error(param.span, message));
+                }
             },
         };
-        Ok(StmtKind::Throw {
-            error,
-            message: Box::new(message),
+        let handled = self.scoped(&handler.body.body);
+        self.scopes.pop();
+        Ok(StmtKind::Try {
+            body,
+            catch: Catch {
+                binding,
+                body: handled?,
+            },
         })
     }
 }

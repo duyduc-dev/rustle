@@ -22,6 +22,7 @@ mod readonly;
 mod records;
 mod strings_arrays;
 mod texts;
+mod throws;
 mod truthy;
 mod undefined;
 mod unions;

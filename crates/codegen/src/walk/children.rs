@@ -44,6 +44,9 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::DerefWeak(inner)
         | ExprKind::Field { object: inner, .. }
         | ExprKind::Wrap(inner)
+        | ExprKind::NewError { message: inner, .. }
+        | ExprKind::ErrorPart { error: inner, .. }
+        | ExprKind::InstanceOf { value: inner, .. }
         | ExprKind::Unwrap(inner)
         | ExprKind::WidenNullable(inner)
         | ExprKind::Convert(inner)

@@ -11,6 +11,7 @@ mod conditional;
 mod conditions;
 mod console;
 mod enums;
+mod errors;
 mod fitted;
 mod list_methods;
 mod literals;

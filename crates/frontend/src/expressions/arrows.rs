@@ -42,10 +42,12 @@ impl Lowerer {
         self.scopes.push(HashMap::new());
         // `break` and `continue` cannot leave a function.
         let outer_loops = std::mem::take(&mut self.loop_depth);
+        let outer_tries = std::mem::take(&mut self.try_bases);
         let outer_switches = std::mem::take(&mut self.switch_depth);
         let inside = self.arrow_inside(written, body, return_type.as_ref());
         // Restored even after an error, so lowering can carry on.
         self.loop_depth = outer_loops;
+        self.try_bases = outer_tries;
         self.switch_depth = outer_switches;
         let closure = self.closures.pop().expect("pushed above");
         self.scopes.truncate(closure.first_scope);

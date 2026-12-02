@@ -26,6 +26,26 @@ impl Lowerer {
                 args: self.arguments(&node.arguments)?,
             });
         }
+        if let Some(class) = crate::types::ERRORS
+            .iter()
+            .find(|error| **error == name && !self.has_type(name) && self.find(name).is_none())
+        {
+            if node.type_arguments.is_some() || node.arguments.len() > 1 {
+                let message = format!("`new {class}(...)` takes only a message");
+                return Err(self.error(node.span, message));
+            }
+            let message = match self.arguments(&node.arguments)?.pop() {
+                Some(message) => message,
+                None => Expr {
+                    pos: self.position(node.span),
+                    kind: ExprKind::String(Vec::new()),
+                },
+            };
+            return Ok(ExprKind::NewError {
+                class: (*class).to_string(),
+                message: Box::new(message),
+            });
+        }
         if self.weak_named(name) {
             let ty = match node.type_arguments.as_deref() {
                 Some(arguments) => Some(self.weak_type(node.span, Some(arguments))?),
