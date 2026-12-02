@@ -28,6 +28,7 @@ mod text_comparisons;
 mod unary;
 mod value;
 mod variables;
+mod weak;
 
 pub(crate) use conditional::*;
 pub(crate) use fitted::*;

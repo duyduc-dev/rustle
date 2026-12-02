@@ -55,6 +55,16 @@ impl Generator {
                 let members = unions::members_of(ty).expect("a union");
                 return self.union_type(&members);
             }
+            Type::WeakRef(target) => match &**target {
+                Type::Object(name) => {
+                    self.need(Need::Rc);
+                    return format!("std::rc::Weak<{}>", rust_name(name));
+                }
+                _ => {
+                    self.page_types.insert("WeakElement");
+                    "WeakElement"
+                }
+            },
             Type::Element => {
                 self.page_types.insert("HTMLElement");
                 "HTMLElement"

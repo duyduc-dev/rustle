@@ -34,6 +34,7 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "Result",
     "Self",
     "Str",
+    "WeakElement",
     "String",
     "StringOrBoolean",
     "Vec",

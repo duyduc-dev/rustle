@@ -111,6 +111,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::New { .. }
         | ExprKind::MethodCall { .. }
         | ExprKind::Present(_)
+        | ExprKind::NewWeak(_)
+        | ExprKind::DerefWeak(_)
         | ExprKind::Null
         | ExprKind::Wrap(_)
         | ExprKind::Unwrap(_)

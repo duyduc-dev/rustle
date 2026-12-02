@@ -51,6 +51,33 @@ impl Lowerer {
         Ok(Type::Map(Box::new(key), Box::new(value)))
     }
 
+    /// `WeakRef<T>`, for an object or an element `T`.
+    pub(crate) fn weak_type(
+        &self,
+        span: Span,
+        arguments: Option<&js::TSTypeParameterInstantiation>,
+    ) -> Lowered<Type> {
+        let params = arguments.map_or(&[][..], |arguments| &arguments.params[..]);
+        let [target] = params else {
+            let message = "`WeakRef` needs to say what it points to, as in `WeakRef<Item>`";
+            return Err(self.error(span, message));
+        };
+        let held = self.value_type(target)?;
+        if !matches!(held, Type::Object(_) | Type::Element | Type::Input) {
+            let message = "a `WeakRef` holds an object or an element";
+            return Err(self.error(target.span(), message));
+        }
+        Ok(Type::WeakRef(Box::new(held)))
+    }
+
+    /// Is `WeakRef` here the built-in one?
+    pub(crate) fn weak_named(&self, name: &str) -> bool {
+        name == "WeakRef"
+            && self.find(name).is_none()
+            && !self.has_value(name)
+            && !self.has_type(name)
+    }
+
     /// `Record<string, V>`.
     pub(crate) fn record_type(
         &self,

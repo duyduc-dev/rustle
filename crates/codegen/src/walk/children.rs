@@ -39,6 +39,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Shift(inner)
         | ExprKind::Truthy(inner)
         | ExprKind::Present(inner)
+        | ExprKind::NewWeak(inner)
+        | ExprKind::DerefWeak(inner)
         | ExprKind::Field { object: inner, .. }
         | ExprKind::Wrap(inner)
         | ExprKind::Unwrap(inner)

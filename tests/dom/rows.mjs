@@ -18,6 +18,7 @@ export async function rowTests(chrome, { open, call, inPage }) {
     [2, "nothing"],
     [3, "another element of the row"],
     [4, "an input that reads its own value"],
+    [6, "an object with a WeakRef to the row"],
   ];
   for (const [mode, what] of modes) {
     const before = await nodes();
@@ -42,6 +43,15 @@ export async function rowTests(chrome, { open, call, inPage }) {
     return document.querySelector("li").getAttribute("data-note");
   });
   equal("an element that only a listener holds is still there", note, "xx");
+
+  // A `WeakRef` held in an object finds the row while the page has it.
+  await call("clearRows");
+  await call("addRows", 6, 1);
+  const held = await inPage(() => {
+    document.querySelector("li button").click();
+    return document.querySelector("li").getAttribute("data-held");
+  });
+  equal("a WeakRef in an object finds the row", held, "yes");
 
   // The listeners still work: where they were added, and after the row is moved.
   await call("clearRows");

@@ -77,6 +77,9 @@ pub enum Type {
     Map(Box<Type>, Box<Type>),
     /// `Record<string, V>`: an object used as a dictionary.
     Record(Box<Type>),
+    /// `WeakRef<T>`: a pointer that does not keep its target alive. `T` is an
+    /// object or an element.
+    WeakRef(Box<Type>),
     /// `Set<T>`
     Set(Box<Type>),
     /// Only valid as a return type.

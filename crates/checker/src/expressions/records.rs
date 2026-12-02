@@ -122,32 +122,36 @@ impl Checker {
 }
 
 impl Checker {
-    /// Can printing a value of this type reach a `Record`? The console would
-    /// print it as a `Map`, which Node does not.
-    pub(crate) fn holds_record(&self, ty: &Type, seen: &mut Vec<String>) -> bool {
+    /// What printing a value of this type would reach that the console cannot
+    /// print as Node does: a `Record` would be shown as a `Map`, and a `WeakRef`
+    /// has no target to show.
+    pub(crate) fn unprintable(&self, ty: &Type, seen: &mut Vec<String>) -> Option<&'static str> {
         match ty {
-            Type::Record(_) => true,
+            Type::Record(_) => Some("Record"),
+            Type::WeakRef(_) => Some("WeakRef"),
             Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
-                self.holds_record(inner, seen)
+                self.unprintable(inner, seen)
             }
-            Type::Map(key, value) => self.holds_record(key, seen) || self.holds_record(value, seen),
-            Type::Union(members) => members.iter().any(|m| self.holds_record(m, seen)),
-            Type::Object(name) => self.object_holds_record(name, seen),
+            Type::Map(key, value) => self
+                .unprintable(key, seen)
+                .or_else(|| self.unprintable(value, seen)),
+            Type::Union(members) => members.iter().find_map(|m| self.unprintable(m, seen)),
+            Type::Object(name) => self.object_unprintable(name, seen),
             Type::Tagged(names) => names
                 .iter()
-                .any(|name| self.object_holds_record(name, seen)),
-            _ => false,
+                .find_map(|name| self.object_unprintable(name, seen)),
+            _ => None,
         }
     }
 
-    fn object_holds_record(&self, name: &str, seen: &mut Vec<String>) -> bool {
+    fn object_unprintable(&self, name: &str, seen: &mut Vec<String>) -> Option<&'static str> {
         if seen.iter().any(|done| done == name) {
-            return false;
+            return None;
         }
         seen.push(name.to_string());
         let fields = &self.types[name].fields;
         fields
             .iter()
-            .any(|field| self.holds_record(&field.ty, seen))
+            .find_map(|field| self.unprintable(&field.ty, seen))
     }
 }

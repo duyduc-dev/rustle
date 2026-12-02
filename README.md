@@ -1473,7 +1473,7 @@ An interface becomes the same kind of struct, without the functions.
   each type that can refer to itself is registered with a [cycle
   collector](#cycles), which runs when a call from JavaScript ends. A cycle that
   goes through a function value, or through a field that is never `null`, is still
-  never freed.
+  never freed: break it with a [`WeakRef`](#weakref).
 - Exported functions cannot take or return objects, and classes cannot be
   exported.
 - Not yet: inheritance, `implements`, parameter properties
@@ -2399,6 +2399,46 @@ impl __rt::Collect for Tree {               // how to let go of them
   outside, so a tree that only listeners refer to stays whole
   (`tests/dom/cycles.ts`: 40 clicks make 484,000 cyclic objects and memory grows by
   0.0 MB, and the held tree still reads `40 3`).
+
+## `WeakRef`
+
+A pointer that does not keep its target alive: the way to say "this is a back link"
+and the cure for the cycles that the collector cannot free.
+
+```ts
+interface Tree { depth: i32; parent: WeakRef<Tree> | null; children: Tree[]; }
+
+const child: Tree = { depth: 1, parent: new WeakRef(root), children: [] };
+const up: Tree | undefined = child.parent?.deref();   // `undefined` once nothing holds root
+```
+
+```rust
+parent: Field<Option<std::rc::Weak<Tree>>>,           // Weak: a pointer that does not count
+let link = Some(Rc::downgrade(&root));                // new WeakRef(root)
+let up: Option<Rc<Tree>> = link.upgrade();            // weak.deref()
+```
+
+| TS | Rust | Notes |
+|---|---|---|
+| `WeakRef<T>` | `std::rc::Weak<T>`, or `WeakElement` for an element | `T` is an object or an `HTMLElement` or `HTMLInputElement` |
+| `new WeakRef(x)`, `new WeakRef<T>(x)` | `Rc::downgrade(&x)`, or `x.downgrade()` | |
+| `w.deref()` | `w.upgrade()`, or `w.try_upgrade()` | a `T \| undefined` |
+
+- **No cycle, no cost.** A `WeakRef` is not a reference that counts, so a type that only
+  comes back to itself through one is not registered with the [cycle collector](#cycles)
+  (`Leaf` and `Owner` in `tests/run/weak_refs.ts`). `Tree` above is still registered,
+  because `children` makes it recursive, but its trees leave no cycle for the collector
+  to find, and memory stays flat (`weak_refs_leave_no_cycle`).
+- **For what the collector cannot free:** a cycle through a closure (the closure holds a
+  `WeakRef` and calls `deref()`), and what a listener holds [through `this`, an object or
+  a timer](#elements-that-a-listener-holds): an object that holds a
+  `WeakRef<HTMLElement>` keeps no part of the page alive (`tests/dom/rows.ts`).
+- **One difference from JavaScript.** JavaScript may keep returning the target after
+  the last strong reference is gone, until its garbage collector runs. Here `deref()`
+  is `undefined` as soon as the last strong reference is dropped. A program that checks
+  for `undefined`, as `tsc` makes you, works in both.
+- Not supported: `WeakRef` of a string, number or array, `FinalizationRegistry`, and
+  `WeakMap` or `WeakSet`. A `WeakRef` cannot be printed or compared with `===`.
 
 ## A compiler bug worked around
 

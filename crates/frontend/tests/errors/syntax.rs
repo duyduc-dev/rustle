@@ -65,6 +65,18 @@ fn only_part_of_math_is_supported() {
             "`Object.entries` is not supported",
         ),
         (
+            "const w: WeakRef<string> | null = null;",
+            "a `WeakRef` holds an object or an element",
+        ),
+        (
+            "const w = new WeakRef();",
+            "`new WeakRef` takes one argument: what to point to",
+        ),
+        (
+            "const w: WeakRef | null = null;",
+            "`WeakRef` needs to say what it points to, as in `WeakRef<Item>`",
+        ),
+        (
             "const k = Object.keys();",
             "`Object.keys` takes one argument",
         ),

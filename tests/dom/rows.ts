@@ -1,5 +1,9 @@
 // Rows that come and go, with listeners that hold different things.
 
+interface Holder {
+  row: WeakRef<HTMLElement>;
+}
+
 function add(parent: HTMLElement, mode: i32, number: i32): void {
   const row: HTMLElement = document.createElement("li");
   const button: HTMLElement = document.createElement("button");
@@ -38,6 +42,16 @@ function add(parent: HTMLElement, mode: i32, number: i32): void {
     });
     button.addEventListener("click", (): void => {
       number++;
+    });
+  } else if (mode === 6) {
+    // An object that points to the row weakly, which the listener holds: this
+    // reaches the row through an object, which a closure cannot say weakly.
+    const holder: Holder = { row: new WeakRef(row) };
+    button.addEventListener("click", (): void => {
+      const found: HTMLElement | undefined = holder.row.deref();
+      if (found !== undefined) {
+        found.setAttribute("data-held", "yes");
+      }
     });
   } else if (mode === 5) {
     // An element that nothing but this listener holds: not in the page.

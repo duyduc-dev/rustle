@@ -13,7 +13,9 @@ use super::element::HTMLElement;
 use super::shim::{__tsrs_deref, __tsrs_keep, __tsrs_weak};
 use wasm_bindgen::{JsCast, JsValue};
 
-/// Like a `WeakRef` of an element in JavaScript.
+/// Like a `WeakRef` of an element in JavaScript. Cloning it gives another handle to
+/// the same weak reference.
+#[derive(Clone)]
 pub struct WeakElement {
     reference: JsValue,
 }
@@ -34,6 +36,14 @@ impl HTMLElement {
 }
 
 impl WeakElement {
+    /// The element, if something still holds it: `weak.deref()`.
+    pub fn try_upgrade(&self) -> Option<HTMLElement> {
+        __tsrs_deref(&self.reference)
+            .dyn_into::<web_sys::Element>()
+            .ok()
+            .map(HTMLElement::new)
+    }
+
     /// The element again. It is there whenever the listener that holds this
     /// handle runs, since the element with the listener keeps it.
     pub fn upgrade(&self) -> HTMLElement {

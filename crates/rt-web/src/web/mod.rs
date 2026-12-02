@@ -39,3 +39,4 @@ pub use events::{KeyboardEvent, SubmitEvent};
 pub use pending::*;
 pub use query::*;
 pub use timers::*;
+pub use weak::WeakElement;

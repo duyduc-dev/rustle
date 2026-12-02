@@ -26,6 +26,25 @@ impl Lowerer {
                 args: self.arguments(&node.arguments)?,
             });
         }
+        if self.weak_named(name) {
+            let ty = match node.type_arguments.as_deref() {
+                Some(arguments) => Some(self.weak_type(node.span, Some(arguments))?),
+                None => None,
+            };
+            let [argument] = &node.arguments[..] else {
+                return Err(self.error(
+                    node.span,
+                    "`new WeakRef` takes one argument: what to point to",
+                ));
+            };
+            let Some(value) = argument.as_expression() else {
+                return Err(self.error(node.span, "`...` is not supported here"));
+            };
+            return Ok(ExprKind::NewWeak {
+                ty,
+                value: Box::new(self.expression(value)?),
+            });
+        }
         if node.type_arguments.is_some() {
             return Err(self.error(node.span, "generic classes are not supported yet"));
         }

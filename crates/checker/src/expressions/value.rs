@@ -136,6 +136,7 @@ impl Checker {
             ExprKind::This => self.this(expr.pos),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
             ExprKind::Index { object, index } => self.index(expr.pos, object, index),
+            ExprKind::NewWeak { ty, value } => self.new_weak(expr.pos, ty.as_ref(), value),
             ExprKind::ObjectView { object, values } => self.object_view(expr.pos, object, *values),
         }?;
         // What ran just now may have changed a top-level variable.

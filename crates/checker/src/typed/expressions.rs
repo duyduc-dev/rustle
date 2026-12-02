@@ -29,6 +29,10 @@ pub enum ExprKind {
     Truthy(Box<Expr>),
     /// `value!`: what is inside, or the program stops.
     Present(Box<Expr>),
+    /// `new WeakRef(value)`
+    NewWeak(Box<Expr>),
+    /// `weak.deref()`: the target if something still holds it.
+    DerefWeak(Box<Expr>),
     /// `left || right` as a value. If `left` counts as true, the value is
     /// `kept`, which reads it as the variable `__left`.
     Or {

@@ -89,6 +89,11 @@ impl Lowerer {
                 self.collection_type(set, reference.span, arguments)
             }
             TSType::TSTypeReference(reference)
+                if is_named(reference, "WeakRef") && !self.has_type("WeakRef") =>
+            {
+                self.weak_type(reference.span, reference.type_arguments.as_deref())
+            }
+            TSType::TSTypeReference(reference)
                 if is_named(reference, "Record") && !self.has_type("Record") =>
             {
                 self.record_type(reference.span, reference.type_arguments.as_deref())

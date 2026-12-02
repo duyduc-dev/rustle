@@ -24,6 +24,7 @@ mod texts;
 mod truthy;
 mod undefined;
 mod unions;
+mod weak_refs;
 
 use tsrs_checker::check;
 use tsrs_frontend::Diagnostic;

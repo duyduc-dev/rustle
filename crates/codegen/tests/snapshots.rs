@@ -56,6 +56,17 @@ fn global_narrowing() {
 }
 
 #[test]
+fn weak_refs() {
+    let rust = generated("tests/run/weak_refs.ts");
+    check("tests/run/weak_refs.ts");
+    // `Tree` can refer to itself through `children`, so it is registered. `Leaf` and
+    // `Owner` only come back through a `WeakRef`, so they are not.
+    assert!(rust.contains("Collect for Tree"), "{rust}");
+    assert!(!rust.contains("Collect for Leaf"), "{rust}");
+    assert!(!rust.contains("Collect for Owner"), "{rust}");
+}
+
+#[test]
 fn lowercase_type_names_do_not_make_rustc_warn() {
     let rust = generated("tests/run/lowercase_types.ts");
     assert!(rust.contains("non_camel_case_types"), "{rust}");
