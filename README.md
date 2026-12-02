@@ -1190,12 +1190,11 @@ no `<input>`. JavaScript would carry on until something used it, if anything did
 | Written | What it may say |
 |---|---|
 | `value!` | a `T \| null` or `T \| undefined` is there |
-| `value as T` | the same; or anything a variable of type `T` could be given, such as an `i32` as a `number` |
+| `value as T` | the same; or anything a variable of type `T` could be given, such as an `i32` as a `number`; or one member of a union the value has (`shape as Circle`, `value as number`): the program **stops** if it is another member |
 | `element as HTMLInputElement` | the element is an `<input>`; also `as HTMLInputElement \| null` |
 | `"on" as const` | the text stays `"on"` |
 
-Other assertions, such as `as` from a `number | string` to a `number`, are
-errors: narrow with `typeof` or a check instead. Not yet: `<T>value`,
+Other assertions, such as `as` from a `string` to a `number`, are errors. Not yet: `<T>value`,
 `satisfies`, `as const` on arrays and objects, and `!` after a `?.` chain.
 
 ## Type errors
@@ -2629,6 +2628,9 @@ once `rustc` ships a fixed LLVM.
   array and string methods (`keys` of an array, `codePointAt` and so on). For
   imports, see [Programs of more than one
   file](#programs-of-more-than-one-file).
+- A `throw` inside a class method, constructor or arrow function is not caught by
+  a `try` in its caller: the program stops, with the line of the `throw` (see
+  [`try` and `catch`](#try-and-catch)).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.
 - Very deep recursion overflows the stack in both JS and Wasm. See

@@ -37,3 +37,5 @@ one they name; otherwise B1 (math), then B7 and B6 (leaks). Update the table whe
 one is fixed.
 
 **Paused** (2026-12-02): after M71 (`try`/`catch`, pushed as 6c896cf) the author said to note it and stop. The autonomous run is paused until they say continue. Next when resumed: enum E3 (export/import of enums), then errors reaching a JS caller as exceptions, `finally`.
+
+**Update** (2026-12-02, Mac): after the refactor and the four e2e fixes, a larger scratch program (a task list and a calculator parser) was used to find gaps; fixed: untyped fields with plain values, `union as Member`, text narrowing, `record[k] += v`, `list[i]` as `undefined`. Open: a `throw` inside a method does not reach a caller's `try` (stops instead); parameter properties (`constructor(private x: T)`) and `new Map([...])` with entries are rejected.

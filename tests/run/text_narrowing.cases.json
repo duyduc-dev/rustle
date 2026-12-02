@@ -1,0 +1,1 @@
+{"calls": {"viaIf": [["todo"], ["doing"], ["done"]], "viaSwitch": [["todo"], ["doing"], ["done"]], "viaAway": [["todo"], ["done"]], "lengthOf": [["todo"], ["doing"], ["done"], ["other"], [""]]}, "stops": {"viaIf": [["other"], [""]], "viaSwitch": [["other"]], "viaAway": [["doing"], ["x"]]}}

@@ -171,15 +171,6 @@ impl Checker {
         (held, kind): (&Type, &RecordKey),
     ) -> Option<typed::StmtKind> {
         let (object_ast, key_source, key) = target;
-        let fixed = matches!(kind, RecordKey::Fixed(_) | RecordKey::Enum(_));
-        if op != AssignOp::Set && !fixed {
-            let help = "write `record[key] = (record[key] ?? 0) + 1`";
-            return self.fail_with_help(
-                pos,
-                "a missing key makes `record[key]` an `undefined`, so it cannot be changed in place",
-                help,
-            );
-        }
         let whole = object.ty.clone();
         let new = if op == AssignOp::Set {
             self.expect(value, held)
@@ -193,6 +184,15 @@ impl Checker {
                 return self.fail_with_help(pos, "`+=` has a call in its target", help);
             }
             let current = self.record_get(object.clone(), key.clone()?, held, kind);
+            // Where the key may be missing, JS would compute with `undefined`
+            // (`NaN`, or the text "undefined"): the program stops instead.
+            let current = match current.ty {
+                Type::Nullable(..) if !matches!(held, Type::Nullable(..)) => typed::Expr {
+                    ty: held.clone(),
+                    kind: typed::ExprKind::Unwrap(Box::new(current)),
+                },
+                _ => current,
+            };
             let added = self.assigned_value(pos, held, &Place::Element, op, value);
             added.map(|added| crate::expressions::updated(current, held, op, added))
         };

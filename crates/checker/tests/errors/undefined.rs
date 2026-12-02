@@ -127,3 +127,16 @@ fn null_or_undefined_needs_a_fallback() {
          const z: string = i?.tag ?? \"-\"; if (w.get(s) === 1 || i?.tag !== \"x\") {}",
     ));
 }
+
+#[test]
+fn an_element_may_be_undefined_where_that_is_expected() {
+    for source in [
+        "function f(a: i32[], i: i32): i32 | undefined { return a[i]; }",
+        "function f(a: string[], i: i32): void { const x: string | undefined = a[i]; }",
+        "function f(a: i32[], i: i32): void { let x: i32 | undefined = undefined; x = a[i]; }",
+    ] {
+        expect_accepted(source);
+    }
+    // Where `undefined` is not expected, the element must be there.
+    expect_accepted("function f(a: i32[], i: i32): i32 { return a[i]; }");
+}

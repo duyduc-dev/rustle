@@ -11,6 +11,30 @@ use crate::typed;
 use tsrs_frontend::ast::{self, BindingId, ExprKind, Type};
 
 impl Checker {
+    /// The facts from `text === "a"`, where `text` is declared as `string`: when
+    /// true it is that text. When false nothing is known.
+    pub(crate) fn text_facts(&self, id: BindingId, text: &[u16]) -> Facts {
+        let declared = self.variables.get(&id);
+        if declared != Some(&Type::String) || self.assigned_by_closures.contains(&id) {
+            return Facts::default();
+        }
+        let text = String::from_utf16_lossy(text);
+        Facts {
+            when_true: Narrowed::from([(id, Kinds::from([Kind::Text(text)]))]),
+            when_false: Narrowed::new(),
+        }
+    }
+
+    /// What a case that names these texts tells about its subject, if that is a
+    /// variable declared as `string`.
+    pub(crate) fn text_known(&self, id: BindingId, texts: &[String]) -> Option<(BindingId, Kinds)> {
+        if self.variables.get(&id) != Some(&Type::String) || self.assigned_by_closures.contains(&id)
+        {
+            return None;
+        }
+        Some((id, texts.iter().cloned().map(Kind::Text).collect()))
+    }
+
     /// The facts from `object.kind === tag`.
     pub(crate) fn kind_facts(&self, object: &ast::Expr, tag: &str) -> Facts {
         let Some(id) = self.narrowing_id(object) else {

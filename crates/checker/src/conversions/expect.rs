@@ -105,7 +105,12 @@ impl Checker {
             }
             return self.cannot_be(expr.pos, target, written);
         }
-        let checked = as_input_query(self.raw(expr, Some(inner))?, inner);
+        // An element past the end of a list is `undefined`, where that is wanted.
+        let wanted = match expr.kind {
+            ExprKind::Index { .. } if nothing == Nothing::Undefined => target,
+            _ => inner,
+        };
+        let checked = as_input_query(self.raw(expr, Some(wanted))?, inner);
         if checked.ty == *target {
             return Some(checked);
         }

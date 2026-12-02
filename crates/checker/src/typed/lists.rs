@@ -14,4 +14,6 @@ pub enum ListMethod {
     /// An array of arrays made into one.
     Flat,
     At,
+    /// `list[index]` where `undefined` is expected: `undefined` past the end.
+    Lookup,
 }

@@ -103,6 +103,13 @@ impl Generator {
             (None, None) if *from == Type::I32 && *to == Type::Number => {
                 format!("f64::from({text})")
             }
+            // Texts and strings are the same thing in Rust.
+            (None, None)
+                if matches!(from, Type::String | Type::Text(_))
+                    && matches!(to, Type::String | Type::Text(_)) =>
+            {
+                text
+            }
             (None, None) => unreachable!("no other types convert"),
         }
     }

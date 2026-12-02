@@ -55,7 +55,11 @@ fn rejects_unsupported_type_declarations() {
             "interface B {} class A implements B {}",
             "`implements` is not supported yet",
         ),
-        ("class A { x = 0; }", "field `x` needs a type annotation"),
+        ("class A { x = []; }", "field `x` needs a type annotation"),
+        (
+            "class A { x = foo(); } function foo(): i32 { return 1; }",
+            "field `x` needs a type annotation",
+        ),
         (
             "class A { #x: i32 = 0; }",
             "`#` names are not supported: use `private`",
@@ -187,5 +191,15 @@ fn getters_and_setters_have_rules() {
             Ok(_) => panic!("expected an error for: {source}"),
             Err(error) => assert_eq!(error.message, message, "{source}"),
         }
+    }
+}
+
+#[test]
+fn a_field_with_a_plain_value_needs_no_annotation() {
+    for source in [
+        "class A { x = 0; y = -1.5; s = \"a\"; t = `b`; b = false; private n = 3; }",
+        "class A { m = new Map<string, i32>(); z = new Set<string>(); }",
+    ] {
+        assert!(tsrs_frontend::parse("t.ts", source).is_ok(), "{source}");
     }
 }

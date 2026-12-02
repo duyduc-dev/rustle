@@ -23,11 +23,14 @@ impl Checker {
         let target = self.variables[&id].clone();
         let place = Place::Variable(name.to_string());
         if !narrow::can_narrow(&target) {
+            let value = self.assigned_value(pos, &target, &place, op, value)?;
+            // A `string` may have been shown to be one of some texts.
+            self.narrowed.remove(&id);
             return Some(typed::StmtKind::Assign {
                 name: name.to_string(),
                 shared: self.shared.contains(&id),
                 op,
-                value: self.assigned_value(pos, &target, &place, op, value)?,
+                value,
             });
         }
         if op == ast::AssignOp::Set {

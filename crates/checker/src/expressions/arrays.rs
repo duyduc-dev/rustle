@@ -7,6 +7,7 @@ use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
 use tsrs_frontend::ast::Access;
+use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 impl Checker {
@@ -110,6 +111,7 @@ impl Checker {
         pos: Pos,
         object: &ast::Expr,
         index: &ast::Expr,
+        expected: Option<&Type>,
     ) -> Option<typed::Expr> {
         let object_ast = object;
         let object = self.value(object, None);
@@ -131,6 +133,20 @@ impl Checker {
                 ty: Type::String,
                 kind: typed::ExprKind::CharAt { object, index },
             }),
+            // Where `undefined` is wanted, an index past the end gives it, as in JS.
+            Type::Array(element, _)
+                if matches!(expected, Some(Type::Nullable(_, Nothing::Undefined)))
+                    && !matches!(**element, Type::Nullable(..)) =>
+            {
+                Some(typed::Expr {
+                    ty: Type::Nullable(element.clone(), Nothing::Undefined),
+                    kind: typed::ExprKind::ListCall {
+                        object,
+                        method: typed::ListMethod::Lookup,
+                        args: vec![*index],
+                    },
+                })
+            }
             Type::Array(element, _) => Some(typed::Expr {
                 ty: (**element).clone(),
                 kind: typed::ExprKind::ElementAt { object, index },

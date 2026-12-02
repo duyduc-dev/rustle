@@ -1,6 +1,6 @@
 //! Combining what is known along different paths.
 
-use crate::narrow::Narrowed;
+use crate::narrow::{Kind, Kinds, Narrowed};
 use std::collections::HashSet;
 use tsrs_frontend::ast::BindingId;
 
@@ -10,7 +10,7 @@ pub(crate) fn both(a: &Narrowed, b: &Narrowed) -> Narrowed {
     for (id, kinds) in b {
         known
             .entry(*id)
-            .and_modify(|held| held.retain(|kind| kinds.contains(kind)))
+            .and_modify(|held| *held = meet(held, kinds))
             .or_insert_with(|| kinds.clone());
     }
     known
@@ -29,5 +29,17 @@ pub(crate) fn without(known: &Narrowed, forgotten: &HashSet<BindingId>) -> Narro
         .iter()
         .filter(|(id, _)| !forgotten.contains(id))
         .map(|(id, kinds)| (*id, kinds.clone()))
+        .collect()
+}
+
+/// The kinds in both sets, where `String` includes every `Text`.
+fn meet(a: &Kinds, b: &Kinds) -> Kinds {
+    let allows = |set: &Kinds, kind: &Kind| {
+        set.contains(kind) || (matches!(kind, Kind::Text(_)) && set.contains(&Kind::String))
+    };
+    a.iter()
+        .chain(b.iter())
+        .filter(|kind| allows(a, kind) && allows(b, kind))
+        .cloned()
         .collect()
 }

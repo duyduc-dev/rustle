@@ -76,3 +76,23 @@ fn untyped() {
 fn read_once() {
     check("tests/run/read_once.ts");
 }
+
+#[test]
+fn text_narrowing() {
+    check("tests/run/text_narrowing.ts");
+}
+
+#[test]
+fn untyped_fields() {
+    check("tests/run/untyped_fields.ts");
+}
+
+#[test]
+fn union_assertions() {
+    check("tests/run/union_assertions.ts");
+}
+
+#[test]
+fn lookup() {
+    check("tests/run/lookup.ts");
+}

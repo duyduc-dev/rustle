@@ -396,6 +396,62 @@ fn listed() -> Str {
 fn delete_nothing() {
 }
 
+// from records.ts:156
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "bumped")]
+pub fn __export_bumped(words: js_sys::JsString) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&bumped(__js::argument(words)));
+    __stops::leave();
+    __result
+}
+
+// from records.ts:156
+fn bumped(words: Str) -> Str {
+    // from records.ts:157
+    let counts: Record<f64> = Record::<f64>::new();
+    // from records.ts:158
+    for word in words.split(&Str::ascii(" ")).iter() {
+        // from records.ts:159
+        counts.set(word.clone(), 0.0);
+    }
+    // from records.ts:161
+    for word in words.split(&Str::ascii(" ")).iter() {
+        // from records.ts:162
+        counts.set(word.clone(), counts.get(&word).unwrap() + 1.0);
+        // from records.ts:163
+        counts.set(word.clone(), counts.get(&word).unwrap() * 2.0);
+    }
+    // from records.ts:165
+    let labels: Record<Str> = Record::<Str>::new().set(Str::ascii("a"), Str::ascii("x"));
+    // from records.ts:166
+    labels.set(Str::ascii("a"), Str::concat(&[&labels.get(&Str::ascii("a")).as_ref().unwrap(), &Str::ascii("y")]));
+    // from records.ts:167
+    labels.set(Str::ascii("a"), Str::concat(&[&labels.get(&Str::ascii("a")).as_ref().unwrap(), &Str::ascii("z")]));
+    // from records.ts:168
+    return Str::concat(&[&counts.object_values().join(&Str::ascii(",")), &labels.get(&Str::ascii("a")).unwrap_or_else(|| Str::ascii(""))]);
+}
+
+// from records.ts:172
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "bumpedMissing")]
+pub fn __export_bumpedMissing(key: js_sys::JsString) -> f64 {
+    __stops::enter();
+    let __result = bumpedMissing(__js::argument(key));
+    __stops::leave();
+    __result
+}
+
+// from records.ts:172
+fn bumpedMissing(key: Str) -> f64 {
+    // from records.ts:173
+    let counts: Record<f64> = Record::<f64>::new().set(Str::ascii("a"), 1.0);
+    // from records.ts:174
+    counts.set(key.clone(), counts.get(&key).unwrap() + 1.0);
+    // from records.ts:175
+    return counts.get(&key).unwrap_or_else(|| -1.0);
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {

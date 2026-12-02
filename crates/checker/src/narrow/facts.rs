@@ -64,8 +64,23 @@ impl Checker {
                 } else {
                     None
                 };
+                let literal = |expr: &ast::Expr| match &expr.kind {
+                    ExprKind::String(units) => Some(units.clone()),
+                    _ => None,
+                };
+                let text_target = match (self.narrowing_id(left), literal(right)) {
+                    (Some(id), Some(text)) => Some((id, text)),
+                    _ => match (self.narrowing_id(right), literal(left)) {
+                        (Some(id), Some(text)) => Some((id, text)),
+                        _ => None,
+                    },
+                };
                 let facts = match target {
                     Some(id) => self.check_of(id, Kinds::from([Kind::Null])),
+                    None if text_target.is_some() => {
+                        let (id, text) = text_target.expect("just checked");
+                        self.text_facts(id, &text)
+                    }
                     None => match kind_test(left, right) {
                         Some((object, tag)) => self.kind_facts(object, &tag),
                         None => return Facts::default(),

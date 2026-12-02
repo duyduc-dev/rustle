@@ -42,6 +42,14 @@ impl Checker {
         if fits(&found.ty, target) {
             return Some(converted(found, target));
         }
+        // `union as Member`: the same conversion as after a check, which stops
+        // the program if the value is another member.
+        if is_union(&found.ty) && fits(target, &found.ty) {
+            return Some(typed::Expr {
+                ty: target.clone(),
+                kind: typed::ExprKind::Convert(Box::new(found)),
+            });
+        }
         self.convert(value, found, target)
     }
 
@@ -109,4 +117,9 @@ fn taken_out(value: typed::Expr) -> typed::Expr {
         },
         _ => value,
     }
+}
+
+/// Is this a union of several types, which `as` can take one of?
+fn is_union(ty: &Type) -> bool {
+    matches!(ty, Type::Union(_) | Type::Tagged(_))
 }

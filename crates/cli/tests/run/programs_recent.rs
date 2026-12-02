@@ -184,3 +184,36 @@ fn empty_exports_match_js_or_stop() {
         "tests/run/empty_exports.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn text_narrowing_matches_js() {
+    compare_with_js(
+        "tests/run/text_narrowing.ts",
+        "tests/run/text_narrowing.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn untyped_fields_match_js() {
+    compare_with_js(
+        "tests/run/untyped_fields.ts",
+        "tests/run/untyped_fields.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn union_assertions_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/union_assertions.ts",
+        "tests/run/union_assertions.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn lookups_match_js() {
+    compare_with_js("tests/run/lookup.ts", "tests/run/lookup.cases.json");
+}

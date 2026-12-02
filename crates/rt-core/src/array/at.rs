@@ -4,6 +4,18 @@ use super::Array;
 use super::Same;
 
 impl<T: Clone> Array<T> {
+    /// `a[index]` where `undefined` is allowed: `None` for an index that names no
+    /// item, whether past the end, negative or not a whole number.
+    pub fn lookup(&self, index: impl Into<f64>) -> Option<T> {
+        let index = index.into();
+        let items = self.items.borrow();
+        if index.fract() == 0.0 && index >= 0.0 && index < items.len() as f64 {
+            Some(items[index as usize].clone())
+        } else {
+            None
+        }
+    }
+
     /// `a.at(index)`, where a negative index counts from the end. `None` stands
     /// for the `undefined` of JS.
     pub fn at(&self, index: impl Into<f64>) -> Option<T> {

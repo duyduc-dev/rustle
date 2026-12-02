@@ -65,7 +65,7 @@ impl Checker {
             self.unmatched.insert(id, quoted);
         }
         Some(typed::StmtKind::Switch {
-            cases: self.text_case_bodies(cases, listed),
+            cases: self.text_case_bodies(cases, listed, *variable),
             subject: value,
             exhaustive,
         })
@@ -126,12 +126,19 @@ impl Checker {
         &mut self,
         cases: &[ast::Case],
         listed: Vec<Vec<String>>,
+        subject: ast::BindingId,
     ) -> Vec<typed::Case> {
         let entry = self.narrowed.clone();
         let mut assigned = HashSet::new();
         let mut checked = Vec::new();
         for (index, (case, members)) in cases.iter().zip(listed).enumerate() {
-            let body = self.flat_case(cases, index, &entry);
+            // In a case that names texts, a `string` is one of them.
+            let known = if case.is_default || members.is_empty() {
+                None
+            } else {
+                self.text_known(subject, &members)
+            };
+            let body = self.flat_case(cases, index, &entry, known);
             narrow::assigned(&case.body, &mut assigned);
             checked.push(typed::Case {
                 members,
@@ -151,9 +158,13 @@ impl Checker {
         cases: &[ast::Case],
         index: usize,
         entry: &narrow::Narrowed,
+        known: Option<(ast::BindingId, narrow::Kinds)>,
     ) -> Vec<typed::Stmt> {
         let case = &cases[index];
         self.narrowed = entry.clone();
+        if let Some((id, kinds)) = known {
+            self.narrowed.insert(id, kinds);
+        }
         let body = self.block(&case.body);
         if index + 1 < cases.len() && !narrow::jumps_away(&self.exhaustive, &case.body) {
             self.fail_with_help::<()>(

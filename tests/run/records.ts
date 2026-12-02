@@ -151,3 +151,26 @@ export function listed(): string {
 }
 
 function delete_nothing(): void {}
+
+// `record[key] += v` on a key that is there.
+export function bumped(words: string): string {
+  const counts: Record<string, number> = {};
+  for (const word of words.split(" ")) {
+    counts[word] = 0;
+  }
+  for (const word of words.split(" ")) {
+    counts[word] += 1;
+    counts[word] *= 2;
+  }
+  const labels: Record<string, string> = { a: "x" };
+  labels.a += "y";
+  labels["a"] += "z";
+  return Object.values(counts).join(",") + (labels.a ?? "");
+}
+
+// A missing key stops, where JS would give `NaN`.
+export function bumpedMissing(key: string): number {
+  const counts: Record<string, number> = { a: 1 };
+  counts[key] += 1;
+  return counts[key] ?? -1;
+}

@@ -10,7 +10,7 @@ use crate::expressions::number_literal;
 use crate::expressions::text_literal;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, ExprKind, Type};
+use tsrs_frontend::ast::{self, ExprKind, Nothing, Type};
 
 impl Checker {
     /// An expression used for its value. `expected` is a hint that decides the
@@ -57,6 +57,12 @@ impl Checker {
         let wanted = expected;
         // A literal that could also be `null` takes the other type.
         let expected = match expected {
+            // A list element past the end is `undefined`: it needs to know.
+            Some(Type::Nullable(_, Nothing::Undefined))
+                if matches!(expr.kind, ExprKind::Index { .. }) =>
+            {
+                expected
+            }
             Some(Type::Nullable(inner, _)) => Some(&**inner),
             other => other,
         };
@@ -135,7 +141,7 @@ impl Checker {
             }
             ExprKind::This => self.this(expr.pos),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
-            ExprKind::Index { object, index } => self.index(expr.pos, object, index),
+            ExprKind::Index { object, index } => self.index(expr.pos, object, index, expected),
             ExprKind::EnumMember { name, member } => self.enum_member(name, member),
             ExprKind::EnumName { name, index } => self.enum_name(expr.pos, name, index),
             ExprKind::NewError { class, message } => self.new_error(class, message),

@@ -11,6 +11,9 @@ pub(crate) enum Kind {
     Number,
     String,
     Boolean,
+    /// A string that a check has shown to be this text. Only a variable declared
+    /// as `string` holds these: `t === "a"` leaves `{Text("a")}`.
+    Text(String),
     /// An object of this type.
     Object(String),
     /// Arrays and functions.
@@ -61,6 +64,19 @@ pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
         Type::Nullable(inner, nothing) => (&**inner, Some(*nothing)),
         other => (other, None),
     };
+    // A `string` that is one of some texts.
+    if *inner == Type::String && !kinds.contains(&Kind::String) && nullable.is_none() {
+        let texts: Vec<String> = kinds
+            .iter()
+            .filter_map(|kind| match kind {
+                Kind::Text(text) => Some(text.clone()),
+                _ => None,
+            })
+            .collect();
+        if !texts.is_empty() {
+            return Type::Text(texts);
+        }
+    }
     let possible = |ty: &Type| !kinds_of(ty).is_disjoint(kinds);
     let narrowed = match inner {
         Type::Union(members) => {

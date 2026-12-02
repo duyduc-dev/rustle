@@ -81,6 +81,8 @@ Last updated 2026-12-02.
 | M69 `Record` in full: number and fixed keys, `in`, `delete`, `Object.entries`, printing | done |
 | M70 `enum` (numeric and text), as the key of a `Record`; not yet exported or imported | done |
 | M71 `try`/`catch`, `Error`, `instanceof`; no `finally`, and an error reaches a JS caller only as a stop | done |
+| M72 (not a numbered step) from a larger test program: a field with a plain value needs no type (`position = 0`); `union as Member`; a string narrowed by `===`, `||` and `switch` to its texts; `record[key] += v`; `list[i]` is `undefined` past the end where `T \| undefined` is expected | done |
+| Next: an error thrown in a method reaching a `try` in its caller (found with a recursive-descent parser) | open |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`

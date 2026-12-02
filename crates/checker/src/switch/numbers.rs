@@ -25,7 +25,7 @@ impl Checker {
         let mut assigned = HashSet::new();
         let mut checked = Vec::new();
         for (index, (case, numbers)) in cases.iter().zip(numbers).enumerate() {
-            let body = self.flat_case(cases, index, &entry);
+            let body = self.flat_case(cases, index, &entry, None);
             narrow::assigned(&case.body, &mut assigned);
             checked.push(typed::Case {
                 members: Vec::new(),

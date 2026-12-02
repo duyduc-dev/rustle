@@ -3,6 +3,7 @@
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::Field;
+use crate::ast::Type;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
 use crate::lower::FunctionKind;
@@ -148,22 +149,30 @@ impl Lowerer {
         if let Some(message) = unsupported {
             return Err(self.error(property.span, message));
         }
-        let Some(annotation) = &property.type_annotation else {
-            return Err(self.error(
-                property.span,
-                format!("field `{name}` needs a type annotation"),
-            ));
-        };
-        if literal_string(&annotation.type_annotation).is_some() {
-            return Err(self.error(
-                annotation.type_annotation.span(),
-                "only interfaces and object types can have a literal `kind`",
-            ));
-        }
-        let ty = if property.optional {
-            self.optional_type(&annotation.type_annotation)?
-        } else {
-            self.value_type(&annotation.type_annotation)?
+        let ty = match &property.type_annotation {
+            Some(annotation) => {
+                if literal_string(&annotation.type_annotation).is_some() {
+                    return Err(self.error(
+                        annotation.type_annotation.span(),
+                        "only interfaces and object types can have a literal `kind`",
+                    ));
+                }
+                if property.optional {
+                    self.optional_type(&annotation.type_annotation)?
+                } else {
+                    self.value_type(&annotation.type_annotation)?
+                }
+            }
+            // As in TS, a plain value gives the type: a whole number is a `number`.
+            None => match property.value.as_ref().map(|value| self.plain_type(value)) {
+                Some(Some(found)) if !property.optional => found?,
+                _ => {
+                    return Err(self.error(
+                        property.span,
+                        format!("field `{name}` needs a type annotation"),
+                    ));
+                }
+            },
         };
         let initializer = match &property.value {
             Some(value) => {
@@ -199,5 +208,34 @@ impl Lowerer {
             private: property.accessibility == Some(TSAccessibility::Private),
             initializer,
         })
+    }
+
+    /// The type of a field's initial value, if it is a plain one: a number, a text,
+    /// a boolean, or a new `Map` or `Set` that says what it holds.
+    fn plain_type(&self, value: &js::Expression) -> Option<Lowered<Type>> {
+        use js::Expression;
+        match value {
+            Expression::NumericLiteral(_) => Some(Ok(Type::Number)),
+            Expression::UnaryExpression(unary)
+                if unary.operator == js::UnaryOperator::UnaryNegation
+                    && matches!(unary.argument, Expression::NumericLiteral(_)) =>
+            {
+                Some(Ok(Type::Number))
+            }
+            Expression::StringLiteral(_) => Some(Ok(Type::String)),
+            Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
+                Some(Ok(Type::String))
+            }
+            Expression::BooleanLiteral(_) => Some(Ok(Type::Boolean)),
+            Expression::NewExpression(node) => {
+                let Expression::Identifier(callee) = &node.callee else {
+                    return None;
+                };
+                let set = self.collection_named(callee.name.as_str())?;
+                let arguments = node.type_arguments.as_deref()?;
+                Some(self.collection_type(set, node.span, Some(arguments)))
+            }
+            _ => None,
+        }
     }
 }

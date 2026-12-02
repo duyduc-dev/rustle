@@ -23,7 +23,8 @@ fn an_assertion_cannot_say_just_anything() {
             "const x = s as \"on\";",
             "only those texts fit: write one of them, after an `if` if need be",
         ),
-        ("const x = u as number;", ""),
+        // Not a member of the union.
+        ("const x = u as boolean;", ""),
         (
             "const x = q as HTMLInputElement;",
             "a `P` cannot be an `HTMLInputElement`",
@@ -50,7 +51,8 @@ fn what_an_assertion_allows() {
          const a7: HTMLInputElement | null = m as HTMLInputElement | null; const a8: HTMLInputElement = m! as HTMLInputElement; \
          const a9: HTMLElement = m!; const b1: i32 = a.at(0)!; const b2: i32 = p!.id; \
          const b3: \"on\" = \"on\" as const; const b4: string = b3 as string; const b5 = [] as P[]; p!.id = 1; \
-         const b6: HTMLInputElement = document.querySelector(\"input\")!; const b7: i32 = 1 as const;",
+         const b6: HTMLInputElement = document.querySelector(\"input\")!; const b7: i32 = 1 as const; \
+         const c1: number = u as number; const c2: string = u as string; const c3: number = (u as number) + 1;",
     ));
 }
 

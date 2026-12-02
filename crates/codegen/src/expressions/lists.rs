@@ -62,8 +62,9 @@ impl Generator {
                 format!("at({}).flatten()", self.whole(index))
             }
             (ListMethod::At, [index]) => format!("at({})", self.whole(index)),
+            (ListMethod::Lookup, [index]) => format!("lookup({})", self.whole(index)),
             (ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice, _)
-            | (ListMethod::LastIndexOf | ListMethod::At, _) => {
+            | (ListMethod::LastIndexOf | ListMethod::At | ListMethod::Lookup, _) => {
                 unreachable!("the checker counts the arguments")
             }
         };

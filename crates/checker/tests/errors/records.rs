@@ -17,10 +17,6 @@ fn records_are_checked() {
         ("i = r[t];", "expected `i32`, found `i32 | undefined`"),
         ("r[t] = t;", "expected `i32`, found `string`"),
         (
-            "r[t] += 1;",
-            "a missing key makes `record[key]` an `undefined`, so it cannot be changed in place",
-        ),
-        (
             "r.get(t);",
             "method `get` is not supported on `Record<string, i32>`",
         ),
@@ -106,10 +102,6 @@ fn records_are_checked() {
             "const x = rn.foo;",
             "`Record<number, string>` has no property `foo`",
         ),
-        (
-            "r.apple += 1;",
-            "a missing key makes `record[key]` an `undefined`, so it cannot be changed in place",
-        ),
     ] {
         let found: Vec<String> = errors(&source(body))
             .into_iter()
@@ -141,4 +133,18 @@ fn records_are_accepted() {
          const ints: Record<i32, boolean> = {}; ints[i] = true; \
          if (t in r) { delete r[t]; } const has: boolean = \"a\" in r && !(t in r); delete r[\"b\"];",
     ));
+}
+
+#[test]
+fn a_record_can_be_changed_in_place() {
+    // A missing key stops the program, where JS gives `NaN` or `"undefined..."`.
+    for body in [
+        "r[t] += 1;",
+        "r.apple += 1;",
+        "r[t] -= i; r[t] *= 2;",
+        "rs[t] += \"x\";",
+    ] {
+        let source = source(body).replace("m: Map", "rs: Record<string, string>, m: Map");
+        assert_eq!(errors(&source), [], "{body}");
+    }
 }

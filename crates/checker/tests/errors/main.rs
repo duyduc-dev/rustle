@@ -24,6 +24,7 @@ mod readonly;
 mod records;
 mod strings_arrays;
 mod strings_arrays_more;
+mod text_narrowing;
 mod texts;
 mod throws;
 mod truthy;
