@@ -180,7 +180,7 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 | B2 | **Fixed 2026-12-02.** `toUpperCase`/`toLowerCase` differed from Node for 41 characters | Rust's Unicode is newer; Chrome 158 agrees with Node on all 41 (checked), not with Rust | those letters are left unchanged (`string_case_exceptions.rs`); 0 differences over every code point |
 | B3 | **Measured 2026-12-02; not fixable from the generated Rust.** An ordinary stop (here `Math.abs(-2147483648)`) a few frames short of the engine's call limit loses its report: `RangeError`, no `tsrs stopped` line, and the call after it can fail without a report too | Calling `console.error` from Wasm needs about 34 frames of headroom; a trap also leaves the Wasm stack pointer deep, so the next call starts with little stack. With a fixed message and no `format!` the loss is the same (34 of 61), so the cost is the call into JS, not the message | Only a report made outside the deep stack would help: tsrs would have to wrap the exports in the JS it ships, catch the error and read a message that the panic hook stored in Wasm memory. Not done: it changes what tsrs ships to the page. `tools/fuzz/stack_edge.mjs` measures it |
 | B4 | **Fixed 2026-12-02.** A top-level `let` could not be narrowed by a check | a function may change it between the check and the use | narrowed now until a call that runs the program's code, a `new`, a loop turn or a closure; 21 calls match JS; a getter or setter that changes a `let` is not seen |
-| B5 | After a stop, top-level variables start again | a stop replaces the Wasm instance | keep the values, or say so in the report of the stop |
+| B5 | **Measured and made visible 2026-12-02; the restart itself stays.** After a stop the top-level variables start again, where JS would keep them (a program with `counter`, `label` and `history` went from `bumped 203 / 203 / 3` in JS to `bumped 1 / 1 / 1` in Wasm) | A stop is a Wasm trap, with no unwinding: leaked memory, a `RefCell` possibly still borrowed and a stack pointer left deep make the old instance untrustworthy | The report of a program without a page now ends with `(the top-level variables start again from their first values)`. Keeping some variables across the stop was rejected: it leaves a state that neither JS nor a fresh start has |
 | B6 | Objects or functions that refer to each other in a cycle are never freed (`Rc`) | no cycle collector | a design of its own: `Weak` links, or a collector for cycles |
 | B7 | A listener that holds an element of its own part of the page keeps that part alive after removal | the listener and the element point at each other | free the listener when its element is removed |
 
@@ -205,7 +205,7 @@ to surprise:
   and so may an error in the next call (see
   [stops](../README.md#running-out-of-stack-or-memory)). The stack check itself
   no longer causes the second.
-- After a stop the top-level variables start again.
+- After a stop the top-level variables start again (the report says so).
 - `console` shows properties in declaration order and functions without names,
   and `console.trace` shows Wasm frames, not source lines.
 - `**` with an exponent other than 2 or 0.5 calls JavaScript.

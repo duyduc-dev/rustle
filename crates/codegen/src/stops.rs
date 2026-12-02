@@ -31,7 +31,15 @@ pub fn stops_module(
         (true, false) => "    enter();\n    crate::__init_globals();\n    leave();\n",
         (true, true) => PAGE_READY,
     };
+    // The next call gets a fresh instance, where the variables are not what the
+    // program left in them. JavaScript would keep them.
+    let restarts = if has_globals && !in_page {
+        " (the top-level variables start again from their first values)"
+    } else {
+        ""
+    };
     TEMPLATE
+        .replace("__RESTARTS__", restarts)
         .replace("__ON_READY__\n", on_ready)
         .replace("__IMPORTS__\n", imports)
         .replace("__CALLS__\n", calls)
@@ -136,7 +144,7 @@ __ON_START__
             .map(|location| format!(" at {}", source_place(location.line())))
             .unwrap_or_default();
         let reason = info.payload_as_str().unwrap_or("unknown error");
-        console_error(&format!("tsrs stopped{place}: {reason}"));
+        console_error(&format!("tsrs stopped{place}: {reason}__RESTARTS__"));
 __ON_STOP__
         // A stop leaves the memory of this Wasm instance in a bad state, so the
         // next call from JavaScript gets a fresh instance.

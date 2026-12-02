@@ -59,6 +59,12 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn stop_state_matches_js() {
+    compare_with_js("tests/run/stop_state.ts", "tests/run/stop_state.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn global_narrowing_matches_js() {
     compare_with_js(
         "tests/run/global_narrowing.ts",

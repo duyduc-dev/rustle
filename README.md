@@ -480,7 +480,13 @@ fn add() -> i32 {
 - A variable needs a value; its [type may be left out](#variables-without-a-type). `var` and destructuring are not
   supported, and the file you build cannot `export` a variable.
 - **After a stop** the next call gets a fresh instance, so the variables start
-  again from their first values. JavaScript would keep them.
+  again from their first values. JavaScript would keep them. The report of a
+  program without a page says so:
+  `tsrs stopped at a.ts:15: index 9 is out of range for length 3 (the top-level
+  variables start again from their first values)`. Saving the variables across the
+  stop is not possible: a stop is a Wasm trap with no unwinding, so the old
+  memory cannot be trusted, and keeping only some of the variables would leave a
+  state that neither JavaScript nor a fresh start would have.
 
 ## Bit operators, `do ... while` and short assignments
 

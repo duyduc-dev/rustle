@@ -8,7 +8,9 @@
 //   stops:    the Wasm must stop with an error (where JS would carry on)
 //   messages: stops whose exact report is checked. `marker` names the source line
 //             ending in `// stop: <marker>`, in `file` if it is not the one
-//             that is built (a path from its folder).
+//             that is built (a path from its folder). `restarts` is set for a
+//             program with top-level variables, whose report says that they
+//             start again.
 //   close:    numbers that may differ in the last digit, because Rust's math
 //             library computes them: at most two representable numbers apart
 //   overflows: endless recursions, as [function, arguments]. Each is run many
@@ -108,11 +110,12 @@ for (const [fn, argumentLists] of Object.entries(stops)) {
   }
 }
 
-for (const { fn, args, file = `${name}.ts`, marker, reason } of messages) {
+const RESTARTS = " (the top-level variables start again from their first values)";
+for (const { fn, args, file = `${name}.ts`, marker, reason, restarts = false } of messages) {
   stopCount++;
   const lines = readFileSync(join(dirname(sourcePath), file), "utf8").split("\n");
   const line = lines.findIndex((text) => text.endsWith(`// stop: ${marker}`)) + 1;
-  const expected = `tsrs stopped at ${file}:${line}: ${reason}`;
+  const expected = `tsrs stopped at ${file}:${line}: ${reason}${restarts ? RESTARTS : ""}`;
   const actual = stop(fn, args);
   if (actual !== expected) failures.push(`${fn}(${show(args)}): expected "${expected}", got "${actual}"`);
 }
@@ -135,7 +138,7 @@ for (const [fn, args] of overflows) {
     } catch (error) {
       // Our own stop or the engine's limit. "Memory out of bounds" would be a
       // bug, and so would a trap that reports nothing: that is memory running out.
-      const ours = reports[0]?.endsWith("recursion is too deep");
+      const ours = reports[0]?.replace(RESTARTS, "").endsWith("recursion is too deep");
       if (!ours && !/call stack/.test(error.message)) {
         failures.push(`${fn}(${show(args)}) round ${i + 1}: ${error.message} ${reports[0] ?? ""}`);
       }
