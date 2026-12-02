@@ -117,6 +117,8 @@ The author chose to keep arrays as they are and turn to something else.
 The author has asked for each next item to be picked and built without waiting
 for approval, toward phase 1 (see `.claude/memory/autonomous-milestones.md`).
 
+The author paused the run after M67 (2026-12-02). Resume when they say so.
+
 Next candidates, by how much everyday TypeScript meets them: `Record` and
 `Object.keys`; `extends`; `enum`; generics;
 `try`/`catch`; and speed: string

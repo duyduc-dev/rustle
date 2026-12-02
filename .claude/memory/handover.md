@@ -8,6 +8,8 @@ metadata:
 State on 2026-12-02: milestones M1 to M67 are done. All checks were clean after
 M67 on macOS (Apple silicon).
 
+**Stopped on request** (2026-12-02, after M67): the author said "note it and stop there". Do not start M68 until they say to continue.
+
 **Recommended next:** the candidates in `docs/STATUS.md`, starting with what
 everyday TypeScript meets first.
 
