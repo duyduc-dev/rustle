@@ -5,8 +5,9 @@ use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, Expression};
 
 const FUNCTIONS: &str = "`Math` has `abs`, `min`, `max`, `floor`, `ceil`, `round`, `trunc`, \
-     `sign`, `sqrt`, `pow`, `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan2`, `random`, \
-     `PI` and `E` so far";
+     `sign`, `sqrt`, `pow`, `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan2`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `cbrt`, `log2`, `log1p`, \
+     `expm1`, `hypot`, `random`, `PI`, `E`, `LN2`, `LN10`, `LOG2E`, `LOG10E`, `SQRT2` and \
+     `SQRT1_2` so far";
 
 impl Lowerer {
     /// Is this JavaScript's `Math`, not something of the same name that the file

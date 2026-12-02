@@ -123,6 +123,54 @@ export function angle(y: number, x: number): number {
   return Math.atan2(y, x);
 }
 
+export function arcasinOf(x: number): number {
+  return Math.asin(x);
+}
+
+export function arcacosOf(x: number): number {
+  return Math.acos(x);
+}
+
+export function arcatanOf(x: number): number {
+  return Math.atan(x);
+}
+
+export function sinhOf(x: number): number {
+  return Math.sinh(x);
+}
+
+export function coshOf(x: number): number {
+  return Math.cosh(x);
+}
+
+export function tanhOf(x: number): number {
+  return Math.tanh(x);
+}
+
+export function cbrtOf(x: number): number {
+  return Math.cbrt(x);
+}
+
+export function log2Of(x: number): number {
+  return Math.log2(x);
+}
+
+export function log1pOf(x: number): number {
+  return Math.log1p(x);
+}
+
+export function expm1Of(x: number): number {
+  return Math.expm1(x);
+}
+
+export function distance(x: number, y: number): number {
+  return Math.hypot(x, y);
+}
+
+export function logConstants(): number {
+  return Math.LN2 + Math.LN10 + Math.LOG2E + Math.LOG10E + Math.SQRT2 + Math.SQRT1_2;
+}
+
 // Recursion through the math library must stop safely.
 export function endless(x: number): number {
   return endless(Math.sin(x) + 1) + Math.cos(x);

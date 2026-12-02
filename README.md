@@ -291,8 +291,9 @@ two different types, declare a union: `const v: number | string = ...`.
 ## `Math` and `**`
 
 `abs`, `min`, `max`, `floor`, `ceil`, `round`, `trunc`, `sign`, `sqrt`, `pow`,
-`exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan2`, `random`, `PI`, `E` and
-`a ** b`.
+`exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan2`, `asin`, `acos`, `atan`, `sinh`,
+`cosh`, `tanh`, `cbrt`, `log2`, `log1p`, `expm1`, `hypot` (two numbers), `random`,
+`PI`, `E`, `LN2`, `LN10`, `LOG2E`, `LOG10E`, `SQRT2`, `SQRT1_2` and `a ** b`.
 
 | TS | Rust | Computed by |
 |---|---|---|
@@ -305,7 +306,7 @@ two different types, declare a union: `const v: number | string = ...`.
 - `abs`, `min` and `max` of `i32` values give an `i32`, as `+` does.
   `Math.abs(-2147483648)` stops the program. The others give a `number`.
 - **The last digit can differ from JS** for `sin`, `cos`, `tan`, `exp`, `log`,
-  `log10` and `atan2`. This was chosen for speed. In a test with 200,000 inputs
+  `log10`, `atan2` and the ones added in M65 (`asin` to `hypot`). This was chosen for speed. In a test with 200,000 inputs
   each, between 0.05% (`exp`) and 3.9% (`log10`) of results differed, by one step
   (two for `log10`). Do not compare them with `===` against numbers computed in
   JS. Everything else matches JS exactly.
