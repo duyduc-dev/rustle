@@ -30,6 +30,12 @@ pub fn timsort<T: Clone>(items: Vec<T>, compare: impl Fn(&T, &T) -> Order) -> Ve
     if length < 2 {
         return sorter.work;
     }
+    // As in V8 14, fewer than 8 items are sorted by binary insertion alone, with
+    // no search for runs first. (Node 24's V8 searched first.)
+    if length < 8 {
+        sorter.binary_insertion(0, 0, length);
+        return sorter.work;
+    }
     let min_run = min_run_length(length);
     let (mut low, mut remaining) = (0, length);
     while remaining != 0 {

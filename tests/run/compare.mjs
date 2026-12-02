@@ -15,6 +15,10 @@
 //             stripping refuses): the JS side is then what `tsc` makes of the file.
 //   close:    numbers that may differ in the last digit, because Rust's math
 //             library computes them: at most two representable numbers apart
+//   libm:     names of functions in `calls` that give the same bits as V8's math
+//             only where V8 is built as on x64. On arm64 (Apple silicon) the C++
+//             compiler fuses multiplications and additions, so JS itself differs
+//             from x64 in the last digit, and these are compared as `close` there.
 //   overflows: endless recursions, as [function, arguments]. Each is run many
 //             times, and the calls afterwards must still give correct results.
 //
@@ -33,7 +37,13 @@ const name = basename(sourcePath, ".ts");
 const load = (path) => import(pathToFileURL(resolve(path)).href);
 
 const cases = JSON.parse(readFileSync(casesPath, "utf8"));
-const { calls, close = {}, stops = {}, messages = [], overflows = [] } = cases;
+const { calls, close = {}, stops = {}, messages = [], overflows = [], libm = [] } = cases;
+if (process.arch !== "x64") {
+  for (const fn of libm) {
+    close[fn] = calls[fn];
+    delete calls[fn];
+  }
+}
 
 // JavaScript that `tsc` makes of the file, for what Node cannot strip.
 function transpiled(path) {
