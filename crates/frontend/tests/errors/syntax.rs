@@ -60,7 +60,7 @@ fn only_part_of_number_is_supported() {
 fn only_part_of_math_is_supported() {
     for (body, message) in [
         ("n = Math.clz32(n);", "`Math.clz32` is not supported"),
-        ("n = Math.LN2;", "`Math.LN2` is not supported"),
+        ("n = Math.MAX_VALUE;", "`Math.MAX_VALUE` is not supported"),
         ("n = Math.PI();", "`Math.PI` is a number, not a function"),
         (
             "const f: number = Math.floor;",
