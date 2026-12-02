@@ -43,6 +43,7 @@ impl Generator {
                 self.math_helpers.insert(IS_SAFE_INTEGER);
                 format!("__is_safe_integer({})", self.whole(value))
             }
+            (Range, [length]) => format!("Array::range({})", self.whole(length)),
             (MaxSafeInteger, _) => "9007199254740991.0".to_string(),
             (MinSafeInteger, _) => "-9007199254740991.0".to_string(),
             (Epsilon, _) => "f64::EPSILON".to_string(),

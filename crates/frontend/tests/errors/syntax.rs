@@ -294,11 +294,25 @@ fn built_in_calls_with_types() {
     for (body, expected) in [
         (
             "Array.isArray(n);",
-            "of `Array`, only `Array.from(items)` is supported",
+            "of `Array`, only `Array.from(items)` and `Array.from({ length: n }, (_, i) => ...)` are \
+             supported",
         ),
         (
             "Array.from(n, n);",
-            "of `Array`, only `Array.from(items)` is supported",
+            "of `Array`, only `Array.from(items)` and `Array.from({ length: n }, (_, i) => ...)` are \
+             supported",
+        ),
+        (
+            "Array.from({ length: n }, (x, i) => i);",
+            "the first parameter of the callback is always `undefined`: write `_`",
+        ),
+        (
+            "Array.from({ length: n, more: n }, (_, i) => i);",
+            "write `{ length: n }` and nothing else",
+        ),
+        (
+            "Array.from({ length: n }, n);",
+            "the second argument must be an arrow function",
         ),
         (
             "document.querySelector<number>(\"p\");",

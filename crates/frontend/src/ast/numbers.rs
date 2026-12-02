@@ -16,6 +16,9 @@ pub enum NumberFn {
     Epsilon,
     /// `value.toFixed(digits)`, which only the checker produces.
     ToFixed,
+    /// The whole numbers from 0 up to the argument, as a list: the frontend
+    /// makes it for `Array.from({ length: n }, ...)`.
+    Range,
 }
 
 impl NumberFn {
@@ -72,6 +75,7 @@ impl NumberFn {
             MinSafeInteger => "Number.MIN_SAFE_INTEGER",
             Epsilon => "Number.EPSILON",
             ToFixed => "toFixed",
+            Range => "Array.from",
         }
     }
 }

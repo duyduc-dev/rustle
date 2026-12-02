@@ -14,6 +14,7 @@ mod array_iter;
 mod array_join;
 mod array_lend;
 mod array_methods;
+mod array_range;
 mod array_search;
 mod array_sort;
 mod array_splice;

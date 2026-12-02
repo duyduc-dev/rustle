@@ -29,6 +29,11 @@ impl Checker {
         if func == Convert {
             return self.number_conversion(&args[0]);
         }
+        if func == Range {
+            let length = self.expect(&args[0], &Type::Number)?;
+            let ty = Type::Array(Box::new(Type::I32), ast::Access::Full);
+            return Some(number_op(ty, Range, vec![length]));
+        }
         // Every argument is checked before giving up on any of them.
         let checked: Vec<Option<typed::Expr>> = args
             .iter()

@@ -829,6 +829,17 @@ greet(__default0());  // a call inside the file that leaves the argument out
   so for a type [with `null` or `undefined`](#exports-that-may-be-empty).
 - Not supported: defaults of arrow functions.
 
+## `Array.from({ length: n }, ...)`
+
+```ts
+const squares: number[] = Array.from({ length: 5 }, (_, i) => i * i);
+```
+
+is `range(5).map(...)`: the numbers 0 to `n - 1`, each made into an item. The first
+parameter must be named with a leading `_`, since JS passes `undefined` there. A
+length that is not a whole number from 0 up stops the program (JS throws a
+`RangeError`). `Array.from({ length: n })` without a callback is not supported.
+
 ## Rest parameters
 
 ```ts

@@ -266,6 +266,11 @@ fn push_many() {
 }
 
 #[test]
+fn array_from_length() {
+    check("tests/run/array_from_length.ts");
+}
+
+#[test]
 fn list_extremes() {
     check("tests/run/list_extremes.ts");
 }
