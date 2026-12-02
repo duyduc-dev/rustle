@@ -13,6 +13,30 @@ impl Checker {
             ty: declared.clone(),
             kind: self.variable_kind(id, name),
         };
+        self.narrowed_read(id, declared, variable)
+    }
+
+    /// A top-level variable, which a check may have narrowed too.
+    pub(crate) fn read_global(&mut self, name: &str) -> Option<typed::Expr> {
+        // Unknown if its first value was wrong, which has been reported.
+        let declared = self.globals.get(name)?.clone();
+        let variable = typed::Expr {
+            ty: declared.clone(),
+            kind: typed::ExprKind::Global(name.to_string()),
+        };
+        Some(match self.global_ids.get(name).copied() {
+            Some(id) => self.narrowed_read(id, declared, variable),
+            None => variable,
+        })
+    }
+
+    /// `variable`, of the type `declared`, as what a check says it can hold.
+    fn narrowed_read(
+        &mut self,
+        id: BindingId,
+        declared: Type,
+        variable: typed::Expr,
+    ) -> typed::Expr {
         let Some(kinds) = self.narrowed.get(&id) else {
             return variable;
         };
@@ -42,6 +66,10 @@ impl Checker {
                 ty: self.variables[id].clone(),
                 kind: self.variable_kind(*id, name),
             }),
+            ExprKind::Global(name) => Some(typed::Expr {
+                ty: self.globals.get(name)?.clone(),
+                kind: typed::ExprKind::Global(name.clone()),
+            }),
             _ => self.value(expr, expected),
         }
     }
@@ -53,7 +81,7 @@ impl Checker {
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
         match &expr.kind {
-            ExprKind::Variable { .. } => self.raw(expr, expected),
+            ExprKind::Variable { .. } | ExprKind::Global(_) => self.raw(expr, expected),
             _ => self.either(expr, expected),
         }
     }

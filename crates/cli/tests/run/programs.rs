@@ -59,6 +59,15 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn global_narrowing_matches_js() {
+    compare_with_js(
+        "tests/run/global_narrowing.ts",
+        "tests/run/global_narrowing.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn math_exact_matches_js() {
     compare_with_js("tests/run/math_exact.ts", "tests/run/math_exact.cases.json");
 }

@@ -41,7 +41,10 @@ impl Checker {
         let outer_narrowed = self.narrowed.clone();
         // It may run later. Only variables that are never reassigned are still
         // what a check outside found them to be.
-        self.narrowed = narrow::without(&outer_narrowed, &self.reassigned);
+        // The closure may run when a top-level variable has changed.
+        let mut forgotten = self.reassigned.clone();
+        forgotten.extend(self.global_ids.values().copied());
+        self.narrowed = narrow::without(&outer_narrowed, &forgotten);
 
         self.variables.extend(types.iter().flatten().cloned());
         let before = self.errors.len();

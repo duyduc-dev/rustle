@@ -18,6 +18,8 @@ impl Checker {
         // The loop body may run again after any of its assignments.
         let mut in_body = HashSet::new();
         narrow::assigned(body, &mut in_body);
+        // Any of its calls may change a top-level variable, in an earlier turn.
+        in_body.extend(self.global_ids.values().copied());
         let step = self.counter_step(init, update, &in_body);
         let (mut init, rebind) = self.loop_init(init, &in_body);
         let counter =

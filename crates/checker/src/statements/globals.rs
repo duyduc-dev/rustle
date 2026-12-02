@@ -15,6 +15,7 @@ impl Checker {
         op: AssignOp,
         value: &ast::Expr,
     ) -> Option<typed::StmtKind> {
+        let source = value;
         // The first assignment of a variable that writes no type declares it.
         if let Some(constant) = self.untyped_globals.remove(name) {
             let literal = constant && self.is_literal_text(value);
@@ -22,7 +23,7 @@ impl Checker {
             if literal {
                 self.literal_globals.insert(name.to_string());
             }
-            self.globals.insert(name.to_string(), value.ty.clone());
+            self.declare_global(name, value.ty.clone());
             return Some(typed::StmtKind::AssignGlobal {
                 name: name.to_string(),
                 value,
@@ -51,6 +52,10 @@ impl Checker {
             };
             expressions::updated(current, &target, op, added)
         };
+        // What it holds now is what the value says.
+        if let Some(id) = self.global_ids.get(name).copied() {
+            self.note_assigned(id, source, Some(&value));
+        }
         Some(typed::StmtKind::AssignGlobal {
             name: name.to_string(),
             value,

@@ -65,7 +65,7 @@ impl Checker {
             Some(Type::Union(members)) => members.contains(&Type::I32).then_some(&Type::I32),
             other => other,
         };
-        match &expr.kind {
+        let checked = match &expr.kind {
             ExprKind::Null
             | ExprKind::Undefined
             | ExprKind::NullOrUndefined
@@ -118,11 +118,7 @@ impl Checker {
                 self.binary(expr.pos, *op, left, right, expected)
             }
             ExprKind::Member { object, property } => self.member(expr.pos, object, property),
-            ExprKind::Global(name) => Some(typed::Expr {
-                // Unknown if its first value was wrong, which has been reported.
-                ty: self.globals.get(name)?.clone(),
-                kind: typed::ExprKind::Global(name.clone()),
-            }),
+            ExprKind::Global(name) => self.read_global(name),
             ExprKind::Optional {
                 object,
                 id,
@@ -141,7 +137,10 @@ impl Checker {
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
             ExprKind::Index { object, index } => self.index(expr.pos, object, index),
             ExprKind::ObjectView { object, values } => self.object_view(expr.pos, object, *values),
-        }
+        }?;
+        // What ran just now may have changed a top-level variable.
+        self.note_code_ran(&checked);
+        Some(checked)
     }
 
     /// A value written out in the source.

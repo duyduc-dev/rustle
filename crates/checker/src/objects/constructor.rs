@@ -44,6 +44,7 @@ impl Checker {
             None => {
                 self.forget_variables();
                 self.variables.clear();
+                self.add_global_variables();
                 self.reassigned.clear();
                 self.narrowed.clear();
                 self.shared.clear();

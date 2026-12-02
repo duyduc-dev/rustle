@@ -51,6 +51,11 @@ fn check(source: &str) {
 }
 
 #[test]
+fn global_narrowing() {
+    check("tests/run/global_narrowing.ts");
+}
+
+#[test]
 fn lowercase_type_names_do_not_make_rustc_warn() {
     let rust = generated("tests/run/lowercase_types.ts");
     assert!(rust.contains("non_camel_case_types"), "{rust}");

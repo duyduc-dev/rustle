@@ -183,10 +183,6 @@ fn top_level_variables_are_checked() {
     };
     for (body, message) in [
         ("n = held.id;", "`held` may be `null`"),
-        (
-            "if (held !== null) { n = held.id; }",
-            "`held` may be `null`",
-        ),
         ("n = fixed.id;", "`fixed` may be `null`"),
         ("total = n;", "expected `i32`, found `number`"),
         (
@@ -207,7 +203,7 @@ fn top_level_variables_are_checked() {
         }
     }
     expect_accepted(&source(
-        "if (fixed !== null) { n = fixed.id; } const copy: Item | null = held; if (copy !== null) { n = copy.id; } \
+        "if (fixed !== null) { n = fixed.id; } if (held !== null) { n = held.id; } const copy: Item | null = held; if (copy !== null) { n = copy.id; } \
          held = { id: 1 }; held = null; total += 1; total++; n = (held ?? fixed ?? { id: 2 }).id; \
          const later: () => void = (): void => { if (fixed !== null) { total = fixed.id; } }; later();",
     ));

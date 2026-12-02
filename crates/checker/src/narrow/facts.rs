@@ -5,8 +5,10 @@ use crate::narrow::Kinds;
 use crate::narrow::Narrowed;
 use crate::narrow::both;
 use crate::narrow::can_narrow;
+use crate::narrow::drop_globals;
 use crate::narrow::either;
 use crate::narrow::kinds_of;
+use crate::narrow::may_run_code;
 use crate::narrow::tag_kind;
 use crate::state::Checker;
 use crate::typed;
@@ -52,15 +54,22 @@ impl Checker {
                 right,
             } => {
                 // `x === null` or `x.kind === "..."`, either way around.
-                let facts = match (&left.kind, &right.kind) {
-                    (
-                        ExprKind::Variable { id, .. },
-                        ExprKind::Null | ExprKind::Undefined | ExprKind::NullOrUndefined,
+                let nothing = |expr: &ast::Expr| {
+                    matches!(
+                        expr.kind,
+                        ExprKind::Null | ExprKind::Undefined | ExprKind::NullOrUndefined
                     )
-                    | (ExprKind::Null | ExprKind::Undefined, ExprKind::Variable { id, .. }) => {
-                        self.check_of(*id, Kinds::from([Kind::Null]))
-                    }
-                    _ => match kind_test(left, right) {
+                };
+                let target = if nothing(right) {
+                    self.narrowing_id(left)
+                } else if nothing(left) {
+                    self.narrowing_id(right)
+                } else {
+                    None
+                };
+                let facts = match target {
+                    Some(id) => self.check_of(id, Kinds::from([Kind::Null])),
+                    None => match kind_test(left, right) {
                         Some((object, tag)) => self.kind_facts(object, &tag),
                         None => return Facts::default(),
                     },
@@ -75,7 +84,7 @@ impl Checker {
                 tag,
                 negated,
             } => {
-                let ExprKind::Variable { id, .. } = value.kind else {
+                let Some(id) = self.narrowing_id(value) else {
                     return Facts::default();
                 };
                 let facts = self.check_of(id, Kinds::from([tag_kind(*tag)]));
@@ -85,18 +94,28 @@ impl Checker {
                 op: UnaryOp::Not,
                 operand,
             } => self.facts(operand).negated(),
-            ExprKind::Variable { id, .. } => self.truthy_facts(*id),
+            ExprKind::Variable { .. } | ExprKind::Global(_) => match self.narrowing_id(condition) {
+                Some(id) => self.truthy_facts(id),
+                None => Facts::default(),
+            },
             ExprKind::Binary {
                 op: BinaryOp::And,
                 left,
                 right,
             } => {
                 let (a, b) = (self.facts(left), self.facts(right));
+                // What `a` proved about a global does not last through a `b` that
+                // runs the program's code.
+                let a_true = if may_run_code(right) {
+                    drop_globals(&a.when_true)
+                } else {
+                    a.when_true.clone()
+                };
                 // False because `a` was false, or `a` true and `b` false.
-                let right_failed = both(&a.when_true, &b.when_false);
+                let right_failed = both(&a_true, &b.when_false);
                 Facts {
                     when_false: either(&a.when_false, &right_failed),
-                    when_true: both(&a.when_true, &b.when_true),
+                    when_true: both(&a_true, &b.when_true),
                 }
             }
             ExprKind::Binary {
@@ -105,11 +124,16 @@ impl Checker {
                 right,
             } => {
                 let (a, b) = (self.facts(left), self.facts(right));
+                let a_false = if may_run_code(right) {
+                    drop_globals(&a.when_false)
+                } else {
+                    a.when_false.clone()
+                };
                 // True because `a` was true, or `a` false and `b` true.
-                let right_passed = both(&a.when_false, &b.when_true);
+                let right_passed = both(&a_false, &b.when_true);
                 Facts {
                     when_true: either(&a.when_true, &right_passed),
-                    when_false: both(&a.when_false, &b.when_false),
+                    when_false: both(&a_false, &b.when_false),
                 }
             }
             _ => Facts::default(),
@@ -118,7 +142,7 @@ impl Checker {
 
     /// The facts from `object.kind === tag`.
     pub(crate) fn kind_facts(&self, object: &ast::Expr, tag: &str) -> Facts {
-        let ExprKind::Variable { id, .. } = object.kind else {
+        let Some(id) = self.narrowing_id(object) else {
             return Facts::default();
         };
         let declared = match self.variables.get(&id) {

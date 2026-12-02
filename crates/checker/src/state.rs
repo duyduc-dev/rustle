@@ -31,6 +31,8 @@ pub(crate) struct Checker {
     pub(crate) signatures: HashMap<String, Signature>,
     /// The types of the variables at the top of the file.
     pub(crate) globals: HashMap<String, Type>,
+    /// The id each top-level variable is narrowed by (see `narrow::is_global_id`).
+    pub(crate) global_ids: HashMap<String, BindingId>,
     /// Those that write no type and have no value yet, with whether each is a
     /// `const`.
     pub(crate) untyped_globals: HashMap<String, bool>,
@@ -115,5 +117,6 @@ impl Checker {
             .iter()
             .map(|param| (param.id, param.ty.clone()))
             .collect();
+        self.add_global_variables();
     }
 }

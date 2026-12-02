@@ -438,9 +438,25 @@ fn add() -> i32 {
   Each may use only the variables above it. A function called from there that
   reaches a later one **stops** the program, where JS throws a `ReferenceError`.
 - A function that uses a `const` begins by copying it into a local, so that a
-  check can narrow it, as in TS. A `let` is read each time and cannot be
-  narrowed, because any call might change it: copy it into a `const` first.
-  TypeScript is more lenient about this.
+  check can narrow it, as in TS. A `let` is read each time, and a check narrows it
+  **until something could change it**: a call of a function, method or callback of
+  yours, a `new`, the next turn of a loop, or an arrow function that runs later.
+  After that it is `T | null` again, and the error says to copy it into a `const`
+  or give a fallback with `??`. `console`, `Math`, and the methods of strings and
+  arrays that take no function do not count. A getter or setter that changes a
+  `let` is not seen.
+
+  ```ts
+  let current: Item | null = null;
+  function show(): i32 {
+    if (current !== null) {
+      const id: i32 = current.id;   // narrowed
+      reset();                      // may change `current`
+      return id + (current === null ? 1 : 0);
+    }
+    return 0;
+  }
+  ```
 - A loop that cannot give a `let` another value reads it once, before it starts:
   one that assigns it, calls anything of yours, makes an arrow function or changes
   the page reads it each time. In a loop over an array this was about 4x faster.

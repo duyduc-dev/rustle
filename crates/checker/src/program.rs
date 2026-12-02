@@ -21,6 +21,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         file: String::new(),
         signatures,
         globals: HashMap::new(),
+        global_ids: HashMap::new(),
         untyped_globals: HashMap::new(),
         literal_globals: HashSet::new(),
         failed: HashSet::new(),
@@ -46,7 +47,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     for global in &program.globals {
         match &global.ty {
             Annotation::Written(ty) => {
-                checker.globals.insert(global.name.clone(), ty.clone());
+                checker.declare_global(&global.name, ty.clone());
             }
             Annotation::FromValue { constant } => {
                 checker

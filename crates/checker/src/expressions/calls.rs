@@ -10,6 +10,13 @@ use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 impl Checker {
     /// A call whose result is ignored.
     pub(crate) fn call_statement(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let checked = self.call_statement_kind(expr)?;
+        // What ran just now may have changed a top-level variable.
+        self.note_code_ran(&checked);
+        Some(checked)
+    }
+
+    fn call_statement_kind(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         match &expr.kind {
             // A method may return nothing, which only a statement allows.
             ExprKind::MethodCall {

@@ -7,6 +7,7 @@ mod callbacks;
 mod closures;
 mod collections;
 mod functions;
+mod global_narrowing;
 mod inference;
 mod modules;
 mod nullable;
