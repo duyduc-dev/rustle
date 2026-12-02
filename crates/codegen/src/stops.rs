@@ -91,6 +91,18 @@ thread_local! {
 /// instance.
 // Calls from JavaScript cannot overlap here: this program has no listeners.
 pub fn enter() {
+    report_pending();
+    // A stop that the engine cut off inside the panic machinery leaves it marked as
+    // "busy": every later stop of this instance would be silent. A healthy instance
+    // is never `panicking()` here. Refuse the call, and the next one gets the fresh
+    // instance that is scheduled.
+    if std::thread::panicking() {
+        wasm_bindgen::handler::schedule_reinit();
+        let message = "tsrs stopped: an earlier stop was cut off by the engine's limit on \
+                       nested calls, so this call was not run: call again";
+        console_error(message);
+        wasm_bindgen::throw_str(message);
+    }
     IN_CALL.with(|in_call| {
         if in_call.replace(true) {
             wasm_bindgen::handler::schedule_reinit();
@@ -130,6 +142,30 @@ __FILES__
 const LINES: &[(u32, u32)] = &[
 __LINES__];
 
+use std::cell::RefCell;
+
+thread_local! {
+    /// The report of a stop, until it has been shown.
+    static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The line of the generated Rust that a stop was at, until it has been shown.
+    static PENDING_LINE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Shows the report of a stop that was cut off before it was shown. A call that is
+/// nearly at the engine's limit cannot call `console.error`, and gets a bare
+/// `RangeError` instead. If even the message was cut off, the place is shown.
+pub fn report_pending() {
+    let line = PENDING_LINE.take();
+    if let Some(report) = PENDING.with(|pending| pending.take()) {
+        console_error(&report);
+    } else if let Some(line) = line {
+        console_error(&format!(
+            "tsrs stopped at {}: the engine's limit on nested calls cut off the report",
+            source_place(line)
+        ));
+    }
+}
+
 __CALLS__
 /// Runs when the module is loaded, and again each time it is replaced.
 #[wasm_bindgen(start)]
@@ -137,6 +173,8 @@ fn __tsrs_start() {
 __ON_START__
     // A "panic hook" runs when Rust stops the program, like a last-chance `catch`.
     std::panic::set_hook(Box::new(|info| {
+        // The least that is worth keeping, taken before anything else: where.
+        PENDING_LINE.set(info.location().map(|location| location.line()));
         let place = info
             .location()
             // Only places in the generated file can be traced to the source.
@@ -144,7 +182,14 @@ __ON_START__
             .map(|location| format!(" at {}", source_place(location.line())))
             .unwrap_or_default();
         let reason = info.payload_as_str().unwrap_or("unknown error");
-        console_error(&format!("tsrs stopped{place}: {reason}__RESTARTS__"));
+        let report = format!("tsrs stopped{place}: {reason}__RESTARTS__");
+        // Kept before it is shown: the engine's limit on nested calls may cut this
+        // call off while it calls into JavaScript, and then it is shown by the
+        // next call (see `report_pending`).
+        PENDING.with(|pending| pending.replace(Some(report.clone())));
+        console_error(&report);
+        PENDING.with(|pending| pending.take());
+        PENDING_LINE.set(None);
 __ON_STOP__
         // A stop leaves the memory of this Wasm instance in a bad state, so the
         // next call from JavaScript gets a fresh instance.

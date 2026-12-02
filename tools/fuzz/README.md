@@ -140,9 +140,8 @@ node tools/fuzz/page_check.mjs "$(mktemp -d)" http://127.0.0.1:8080 '{"totalArea
 
 ## The engine's limit on nested calls (B3)
 
-`stack_edge.ts` and `stack_edge.mjs` count the stops that lose their report just
-short of the limit, for each `--stack-size`. Measured on 2026-12-02: with 350 KB or
-less, 34 of 61 depths near the limit lose it (31 also lose the next call's); with
-400 KB or more, almost none; from inside JavaScript that is itself nearly at its
-limit, about 9 of 101 calls lose it at the default size. The cause is the call into
-JavaScript, not the message (see the B3 row in `docs/STATUS.md`).
+`tests/run/stack_edge.mjs` (run by `stops_near_the_call_limit_are_reported`, with stacks
+of 150, 300 and 984 KB) ends deep calls in an ordinary stop, 0 to 60 calls below the
+limit, and checks that no stop is silent. Before the fix, 34 of 61 pairs of stops at the
+small stack sizes had a report missing; now none have. Run it by hand with
+`node --stack-size=N tests/run/stack_edge.mjs build/stack_edge/pkg`.

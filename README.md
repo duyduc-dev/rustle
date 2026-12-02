@@ -2290,9 +2290,26 @@ about 1.5x on `fib`.
 JS engines allow only some thousands of nested calls, here as in plain JS. Their
 limit may cut off a call while it is reporting why it stopped, and Rust can then
 report nothing more in that instance. So `__stack_check()` asks for a fresh
-instance before it stops. Other errors do not: if one happens just short of the
-engine's limit, the next call may stop with a bare `unreachable` if it fails too.
-The call after that has a fresh instance.
+instance before it stops. Other errors cannot ask for one, and a stop just short of the
+engine's limit can be cut off in three places:
+
+1. **Before it starts** (inside the standard library's own panic code, or the
+   program's own recursion): there is no stop to report, only the engine's `RangeError`,
+   as for any call that goes too deep. The next call works.
+2. **After the hook began**, while it formats the report or calls `console.error`. The
+   hook keeps the report first (and, before anything else, the line) and the next call
+   shows it when it starts (`report_pending`), when there is room again.
+3. **Inside the standard library's "panic in progress" code**, which leaves the instance
+   marked as busy, so that any later stop of it would be silent. The next call sees
+   this (`std::thread::panicking()` is true at its start, which never happens on a
+   healthy instance), shows what was kept, and **refuses to run**: it throws
+   `tsrs stopped: an earlier stop was cut off by the engine's limit on nested calls, so
+   this call was not run: call again`. The call after that has a fresh instance.
+
+Before this, 34 of 61 pairs of stops at the small stack sizes (150 and 300 KB, which is
+what a call made from deep inside other code has) lost their report, and 31 of the
+second calls were silent; now no stop is silent (`tests/run/stack_edge.mjs`). A page
+program's listeners have their own report from the JavaScript side.
 
 **Calls that are cut off.** When the engine ends a call with `RangeError`, or
 memory runs out inside Wasm, Rust gets no chance to clean up, and the memory the

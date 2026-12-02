@@ -120,6 +120,22 @@ fn weak_refs_leave_no_cycle() {
     );
 }
 
+/// A stop just short of the engine's limit on nested calls still gets its report.
+/// The small stacks are where it was lost; the default is checked too.
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn stops_near_the_call_limit_are_reported() {
+    let (root, name, work_dir) = super::build("tests/run/stack_edge.ts", &[]);
+    for stack in ["--stack-size=150", "--stack-size=300", "--stack-size=984"] {
+        super::run(
+            std::process::Command::new("node")
+                .arg(stack)
+                .arg(root.join("tests/run/stack_edge.mjs"))
+                .arg(work_dir.join("build").join(&name).join("pkg")),
+        );
+    }
+}
+
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn stop_state_matches_js() {
