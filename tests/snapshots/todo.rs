@@ -203,20 +203,24 @@ fn main() {
     // from todo.ts:101
     allow(button.clone(), input.clone());
     // from todo.ts:103
-    input.on("input", {
-        let button = button.clone();
-        let input = input.clone();
+    let _ = { let __target = &input; __target.on("input", {
+        let button = button.downgrade();
+        let input = input.downgrade();
         Rc::new(move || {
+            let button = button.upgrade();
+            let input = input.upgrade();
             // from todo.ts:104
             allow(button.clone(), input.clone());
         })
-    });
+    }); __target.keep(&button); __target.keep(&input); };
     // from todo.ts:106
-    input.on_keydown({
+    let _ = { let __target = &input; __target.on_keydown({
         let list = Rc::clone(&list);
-        let input = input.clone();
-        let button = button.clone();
+        let input = input.downgrade();
+        let button = button.downgrade();
         Rc::new(move |event: KeyboardEvent| {
+            let input = input.upgrade();
+            let button = button.upgrade();
             // from todo.ts:107
             if event.key() == "Enter" {
                 // from todo.ts:108
@@ -227,13 +231,15 @@ fn main() {
                 allow(button.clone(), input.clone());
             }
         })
-    });
+    }); __target.keep(&input); __target.keep(&button); };
     // from todo.ts:113
-    button.on("click", {
+    let _ = { let __target = &button; __target.on("click", {
         let list = Rc::clone(&list);
-        let input = input.clone();
-        let button = button.clone();
+        let input = input.downgrade();
+        let button = button.downgrade();
         Rc::new(move || {
+            let input = input.upgrade();
+            let button = button.upgrade();
             // from todo.ts:114
             list.add(input.value());
             // from todo.ts:115
@@ -241,5 +247,5 @@ fn main() {
             // from todo.ts:116
             allow(button.clone(), input.clone());
         })
-    });
+    }); __target.keep(&input); __target.keep(&button); };
 }

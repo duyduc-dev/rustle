@@ -10,6 +10,10 @@ pub const WEB: &[(&str, &str)] = &[
         include_str!("../../../../rt-web/src/web/relations.rs"),
     ),
     (
+        "__web/weak.rs",
+        include_str!("../../../../rt-web/src/web/weak.rs"),
+    ),
+    (
         "__web/timers.rs",
         include_str!("../../../../rt-web/src/web/timers.rs"),
     ),

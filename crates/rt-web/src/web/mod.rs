@@ -23,6 +23,7 @@ mod style;
 mod text;
 mod timers;
 mod tree;
+mod weak;
 
 // What the modules share among themselves, reached as `super::name`.
 use crate::__js::{str_from_js, str_to_js};

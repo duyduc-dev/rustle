@@ -84,15 +84,34 @@ impl Generator {
                 self.append_property(property, element, value)
             }
             (DomOp::Listen { event, with_event }, [element, listener]) => {
+                let held = self.held_elements(listener);
                 let element = self.borrowed(element);
-                let listener = self.expression(listener);
-                if with_event && event == EventKind::Submit {
-                    format!("{element}.on_submit({listener})")
-                } else if with_event {
-                    format!("{element}.on_{}({listener})", event_name(event))
-                } else {
-                    format!("{element}.on(\"{}\", {listener})", event_name(event))
+                if let (ExprKind::Arrow(arrow), false) = (&listener.kind, held.is_empty()) {
+                    self.weak_arrow = Some((arrow.id, held.clone()));
                 }
+                let listener = self.expression(listener);
+                let call = |target: &str| {
+                    if with_event && event == EventKind::Submit {
+                        format!("{target}.on_submit({listener})")
+                    } else if with_event {
+                        format!("{target}.on_{}({listener})", event_name(event))
+                    } else {
+                        format!("{target}.on(\"{}\", {listener})", event_name(event))
+                    }
+                };
+                if held.is_empty() {
+                    return call(&element);
+                }
+                // The element with the listener keeps the elements that the
+                // closure holds weakly, where JavaScript can see them.
+                let keeps: String = held
+                    .iter()
+                    .map(|name| format!(" __target.keep(&{name});"))
+                    .collect();
+                format!(
+                    "{{ let __target = &{element}; {};{keeps} }}",
+                    call("__target")
+                )
             }
             (DomOp::Key, [event]) => format!("{}.key()", self.borrowed(event)),
             (DomOp::KeyFlag(flag), [event]) => {
@@ -130,5 +149,21 @@ impl Generator {
         } else {
             format!("{{\n    let __element = {target};\n    {line};\n}}")
         }
+    }
+}
+
+impl Generator {
+    /// The elements that a listener written out as an arrow function takes from
+    /// around it: they are held weakly. Only variables that nothing assigns to.
+    fn held_elements(&self, listener: &Expr) -> Vec<String> {
+        let ExprKind::Arrow(arrow) = &listener.kind else {
+            return Vec::new();
+        };
+        arrow
+            .captures
+            .iter()
+            .filter(|capture| matches!(capture.ty, Type::Element | Type::Input) && !capture.shared)
+            .map(|capture| crate::names::rust_name(&capture.name))
+            .collect()
     }
 }

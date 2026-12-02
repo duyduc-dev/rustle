@@ -182,7 +182,7 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 | B4 | **Fixed 2026-12-02.** A top-level `let` could not be narrowed by a check | a function may change it between the check and the use | narrowed now until a call that runs the program's code, a `new`, a loop turn or a closure; 21 calls match JS; a getter or setter that changes a `let` is not seen |
 | B5 | **Measured and made visible 2026-12-02; the restart itself stays.** After a stop the top-level variables start again, where JS would keep them (a program with `counter`, `label` and `history` went from `bumped 203 / 203 / 3` in JS to `bumped 1 / 1 / 1` in Wasm) | A stop is a Wasm trap, with no unwinding: leaked memory, a `RefCell` possibly still borrowed and a stack pointer left deep make the old instance untrustworthy | The report of a program without a page now ends with `(the top-level variables start again from their first values)`. Keeping some variables across the stop was rejected: it leaves a state that neither JS nor a fresh start has |
 | B6 | **Fixed 2026-12-02 (3 steps), with limits.** Objects that refer to each other in a cycle are collected between calls: the runtime collector (`rt-core`), registration of the types that can refer to themselves, a collection when any call ends (also a listener or a timer in a page), also through `Map`, `Set` and `Record`. Memory after a warm-up call grew 0.0 MB over 3,100 calls in Node and over 40 clicks in Chrome (before: about 25 MB per 1,000 trees). Still kept: a cycle through a function value or a never-`null` field. Cost: `buildTrees` +10%, `walkList` +40% | `Rc` counts never reach 0 in a cycle | `WeakRef` would free a cycle through a closure: not built |
-| B7 | A listener that holds an element of its own part of the page keeps that part alive after removal | the listener and the element point at each other | free the listener when its element is removed |
+| B7 | **Fixed 2026-12-02 for what a listener captures directly.** A listener that held its row, another element of the row, or an input that reads its own value kept the whole part of the page alive after removal (30,000 DOM nodes per 10,000 removed rows, still so after B6) | Rust's handle to an element is a strong root for JavaScript, and the element holds the listener that holds the handle: a cycle that neither collector sees | an inline listener holds its elements weakly (`WeakRef`) and the element it is on holds them (`keep`), so JavaScript sees one graph; 0 nodes kept in all 5 shapes. Not covered: elements reached through `this`, an object, a variable holding the listener, or a timer |
 
 Not bugs, but in the same list: `console.log` of a `Record` is refused (it would
 print as a `Map`); `Object.entries`, `delete r[k]` and `k in r` are not
@@ -211,9 +211,9 @@ to surprise:
 - `**` with an exponent other than 2 or 0.5 calls JavaScript.
 - The page support is partial: no `children`; only keyboard and `submit`
   listeners receive an event, and a click listener cannot ask what was clicked.
-- A listener that holds an element of its own part of the page keeps that part
-  alive, also after removal. Holding an `id` instead avoids it, except for an
-  input that reads its own value.
+- A listener that holds an element **through** `this`, an object, a variable that holds
+  the listener, or a timer still keeps that element alive, also after removal (see
+  the README, "Elements that a listener holds").
 - DOM-heavy code is slower than plain JS (see [DOM](../README.md#dom)).
 - `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
   guards against it in `rt-web`. Check again when upgrading; the author may want

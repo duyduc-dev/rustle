@@ -49,6 +49,9 @@ impl Generator {
         if let Some(index) = index {
             self.line(&format!("let {index} = f64::from(__index);"));
         }
+        for line in std::mem::take(&mut self.closure_preamble) {
+            self.line(&line);
+        }
         self.depth -= 1;
         self.stack_check(&arrow_key(arrow));
         self.share_parameters(&arrow.params);

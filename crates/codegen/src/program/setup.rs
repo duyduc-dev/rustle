@@ -59,6 +59,8 @@ impl Generator {
             recursive: recursion::functions_to_check(program),
             cyclic_types,
             gc_types,
+            weak_arrow: None,
+            closure_preamble: Vec::new(),
             traced_types,
             in_constructor: false,
             this_is_local: false,

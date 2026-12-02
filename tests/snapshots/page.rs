@@ -309,11 +309,12 @@ fn clicking(r#box: HTMLElement, log: Rc<Log>) {
     // from page.ts:153
     let made: Rc<Cell<i32>> = Rc::new(Cell::new(0));
     // from page.ts:154
-    make(Str::ascii("button"), Str::ascii("more"), r#box.clone()).on("click", {
+    let _ = { let __target = &make(Str::ascii("button"), Str::ascii("more"), r#box.clone()); __target.on("click", {
         let made = Rc::clone(&made);
-        let r#box = r#box.clone();
+        let r#box = r#box.downgrade();
         let log = Rc::clone(&log);
         Rc::new(move || {
+            let r#box = r#box.upgrade();
             // from page.ts:155
             made.set(made.get() + 1);
             // from page.ts:156
@@ -328,7 +329,7 @@ fn clicking(r#box: HTMLElement, log: Rc<Log>) {
                 })
             });
         })
-    });
+    }); __target.keep(&r#box); };
     // from page.ts:162
     let twice: HTMLElement = make(Str::ascii("button"), Str::ascii("twice"), r#box.clone());
     // from page.ts:163
@@ -350,13 +351,14 @@ fn clicking(r#box: HTMLElement, log: Rc<Log>) {
     // from page.ts:170
     let holder: HTMLElement = make(Str::ascii("div"), Str::ascii(""), r#box.clone());
     // from page.ts:171
-    make(Str::ascii("button"), Str::ascii("remove"), holder.clone()).on("click", {
-        let holder = holder.clone();
+    let _ = { let __target = &make(Str::ascii("button"), Str::ascii("remove"), holder.clone()); __target.on("click", {
+        let holder = holder.downgrade();
         Rc::new(move || {
+            let holder = holder.upgrade();
             // from page.ts:172
             holder.set_text_content(Str::ascii("gone"));
         })
-    });
+    }); __target.keep(&holder); };
 }
 
 // from page.ts:176
@@ -492,29 +494,32 @@ fn inputs(r#box: HTMLElement, log: Rc<Log>) {
     // from page.ts:248
     let seen: Array<KeyboardEvent> = Array::new();
     // from page.ts:249
-    input.on("input", {
+    let _ = { let __target = &input; __target.on("input", {
         let log = Rc::clone(&log);
-        let input = input.clone();
+        let input = input.downgrade();
         Rc::new(move || {
+            let input = input.upgrade();
             // from page.ts:250
             log.line(Str::concat(&[&Str::ascii("input "), &input.value()]));
         })
-    });
+    }); __target.keep(&input); };
     // from page.ts:252
-    input.on("change", {
+    let _ = { let __target = &input; __target.on("change", {
         let log = Rc::clone(&log);
-        let input = input.clone();
+        let input = input.downgrade();
         Rc::new(move || {
+            let input = input.upgrade();
             // from page.ts:253
             log.line(Str::concat(&[&Str::ascii("change "), &input.value()]));
         })
-    });
+    }); __target.keep(&input); };
     // from page.ts:255
-    input.on_keydown({
+    let _ = { let __target = &input; __target.on_keydown({
         let seen = seen.clone();
         let log = Rc::clone(&log);
-        let input = input.clone();
+        let input = input.downgrade();
         Rc::new(move |event: KeyboardEvent| {
+            let input = input.upgrade();
             // from page.ts:256
             seen.push(event.clone());
             // from page.ts:257
@@ -522,7 +527,7 @@ fn inputs(r#box: HTMLElement, log: Rc<Log>) {
             // from page.ts:258
             log.line(Str::concat(&[&describe(event.clone()), &Str::ascii(" first "), &first.key(), &Str::ascii(" of "), &Str::from(seen.length()), &Str::ascii(": "), &input.value()]));
         })
-    });
+    }); __target.keep(&input); };
     // from page.ts:260
     input.on("keydown", {
         let log = Rc::clone(&log);
@@ -532,32 +537,35 @@ fn inputs(r#box: HTMLElement, log: Rc<Log>) {
         })
     });
     // from page.ts:263
-    check.on("click", {
+    let _ = { let __target = &check; __target.on("click", {
         let log = Rc::clone(&log);
-        let check = check.clone();
+        let check = check.downgrade();
         Rc::new(move || {
+            let check = check.upgrade();
             // from page.ts:264
             log.line(Str::concat(&[&Str::ascii("click "), &Str::from(check.checked())]));
         })
-    });
+    }); __target.keep(&check); };
     // from page.ts:266
-    check.on("input", {
+    let _ = { let __target = &check; __target.on("input", {
         let log = Rc::clone(&log);
-        let check = check.clone();
+        let check = check.downgrade();
         Rc::new(move || {
+            let check = check.upgrade();
             // from page.ts:267
             log.line(Str::concat(&[&Str::ascii("input "), &Str::from(check.checked())]));
         })
-    });
+    }); __target.keep(&check); };
     // from page.ts:269
-    check.on("change", {
+    let _ = { let __target = &check; __target.on("change", {
         let log = Rc::clone(&log);
-        let check = check.clone();
+        let check = check.downgrade();
         Rc::new(move || {
+            let check = check.upgrade();
             // from page.ts:270
             log.line(Str::concat(&[&Str::ascii("change "), &Str::from(check.checked())]));
         })
-    });
+    }); __target.keep(&check); };
     // from page.ts:273
     r#box.on_keydown({
         let log = Rc::clone(&log);
@@ -592,16 +600,17 @@ fn field(id: Str) {
     // from page.ts:286
     holder.append_child(&input);
     // from page.ts:287
-    input.on("change", {
+    let _ = { let __target = &input; __target.on("change", {
         let id = id.clone();
-        let input = input.clone();
+        let input = input.downgrade();
         Rc::new(move || {
+            let input = input.upgrade();
             // from page.ts:288
             let note: HTMLElement = find(Str::ascii("host"));
             // from page.ts:289
             note.set_text_content(Str::concat(&[&note.text_content(), &Str::concat(&[&Str::ascii("["), &id, &Str::literal(11, " changed to "), &input.value(), &Str::ascii("]")])]));
         })
-    });
+    }); __target.keep(&input); };
 }
 
 // from page.ts:293
@@ -712,15 +721,16 @@ fn printing(r#box: HTMLElement) {
     // from page.ts:335
     __console::call(__console::Method::Log, &[&bigger, &rows.copy().reverse()]);
     // from page.ts:336
-    input.on_keydown({
-        let shown = shown.clone();
+    let _ = { let __target = &input; __target.on_keydown({
+        let shown = shown.downgrade();
         Rc::new(move |event: KeyboardEvent| {
+            let shown = shown.upgrade();
             // from page.ts:337
             shown.set_text_content(event.key());
             // from page.ts:338
             __console::call(__console::Method::Log, &[&event, &shown]);
         })
-    });
+    }); __target.keep(&shown); };
 }
 
 // from page.ts:343
@@ -803,15 +813,16 @@ fn styling(r#box: HTMLElement) {
     // from page.ts:383
     let toggler: HTMLElement = make(Str::ascii("button"), Str::ascii("toggle"), r#box.clone());
     // from page.ts:384
-    toggler.on("click", {
-        let toggler = toggler.clone();
+    let _ = { let __target = &toggler; __target.on("click", {
+        let toggler = toggler.downgrade();
         Rc::new(move || {
+            let toggler = toggler.upgrade();
             // from page.ts:385
             toggler.toggle_class(&Str::ascii("pressed"));
             // from page.ts:386
             toggler.set_style(&Str::literal(26, "fontWeight"), &if toggler.has_class(&Str::ascii("pressed")) { Str::ascii("bold") } else { Str::ascii("") });
         })
-    });
+    }); __target.keep(&toggler); };
 }
 
 // from page.ts:391
@@ -1051,11 +1062,13 @@ fn watching(r#box: HTMLElement) {
         })
     });
     // from page.ts:480
-    make(Str::ascii("button"), Str::literal(32, "focus them"), r#box.clone()).on("click", {
+    let _ = { let __target = &make(Str::ascii("button"), Str::literal(32, "focus them"), r#box.clone()); __target.on("click", {
         let note = Captured::new(Rc::clone(&note));
-        let first = first.clone();
-        let second = second.clone();
+        let first = first.downgrade();
+        let second = second.downgrade();
         Rc::new(move || {
+            let first = first.upgrade();
+            let second = second.upgrade();
             // from page.ts:481
             note(Str::ascii("["));
             // from page.ts:482
@@ -1069,15 +1082,19 @@ fn watching(r#box: HTMLElement) {
             // from page.ts:486
             note(Str::ascii("]"));
         })
-    });
+    }); __target.keep(&first); __target.keep(&second); };
     // from page.ts:488
-    make(Str::ascii("button"), Str::literal(33, "change them"), r#box.clone()).on("click", {
-        let first = first.clone();
-        let log = log.clone();
+    let _ = { let __target = &make(Str::ascii("button"), Str::literal(33, "change them"), r#box.clone()); __target.on("click", {
+        let first = first.downgrade();
+        let log = log.downgrade();
         let note = Captured::new(Rc::clone(&note));
-        let second = second.clone();
-        let r#box = r#box.clone();
+        let second = second.downgrade();
+        let r#box = r#box.downgrade();
         Rc::new(move || {
+            let first = first.upgrade();
+            let log = log.upgrade();
+            let second = second.upgrade();
+            let r#box = r#box.upgrade();
             // from page.ts:489
             first.focus();
             // from page.ts:490
@@ -1119,7 +1136,7 @@ fn watching(r#box: HTMLElement) {
             // from page.ts:508
             note(Str::ascii("emptied"));
         })
-    });
+    }); __target.keep(&first); __target.keep(&log); __target.keep(&second); __target.keep(&r#box); };
 }
 
 // from page.ts:513
@@ -1213,11 +1230,12 @@ fn timing(r#box: HTMLElement) {
     // from page.ts:548
     cancel.set_class_name(Str::ascii("cancel"));
     // from page.ts:549
-    cancel.on("click", {
+    let _ = { let __target = &cancel; __target.on("click", {
         let begin = Captured::new(Rc::clone(&begin));
         let pending = Rc::clone(&pending);
-        let log = log.clone();
+        let log = log.downgrade();
         Rc::new(move || {
+            let log = log.upgrade();
             __stack_check();
             // from page.ts:550
             begin();
@@ -1226,7 +1244,7 @@ fn timing(r#box: HTMLElement) {
             // from page.ts:552
             log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(36, "cancelled ")]));
         })
-    });
+    }); __target.keep(&log); };
     // from page.ts:555
     let form: HTMLElement = make(Str::ascii("form"), Str::ascii(""), r#box.clone());
     // from page.ts:556
@@ -1240,11 +1258,13 @@ fn timing(r#box: HTMLElement) {
     // from page.ts:560
     let sent: Rc<Cell<i32>> = Rc::new(Cell::new(0));
     // from page.ts:561
-    form.on_submit({
+    let _ = { let __target = &form; __target.on_submit({
         let sent = Rc::clone(&sent);
-        let log = log.clone();
-        let input = input.clone();
+        let log = log.downgrade();
+        let input = input.downgrade();
         Rc::new(move |event: SubmitEvent| {
+            let log = log.upgrade();
+            let input = input.upgrade();
             // from page.ts:562
             event.prevent_default();
             // from page.ts:563
@@ -1254,19 +1274,21 @@ fn timing(r#box: HTMLElement) {
             // from page.ts:565
             input.set_value(Str::ascii(""));
         })
-    });
+    }); __target.keep(&log); __target.keep(&input); };
     // from page.ts:567
-    form.on("submit", {
-        let log = log.clone();
+    let _ = { let __target = &form; __target.on("submit", {
+        let log = log.downgrade();
         Rc::new(move || {
+            let log = log.upgrade();
             // from page.ts:568
             log.set_text_content(Str::concat(&[&log.text_content(), &Str::literal(37, "(again) ")]));
         })
-    });
+    }); __target.keep(&log); };
     // from page.ts:571
-    input.on_keydown({
-        let log = log.clone();
+    let _ = { let __target = &input; __target.on_keydown({
+        let log = log.downgrade();
         Rc::new(move |event: KeyboardEvent| {
+            let log = log.upgrade();
             // from page.ts:572
             if event.key() == "q" {
                 // from page.ts:573
@@ -1275,7 +1297,7 @@ fn timing(r#box: HTMLElement) {
                 log.set_text_content(Str::concat(&[&log.text_content(), &Str::ascii("no q ")]));
             }
         })
-    });
+    }); __target.keep(&log); };
 }
 
 // from page.ts:584
@@ -1291,10 +1313,11 @@ fn counting(r#box: HTMLElement) {
     // from page.ts:587
     button.set_class_name(Str::literal(38, "remember"));
     // from page.ts:588
-    button.on("click", {
+    let _ = { let __target = &button; __target.on("click", {
         let kept = kept.clone();
-        let board = board.clone();
+        let board = board.downgrade();
         Rc::new(move || {
+            let board = board.upgrade();
             // from page.ts:589
             __g_clicks.write(__g_clicks.read() + 1);
             // from page.ts:590
@@ -1302,7 +1325,7 @@ fn counting(r#box: HTMLElement) {
             // from page.ts:591
             board.set_text_content(kept.join(&Str::ascii(", ")));
         })
-    });
+    }); __target.keep(&board); };
 }
 
 // from page.ts:596

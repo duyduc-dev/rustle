@@ -61,6 +61,13 @@ export function __tsrs_flag(event, name) { return event[name] === true; }
 export function __tsrs_focus(node) { node.focus(); }
 export function __tsrs_blur(node) { node.blur(); }
 
+// A weak handle to an element, which does not keep it alive.
+export function __tsrs_weak(node) { return new WeakRef(node); }
+export function __tsrs_deref(weak) { return weak.deref(); }
+// `target` holds `other` for as long as it lives, as the closure of its listener
+// does. JavaScript can then see that they stay or go together.
+export function __tsrs_keep(target, other) { (target.__tsrsKept ??= []).push(other); }
+
 export function __tsrs_text(node) { return node.textContent; }
 export function __tsrs_has_elements(node) { return node.firstElementChild !== null; }
 export function __tsrs_set_text(node, text) { node.textContent = text; }
@@ -80,6 +87,9 @@ extern "C" {
     pub(super) fn __tsrs_timer(handler: JsValue, delay: f64, repeats: bool) -> f64;
     pub(super) fn __tsrs_clear_timeout(id: f64);
     pub(super) fn __tsrs_clear_interval(id: f64);
+    pub(super) fn __tsrs_weak(node: &web_sys::Element) -> JsValue;
+    pub(super) fn __tsrs_deref(weak: &JsValue) -> JsValue;
+    pub(super) fn __tsrs_keep(target: &web_sys::Element, other: &web_sys::Element);
     pub(super) fn __tsrs_prevent_default(event: &JsValue);
     pub(super) fn __tsrs_flag(event: &JsValue, name: &str) -> bool;
     #[wasm_bindgen(catch)]

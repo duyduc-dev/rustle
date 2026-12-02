@@ -17,6 +17,7 @@ import { cycleTests } from "./cycles.mjs";
 import { pageTests } from "./generated.mjs";
 import { overflowTests } from "./overflows.mjs";
 import { overlapTests } from "./overlaps.mjs";
+import { rowTests } from "./rows.mjs";
 import { setup } from "./setup.mjs";
 import { stepsFor } from "./steps.mjs";
 import { stopTests } from "./stops.mjs";
@@ -30,6 +31,7 @@ try {
   await stopTests(page);
   await overflowTests(page);
   await cycleTests(page);
+  await rowTests(chrome, page);
   await pageTests(chrome, steps);
 } finally {
   chrome.close();

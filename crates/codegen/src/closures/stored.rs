@@ -19,8 +19,23 @@ impl Generator {
         // A `move` closure takes ownership of what it uses. Give it its own
         // handles, so the originals stay usable. Numbers and booleans are copied.
         let mut prelude = Vec::new();
+        // The elements a listener holds are held weakly, and made strong again
+        // each time it runs.
+        let weak = match self.weak_arrow.take() {
+            Some((id, names)) if id == arrow.id => names,
+            other => {
+                self.weak_arrow = other;
+                Vec::new()
+            }
+        };
+        let mut upgrades = Vec::new();
         for capture in &arrow.captures {
             let name = rust_name(&capture.name);
+            if weak.contains(&name) {
+                prelude.push(format!("let {name} = {name}.downgrade();"));
+                upgrades.push(format!("let {name} = {name}.upgrade();"));
+                continue;
+            }
             let counted =
                 capture.shared || matches!(capture.ty, Type::Object(_) | Type::Function { .. });
             let handle = if counted {
@@ -48,6 +63,7 @@ impl Generator {
         let outer_this = self.this_is_local;
         self.this_is_local = true;
         let params = self.arrow_parameters(arrow);
+        self.closure_preamble = upgrades;
         let closure = self.closure_text(arrow, "move ", &params, None);
         self.this_is_local = outer_this;
 

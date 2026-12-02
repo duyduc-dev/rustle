@@ -2177,31 +2177,58 @@ uses the page.
   element that has the focus runs its `blur` and `change` listeners at once, in
   the middle of your code.
 
-**Memory leak.** A listener that holds an element of the part of the page it sits
-in keeps that whole part alive, also after it is removed. JavaScript would free
-it. For rows that come and go, give each an `id`, let its listeners hold the id,
-and look the elements up:
+**Elements that a listener holds.** A listener in the page holds the elements it
+uses, and the element it is on holds the listener. Rust's handle to an element
+counts as a use for JavaScript, so a part of the page whose listener held it was
+never freed, also after it was removed (JavaScript would free it). A listener that
+is written out in `addEventListener(..., () => { ... })` now holds the elements it
+takes from around it **weakly**, makes them strong again each time it runs, and the
+element it is on holds them for it, where JavaScript can see:
 
 ```ts
-const id: string = `task-${this.made}`;
-row.id = id;
+const row = document.createElement("li");
 remove.addEventListener("click", (): void => {
-  this.discard(id);          // finds the row with getElementById, then removes it
+  row.remove();                 // `row` is held weakly by this closure
 });
 ```
 
-Measured in headless Chrome, after adding and removing rows:
+```rust
+{ let __target = &remove;
+  __target.on("click", {
+      let row = row.downgrade();            // a JavaScript `WeakRef`
+      Rc::new(move || {
+          let row = row.upgrade();          // there whenever the listener runs
+          row.remove();
+      })
+  });
+  __target.keep(&row); }                    // `remove` holds `row`, in JavaScript
+```
 
-| What a row's listener holds | DOM nodes kept per 10,000 removed rows |
-|---|---|
-| the row itself | 40,000 |
-| another element in the row | 50,000 |
-| only the row's `id` | 0 |
+If a listener can run at all, the element it is on is alive, and so is what it
+holds. When nothing else holds the part of the page, JavaScript frees all of it, the
+listener and its closure too. The same holds for an element that nothing but the
+listener holds (not in the page at all) and for an input that reads its own `value`.
 
-Plain JavaScript kept none in all three cases. The to-do example holds ids: after
-8,000 tasks were added and deleted, the page had as many nodes as at the start.
-An input whose listener reads its own `value`, removed from the page, is kept in
-the same way, and there is no workaround for that yet.
+Measured in headless Chrome (`tests/dom/rows.ts`), after adding and removing
+rows, with the garbage collector run:
+
+| What a row's listener holds | DOM nodes kept per 10,000 removed rows, before | now |
+|---|---|---|
+| the row itself | 30,000 | 0 |
+| another element in the row | 40,000 | 0 |
+| an input that reads its own value | kept | 0 |
+| only the row's `id` | 0 | 0 |
+
+- Only elements captured **directly** are held weakly: a variable of type
+  `HTMLElement` or `HTMLInputElement` that nothing assigns to, used in an arrow
+  function written in the call. A listener kept in a variable and added to several
+  elements, one that reaches an element through `this` or through an object's
+  field, and the closures of timers still hold strongly. For those, holding an `id`
+  and looking the element up still works, and is what the to-do example does.
+- `Rc` and `WeakRef`: a `WeakRef` is JavaScript's pointer that does not keep its
+  target alive, and `.deref()` gives it back or `undefined`; `upgrade` is the same,
+  and stops the program if the element is gone, which cannot happen while the
+  listener runs.
 
 **Delayed text.** `textContent` is written to the page when something else needs
 the page, or when the call ends. Assigning one element many times in a row writes
