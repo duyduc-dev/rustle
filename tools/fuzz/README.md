@@ -137,3 +137,12 @@ node tools/fuzz/check_unicode.mjs build/string_methods/pkg
 # A generated page in headless Chrome, while it is being served on port 8080
 node tools/fuzz/page_check.mjs "$(mktemp -d)" http://127.0.0.1:8080 '{"totalArea": ["100", "3"]}'
 ```
+
+## The engine's limit on nested calls (B3)
+
+`stack_edge.ts` and `stack_edge.mjs` count the stops that lose their report just
+short of the limit, for each `--stack-size`. Measured on 2026-12-02: with 350 KB or
+less, 34 of 61 depths near the limit lose it (31 also lose the next call's); with
+400 KB or more, almost none; from inside JavaScript that is itself nearly at its
+limit, about 9 of 101 calls lose it at the default size. The cause is the call into
+JavaScript, not the message (see the B3 row in `docs/STATUS.md`).

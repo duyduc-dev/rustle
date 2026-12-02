@@ -178,7 +178,7 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 |---|---|---|---|
 | B1 | **Fixed 2026-12-02.** `sin`, `cos`, `log`, `log10` and similar differed from V8 in the last digit | Rust's math library is not V8's | ported into `rt-core/src/v8_math/`; 7,902 calls match Node bit for bit |
 | B2 | **Fixed 2026-12-02.** `toUpperCase`/`toLowerCase` differed from Node for 41 characters | Rust's Unicode is newer; Chrome 158 agrees with Node on all 41 (checked), not with Rust | those letters are left unchanged (`string_case_exceptions.rs`); 0 differences over every code point |
-| B3 | An error just short of the engine's call-depth limit may lose its report, and so may the next call | the engine cuts the call off before the panic hook runs | measure with `--stack-size` as in the 2026-12-01 stack check fix |
+| B3 | **Measured 2026-12-02; not fixable from the generated Rust.** An ordinary stop (here `Math.abs(-2147483648)`) a few frames short of the engine's call limit loses its report: `RangeError`, no `tsrs stopped` line, and the call after it can fail without a report too | Calling `console.error` from Wasm needs about 34 frames of headroom; a trap also leaves the Wasm stack pointer deep, so the next call starts with little stack. With a fixed message and no `format!` the loss is the same (34 of 61), so the cost is the call into JS, not the message | Only a report made outside the deep stack would help: tsrs would have to wrap the exports in the JS it ships, catch the error and read a message that the panic hook stored in Wasm memory. Not done: it changes what tsrs ships to the page. `tools/fuzz/stack_edge.mjs` measures it |
 | B4 | A top-level `let` cannot be narrowed by a check | a function may change it between the check and the use | narrow only until the next call that may touch it |
 | B5 | After a stop, top-level variables start again | a stop replaces the Wasm instance | keep the values, or say so in the report of the stop |
 | B6 | Objects or functions that refer to each other in a cycle are never freed (`Rc`) | no cycle collector | a design of its own: `Weak` links, or a collector for cycles |
@@ -201,7 +201,7 @@ to surprise:
 - Exports pass only numbers, booleans and strings, which one at a time may also
   be `null` or `undefined`, and arrays of these. Passing arrays is usually slower
   than plain JavaScript, and string arrays by far (see the README).
-- An error just short of the engine's limit on nested calls may lose its report,
+- An error just short of the engine's limit on nested calls (about 34 frames) may lose its report,
   and so may an error in the next call (see
   [stops](../README.md#running-out-of-stack-or-memory)). The stack check itself
   no longer causes the second.
