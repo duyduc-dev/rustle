@@ -59,6 +59,12 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn math_exact_matches_js() {
+    compare_with_js("tests/run/math_exact.ts", "tests/run/math_exact.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn lowercase_types_match_js() {
     compare_with_js(
         "tests/run/lowercase_types.ts",
@@ -290,6 +296,8 @@ fn quick_builds_match_js() {
         "integers",
         "semantics",
         "math",
+        // The same bits as V8, also in a quick build.
+        "math_exact",
         "operators",
         "maps",
         // `-0` and `NaN` as conditions.

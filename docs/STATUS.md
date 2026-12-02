@@ -176,7 +176,7 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 
 | # | Bug | Why it is open | Likely fix |
 |---|---|---|---|
-| B1 | `sin`, `cos`, `log`, `log10` and similar differ from V8 in the last digit (`sin` 1892 of 200000 random inputs, `log10` 7716; `tan` and `exp` 0) | Rust's math library is not V8's | port V8's `ieee754` functions into `rt-core`, test against Node on random inputs |
+| B1 | **Fixed 2026-12-02.** `sin`, `cos`, `log`, `log10` and similar differed from V8 in the last digit | Rust's math library is not V8's | ported into `rt-core/src/v8_math/`; 7,902 calls match Node bit for bit |
 | B2 | `toUpperCase`/`toLowerCase` differ from Node for 41 characters | Rust's Unicode is newer than Node's ICU; a browser may agree with Rust | check Chrome first (`tests/dom`); patch only if browsers agree with Node |
 | B3 | An error just short of the engine's call-depth limit may lose its report, and so may the next call | the engine cuts the call off before the panic hook runs | measure with `--stack-size` as in the 2026-12-01 stack check fix |
 | B4 | A top-level `let` cannot be narrowed by a check | a function may change it between the check and the use | narrow only until the next call that may touch it |
@@ -209,10 +209,7 @@ to surprise:
   variables start again.
 - `console` shows properties in declaration order and functions without names,
   and `console.trace` shows Wasm frames, not source lines.
-- `sin`, `cos`, `log`, `log10` and the like differ from V8 in the last digit for
-  about 1% to 4% of random inputs (measured on 2026-12-02: `sin` 1892 of 200000,
-  `log10` 7716). Matching exactly would mean porting V8's `ieee754` library. `**` with
-  an exponent other than 2 or 0.5 calls JavaScript.
+- `**` with an exponent other than 2 or 0.5 calls JavaScript.
 - The page support is partial: no `children`; only keyboard and `submit`
   listeners receive an event, and a click listener cannot ask what was clicked.
 - A listener that holds an element of its own part of the page keeps that part

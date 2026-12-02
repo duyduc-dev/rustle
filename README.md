@@ -299,17 +299,21 @@ two different types, declare a union: `const v: number | string = ...`.
 |---|---|---|
 | `Math.floor(x)`, `sqrt`, `ceil`, `trunc`, `abs` | `f64::floor(x)` and so on | Wasm, exactly |
 | `Math.round`, `sign`, `min`, `max` | `__round(x)` and so on, or `i32::min` | helpers that behave as JS does |
-| `Math.sin(x)`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2` | `f64::sin(x)` and so on | Rust's math library |
+| `Math.sin(x)`, `cos`, `tan`, `exp`, `log`, `log10`, `atan2`, `sinh`, `cbrt`, `hypot` and the rest | `__rt::v8_math::sin(x)`, or `f64::tan(x)` | V8's own steps, ported (see below) |
 | `x ** 2`, `x ** 0.5`, also as `Math.pow` | `__square(x)`, `__half_power(x)` | Wasm, exactly |
 | other `Math.pow(a, b)` and `a ** b`, `Math.random()` | `js_sys::Math::pow(a, b)` | JavaScript |
 
 - `abs`, `min` and `max` of `i32` values give an `i32`, as `+` does.
   `Math.abs(-2147483648)` stops the program. The others give a `number`.
-- **The last digit can differ from JS** for `sin`, `cos`, `tan`, `exp`, `log`,
-  `log10`, `atan2` and the ones added in M65 (`asin` to `hypot`). This was chosen for speed. In a test with 200,000 inputs
-  each, between 0.05% (`exp`) and 3.9% (`log10`) of results differed, by one step
-  (two for `log10`). Do not compare them with `===` against numbers computed in
-  JS. Everything else matches JS exactly.
+- **The math functions give the same bits as V8.** V8 uses fdlibm 5.3 (and its own
+  `hypot`), while Rust's library has newer versions that differed in the last digit
+  for about 1% of `sin` and `cos` results and 8% of `cbrt` results. `sin`, `cos`,
+  `log`, `log10`, `log1p`, `sinh`, `cosh`, `tanh`, `cbrt`, `exp`, `expm1` and
+  `hypot` are ported into `rt-core/src/v8_math/` (the argument reduction, `exp` and
+  `expm1` come from the `libm` crate, which is fdlibm). The others (`tan`, `log2`,
+  `atan`, `asin`, `acos`, `atan2`) were measured to be identical. `tests/run/math_exact.ts`
+  compares 7,902 calls with Node bit for bit. This is V8's behavior: another
+  engine's math library may differ from it.
 - The shortcuts apply when the exponent is written as `2` or `0.5`. On 20 million
   inputs each, they gave the very results of `Math.pow`; the same idea for `3` or
   `-1` did not, so those call JavaScript. `__half_power` also calls it for zero

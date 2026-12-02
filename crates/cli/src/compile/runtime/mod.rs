@@ -29,20 +29,26 @@ mod tests {
             ("rt-console/src/console", CONSOLE),
         ] {
             let mut found = 0;
-            for entry in std::fs::read_dir(crates.join(folder)).unwrap() {
-                let path = entry.unwrap().path();
-                // Folders hold the libraries' own tests, which are not copied.
-                if path.is_dir() {
-                    assert!(path.ends_with("tests"), "{} is not copied", path.display());
-                    continue;
+            let mut folders = vec![crates.join(folder)];
+            while let Some(folder) = folders.pop() {
+                for entry in std::fs::read_dir(folder).unwrap() {
+                    let path = entry.unwrap().path();
+                    // Folders called `tests` hold the libraries' own tests, which
+                    // are not copied. Other folders are searched.
+                    if path.is_dir() {
+                        if !path.ends_with("tests") {
+                            folders.push(path);
+                        }
+                        continue;
+                    }
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    assert!(
+                        files.iter().any(|(_, copied)| *copied == text),
+                        "add {} to the list",
+                        path.display()
+                    );
+                    found += 1;
                 }
-                let text = std::fs::read_to_string(&path).unwrap();
-                assert!(
-                    files.iter().any(|(_, copied)| *copied == text),
-                    "add {} to the list",
-                    path.display()
-                );
-                found += 1;
             }
             assert_eq!(found, files.len(), "{folder}");
         }

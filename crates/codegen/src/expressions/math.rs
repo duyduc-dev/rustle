@@ -10,6 +10,12 @@ use crate::needs::Need;
 use tsrs_checker::typed::{Expr, ExprKind, MathFn, Type};
 
 impl Generator {
+    /// `Math.name(...)` as V8 computes it, which the runtime has.
+    fn v8(&mut self, call: &dyn Fn(&str) -> String, name: &str) -> String {
+        self.need(Need::V8Math);
+        call(&format!("__rt::v8_math::{name}"))
+    }
+
     /// `ty` is the type of the result: `abs`, `min` and `max` also work on
     /// `i32`.
     pub(crate) fn math_text(&mut self, func: MathFn, args: &[Expr], ty: &Type) -> String {
@@ -49,23 +55,23 @@ impl Generator {
             Asin => call("f64::asin"),
             Acos => call("f64::acos"),
             Atan => call("f64::atan"),
-            Sinh => call("f64::sinh"),
-            Cosh => call("f64::cosh"),
-            Tanh => call("f64::tanh"),
-            Cbrt => call("f64::cbrt"),
+            Sinh => self.v8(&call, "sinh"),
+            Cosh => self.v8(&call, "cosh"),
+            Tanh => self.v8(&call, "tanh"),
+            Cbrt => self.v8(&call, "cbrt"),
             Log2 => call("f64::log2"),
-            Log1p => call("f64::ln_1p"),
-            Expm1 => call("f64::exp_m1"),
-            Hypot => call("f64::hypot"),
+            Log1p => self.v8(&call, "log1p"),
+            Expm1 => self.v8(&call, "expm1"),
+            Hypot => self.v8(&call, "hypot"),
             Floor => call("f64::floor"),
             Ceil => call("f64::ceil"),
             Trunc => call("f64::trunc"),
             Sqrt => call("f64::sqrt"),
-            Exp => call("f64::exp"),
-            Log => call("f64::ln"),
-            Log10 => call("f64::log10"),
-            Sin => call("f64::sin"),
-            Cos => call("f64::cos"),
+            Exp => self.v8(&call, "exp"),
+            Log => self.v8(&call, "log"),
+            Log10 => self.v8(&call, "log10"),
+            Sin => self.v8(&call, "sin"),
+            Cos => self.v8(&call, "cos"),
             Tan => call("f64::tan"),
             Atan2 => call("f64::atan2"),
             Pow | Power => {

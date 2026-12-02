@@ -30,6 +30,46 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/array_timsort.rs"),
     ),
     (
+        "__rt/v8_math/cbrt.rs",
+        include_str!("../../../../rt-core/src/v8_math/cbrt.rs"),
+    ),
+    (
+        "__rt/v8_math/exp.rs",
+        include_str!("../../../../rt-core/src/v8_math/exp.rs"),
+    ),
+    (
+        "__rt/v8_math/expm1.rs",
+        include_str!("../../../../rt-core/src/v8_math/expm1.rs"),
+    ),
+    (
+        "__rt/v8_math/hyperbolic.rs",
+        include_str!("../../../../rt-core/src/v8_math/hyperbolic.rs"),
+    ),
+    (
+        "__rt/v8_math/hypot.rs",
+        include_str!("../../../../rt-core/src/v8_math/hypot.rs"),
+    ),
+    (
+        "__rt/v8_math/logs.rs",
+        include_str!("../../../../rt-core/src/v8_math/logs.rs"),
+    ),
+    (
+        "__rt/v8_math/mod.rs",
+        include_str!("../../../../rt-core/src/v8_math/mod.rs"),
+    ),
+    (
+        "__rt/v8_math/rem_pio2.rs",
+        include_str!("../../../../rt-core/src/v8_math/rem_pio2.rs"),
+    ),
+    (
+        "__rt/v8_math/rem_pio2_large.rs",
+        include_str!("../../../../rt-core/src/v8_math/rem_pio2_large.rs"),
+    ),
+    (
+        "__rt/v8_math/sin_cos.rs",
+        include_str!("../../../../rt-core/src/v8_math/sin_cos.rs"),
+    ),
+    (
         "__rt/record.rs",
         include_str!("../../../../rt-core/src/record.rs"),
     ),

@@ -13,6 +13,8 @@ pub(crate) enum Need {
     Map,
     Set,
     Str,
+    /// V8's math, in `__rt::v8_math`.
+    V8Math,
     // Imports from Rust's own library.
     Cell,
     Rc,

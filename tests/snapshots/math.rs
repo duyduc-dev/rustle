@@ -368,7 +368,7 @@ pub fn __export_sine(x: f64) -> f64 {
 // from math.ts:98
 fn sine(x: f64) -> f64 {
     // from math.ts:99
-    return f64::sin(x);
+    return __rt::v8_math::sin(x);
 }
 
 // from math.ts:102
@@ -384,7 +384,7 @@ pub fn __export_cosine(x: f64) -> f64 {
 // from math.ts:102
 fn cosine(x: f64) -> f64 {
     // from math.ts:103
-    return f64::cos(x);
+    return __rt::v8_math::cos(x);
 }
 
 // from math.ts:106
@@ -416,7 +416,7 @@ pub fn __export_exponential(x: f64) -> f64 {
 // from math.ts:110
 fn exponential(x: f64) -> f64 {
     // from math.ts:111
-    return f64::exp(x);
+    return __rt::v8_math::exp(x);
 }
 
 // from math.ts:114
@@ -432,7 +432,7 @@ pub fn __export_natural(x: f64) -> f64 {
 // from math.ts:114
 fn natural(x: f64) -> f64 {
     // from math.ts:115
-    return f64::ln(x);
+    return __rt::v8_math::log(x);
 }
 
 // from math.ts:118
@@ -448,7 +448,7 @@ pub fn __export_decimal(x: f64) -> f64 {
 // from math.ts:118
 fn decimal(x: f64) -> f64 {
     // from math.ts:119
-    return f64::log10(x);
+    return __rt::v8_math::log10(x);
 }
 
 // from math.ts:122
@@ -528,7 +528,7 @@ pub fn __export_sinhOf(x: f64) -> f64 {
 // from math.ts:138
 fn sinhOf(x: f64) -> f64 {
     // from math.ts:139
-    return f64::sinh(x);
+    return __rt::v8_math::sinh(x);
 }
 
 // from math.ts:142
@@ -544,7 +544,7 @@ pub fn __export_coshOf(x: f64) -> f64 {
 // from math.ts:142
 fn coshOf(x: f64) -> f64 {
     // from math.ts:143
-    return f64::cosh(x);
+    return __rt::v8_math::cosh(x);
 }
 
 // from math.ts:146
@@ -560,7 +560,7 @@ pub fn __export_tanhOf(x: f64) -> f64 {
 // from math.ts:146
 fn tanhOf(x: f64) -> f64 {
     // from math.ts:147
-    return f64::tanh(x);
+    return __rt::v8_math::tanh(x);
 }
 
 // from math.ts:150
@@ -576,7 +576,7 @@ pub fn __export_cbrtOf(x: f64) -> f64 {
 // from math.ts:150
 fn cbrtOf(x: f64) -> f64 {
     // from math.ts:151
-    return f64::cbrt(x);
+    return __rt::v8_math::cbrt(x);
 }
 
 // from math.ts:154
@@ -608,7 +608,7 @@ pub fn __export_log1pOf(x: f64) -> f64 {
 // from math.ts:158
 fn log1pOf(x: f64) -> f64 {
     // from math.ts:159
-    return f64::ln_1p(x);
+    return __rt::v8_math::log1p(x);
 }
 
 // from math.ts:162
@@ -624,7 +624,7 @@ pub fn __export_expm1Of(x: f64) -> f64 {
 // from math.ts:162
 fn expm1Of(x: f64) -> f64 {
     // from math.ts:163
-    return f64::exp_m1(x);
+    return __rt::v8_math::expm1(x);
 }
 
 // from math.ts:166
@@ -640,7 +640,7 @@ pub fn __export_distance(x: f64, y: f64) -> f64 {
 // from math.ts:166
 fn distance(x: f64, y: f64) -> f64 {
     // from math.ts:167
-    return f64::hypot(x, y);
+    return __rt::v8_math::hypot(x, y);
 }
 
 // from math.ts:170
@@ -673,7 +673,7 @@ pub fn __export_endless(x: f64) -> f64 {
 fn endless(x: f64) -> f64 {
     __stack_check();
     // from math.ts:176
-    return endless(f64::sin(x) + 1.0) + f64::cos(x);
+    return endless(__rt::v8_math::sin(x) + 1.0) + __rt::v8_math::cos(x);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

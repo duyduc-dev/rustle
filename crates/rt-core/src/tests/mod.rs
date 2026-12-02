@@ -4,6 +4,8 @@ mod arrays;
 mod release;
 mod sorting;
 mod strings;
+mod v8_math;
+mod v8_math_cases;
 
 use crate::*;
 

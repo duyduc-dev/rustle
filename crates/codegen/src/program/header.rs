@@ -57,7 +57,7 @@ impl Generator {
     /// Is the core runtime, `__rt`, part of the crate? The console runtime is
     /// built on it, even if the file names none of its types.
     pub(crate) fn needs_runtime(&self) -> bool {
-        self.has(Need::Console) || !self.runtime_types().is_empty()
+        self.has(Need::Console) || self.has(Need::V8Math) || !self.runtime_types().is_empty()
     }
 
     /// The imports and modules that go below the opening lines.

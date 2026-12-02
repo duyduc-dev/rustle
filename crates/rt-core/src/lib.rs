@@ -45,6 +45,7 @@ mod string_split;
 mod string_traits;
 mod string_which;
 mod table;
+pub mod v8_math;
 mod walk;
 
 pub use array::*;
