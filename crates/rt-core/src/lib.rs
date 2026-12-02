@@ -28,6 +28,7 @@ mod key;
 mod map;
 mod number_format;
 mod number_parse;
+mod record;
 mod release;
 mod same;
 mod set;

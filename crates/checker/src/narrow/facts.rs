@@ -147,6 +147,7 @@ impl Checker {
                 | Type::Tagged(_)
                 | Type::Array(..)
                 | Type::Map(..)
+                | Type::Record(_)
                 | Type::Set(_)
                 | Type::Function { .. }
                 | Type::Element

@@ -550,6 +550,36 @@ for word in text.split(&Str::ascii(" ")).iter() {
 - Maps cannot cross to or from JavaScript, and one that holds itself
   is never freed. Long chains of maps are freed without running out of stack.
 
+## `Record` and `Object.keys`
+
+```ts
+const counts: Record<string, i32> = {};
+for (const word of text.split(" ")) {
+  counts[word] = (counts[word] ?? 0) + 1;
+}
+for (const word of Object.keys(counts)) { ... }
+```
+
+```rust
+let counts: Map<Str, i32> = Map::<Str, i32>::new();
+for word in counts.object_keys().iter() { ... }
+```
+
+A `Record<string, V>` is a `Map<Str, V>` underneath (the same shared handle), but
+it is a type of its own, as in TS: it has no `get` or `set`.
+
+| TS | Rust | Notes |
+|---|---|---|
+| `{}`, `{ a: 1, "b-c": 2 }` | `Map::new().set(..).set(..)` | only where a `Record` is wanted |
+| `r[key]` | `get(&key)` | gives a `V \| undefined`, as TS does with `noUncheckedIndexedAccess` |
+| `r[key] = v` | `set(key, v)` | `+=` and the like are refused: write `r[k] = (r[k] ?? 0) + 1` |
+| `Object.keys(r)`, `Object.values(r)` | `object_keys()`, `object_values()` | in JS order: keys that are array indexes (`"0"`, `"42"`) first, ascending, then the rest as added |
+
+- Only `string` keys. `Object.entries`, `delete r[k]`, `k in r` and `for ... in`
+  are not supported yet.
+- `console.log` of a record (or of anything holding one) is refused: it would be
+  printed as a `Map`, which Node does not.
+
 ## Destructuring
 
 ```ts

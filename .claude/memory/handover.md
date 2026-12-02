@@ -5,10 +5,10 @@ metadata:
   type: project
 ---
 
-State on 2026-12-02: milestones M1 to M67 are done. All checks were clean after
-M67 on macOS (Apple silicon).
+State on 2026-12-02: milestones M1 to M68 are done. All checks were clean after
+M68 on Linux (WSL).
 
-**Stopped on request** (2026-12-02, after M67): the author said "note it and stop there". Do not start M68 until they say to continue.
+**Resumed** (2026-12-02): the author paused after M67, then said "yes try it" for M68 (`Record`, `Object.keys`, `Object.values`) and asked for **TDD**: write the failing test first, see it fail for the right reason, then implement. Keep going one milestone at a time with [[autonomous-milestones]] unless they stop again.
 
 **Recommended next:** the candidates in `docs/STATUS.md`, starting with what
 everyday TypeScript meets first.

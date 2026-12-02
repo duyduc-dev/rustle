@@ -13,6 +13,7 @@ mod document;
 mod math;
 mod names;
 mod numbers;
+mod object_global;
 mod objects;
 mod operator_kinds;
 mod operators;

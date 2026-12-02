@@ -129,6 +129,11 @@ pub enum ExprKind {
     AsConst(Box<Expr>),
     /// `{ name: value, ... }`
     Object(Vec<Property>),
+    /// `Object.keys(object)` (`values` false) or `Object.values(object)`.
+    ObjectView {
+        object: Box<Expr>,
+        values: bool,
+    },
     /// `new Class(args)`
     New {
         class: String,

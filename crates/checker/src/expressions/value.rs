@@ -140,6 +140,7 @@ impl Checker {
             ExprKind::This => self.this(expr.pos),
             ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
             ExprKind::Index { object, index } => self.index(expr.pos, object, index),
+            ExprKind::ObjectView { object, values } => self.object_view(expr.pos, object, *values),
         }
     }
 

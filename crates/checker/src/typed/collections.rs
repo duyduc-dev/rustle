@@ -12,4 +12,7 @@ pub enum CollectionMethod {
     /// `keys()` and `values()` are only looped over.
     Keys,
     Values,
+    /// `Object.keys` and `Object.values` of a `Record`.
+    ObjectKeys,
+    ObjectValues,
 }

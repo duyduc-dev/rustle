@@ -21,6 +21,7 @@ mod operands;
 mod operator_helpers;
 mod optional;
 mod or_value;
+mod records;
 mod string_methods;
 mod text;
 mod text_comparisons;

@@ -24,7 +24,7 @@ impl Generator {
         use CollectionMethod as Method;
         // The values of a map may be `null` themselves: then `None` stands for
         // both that and a key that is not there.
-        let flatten = matches!(&object.ty, Type::Map(_, value)
+        let flatten = matches!(&object.ty, Type::Map(_, value) | Type::Record(value)
             if matches!(**value, Type::Nullable(..)));
         let object = self.borrowed(object);
         let call = match (method, args) {
@@ -41,6 +41,8 @@ impl Generator {
             (Method::Clear, _) => "clear()".to_string(),
             (Method::Keys, _) => "keys()".to_string(),
             (Method::Values, _) => "values()".to_string(),
+            (Method::ObjectKeys, _) => "object_keys()".to_string(),
+            (Method::ObjectValues, _) => "object_values()".to_string(),
             _ => unreachable!("the checker counts the arguments"),
         };
         format!("{object}.{call}")

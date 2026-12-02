@@ -15,6 +15,7 @@ impl Generator {
             | Type::Text(_)
             | Type::Array(..)
             | Type::Map(..)
+            | Type::Record(_)
             | Type::Set(_)
             | Type::Element
             | Type::Input

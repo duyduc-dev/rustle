@@ -266,6 +266,11 @@ fn push_many() {
 }
 
 #[test]
+fn records() {
+    check("tests/run/records.ts");
+}
+
+#[test]
 fn char_codes() {
     check("tests/run/char_codes.ts");
 }

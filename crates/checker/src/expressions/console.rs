@@ -48,7 +48,15 @@ impl Checker {
             _ if let Some(written) = nothing_written(arg) => {
                 Some(null(Type::Nullable(Box::new(Type::Number), written)))
             }
-            _ => self.value(arg, None),
+            _ => {
+                let value = self.value(arg, None)?;
+                if self.holds_record(&value.ty, &mut Vec::new()) {
+                    let message =
+                        "a `Record` cannot be printed yet: print `Object.keys(r)` or its values";
+                    return self.fail(arg.pos, message);
+                }
+                Some(value)
+            }
         }
     }
 }

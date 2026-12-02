@@ -80,12 +80,17 @@ impl Lowerer {
                     "getters and setters in object literals are not supported: use a class",
                 ));
             }
-            let js::PropertyKey::StaticIdentifier(key) = &property.key else {
-                return Err(self.error(property.span, "property names must be plain names"));
+            // A quoted name is only useful for a `Record`: no field has one.
+            let (name, key_span) = match &property.key {
+                js::PropertyKey::StaticIdentifier(key) => (key.name.to_string(), key.span),
+                js::PropertyKey::StaticStringLiteral(key) => {
+                    (key.value.as_str().unwrap_or("").to_string(), key.span)
+                }
+                _ => return Err(self.error(property.span, "property names must be plain names")),
             };
             properties.push(Property {
-                name: key.name.to_string(),
-                pos: self.position(key.span),
+                name,
+                pos: self.position(key_span),
                 // In the shorthand `{ x }` the value is the variable `x`.
                 value: match &property.value {
                     Expression::FunctionExpression(function) if property.method => {

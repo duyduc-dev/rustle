@@ -59,6 +59,12 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn records_match_js() {
+    compare_with_js("tests/run/records.ts", "tests/run/records.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn char_codes_match_js() {
     compare_with_js("tests/run/char_codes.ts", "tests/run/char_codes.cases.json");
 }

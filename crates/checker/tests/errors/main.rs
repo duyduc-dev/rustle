@@ -17,6 +17,7 @@ mod operators;
 mod or_values;
 mod page;
 mod readonly;
+mod records;
 mod strings_arrays;
 mod texts;
 mod truthy;

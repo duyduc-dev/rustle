@@ -60,6 +60,22 @@ fn only_part_of_number_is_supported() {
 fn only_part_of_math_is_supported() {
     for (body, message) in [
         ("n = Math.clz32(n);", "`Math.clz32` is not supported"),
+        (
+            "const k = Object.entries({});",
+            "`Object.entries` is not supported",
+        ),
+        (
+            "const k = Object.keys();",
+            "`Object.keys` takes one argument",
+        ),
+        (
+            "const r: Record<i32, i32> = {};",
+            "the key of a `Record` must be `string`",
+        ),
+        (
+            "const r: Record<string> = {};",
+            "`Record` needs its key and value types, as in `Record<string, i32>`",
+        ),
         ("n = Math.MAX_VALUE;", "`Math.MAX_VALUE` is not supported"),
         ("n = Math.PI();", "`Math.PI` is a number, not a function"),
         (

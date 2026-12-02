@@ -75,6 +75,8 @@ pub enum Type {
     SubmitEvent,
     /// `Map<K, V>`
     Map(Box<Type>, Box<Type>),
+    /// `Record<string, V>`: an object used as a dictionary.
+    Record(Box<Type>),
     /// `Set<T>`
     Set(Box<Type>),
     /// Only valid as a return type.

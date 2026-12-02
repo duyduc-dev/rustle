@@ -89,6 +89,11 @@ impl Lowerer {
                 self.collection_type(set, reference.span, arguments)
             }
             TSType::TSTypeReference(reference)
+                if is_named(reference, "Record") && !self.has_type("Record") =>
+            {
+                self.record_type(reference.span, reference.type_arguments.as_deref())
+            }
+            TSType::TSTypeReference(reference)
                 if reference.type_arguments.is_none() && page_type(reference).is_some() =>
             {
                 self.uses_dom.set(true);

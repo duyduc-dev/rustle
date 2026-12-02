@@ -113,6 +113,13 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let object_ast = object;
         let object = self.value(object, None);
+        if let Some(record) = &object
+            && let Type::Record(value) = &record.ty
+        {
+            let value = (**value).clone();
+            let key = self.expect(index, &Type::String);
+            return Some(self.record_get(object?, key?, &value));
+        }
         let index = self.index_value(index);
         let (object, index) = (object?, index?);
         if matches!(object.ty, Type::Nullable(..)) {

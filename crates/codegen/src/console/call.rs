@@ -69,7 +69,7 @@ impl Generator {
             Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.note_logged(inner);
             }
-            Type::Map(_, value) => self.note_logged(value),
+            Type::Map(_, value) | Type::Record(value) => self.note_logged(value),
             _ => {}
         }
     }

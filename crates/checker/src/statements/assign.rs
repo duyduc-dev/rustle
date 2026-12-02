@@ -137,6 +137,12 @@ impl Checker {
     ) -> Option<typed::StmtKind> {
         let object_ast = object;
         let object = self.value(object, None);
+        if let Some(record) = &object
+            && let Type::Record(held) = &record.ty
+        {
+            let held = (**held).clone();
+            return self.record_assignment(pos, object?, index, op, value, &held);
+        }
         let index = self.index_value(index);
         if let Some(checked) = &object
             && matches!(checked.ty, Type::Nullable(..))

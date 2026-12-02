@@ -25,6 +25,11 @@ impl Generator {
                 let (key, value) = (self.type_text(key), self.type_text(value));
                 return format!("Map<{key}, {value}>");
             }
+            Type::Record(value) => {
+                self.need(Need::Map);
+                self.need(Need::Str);
+                return format!("Map<Str, {}>", self.type_text(value));
+            }
             Type::Set(item) => {
                 self.need(Need::Set);
                 return format!("Set<{}>", self.type_text(item));

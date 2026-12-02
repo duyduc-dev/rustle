@@ -34,3 +34,8 @@ purpose once to see that a test notices.
   `FAIL unit` line was in the output and the commit was pushed anyway; two
   follow-up commits fixed an outdated snapshot and two error tests that named
   `Math` members that had just been added. Gate the push on all lines being `ok`.
+
+- **TDD: the test comes first.** In M68 the code was written before its tests and
+  the author asked for TDD. Write the error test or snapshot, run it, see it fail
+  for the right reason, then write the code. A test that was never red proves
+  nothing.

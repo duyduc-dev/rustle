@@ -71,3 +71,4 @@ Work began on 2026-11-29 from a project brief the user pasted (now
 **How to apply:** add a line when the user makes a choice that the code and the
 decisions table would not explain. See [[handover]].
 - 2026-12-02: after M67, said to note it and stop there: the autonomous run is paused until they say continue.
+- 2026-12-02: said "yes try it" to M68 (`Record`, `Object.keys`), then asked for TDD from now on: failing test first, then the code.

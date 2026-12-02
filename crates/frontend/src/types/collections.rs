@@ -3,7 +3,7 @@
 use crate::ast::Type;
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast as js;
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 
 impl Lowerer {
     /// The type that `Map` or `Set` with these type arguments stands for.
@@ -49,6 +49,25 @@ impl Lowerer {
         }
         let value = self.held_type(&params[1])?;
         Ok(Type::Map(Box::new(key), Box::new(value)))
+    }
+
+    /// `Record<string, V>`.
+    pub(crate) fn record_type(
+        &self,
+        span: Span,
+        arguments: Option<&js::TSTypeParameterInstantiation>,
+    ) -> Lowered<Type> {
+        let params = arguments.map_or(&[][..], |arguments| &arguments.params[..]);
+        let [key, value] = params else {
+            let message = "`Record` needs its key and value types, as in `Record<string, i32>`";
+            return Err(self.error(span, message));
+        };
+        if !matches!(self.value_type(key)?, Type::String) {
+            let message = "the key of a `Record` must be `string`";
+            let help = "for other keys use `Map`, or an interface for fixed names";
+            return Err(self.error(key.span(), message).with_help(help));
+        }
+        Ok(Type::Record(Box::new(self.held_type(value)?)))
     }
 
     /// Is `Map` or `Set` here the built-in one? `true` is for `Set`.
