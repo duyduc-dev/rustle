@@ -9,6 +9,7 @@ mod collections;
 mod collections_more;
 mod enums;
 mod functions;
+mod generics;
 mod global_narrowing;
 mod inference;
 mod modules;

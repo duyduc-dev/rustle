@@ -15,6 +15,8 @@ impl Lowerer {
             renamed: Renamed::default(),
             aliased: HashSet::new(),
             function_names: BUILTINS.iter().map(|name| name.to_string()).collect(),
+            generic_functions: HashSet::new(),
+            type_params: Vec::new(),
             const_functions: HashMap::new(),
             used_by_others: HashSet::new(),
             in_const_function: None,

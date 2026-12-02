@@ -18,6 +18,21 @@ impl Lowerer {
                 "`function` expressions are not supported: use an arrow function"
             }
             Expression::TSTypeAssertion(_) => "write a type assertion as `value as T`",
+            Expression::TSInstantiationExpression(node)
+                if matches!(&node.expression, Expression::Identifier(id)
+                    if self.function_named(&id.name).is_some_and(|name| self.generic_functions.contains(&name))) =>
+            {
+                let Expression::Identifier(id) = &node.expression else {
+                    unreachable!("just checked")
+                };
+                return self.error(
+                    span,
+                    format!(
+                        "a generic function must be called: `{}` has type parameters",
+                        id.name
+                    ),
+                );
+            }
             _ => "this expression is not supported",
         };
         self.error(span, message)

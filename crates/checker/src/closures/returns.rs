@@ -10,6 +10,7 @@ pub(crate) fn is_call(expr: &ast::Expr) -> bool {
     matches!(
         expr.kind,
         ExprKind::Call { .. }
+            | ExprKind::GenericCall { .. }
             | ExprKind::MethodCall { .. }
             | ExprKind::Apply { .. }
             | ExprKind::Document { .. }

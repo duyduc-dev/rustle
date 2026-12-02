@@ -33,6 +33,7 @@ impl Generator {
                 self.need(Need::Set);
                 return format!("Set<{}>", self.type_text(item));
             }
+            Type::Param(_) => unreachable!("a generic function is copied with concrete types"),
             Type::Tuple(items) => {
                 self.need(Need::Tuple);
                 let items: Vec<String> = items.iter().map(|item| self.type_text(item)).collect();

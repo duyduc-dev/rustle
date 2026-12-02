@@ -13,6 +13,7 @@ mod console;
 mod enums;
 mod errors;
 mod fitted;
+mod generics;
 mod list_methods;
 mod literals;
 mod math;

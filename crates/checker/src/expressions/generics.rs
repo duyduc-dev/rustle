@@ -1,0 +1,266 @@
+//! Calls of generic functions.
+//!
+//! A generic function is never checked as it is written. A call works out what
+//! each type parameter stands for, from the types written in `<...>` or from the
+//! arguments, and asks for a copy of the function with those types in it, under a
+//! name of its own. That copy is checked like any other function, so everything
+//! after this point sees only functions with concrete types.
+
+use crate::objects::signature_of;
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use std::collections::HashMap;
+use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
+
+/// What each type parameter stands for, so far.
+type Found = HashMap<String, Type>;
+
+impl Checker {
+    pub(crate) fn generic_call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        let ExprKind::GenericCall {
+            callee,
+            type_args,
+            args,
+        } = &expr.kind
+        else {
+            unreachable!("the caller checked");
+        };
+        let generic = self.generics[callee].clone();
+        let wanted = &generic.type_params;
+        if !type_args.is_empty() && type_args.len() != wanted.len() {
+            let plural = if wanted.len() == 1 { "" } else { "s" };
+            let message = format!(
+                "`{callee}` expects {} type argument{plural}, found {}",
+                wanted.len(),
+                type_args.len()
+            );
+            return self.fail(expr.pos, message);
+        }
+        if args.len() != generic.params.len() {
+            self.wrong_argument_count(expr.pos, callee, generic.params.len(), args.len());
+            for arg in args {
+                self.value(arg, None);
+            }
+            return None;
+        }
+        let mut found: Found = wanted
+            .iter()
+            .cloned()
+            .zip(type_args.iter().cloned())
+            .collect();
+        if type_args.is_empty() {
+            self.infer(callee, &generic, args, &mut found)?;
+        }
+        let mut types = Vec::new();
+        for name in wanted {
+            let Some(ty) = found.get(name) else {
+                let message = format!("cannot tell the type `{name}` of `{callee}`");
+                let help = format!("write it out, as `{callee}<number>()`");
+                return self.fail_with_help(expr.pos, message, help);
+            };
+            types.push(ty.clone());
+        }
+        let name = self.generic_copy(&generic, &types, &found);
+        let call = ast::Expr {
+            pos: expr.pos,
+            kind: ExprKind::Call {
+                callee: name,
+                args: args.clone(),
+            },
+        };
+        self.call(&call)
+    }
+
+    /// The name of the copy of `generic` for these types, asking for it if it is
+    /// new.
+    fn generic_copy(&mut self, generic: &ast::Function, types: &[Type], found: &Found) -> String {
+        let parts: Vec<String> = types.iter().map(|ty| mangled(&type_name(ty))).collect();
+        let name = format!("{}__{}", generic.name, parts.join("__"));
+        if self.instances.insert(name.clone()) {
+            let copy = ast::instance(generic, name.clone(), found);
+            self.signatures.insert(name.clone(), signature_of(&copy));
+            self.pending.push(copy);
+        }
+        name
+    }
+
+    /// Works out the type parameters from the arguments. The arguments are only
+    /// looked at here: the call checks them again against the copy's parameters.
+    fn infer(
+        &mut self,
+        callee: &str,
+        generic: &ast::Function,
+        args: &[ast::Expr],
+        found: &mut Found,
+    ) -> Option<()> {
+        let mut arrows = Vec::new();
+        // Arguments that say nothing alone, such as `[]`: the others may decide.
+        let mut later = Vec::new();
+        for (param, arg) in generic.params.iter().zip(args) {
+            if matches!(arg.kind, ExprKind::Arrow(_)) {
+                arrows.push((&param.ty, arg));
+                continue;
+            }
+            let errors = self.errors.len();
+            let checked = self.value(arg, None);
+            self.errors.truncate(errors);
+            let Some(checked) = checked else {
+                later.push((&param.ty, arg));
+                continue;
+            };
+            let ty = literal_as_number(arg, checked.ty);
+            self.unify(callee, &param.ty, &ty, arg.pos, found)?;
+        }
+        for (param, arg) in later {
+            // With every type parameter in it known, the call checks it against
+            // the copy's parameter, which says what is wrong if anything is.
+            if mentions_param(&ast::substituted(param, found)) {
+                self.value(arg, None);
+                return None;
+            }
+        }
+        // An arrow function says its own types, which tell more than its body.
+        for (param, arg) in arrows {
+            let ExprKind::Arrow(arrow) = &arg.kind else {
+                continue;
+            };
+            let (Some(returns), false) = (&arrow.return_type, arrow.params.is_empty() && false)
+            else {
+                let message = "an arrow function passed to a generic function needs its return \
+                               type written";
+                return self.fail_with_help(arg.pos, message, "as in `(x: number): string => ...`");
+            };
+            let mut params = Vec::new();
+            let expected = ast::substituted(param, found);
+            for (at, written) in arrow.params.iter().enumerate() {
+                let ty = if arrow.untyped.contains(&written.id) {
+                    match &expected {
+                        Type::Function { params, .. } if at < params.len() => params[at].clone(),
+                        _ => written.ty.clone(),
+                    }
+                } else {
+                    written.ty.clone()
+                };
+                params.push(ty);
+            }
+            let function = Type::Function {
+                params,
+                returns: Box::new(returns.clone()),
+            };
+            self.unify(callee, param, &function, arg.pos, found)?;
+        }
+        Some(())
+    }
+
+    /// Makes `param` and `arg` the same type by deciding what the type parameters
+    /// in `param` stand for.
+    fn unify(
+        &mut self,
+        callee: &str,
+        param: &Type,
+        arg: &Type,
+        pos: Pos,
+        found: &mut Found,
+    ) -> Option<()> {
+        let mut again = |checker: &mut Checker, param: &Type, arg: &Type| {
+            checker.unify(callee, param, arg, pos, found)
+        };
+        match (param, arg) {
+            (Type::Param(name), _) => match found.get(name) {
+                None => {
+                    found.insert(name.clone(), arg.clone());
+                    Some(())
+                }
+                Some(known) if known == arg => Some(()),
+                Some(known) => {
+                    let message = format!(
+                        "type argument `{name}` of `{callee}` is `{}`, but this is a `{}`",
+                        type_name(known),
+                        type_name(arg)
+                    );
+                    self.fail(pos, message)
+                }
+            },
+            (Type::Array(p, _), Type::Array(a, _))
+            | (Type::Nullable(p, _), Type::Nullable(a, _))
+            | (Type::Set(p), Type::Set(a))
+            | (Type::Record(p, _), Type::Record(a, _))
+            | (Type::WeakRef(p), Type::WeakRef(a)) => again(self, p, a),
+            (Type::Map(pk, pv), Type::Map(ak, av)) => {
+                again(self, pk, ak)?;
+                again(self, pv, av)
+            }
+            (Type::Tuple(p), Type::Tuple(a)) if p.len() == a.len() => {
+                for (p, a) in p.iter().zip(a) {
+                    again(self, p, a)?;
+                }
+                Some(())
+            }
+            (
+                Type::Function {
+                    params: pp,
+                    returns: pr,
+                },
+                Type::Function {
+                    params: ap,
+                    returns: ar,
+                },
+            ) if pp.len() == ap.len() => {
+                for (p, a) in pp.iter().zip(ap) {
+                    again(self, p, a)?;
+                }
+                again(self, pr, ar)
+            }
+            // Nothing to learn, and the call will say if they do not fit.
+            (p, _) if !mentions_param(p) => Some(()),
+            (p, a) => {
+                let message = format!("expected `{}`, found `{}`", type_name(p), type_name(a));
+                self.fail(pos, message)
+            }
+        }
+    }
+}
+
+/// Does the type have a type parameter inside?
+fn mentions_param(ty: &Type) -> bool {
+    match ty {
+        Type::Param(_) => true,
+        Type::Array(inner, _)
+        | Type::Nullable(inner, _)
+        | Type::Set(inner)
+        | Type::Record(inner, _)
+        | Type::WeakRef(inner) => mentions_param(inner),
+        Type::Map(key, value) => mentions_param(key) || mentions_param(value),
+        Type::Tuple(items) | Type::Union(items) => items.iter().any(mentions_param),
+        Type::Function { params, returns } => {
+            params.iter().any(mentions_param) || mentions_param(returns)
+        }
+        _ => false,
+    }
+}
+
+/// A whole number written out is a `number` for a type parameter, as it is for a
+/// variable that writes no type: `same(1, 2.5)` has to work.
+fn literal_as_number(arg: &ast::Expr, ty: Type) -> Type {
+    match (&arg.kind, ty) {
+        (ExprKind::Number(_), Type::I32) => Type::Number,
+        (ExprKind::Array(items), Type::Array(item, access))
+            if *item == Type::I32
+                && items
+                    .iter()
+                    .all(|item| matches!(item.kind, ExprKind::Number(_))) =>
+        {
+            Type::Array(Box::new(Type::Number), access)
+        }
+        (_, ty) => ty,
+    }
+}
+
+/// A type as part of the name of a function: letters, digits and `_`.
+fn mangled(written: &str) -> String {
+    written
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect()
+}

@@ -72,6 +72,9 @@ impl Lowerer {
         let mut variables = self.variables(&found, &runs)?;
         let (types, mut functions) = self.declared(found)?;
         functions.append(&mut self.default_functions);
+        let (generics, mut functions): (Vec<Function>, Vec<Function>) = functions
+            .drain(..)
+            .partition(|function| !function.type_params.is_empty());
         self.guard_early_calls(
             &variables.initials,
             &mut variables.initializer,
@@ -85,6 +88,7 @@ impl Lowerer {
             union_names: std::mem::take(&mut self.union_names),
             enums: std::mem::take(&mut self.enums),
             functions,
+            generics,
             globals: variables.globals,
             initializer: variables.initializer,
             unrun: variables.unrun,

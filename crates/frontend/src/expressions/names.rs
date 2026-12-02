@@ -46,6 +46,11 @@ impl Lowerer {
             if BUILTINS.contains(&name) {
                 return Err(self.error(span, format!("`{name}` can only be called")));
             }
+            if self.generic_functions.contains(&function) {
+                let message =
+                    format!("a generic function must be called: `{name}` has type parameters");
+                return Err(self.error(span, message));
+            }
             self.use_function(name, &function, span)?;
             return Ok(ExprKind::FunctionValue(function));
         }

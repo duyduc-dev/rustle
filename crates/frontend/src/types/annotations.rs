@@ -120,6 +120,9 @@ impl Lowerer {
                     return Err(self.error(reference.span, "unsupported type"));
                 };
                 let written = id.name.as_str();
+                if self.type_params.iter().any(|param| param == written) {
+                    return Ok(Type::Param(written.to_string()));
+                }
                 let missing = || self.error(id.span, format!("cannot find type `{written}`"));
                 let Some(name) = self.type_named(written) else {
                     return Err(missing());

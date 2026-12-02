@@ -41,6 +41,10 @@ pub(crate) struct Lowerer {
     /// The functions that some file imports under another name.
     pub(crate) aliased: HashSet<String>,
     pub(crate) function_names: HashSet<String>,
+    /// Those of them that have type parameters.
+    pub(crate) generic_functions: HashSet<String>,
+    /// The type parameters of the function being lowered, such as `T`.
+    pub(crate) type_params: Vec<String>,
     /// The functions declared as a `const`.
     pub(crate) const_functions: HashMap<String, DeclaredConst>,
     /// Those that code inside a function, other than their own, uses.

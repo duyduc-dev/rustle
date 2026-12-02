@@ -52,6 +52,9 @@ pub enum Type {
     /// `[A, B]`: two to four items, each of its own type. A handle to the items, as
     /// an array is, so that a second name sees a change.
     Tuple(Vec<Type>),
+    /// A type parameter of a generic function, such as `T`. Only the generic
+    /// function itself has these: each copy made for a call has concrete types.
+    Param(String),
     /// An interface or class, by name.
     Object(String),
     /// `T | null` or `T | undefined`, holding `T`. Both are an `Option` in Rust,

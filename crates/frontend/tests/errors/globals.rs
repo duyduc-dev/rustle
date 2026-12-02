@@ -105,3 +105,46 @@ fn tuple_types_have_rules() {
         }
     }
 }
+
+#[test]
+fn type_parameters_have_rules() {
+    for (source, message) in [
+        (
+            "function f<T extends number>(a: T): T { return a; }",
+            "a constraint on a type parameter is not supported yet",
+        ),
+        (
+            "function f<T = number>(a: T): T { return a; }",
+            "a default for a type parameter is not supported",
+        ),
+        (
+            "export function f<T>(a: T): T { return a; }",
+            "a generic function cannot be exported to JavaScript",
+        ),
+        (
+            "function f<T, T>(a: T): T { return a; }",
+            "type parameter `T` is declared twice",
+        ),
+        (
+            "interface T { x: i32; } function f<T>(a: T): T { return a; }",
+            "type parameter `T` has the name of a type that is already declared",
+        ),
+        (
+            "function f<T>(a: T): T { return a; } function g(): void { const h = f<number>; }",
+            "a generic function must be called: `f` has type parameters",
+        ),
+        (
+            "function f<T>(a: T): T { return a; } function g(): void { const h = f; }",
+            "a generic function must be called: `f` has type parameters",
+        ),
+        (
+            "function f<T>(a: T, b: T = a): T { return a; }",
+            "a generic function cannot have default values yet",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}

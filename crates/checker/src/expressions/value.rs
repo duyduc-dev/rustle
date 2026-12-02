@@ -86,6 +86,7 @@ impl Checker {
             ExprKind::Console { .. }
             | ExprKind::Apply { .. }
             | ExprKind::Call { .. }
+            | ExprKind::GenericCall { .. }
             | ExprKind::Document { .. }
             | ExprKind::MethodCall { .. } => self.used_call(expr, expected),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
@@ -210,7 +211,7 @@ impl Checker {
                 }
                 Some(call)
             }
-            ExprKind::Call { callee, .. } => {
+            ExprKind::Call { callee, .. } | ExprKind::GenericCall { callee, .. } => {
                 let call = self.call(expr)?;
                 if call.ty == Type::Void {
                     return self.fail(expr.pos, format!("`{callee}` does not return a value"));

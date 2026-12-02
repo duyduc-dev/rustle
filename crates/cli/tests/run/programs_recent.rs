@@ -280,3 +280,9 @@ fn for_in_matches_js() {
 fn tuples_match_js() {
     compare_with_js("tests/run/tuples.ts", "tests/run/tuples.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generics_match_js() {
+    compare_with_js("tests/run/generics.ts", "tests/run/generics.cases.json");
+}

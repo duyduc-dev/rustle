@@ -47,3 +47,6 @@ one is fixed.
 **Update** (2026-12-03): M81 (`for ... in` over a `Record`) done. Still rejected, by how often everyday TS meets them: generics, `extends`/`implements` and methods in interfaces, tuples, `JSON`, regular expressions, `async`, `Date`. Plan: tuples (M82), then generics, then interfaces with methods.
 
 **Update** (2026-12-03): M82 (tuples) done. Next in the plan: generics, then `extends`/`implements` with methods in interfaces (Rust traits; explain them to the author first), `JSON`, regular expressions, `async`.
+
+
+**Update** (2026-12-03): M83 (generic functions, by copying: `ast::instance`, `checker/expressions/generics.rs`) done. Next: M84 generic classes and interfaces (`Stack<T>`, `Box<T>`: instantiate a type declaration per set of types, in the frontend where annotations are resolved; `value_type` is `&self`, so the table of types needs interior mutability or a pre-pass that finds every `Name<Args>`), then `extends`/`implements` (Rust traits), `JSON`, regular expressions, `async`.

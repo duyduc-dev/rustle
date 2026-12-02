@@ -189,6 +189,7 @@ impl Lowerer {
     pub(crate) fn empty_initializer(&self, pos: Pos) -> Function {
         Function {
             name: INITIALIZER.to_string(),
+            type_params: Vec::new(),
             exported: false,
             params: Vec::new(),
             return_type: Type::Void,

@@ -197,6 +197,13 @@ pub enum ExprKind {
         callee: String,
         args: Vec<Expr>,
     },
+    /// A call of a generic function. `type_args` are the types written in `<...>`,
+    /// all of them or none.
+    GenericCall {
+        callee: String,
+        type_args: Vec<Type>,
+        args: Vec<Expr>,
+    },
 }
 
 /// One entry of an object literal.

@@ -79,6 +79,7 @@ impl Lowerer {
         let name = format!("__default{}", self.default_functions.len());
         self.default_functions.push(Function {
             name: name.clone(),
+            type_params: Vec::new(),
             exported: false,
             params: Vec::new(),
             return_type,

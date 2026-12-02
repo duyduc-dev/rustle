@@ -136,3 +136,8 @@ fn for_in() {
 fn tuples() {
     check("tests/run/tuples.ts");
 }
+
+#[test]
+fn generics() {
+    check("tests/run/generics.ts");
+}

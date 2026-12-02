@@ -11,6 +11,7 @@ use crate::lower::Head;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, BindingPattern};
+use oxc_span::GetSpan;
 use std::collections::HashSet;
 
 /// What kind of function is being lowered.
@@ -37,8 +38,6 @@ impl Lowerer {
             Some("generator functions are not supported")
         } else if node.declare {
             Some("`declare` is not supported")
-        } else if node.type_parameters.is_some() {
-            Some("generic functions are not supported yet")
         } else if node.this_param.is_some() {
             Some("`this` parameters are not supported")
         } else {
@@ -48,6 +47,7 @@ impl Lowerer {
             return Err(self.error(node.span, message));
         }
 
+        self.type_params = self.type_parameters(node, &name, exported, kind)?;
         let pos = self.position(node.id.as_ref().map_or(node.span, |id| id.span));
         let Some(body) = &node.body else {
             return Err(self.error(node.span, format!("function `{name}` needs a body")));
@@ -73,8 +73,67 @@ impl Lowerer {
         };
         self.in_class = kind != FunctionKind::Plain;
         let function = self.finish_function(head, &node.params, Body::Block(body));
+        self.type_params.clear();
         self.in_class = false;
         function
+    }
+
+    /// `<T, U>` after a function's name. Only a plain function may have them, and
+    /// nothing is said about what they stand for.
+    fn type_parameters(
+        &self,
+        node: &js::Function,
+        name: &str,
+        exported: bool,
+        kind: FunctionKind,
+    ) -> Lowered<Vec<String>> {
+        let Some(declaration) = &node.type_parameters else {
+            return Ok(Vec::new());
+        };
+        if kind != FunctionKind::Plain {
+            return Err(self.error(declaration.span, "a method cannot have type parameters yet"));
+        }
+        if exported {
+            let message = "a generic function cannot be exported to JavaScript";
+            return Err(self.error(declaration.span, message));
+        }
+        let mut names: Vec<String> = Vec::new();
+        for parameter in &declaration.params {
+            let written = parameter.name.name.as_str();
+            if let Some(constraint) = &parameter.constraint {
+                let message = "a constraint on a type parameter is not supported yet";
+                return Err(self.error(constraint.span(), message));
+            }
+            if let Some(default) = &parameter.default {
+                let message = "a default for a type parameter is not supported";
+                return Err(self.error(default.span(), message));
+            }
+            if names.iter().any(|seen| seen == written) {
+                let message = format!("type parameter `{written}` is declared twice");
+                return Err(self.error(parameter.span, message));
+            }
+            if self.has_type(written) {
+                let message = format!(
+                    "type parameter `{written}` has the name of a type that is already declared"
+                );
+                return Err(self.error(parameter.span, message));
+            }
+            names.push(written.to_string());
+        }
+        let has_default = node
+            .params
+            .items
+            .iter()
+            .any(|param| param.initializer.is_some() || param.optional);
+        if has_default {
+            let message = "a generic function cannot have default values yet";
+            return Err(self.error(node.params.span, message));
+        }
+        if node.params.rest.is_some() {
+            let message = format!("generic function `{name}` cannot have a rest parameter yet");
+            return Err(self.error(node.params.span, message));
+        }
+        Ok(names)
     }
 
     /// One parameter. A destructured one adds to `first` what the function

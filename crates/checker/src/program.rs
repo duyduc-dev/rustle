@@ -20,6 +20,13 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         // Set when the errors are returned, once their lines say which file.
         file: String::new(),
         signatures,
+        generics: program
+            .generics
+            .iter()
+            .map(|function| (function.name.clone(), function.clone()))
+            .collect(),
+        instances: HashSet::new(),
+        pending: Vec::new(),
         uses_try: false,
         enums: program
             .enums
@@ -78,11 +85,16 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         .iter()
         .map(|declaration| checker.type_declaration(declaration))
         .collect();
-    let functions = program
+    let mut functions: Vec<typed::Function> = program
         .functions
         .iter()
         .map(|function| checker.function(function))
         .collect();
+    // The copies of generic functions that calls asked for. Checking one can ask
+    // for more.
+    while let Some(copy) = checker.pending.pop() {
+        functions.push(checker.function(&copy));
+    }
 
     if checker.errors.is_empty() {
         Ok(typed::Program {

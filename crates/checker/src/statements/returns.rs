@@ -92,6 +92,7 @@ impl Checker {
             Some(value) if expected == Type::Void => {
                 // `return log();` is fine when `log` returns nothing either.
                 if let ExprKind::Call { .. }
+                | ExprKind::GenericCall { .. }
                 | ExprKind::MethodCall { .. }
                 | ExprKind::Apply { .. }
                 | ExprKind::Document { .. }

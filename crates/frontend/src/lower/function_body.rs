@@ -64,6 +64,7 @@ impl Lowerer {
 
         Ok(Function {
             name: head.name,
+            type_params: self.type_params.clone(),
             exported: head.exported,
             params,
             return_type: head.return_type,

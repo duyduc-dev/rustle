@@ -47,6 +47,23 @@ impl Lowerer {
             return Err(self.error(callee.span, format!("cannot find function `{name}`")));
         };
         self.use_function(name, &function, callee.span)?;
+        if self.generic_functions.contains(&function) {
+            let mut type_args = Vec::new();
+            if let Some(written) = &node.type_arguments {
+                for ty in &written.params {
+                    type_args.push(self.held_type(ty)?);
+                }
+            }
+            return Ok(ExprKind::GenericCall {
+                callee: function,
+                type_args,
+                args: self.spreadable(&node.arguments)?,
+            });
+        }
+        if let Some(written) = &node.type_arguments {
+            let message = format!("`{name}` has no type parameters");
+            return Err(self.error(written.span, message));
+        }
         Ok(ExprKind::Call {
             callee: function,
             args: self.spreadable(&node.arguments)?,

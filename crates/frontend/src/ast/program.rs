@@ -31,6 +31,8 @@ pub struct Program {
     /// The `type` names given to unions of objects, with their members.
     pub union_names: Vec<(String, Vec<String>)>,
     pub functions: Vec<Function>,
+    /// The generic functions, which are only copied for a call.
+    pub generics: Vec<Function>,
     /// The variables declared at the top of a file.
     pub globals: Vec<Global>,
     /// Gives those variables their first values, in order. It runs when the
@@ -106,6 +108,9 @@ pub struct Global {
 #[derive(Debug, Clone)]
 pub struct Function {
     pub name: String,
+    /// `<T, U>` of a generic function, which is not checked as it is but once for
+    /// each set of types that a call gives them.
+    pub type_params: Vec<String>,
     pub exported: bool,
     pub params: Vec<Param>,
     pub return_type: Type,

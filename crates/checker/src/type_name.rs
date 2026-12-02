@@ -48,6 +48,7 @@ pub fn type_name(ty: &Type) -> String {
             let items: Vec<String> = items.iter().map(type_name).collect();
             return format!("[{}]", items.join(", "));
         }
+        Type::Param(name) => return name.clone(),
         Type::Object(name) => return name.clone(),
         Type::Enum(name) => return name.clone(),
         Type::Error => "Error",

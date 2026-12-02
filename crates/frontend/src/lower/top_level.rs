@@ -126,7 +126,10 @@ impl Lowerer {
         let Some(id) = &function.id else {
             return Err(self.error(function.span, "functions must have a name"));
         };
-        self.declare_named(id, Written::Function(function), exported, found)?;
+        let name = self.declare_named(id, Written::Function(function), exported, found)?;
+        if function.type_parameters.is_some() {
+            self.generic_functions.insert(name);
+        }
         Ok(())
     }
 

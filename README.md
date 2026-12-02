@@ -669,6 +669,41 @@ for (const [name, value] of pairs) { ... }
   nothing in use is freed.
 - `Object.entries(r)` can still only be looped over; its pairs are not yet tuples you can keep.
 
+## Generic functions
+
+```ts
+function first<T>(items: T[]): T { return items[0]; }
+function pair<A, B>(a: A, b: B): [A, B] { return [a, b]; }
+function mapItems<T, U>(items: T[], convert: (item: T) => U): U[] { ... }
+
+first([4, 5]);                 // T is number
+first(["a"]);                  // T is string: a second copy of the function
+mapItems(names, (s: string): number => s.length);
+make<number>();                // written out where the arguments cannot tell
+```
+
+Rust has generics too, but tsrs does not use them: each set of types a call works out
+gets **its own copy of the function**, with those types in place of `T`, named for them
+(`first__number`, `first__string`). The copy is then an ordinary function, so the Rust is
+as fast as if each had been written by hand, and the program grows by one copy for each
+set of types used. (`mapItems__number__string` in the generated file.) The author of C++
+templates or of Rust generics will know the idea; it is called *monomorphization*.
+
+- The types come from the `<...>` written at the call, or else from the arguments, as in
+  TypeScript: `T[]` against a `string[]` gives `T = string`. A whole number written out
+  counts as a `number`. `[]` or `null` alone says nothing, and the other arguments decide.
+- An **arrow function** passed to a generic function must write its return type
+  (`(s: string): number => s.length`), and its parameter types may come from the others.
+- A generic function is checked **once for each set of types**, never as it is written.
+  So a mistake that only some types make is reported when a call uses them, and a generic
+  function that is never called is not checked at all. TypeScript checks the body once;
+  where tsrs accepts less than `tsc`, it says so.
+- Not supported: constraints (`T extends X`), defaults (`T = number`), generic methods,
+  classes, interfaces and type aliases (the next step), exporting a generic function to
+  JavaScript (it has no one type), using one as a value (`const g = first`), default
+  values and rest parameters in it, and working out `T` from the type the result goes to
+  (`const x: string[] = make()`: write `make<string>()`).
+
 ## Destructuring
 
 ```ts

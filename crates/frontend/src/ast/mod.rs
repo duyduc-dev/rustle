@@ -10,6 +10,7 @@ mod operators;
 mod program;
 mod renamed;
 mod statements;
+mod substitute;
 mod types;
 
 pub use console::*;
@@ -22,4 +23,5 @@ pub use operators::*;
 pub use program::*;
 pub use renamed::*;
 pub use statements::*;
+pub use substitute::{instance, substituted};
 pub use types::*;

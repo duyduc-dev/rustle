@@ -52,6 +52,9 @@ impl Checker {
 
     /// A call to a function, which may return nothing.
     pub(crate) fn call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
+        if matches!(expr.kind, ExprKind::GenericCall { .. }) {
+            return self.generic_call(expr);
+        }
         let ExprKind::Call { callee, args } = &expr.kind else {
             unreachable!("the frontend only builds calls here");
         };

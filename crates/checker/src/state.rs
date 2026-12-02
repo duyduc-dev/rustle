@@ -29,6 +29,12 @@ pub(crate) struct Signature {
 pub(crate) struct Checker {
     pub(crate) file: String,
     pub(crate) signatures: HashMap<String, Signature>,
+    /// The generic functions, by name.
+    pub(crate) generics: HashMap<String, ast::Function>,
+    /// The copies of generic functions made so far, by name.
+    pub(crate) instances: HashSet<String>,
+    /// Copies that a call asked for and that are still to be checked.
+    pub(crate) pending: Vec<ast::Function>,
     /// The types of the variables at the top of the file.
     pub(crate) globals: HashMap<String, Type>,
     /// The id each top-level variable is narrowed by (see `narrow::is_global_id`).

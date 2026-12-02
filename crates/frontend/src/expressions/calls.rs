@@ -37,7 +37,13 @@ impl Lowerer {
                 return self.query(node, Some(&member.object), all);
             }
         }
-        if node.type_arguments.is_some() {
+        // `first<number>(items)` names the types of a generic function.
+        let generic = matches!(&node.callee, Expression::Identifier(id)
+            if self.find(id.name.as_str()).is_none()
+                && self
+                    .function_named(id.name.as_str())
+                    .is_some_and(|name| self.generic_functions.contains(&name)));
+        if node.type_arguments.is_some() && !generic {
             if let Expression::StaticMemberExpression(member) = &node.callee
                 && member.property.name.as_str() == "closest"
                 && !member.optional
