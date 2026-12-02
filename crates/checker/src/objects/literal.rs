@@ -24,7 +24,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let name = match expected {
             Some(Type::Record(value, kind)) => {
-                return self.record_literal(properties, value, *kind);
+                return self.record_literal(pos, properties, value, kind);
             }
             Some(Type::Object(name)) => name.clone(),
             Some(Type::Tagged(members)) => self.literal_member(pos, properties, members)?,

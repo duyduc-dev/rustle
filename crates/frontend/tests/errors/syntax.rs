@@ -82,7 +82,7 @@ fn only_part_of_math_is_supported() {
         ),
         (
             "const r: Record<boolean, i32> = {};",
-            "the key of a `Record` must be `string` or `number`",
+            "the key of a `Record` must be `string`, `number` or a union of texts",
         ),
         (
             "const r: Record<string> = {};",
@@ -116,7 +116,7 @@ fn rejects_unsupported_syntax() {
         "`delete` can only be used as a statement, as in `delete record[key];`",
     );
     expect_body_error(
-        "delete n.id;",
+        "delete n;",
         "`delete` takes a key of a record: `delete record[key];`",
     );
     expect_body_error(

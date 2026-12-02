@@ -97,6 +97,19 @@ impl Lowerer {
                             index: self.expression(&member.expression)?,
                         }
                     }
+                    // `delete record.name;` is `delete record["name"];`.
+                    Expression::StaticMemberExpression(member) if !member.optional => {
+                        let pos = self.position(member.property.span);
+                        StmtKind::Delete {
+                            object: self.expression(&member.object)?,
+                            index: Expr {
+                                pos,
+                                kind: ExprKind::String(
+                                    member.property.name.encode_utf16().collect(),
+                                ),
+                            },
+                        }
+                    }
                     _ => {
                         let message = "`delete` takes a key of a record: `delete record[key];`";
                         return Err(self.error(span, message));

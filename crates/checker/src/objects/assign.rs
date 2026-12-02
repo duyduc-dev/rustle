@@ -85,6 +85,13 @@ impl Checker {
         if matches!(object.ty, Type::Element | Type::Input) {
             return self.element_assignment_to(pos, object, field, op, value);
         }
+        if let Type::Record(held, kind) = &object.ty {
+            // `record.name = v` is `record["name"] = v`.
+            let (held, kind) = ((**held).clone(), kind.clone());
+            let key = self.record_name(pos, &object.ty, field);
+            let target = (object_ast, None, key);
+            return self.record_assignment(pos, object, target, op, value, (&held, &kind));
+        }
         if matches!(object.ty, Type::Tagged(_)) {
             let union = type_name(&object.ty);
             let message = format!("`{field}` of a `{union}` cannot be assigned");

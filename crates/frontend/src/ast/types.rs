@@ -101,19 +101,29 @@ impl Type {
     }
 }
 
-/// What a `Record` is written with as its key. JavaScript keeps both as text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// What a `Record` is written with as its key: `K` of `{ [P in K]: V }`. JavaScript
+/// keeps every key as text.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RecordKey {
+    /// `string`, or `string | number`: any text, and any number turned into text.
     String,
+    /// `number`: any number, kept as its text.
     Number,
+    /// A union of texts, `"red" | "green"`: exactly these keys, all there. Sorted.
+    Fixed(Vec<String>),
 }
 
 impl RecordKey {
     /// How the key is written in a type.
-    pub fn word(self) -> &'static str {
+    pub fn describe(&self) -> String {
         match self {
-            RecordKey::String => "string",
-            RecordKey::Number => "number",
+            RecordKey::String => "string".to_string(),
+            RecordKey::Number => "number".to_string(),
+            RecordKey::Fixed(keys) => keys
+                .iter()
+                .map(|key| format!("\"{key}\""))
+                .collect::<Vec<_>>()
+                .join(" | "),
         }
     }
 }

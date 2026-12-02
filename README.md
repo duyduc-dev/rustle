@@ -603,13 +603,32 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 | `key in r` | `has(&key)` | `r` must be a `Record`; with a call on both sides the key is worked out first |
 | `delete r[key];` | `delete(&key)` | only as a statement: JS gives `true` also for a missing key |
 
-- **Keys.** As in TypeScript, `K` is `string`, `number` (or `i32`), or `string | number`.
+- **Keys.** `Record<K, V>` is `{ [P in K]: V }` in TypeScript, and what `K` is decides what
+  it is:
+
+  | `K` | What it is | `r[k]` |
+  |---|---|---|
+  | `string`, `string \| number` | any text key | `V \| undefined` |
+  | `number`, `i32` | any number key, kept as text | `V \| undefined` |
+  | a union of texts, `Color` with `type Color = "red" \| "green"` | exactly these keys, **all required** | `V` |
+
   JavaScript keeps every key as text, so `Record<number, V>` stores `1` as `"1"`, `1.5` as
-  `"1.5"` and `-0` as `"0"`, and `Object.keys` gives strings (`string[]`), the whole
-  numbers first, in order. Any record can be indexed with a number as well as with a
-  string (`r[1]`, `1 in r`, `delete r[1]`), as in TS; a `Record<number, V>` does not take
-  text. `boolean`, objects and the like are errors in TS too, and `symbol` does not exist
-  here. Not yet: keys that are a union of texts (`Record<"a" | "b", V>`).
+  `"1.5"` and `-0` as `"0"`, and `Object.keys` gives strings (`string[]`), the whole numbers
+  first, in order. As in TS, any record can be indexed with a number as well as a string
+  (`r[1]`, `delete r[1]`; a `Record<number, V>` takes no text), `key in r` takes any text
+  or number, and `r.name` is `r["name"]` (also `r.name = v`, `delete r.name`).
+- **Fixed keys** (`Record<"red" | "green", V>`). The object needs exactly the keys, as in
+  TS (a missing one, or an extra, is an error), so `r.red` and `r[color]` are a plain `V`
+  and `r.red += 1` works (the target may not call anything, since it is worked out twice).
+  `delete` is an error, as in TS, because the keys are fixed. The keys stay in the order the
+  object was written, as in JS (`Object.keys`). The key set is part of the type:
+  `Record<"a" | "b", V>` is not a `Record<string, V>`.
+- **One difference from TS.** For the other records, `r[k]` is a `V | undefined`, where TS says
+  `V` (unless `noUncheckedIndexedAccess`): JS gives `undefined` for a missing key and a Rust `V`
+  cannot hold it, so a program that `tsc` accepts as `const x: number = r[k]` needs `?? 0` or
+  `!` here, and `r[k] += 1` is refused (JS would give `NaN` the first time).
+- Not supported: a union of numbers as the key (`1 | 2`, tsrs has no number literal types),
+  `symbol`, and an `enum`, which tsrs has not got yet.
 - `Object.entries` and `for ... in` are not supported yet.
 - `console.log` of a record (or of anything holding one) is refused: it would be
   printed as a `Map`, which Node does not.

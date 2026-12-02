@@ -6,7 +6,8 @@ use super::expect_accepted;
 fn source(body: &str) -> String {
     format!(
         "class Holder {{ inner: Record<string, i32> = {{}}; }}\n\
-         function f(r: Record<string, i32>, rn: Record<number, string>, m: Map<string, i32>, i: i32, t: string): void {{ {body} }}"
+         type Color = \"red\" | \"green\";\n\
+         function f(fx: Record<Color, i32>, c: Color, r: Record<string, i32>, rn: Record<number, string>, m: Map<string, i32>, i: i32, t: string): void {{ {body} }}"
     )
 }
 
@@ -54,12 +55,48 @@ fn records_are_checked() {
             "expected `string`, found `string | undefined`",
         ),
         (
-            "const b: boolean = t in rn;",
-            "expected `number`, found `string`",
-        ),
-        (
             "const x: Record<string, string> = rn;",
             "expected `Record<string, string>`, found `Record<number, string>`",
+        ),
+        (
+            "const x: Record<Color, i32> = { red: 1 };",
+            "property `green` is missing, which `Record<\"green\" | \"red\", i32>` requires",
+        ),
+        (
+            "const x: Record<Color, i32> = { red: 1, green: 2, blue: 3 };",
+            "`blue` is not a key of `Record<\"green\" | \"red\", i32>`",
+        ),
+        (
+            "i = fx.blue;",
+            "`blue` is not a key of `Record<\"green\" | \"red\", i32>`",
+        ),
+        (
+            "fx.blue = 1;",
+            "`blue` is not a key of `Record<\"green\" | \"red\", i32>`",
+        ),
+        (
+            "i = fx[t];",
+            "expected `\"green\" | \"red\"`, found `string`",
+        ),
+        (
+            "delete fx.red;",
+            "a key of `Record<\"green\" | \"red\", i32>` cannot be deleted: its keys are fixed",
+        ),
+        (
+            "delete fx[c];",
+            "a key of `Record<\"green\" | \"red\", i32>` cannot be deleted: its keys are fixed",
+        ),
+        (
+            "const x: Record<Color, i32> = r;",
+            "expected `Record<\"green\" | \"red\", i32>`, found `Record<string, i32>`",
+        ),
+        (
+            "const x = rn.foo;",
+            "`Record<number, string>` has no property `foo`",
+        ),
+        (
+            "r.apple += 1;",
+            "a missing key makes `record[key]` an `undefined`, so it cannot be changed in place",
         ),
         (
             "console.log(r);",
@@ -93,6 +130,10 @@ fn records_are_accepted() {
          const known: boolean = i in rn; delete rn[i]; const ks: string[] = Object.keys(rn); \
          const lit: Record<number, string> = { 1: \"x\", 2: \"y\" }; const vs: string[] = Object.values(rn); \
          const mixed: Record<string | number, i32> = {}; mixed[i] = 1; mixed[t] = 2; \
+         fx.red = 1; fx[\"green\"] = 2; fx[c] = 3; i = fx.red + fx[c] + fx[\"green\"]; fx[c] += 1; fx.green *= 2; \
+         const lit2: Record<Color, string> = { green: \"g\", red: \"r\" }; const none: boolean = \"blue\" in fx || t in rn || i in fx; \
+         const fk: string[] = Object.keys(fx); const fv: i32[] = Object.values(fx); \
+         const dotted: i32 | undefined = r.apple; r.pear = 3; delete r.apple; i = r.apple ?? 0; \
          const ints: Record<i32, boolean> = {}; ints[i] = true; \
          if (t in r) { delete r[t]; } const has: boolean = \"a\" in r && !(t in r); delete r[\"b\"];",
     ));

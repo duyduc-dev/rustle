@@ -245,6 +245,58 @@ fn numbered() -> Str {
     return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &r.object_values().join(&Str::ascii(",")), &Str::ascii("|"), &counts.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &counts.object_values().join(&Str::ascii(","))]);
 }
 
+// from records.ts:91
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "palette")]
+pub fn __export_palette(first: js_sys::JsString) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&palette(__one_of(__js::argument(first), &["blue", "green", "red"])));
+    __stops::leave();
+    __result
+}
+
+// from records.ts:91
+fn palette(first: Str) -> Str {
+    // from records.ts:92
+    let hex: Map<Str, Str> = Map::<Str, Str>::new().set(Str::ascii("blue"), Str::ascii("#00f")).set(Str::ascii("red"), Str::ascii("#f00")).set(Str::ascii("green"), Str::ascii("#0f0"));
+    // from records.ts:93
+    hex.set(first.clone(), Str::concat(&[&hex.get(&first).as_ref().unwrap(), &Str::ascii("!")]));
+    // from records.ts:94
+    hex.set(Str::ascii("green"), Str::concat(&[&hex.get(&Str::ascii("green")).as_ref().unwrap(), &Str::ascii("?")]));
+    // from records.ts:95
+    let tally: Map<Str, f64> = Map::<Str, f64>::new().set(Str::ascii("red"), 0.0).set(Str::ascii("green"), 0.0).set(Str::ascii("blue"), 0.0);
+    // from records.ts:96
+    tally.set(first.clone(), tally.get(&first).unwrap() + 2.0);
+    // from records.ts:97
+    tally.set(Str::ascii("blue"), tally.get(&Str::ascii("blue")).unwrap() + 1.0);
+    // from records.ts:98
+    return Str::concat(&[&hex.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &hex.object_values().join(&Str::ascii(",")), &Str::ascii("|"), &tally.object_values().join(&Str::ascii(",")), &Str::ascii("|"), &Str::from(hex.has(&Str::ascii("blue"))), &Str::from(hex.has(&Str::ascii("pink")))]);
+}
+
+// from records.ts:102
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "dotted")]
+pub fn __export_dotted() -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&dotted());
+    __stops::leave();
+    __result
+}
+
+// from records.ts:102
+fn dotted() -> Str {
+    // from records.ts:103
+    let r: Map<Str, f64> = Map::<Str, f64>::new();
+    // from records.ts:104
+    r.set(Str::ascii("apple"), 3.0);
+    // from records.ts:105
+    r.set(Str::ascii("pear"), r.get(&Str::ascii("apple")).unwrap_or_else(|| 0.0) + 1.0);
+    // from records.ts:106
+    r.delete(&Str::ascii("apple"));
+    // from records.ts:107
+    return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &Str::from(r.get(&Str::ascii("pear")).unwrap_or_else(|| -1.0)), &Str::from(r.get(&Str::ascii("apple")).unwrap_or_else(|| -1.0))]);
+}
+
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.
 #[track_caller]
 fn __exact_i32(value: f64) -> i32 {
@@ -253,4 +305,14 @@ fn __exact_i32(value: f64) -> i32 {
     } else {
         panic!("expected an i32, got {value}");
     }
+}
+
+/// Checks a string arriving from JavaScript: it must be one of those its type
+/// allows.
+#[track_caller]
+fn __one_of(value: Str, texts: &[&str]) -> Str {
+    if value.which(texts) == texts.len() {
+        panic!("expected one of {texts:?}");
+    }
+    value
 }

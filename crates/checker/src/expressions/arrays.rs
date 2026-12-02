@@ -116,9 +116,9 @@ impl Checker {
         if let Some(record) = &object
             && let Type::Record(value, kind) = &record.ty
         {
-            let (value, kind) = ((**value).clone(), *kind);
-            let key = self.record_key(index, kind);
-            return Some(self.record_get(object?, key?, &value));
+            let (value, kind) = ((**value).clone(), kind.clone());
+            let key = self.record_key(index, &kind);
+            return Some(self.record_get(object?, key?, &value, &kind));
         }
         let index = self.index_value(index);
         let (object, index) = (object?, index?);

@@ -92,6 +92,13 @@ impl Lowerer {
         let kind = match self.value_type(key)? {
             Type::String => RecordKey::String,
             Type::Number | Type::I32 => RecordKey::Number,
+            // `"red" | "green"`: those keys, all of them.
+            Type::Text(texts) => {
+                let mut keys = texts.clone();
+                keys.sort();
+                keys.dedup();
+                RecordKey::Fixed(keys)
+            }
             // `string | number`, which TypeScript allows: it takes both.
             Type::Union(members)
                 if members.contains(&Type::String)
@@ -102,7 +109,8 @@ impl Lowerer {
                 RecordKey::String
             }
             _ => {
-                let message = "the key of a `Record` must be `string` or `number`";
+                let message =
+                    "the key of a `Record` must be `string`, `number` or a union of texts";
                 let help = "for other keys use `Map`, or an interface for fixed names";
                 return Err(self.error(key.span(), message).with_help(help));
             }

@@ -84,3 +84,25 @@ export function numbered(): string {
   }
   return Object.keys(r).join(",") + "|" + Object.values(r).join(",") + "|" + Object.keys(counts).join(",") + "|" + Object.values(counts).join(",");
 }
+
+// A key that is a union of texts: exactly these keys, all there.
+type Color = "red" | "green" | "blue";
+
+export function palette(first: Color): string {
+  const hex: Record<Color, string> = { blue: "#00f", red: "#f00", green: "#0f0" };
+  hex[first] = hex[first] + "!";
+  hex.green += "?";
+  const tally: Record<Color, number> = { red: 0, green: 0, blue: 0 };
+  tally[first] += 2;
+  tally.blue += 1;
+  return Object.keys(hex).join(",") + "|" + Object.values(hex).join(",") + "|" + Object.values(tally).join(",") + "|" + ("blue" in hex) + ("pink" in hex);
+}
+
+// `record.name` on a record with any key, as in TS.
+export function dotted(): string {
+  const r: Record<string, number> = {};
+  r.apple = 3;
+  r.pear = (r.apple ?? 0) + 1;
+  delete r.apple;
+  return Object.keys(r).join() + "|" + (r.pear ?? -1) + (r.apple ?? -1);
+}

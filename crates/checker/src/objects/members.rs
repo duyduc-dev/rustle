@@ -71,6 +71,11 @@ impl Checker {
                 let help = "`preventDefault()` is the one thing it offers";
                 self.fail_with_help(pos, message, help)
             }
+            Type::Record(value, kind) => {
+                let (value, kind) = ((**value).clone(), kind.clone());
+                let key = self.record_name(pos, &object.ty, property)?;
+                Some(self.record_get(object, key, &value, &kind))
+            }
             Type::Map(..) | Type::Set(_) if property == "size" => {
                 Some(self.collection_size(object))
             }
