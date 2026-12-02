@@ -74,11 +74,23 @@ pub struct TypeDecl {
     pub methods: Vec<Method>,
     /// `T` and `U` of `class Box<T, U>`. A generic declaration is only copied.
     pub type_params: Vec<String>,
-    /// For a class: the interfaces it `implements`.
+    /// For an interface: the interfaces it `extends`, as written.
+    pub parents: Vec<String>,
+    /// Every interface this is: for a class, those it `implements` and what they
+    /// extend; for an interface, what it extends, all the way up.
     pub implements: Vec<String>,
     /// For an interface: the classes that implement it. With any, a value of the
     /// interface can be any of them.
     pub implementors: Vec<String>,
+}
+
+impl TypeDecl {
+    /// Is this an interface that classes implement or other interfaces extend? A
+    /// value of one is any of those, so it is a Rust trait.
+    pub fn is_trait(&self) -> bool {
+        self.kind == TypeKind::Interface
+            && (!self.implementors.is_empty() || !self.parents.is_empty())
+    }
 }
 
 #[derive(Debug, Clone)]

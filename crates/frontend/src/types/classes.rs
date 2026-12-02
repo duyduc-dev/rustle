@@ -133,6 +133,7 @@ impl Lowerer {
         let implements = self.implemented(node)?;
         Ok(TypeDecl {
             type_params: Vec::new(),
+            parents: Vec::new(),
             implements,
             implementors: Vec::new(),
             name: class_name,

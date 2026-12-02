@@ -760,14 +760,35 @@ costs one indirect call, as a virtual call does in other languages.
   there with exactly the same type (`class Circle incorrectly implements Shape: ...`).
 - TypeScript lets any class with the right shape be used (structural typing); tsrs needs the
   `implements`, because it must know every implementing class to build the trait.
-- An interface that a class implements cannot be made from an object literal, and its
-  properties cannot be assigned through it (`shape.name = "x"`); both are errors for now.
-  Optional properties, `console.log` of one, generic interfaces, `extends` between interfaces
-  and `instanceof` on one are not supported yet.
+- An object literal can be such an interface too (`const n: Named = { name: "x" }`): it makes a
+  small struct of its own that implements the trait. Properties can be read and assigned through
+  the interface (`shape.name = "x"`); a method cannot be assigned.
+  Optional properties, `...` in the literal, `console.log` of one, generic interfaces and
+  `instanceof` on one are not supported yet.
 - An error thrown by a method that is called **through the interface** stops the program
   instead of reaching a `catch` (as in arrow functions).
 - The cycle collector does not follow a reference held as an interface, so a cycle that goes
   through one is not freed.
+
+## Interfaces that extend interfaces
+
+```ts
+interface Named { name: string; }
+interface Aged extends Named { age: number; }
+
+function show(n: Named): string { return n.name; }
+const a: Aged = { name: "ann", age: 30 };
+show(a);                       // an Aged is a Named
+```
+
+`extends` gives the child the members of its parents (a member written again must have the
+same type) and makes it each of them: in Rust, `trait Aged: Named`, so an `Rc<dyn Aged>` can be
+used as an `Rc<dyn Named>`. A class that `implements Aged` is a `Named` too. Several parents
+(`extends Left, Right`) work, and so does a diamond (both extend `Base`); a member that two
+parents declare **separately** is an error (`interface C gets x from both A and B`), as it
+would be ambiguous in Rust. An interface that is a parent or a child works like one that a
+class implements, with the limits above. Not supported yet: `extends` of a generic interface,
+or on one, and an interface with a `kind` that takes part in `extends`.
 
 ## Destructuring
 

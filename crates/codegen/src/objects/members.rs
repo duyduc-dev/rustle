@@ -6,6 +6,7 @@ use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
+use crate::objects::literal_struct;
 use crate::throws::method_key;
 use crate::types::is_optional_property;
 use crate::walk::has_effects;
@@ -70,18 +71,27 @@ impl Generator {
                 format!("{}: {cell}::new({value})", rust_name(field))
             })
             .collect();
-        let registered = self.gc_types.contains(name);
+        // A literal of an interface that classes implement is an object of a
+        // struct of its own, seen as the interface.
+        let interface = self.traits.contains_key(name);
+        let registered = !interface && self.gc_types.contains(name);
         let mut fields = fields;
         if registered {
             fields.push("__slot: __rt::Slot::new()".to_string());
         }
-        let name = rust_name(name);
-        let made = if fields.is_empty() {
-            format!("Rc::new({name} {{}})")
+        let struct_name = if interface {
+            literal_struct(name)
         } else {
-            format!("Rc::new({name} {{ {} }})", fields.join(", "))
+            rust_name(name)
         };
-        if registered {
+        let made = if fields.is_empty() {
+            format!("Rc::new({struct_name} {{}})")
+        } else {
+            format!("Rc::new({struct_name} {{ {} }})", fields.join(", "))
+        };
+        if interface {
+            format!("({made}) as Rc<dyn {}>", rust_name(name))
+        } else if registered {
             // The cycle collector must be able to find it.
             self.need(Need::Gc);
             format!("__rt::register({made})")
@@ -96,7 +106,7 @@ impl Generator {
     }
 
     /// `value` as it is put into a property kept as `stored`.
-    fn stored_value(&mut self, stored: &Type, value: &Expr) -> String {
+    pub(crate) fn stored_value(&mut self, stored: &Type, value: &Expr) -> String {
         if matches!(value.kind, ExprKind::Absent) {
             return "None".to_string();
         }
@@ -109,6 +119,16 @@ impl Generator {
         }
     }
 
+    /// `object.field.set(value);`, or for a value of an interface that classes
+    /// implement, a call of its setter.
+    fn field_write(&self, owner: &str, field: &str, object: &str, value: &str) -> String {
+        if self.traits.contains_key(owner) {
+            format!("{object}.clone().__set_{field}({value});")
+        } else {
+            format!("{object}.{}.set({value});", rust_name(field))
+        }
+    }
+
     pub(crate) fn field_assignment(
         &mut self,
         object: &Expr,
@@ -116,15 +136,16 @@ impl Generator {
         op: AssignOp,
         value: &Expr,
     ) {
-        let target = rust_name(field);
+        let Type::Object(owner) = &object.ty else {
+            unreachable!("only objects have properties to assign");
+        };
+        let owner = owner.clone();
         let Some(op) = binary_op(op) else {
-            let Type::Object(owner) = &object.ty else {
-                unreachable!("only objects have properties to assign");
-            };
-            let stored = self.stored_type(owner, field);
+            let stored = self.stored_type(&owner, field);
             let object = self.borrowed(object);
             let value = self.stored_value(&stored, value);
-            self.line(&format!("{object}.{target}.set({value});"));
+            let write = self.field_write(&owner, field, &object, &value);
+            self.line(&write);
             return;
         };
         let read = |object: Expr| Expr {
@@ -140,7 +161,8 @@ impl Generator {
             let new = combine(op, read(object.clone()), value.clone());
             let object = self.borrowed(object);
             let new = self.expression(&new);
-            self.line(&format!("{object}.{target}.set({new});"));
+            let write = self.field_write(&owner, field, &object, &new);
+            self.line(&write);
             return;
         }
         self.line("{");
@@ -152,7 +174,8 @@ impl Generator {
         self.line(&format!("let __old = {current};"));
         let new = combine(op, variable("__old", value.ty.clone()), value.clone());
         let new = self.expression(&new);
-        self.line(&format!("__object.{target}.set({new});"));
+        let write = self.field_write(&owner, field, "__object", &new);
+        self.line(&write);
         self.depth -= 1;
         self.line("}");
     }

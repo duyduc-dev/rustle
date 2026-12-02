@@ -231,8 +231,51 @@ fn implements_has_rules() {
             "`I` is implemented twice",
         ),
         (
-            "interface I { x: i32; } class A { x: i32 = 1; } interface J extends I { y: i32; }",
-            "`extends` is not supported yet",
+            "interface I { x: i32; } interface J extends Missing { y: i32; }",
+            "cannot find type `Missing`",
+        ),
+        (
+            "class C { x: i32 = 1; } interface J extends C { y: i32; }",
+            "`C` is a class: an interface can only extend an interface",
+        ),
+        (
+            "interface G<T> { x: T; } interface J extends G<number> { y: i32; }",
+            "extending a generic interface is not supported yet",
+        ),
+        (
+            "interface I { x: i32; } interface J<T> extends I { y: T; }",
+            "a generic interface cannot extend yet",
+        ),
+        (
+            "interface I { x: i32; } interface J extends I, I { y: i32; }",
+            "`I` is extended twice",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}
+
+#[test]
+fn parents_must_agree() {
+    for (source, message) in [
+        (
+            "interface A { x: number; } interface B extends A { x: string; }",
+            "interface `B` extends `A`, but `x` is `number` there and `string` here",
+        ),
+        (
+            "interface A { x: number; } interface B { x: string; } interface C extends A, B { y: number; }",
+            "interface `C` gets `x` from both `A` and `B`",
+        ),
+        (
+            "interface A { x: number; } interface B { x: number; } interface C extends A, B { y: number; }",
+            "interface `C` gets `x` from both `A` and `B`",
+        ),
+        (
+            "interface A extends B { x: number; } interface B extends A { y: number; }",
+            "interface `A` extends itself",
         ),
     ] {
         match tsrs_frontend::parse("t.ts", source) {

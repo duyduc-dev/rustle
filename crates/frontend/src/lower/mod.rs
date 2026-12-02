@@ -17,6 +17,7 @@ mod function_body;
 mod functions;
 mod globals;
 mod imports;
+mod inherit;
 mod initializer;
 mod lowerer;
 mod program;

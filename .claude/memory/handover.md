@@ -54,3 +54,5 @@ one is fixed.
 **Update** (2026-12-03): M84 (generic classes and interfaces: `ast::Generics`, `ast::Retype`, `Type::Applied`) done. Next in the plan: `extends`/`implements` with methods in interfaces (Rust traits; explain them to the author first), then `JSON`, regular expressions, `async`. Open: `new Box(1)` without the types written, generic methods, constraints.
 
 **Update** (2026-12-03): M85 (`implements`: interfaces with methods as Rust traits, `Rc<dyn Trait>`, `Upcast`, `objects/implements.rs`, `codegen/objects/traits.rs`) done. Next: interface `extends` (supertraits; a child interface value must also be its parents), then class `extends` (inheritance), `JSON`, regular expressions, `async`. Open: writes through an interface, optional properties, `instanceof` on interfaces, generic interfaces, errors through interfaces.
+
+**Update** (2026-12-03): M86 (interface `extends`: `lower/inherit.rs`, supertraits, hidden literal structs, setters) done. Next: class `extends` (inheritance: `super`, overriding, `protected`; a base class that others extend would be a trait like an interface), then `JSON`, regular expressions, `async`.

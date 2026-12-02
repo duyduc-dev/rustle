@@ -1,6 +1,7 @@
 //! The state of code generation, and writing lines of text.
 
 use crate::needs::Need;
+use crate::objects::TraitInfo;
 use crate::program::MARK_END;
 use crate::program::MARK_START;
 use crate::recursion;
@@ -73,7 +74,7 @@ pub(crate) struct Generator {
     pub(crate) gc_types: HashSet<String>,
     /// The interfaces that classes implement: each is a Rust trait, and a value of
     /// one is an `Rc<dyn Trait>`.
-    pub(crate) traits: HashMap<String, Vec<(String, Type)>>,
+    pub(crate) traits: HashMap<String, TraitInfo>,
     /// The arrow function being written as a listener, and the elements it holds
     /// that are held weakly: see `rt-web/src/web/weak.rs`.
     pub(crate) weak_arrow: Option<(usize, Vec<String>)>,

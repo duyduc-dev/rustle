@@ -17,8 +17,8 @@ pub(crate) struct TypeInfo {
     pub(crate) constructor: Signature,
     /// For a class: the interfaces it implements.
     pub(crate) implements: Vec<String>,
-    /// For an interface: the classes that implement it.
-    pub(crate) implementors: Vec<String>,
+    /// An interface that classes implement or other interfaces extend.
+    pub(crate) is_trait: bool,
 }
 
 #[derive(Clone)]
@@ -71,7 +71,7 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                     signature_of,
                 ),
                 implements: declaration.implements.clone(),
-                implementors: declaration.implementors.clone(),
+                is_trait: declaration.is_trait(),
             };
             (declaration.name.clone(), info)
         })
@@ -80,7 +80,7 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
 
 /// The members of an interface that classes implement that hold a function.
 fn trait_methods(declaration: &ast::TypeDecl) -> Vec<(String, MethodInfo)> {
-    if declaration.implementors.is_empty() {
+    if !declaration.is_trait() {
         return Vec::new();
     }
     declaration
@@ -143,9 +143,7 @@ impl Checker {
     /// Is this an interface that classes implement, so that a value of it is any of
     /// them?
     pub(crate) fn is_trait(&self, name: &str) -> bool {
-        self.types
-            .get(name)
-            .is_some_and(|info| info.kind == TypeKind::Interface && !info.implementors.is_empty())
+        self.types.get(name).is_some_and(|info| info.is_trait)
     }
 
     pub(crate) fn field_type(&self, type_name: &str, field: &str) -> Type {

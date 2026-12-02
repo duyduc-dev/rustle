@@ -310,3 +310,12 @@ fn implements_more_match_js() {
         "tests/run/implements_more.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn interface_extends_match_js() {
+    compare_with_js(
+        "tests/run/interface_extends.ts",
+        "tests/run/interface_extends.cases.json",
+    );
+}

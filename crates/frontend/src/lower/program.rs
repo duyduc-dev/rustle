@@ -3,6 +3,7 @@
 use crate::ast::{Files, Function, Generics, Global, Program, TypeDecl};
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic::LineIndex;
+use crate::lower::inherit::inherit;
 use crate::lower::{FunctionKind, Initial, Initials, Lowered, Lowerer, TopLevel, Written};
 use crate::scope::FileScope;
 use crate::types::TypeSource;
@@ -72,6 +73,8 @@ impl Lowerer {
         let runs: Vec<bool> = trees.iter().map(|&(_, _, runs)| runs).collect();
         let mut variables = self.variables(&found, &runs)?;
         let (types, mut functions) = self.declared(found)?;
+        let mut types = types;
+        inherit(&mut types, &files.entry().path)?;
         let types = with_implementors(types);
         let (generic_types, types): (Vec<TypeDecl>, Vec<TypeDecl>) = types
             .into_iter()

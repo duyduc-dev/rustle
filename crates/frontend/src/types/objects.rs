@@ -44,9 +44,7 @@ impl Lowerer {
     pub(crate) fn type_declaration(&mut self, source: &TypeSource) -> Lowered<Option<TypeDecl>> {
         let declaration = match source {
             TypeSource::Interface(node) => {
-                if !node.extends.is_empty() {
-                    return Err(self.error(node.span, "`extends` is not supported yet"));
-                }
+                let parents = self.extended(node)?;
                 if node.declare {
                     return Err(self.error(node.span, "`declare` is not supported"));
                 }
@@ -54,6 +52,10 @@ impl Lowerer {
                 let parameters = node.type_parameters.as_deref();
                 self.with_type_parameters(parameters, |this| {
                     this.object_type(&name, node.id.span, &node.body.body)
+                })
+                .map(|declaration| TypeDecl {
+                    parents,
+                    ..declaration
                 })
             }
             TypeSource::Alias(node) => {
@@ -72,6 +74,40 @@ impl Lowerer {
             }
         };
         declaration.map(Some)
+    }
+
+    /// The interfaces after `extends`, by their names in the program.
+    fn extended(&self, node: &js::TSInterfaceDeclaration) -> Lowered<Vec<String>> {
+        if node.extends.is_empty() {
+            return Ok(Vec::new());
+        }
+        if node.type_parameters.is_some() {
+            return Err(self.error(node.span, "a generic interface cannot extend yet"));
+        }
+        let mut names: Vec<String> = Vec::new();
+        for parent in &node.extends {
+            let js::TSTypeName::IdentifierReference(id) = &parent.type_name else {
+                return Err(self.error(parent.span, "unsupported type"));
+            };
+            let written = id.name.as_str();
+            let Some(name) = self.type_named(written) else {
+                return Err(self.error(id.span, format!("cannot find type `{written}`")));
+            };
+            if self.generic_types.contains_key(name) || parent.type_arguments.is_some() {
+                let message = "extending a generic interface is not supported yet";
+                return Err(self.error(parent.span, message));
+            }
+            if self.types.get(name) != Some(&TypeKind::Interface) {
+                let message =
+                    format!("`{written}` is a class: an interface can only extend an interface");
+                return Err(self.error(id.span, message));
+            }
+            if names.iter().any(|seen| seen == name) {
+                return Err(self.error(id.span, format!("`{written}` is extended twice")));
+            }
+            names.push(name.to_string());
+        }
+        Ok(names)
     }
 
     /// Lowers a declaration that may have `<T, U>`: the names mean types
@@ -156,6 +192,7 @@ impl Lowerer {
         }
         Ok(TypeDecl {
             type_params: Vec::new(),
+            parents: Vec::new(),
             implements: Vec::new(),
             implementors: Vec::new(),
             name: name.to_string(),

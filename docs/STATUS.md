@@ -94,6 +94,7 @@ Last updated 2026-12-02.
 | M83 generic functions `function f<T>(...)`: each set of types a call works out gets a copy of the function | done |
 | M84 generic classes and interfaces `Stack<T>`, `Pair<A, B>`: a copy for each set of types | done |
 | M85 `implements`: an interface with methods that classes implement is a trait; values are `Rc<dyn Trait>` | done |
+| M86 interface `extends`: parents' members, supertraits, literals and writes through trait objects | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |

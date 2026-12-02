@@ -7,3 +7,4 @@ mod structs;
 mod traits;
 
 pub(crate) use structs::*;
+pub(crate) use traits::{TraitInfo, literal_struct};

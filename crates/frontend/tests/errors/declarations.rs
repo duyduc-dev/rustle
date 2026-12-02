@@ -10,10 +10,6 @@ fn rejects_unsupported_type_declarations() {
             "a generic type that only names another type is not supported yet",
         ),
         (
-            "interface B {} interface A extends B {}",
-            "`extends` is not supported yet",
-        ),
-        (
             "interface A { f(); }",
             "method `f` needs a return type annotation",
         ),

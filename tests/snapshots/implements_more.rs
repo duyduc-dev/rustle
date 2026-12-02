@@ -24,7 +24,25 @@ use wasm_bindgen::prelude::*;
 // from implements_more.ts:3
 trait Animal {
     fn __get_name(self: Rc<Self>) -> Str;
+    fn __set_name(self: Rc<Self>, value: Str);
     fn __call_speak(self: Rc<Self>) -> Str;
+}
+
+struct __ObjAnimal {
+    name: Field<Str>,
+    speak: Field<Rc<dyn Fn() -> Str>>,
+}
+
+impl Animal for __ObjAnimal {
+    fn __get_name(self: Rc<Self>) -> Str {
+        self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
+    }
+    fn __call_speak(self: Rc<Self>) -> Str {
+        (self.speak.get())()
+    }
 }
 
 // from implements_more.ts:8
@@ -36,6 +54,9 @@ struct Dog {
 impl Animal for Dog {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
     }
     fn __call_speak(self: Rc<Self>) -> Str {
         Dog::speak(&self)
@@ -71,6 +92,9 @@ impl Animal for Cat {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
     }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
+    }
     fn __call_speak(self: Rc<Self>) -> Str {
         Cat::speak(&self)
     }
@@ -104,6 +128,9 @@ impl Animal for Risky {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
     }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
+    }
     fn __call_speak(self: Rc<Self>) -> Str {
         Risky::speak(&self)
     }
@@ -135,6 +162,9 @@ struct Wrapper__number {
 impl Animal for Wrapper__number {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
     }
     fn __call_speak(self: Rc<Self>) -> Str {
         Wrapper__number::speak(&self)
@@ -169,6 +199,9 @@ struct Wrapper__string {
 impl Animal for Wrapper__string {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
     }
     fn __call_speak(self: Rc<Self>) -> Str {
         Wrapper__string::speak(&self)

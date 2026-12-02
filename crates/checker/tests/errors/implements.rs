@@ -48,12 +48,8 @@ fn only_what_implements_can_be_used() {
             "expected `Shape`, found `Plain`",
         ),
         (
-            "const s: Shape = { name: \"x\", area: (): number => 1 };",
-            "an interface that a class implements cannot be made from an object literal",
-        ),
-        (
-            "const s: Shape = new Circle(); s.name = \"z\";",
-            "property `name` of `Shape` cannot be assigned: it is read through the interface",
+            "const s: Shape = new Circle(); s.area = (): number => 2;",
+            "method `area` of `Shape` cannot be assigned",
         ),
         (
             "const s: Shape = new Circle(); const t: Circle = s;",
@@ -83,6 +79,8 @@ fn an_implemented_interface_has_no_optional_properties_yet() {
         class A implements Named { name: string | undefined = undefined; }";
     assert_eq!(
         messages(source),
-        ["class `A` incorrectly implements `Named`: optional property `name` is not supported yet"]
+        [
+            "optional property `name` is not supported in an interface that is extended or implemented yet"
+        ]
     );
 }

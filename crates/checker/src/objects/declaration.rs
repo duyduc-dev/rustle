@@ -9,6 +9,8 @@ impl Checker {
         let is_class = declaration.kind == TypeKind::Class;
         if is_class {
             self.check_implements(declaration);
+        } else if declaration.is_trait() {
+            self.check_trait(declaration);
         }
         self.class = is_class.then(|| declaration.name.clone());
         let constructor = is_class.then(|| self.constructor(declaration));
@@ -40,6 +42,7 @@ impl Checker {
                 .collect(),
             constructor,
             methods,
+            parents: declaration.parents.clone(),
             implements: declaration.implements.clone(),
             implementors: declaration.implementors.clone(),
         }

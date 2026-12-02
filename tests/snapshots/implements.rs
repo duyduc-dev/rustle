@@ -21,8 +21,30 @@ use wasm_bindgen::prelude::*;
 // from implements.ts:3
 trait Shape {
     fn __get_name(self: Rc<Self>) -> Str;
+    fn __set_name(self: Rc<Self>, value: Str);
     fn __call_area(self: Rc<Self>) -> f64;
     fn __call_scale(self: Rc<Self>, a0: f64) -> f64;
+}
+
+struct __ObjShape {
+    name: Field<Str>,
+    area: Field<Rc<dyn Fn() -> f64>>,
+    scale: Field<Rc<dyn Fn(f64) -> f64>>,
+}
+
+impl Shape for __ObjShape {
+    fn __get_name(self: Rc<Self>) -> Str {
+        self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
+    }
+    fn __call_area(self: Rc<Self>) -> f64 {
+        (self.area.get())()
+    }
+    fn __call_scale(self: Rc<Self>, a0: f64) -> f64 {
+        (self.scale.get())(a0)
+    }
 }
 
 // from implements.ts:9
@@ -34,6 +56,9 @@ struct Circle {
 impl Shape for Circle {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
     }
     fn __call_area(self: Rc<Self>) -> f64 {
         Circle::area(&self)
@@ -78,6 +103,9 @@ impl Shape for Square {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
     }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
+    }
     fn __call_area(self: Rc<Self>) -> f64 {
         Square::area(&self)
     }
@@ -118,27 +146,40 @@ trait Counter {
     fn __call_count(self: Rc<Self>) -> f64;
 }
 
+struct __ObjCounter {
+    count: Field<Rc<dyn Fn() -> f64>>,
+}
+
+impl Counter for __ObjCounter {
+    fn __call_count(self: Rc<Self>) -> f64 {
+        (self.count.get())()
+    }
+}
+
 // from implements.ts:43
 struct Both {
     name: Field<Str>,
     n: Cell<f64>,
 }
 
+impl Counter for Both {
+    fn __call_count(self: Rc<Self>) -> f64 {
+        Both::count(&self)
+    }
+}
+
 impl Shape for Both {
     fn __get_name(self: Rc<Self>) -> Str {
         self.name.get()
+    }
+    fn __set_name(self: Rc<Self>, value: Str) {
+        self.name.set(value.clone());
     }
     fn __call_area(self: Rc<Self>) -> f64 {
         Both::area(&self)
     }
     fn __call_scale(self: Rc<Self>, a0: f64) -> f64 {
         Both::scale(&self, a0)
-    }
-}
-
-impl Counter for Both {
-    fn __call_count(self: Rc<Self>) -> f64 {
-        Both::count(&self)
     }
 }
 

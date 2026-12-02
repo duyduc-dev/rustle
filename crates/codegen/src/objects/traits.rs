@@ -1,12 +1,18 @@
-//! An interface that classes implement is a Rust trait; each class gets an `impl`.
+//! An interface that classes implement or others extend is a Rust trait.
 //!
-//! A trait is how Rust says "any type that can do these things". It is like a
-//! TypeScript interface, and a value of one is an `Rc<dyn Shape>`: a handle to some
-//! class instance, with the calls found at run time. The methods take the handle
-//! (`self: Rc<Self>`), as the methods of our classes need it, and are named
-//! `__call_x` for a method and `__get_x` for a property, so that they never
-//! clash with the class's own.
+//! A trait is how Rust says "any type that can do these things"; a TypeScript
+//! interface is the closest thing. A value of one is an `Rc<dyn Shape>`: a handle
+//! to some object, with the calls found at run time. `interface B extends A` is
+//! `trait B: A`, which is why a `B` can be used as an `A`.
+//!
+//! The methods take the handle (`self: Rc<Self>`), as the methods of our classes
+//! need it. A method is `__call_x`, a property is read by `__get_x` and written by
+//! `__set_x`, so that they never clash with the class's own names.
+//!
+//! An object literal makes an object of a struct of its own, `__ObjShape`, which
+//! implements the trait and everything it extends.
 
+use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
@@ -14,24 +20,66 @@ use crate::objects::method_name;
 use crate::throws::method_key;
 use tsrs_checker::typed::{Expr, ExprKind, Type, TypeDecl};
 
+/// What a trait has.
+#[derive(Clone)]
+pub(crate) struct TraitInfo {
+    /// Every member, those of the parents too.
+    pub(crate) members: Vec<(String, Type)>,
+    pub(crate) parents: Vec<String>,
+}
+
+/// What implements a trait.
+enum Target<'a> {
+    /// A class: its own fields and methods do it.
+    Class(&'a TypeDecl),
+    /// The struct that an object literal of the interface makes.
+    Literal(&'a str),
+}
+
+/// The struct that an object literal of this interface makes.
+pub(crate) fn literal_struct(interface: &str) -> String {
+    format!("__Obj{}", rust_name(interface))
+}
+
 impl Generator {
-    /// `trait Shape { ... }`, in place of the struct that other interfaces get.
+    /// The members that the trait declares itself, not by a parent.
+    fn own_members(&self, interface: &str) -> Vec<(String, Type)> {
+        let info = &self.traits[interface];
+        let inherited = |name: &str| {
+            info.parents.iter().any(|parent| {
+                self.traits[parent]
+                    .members
+                    .iter()
+                    .any(|(have, _)| have == name)
+            })
+        };
+        info.members
+            .iter()
+            .filter(|(name, _)| !inherited(name))
+            .cloned()
+            .collect()
+    }
+
+    /// `trait Shape: Parent { ... }`, and the struct for object literals.
     pub(crate) fn trait_declaration(&mut self, declaration: &TypeDecl) {
         self.need(Need::Rc);
         let name = rust_name(&declaration.name);
-        self.line(&format!("trait {name} {{"));
+        let parents: Vec<String> = declaration.parents.iter().map(|p| rust_name(p)).collect();
+        let supers = if parents.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", parents.join(" + "))
+        };
+        self.line(&format!("trait {name}{supers} {{"));
         self.depth += 1;
-        let members: Vec<(String, Type)> = declaration
-            .fields
-            .iter()
-            .map(|field| (field.name.clone(), field.ty.clone()))
-            .collect();
-        for (member, ty) in &members {
-            let (head, returns) = self.trait_head(member, ty);
-            self.line(&format!("{head}{returns};"));
+        for (member, ty) in &self.own_members(&declaration.name) {
+            for (head, returns) in self.trait_heads(member, ty) {
+                self.line(&format!("{head}{returns};"));
+            }
         }
         self.depth -= 1;
         self.line("}");
+        self.literal_struct_declaration(declaration);
         // The collector does not follow what a trait object holds, so a cycle that
         // goes through one is kept, never freed by mistake.
         if !self.gc_types.is_empty() {
@@ -43,8 +91,30 @@ impl Generator {
         }
     }
 
-    /// `fn __call_area(self: Rc<Self>, a0: f64)` and ` -> f64`.
-    fn trait_head(&mut self, name: &str, ty: &Type) -> (String, String) {
+    /// `struct __ObjShape { ... }`, with an `impl` of the trait and of each trait
+    /// it extends.
+    fn literal_struct_declaration(&mut self, declaration: &TypeDecl) {
+        self.line("");
+        self.line(&format!("struct {} {{", literal_struct(&declaration.name)));
+        self.depth += 1;
+        for field in &declaration.fields {
+            let ty = self.type_text(&field.ty);
+            let cell = self.field_cell(&declaration.name, &field.ty);
+            self.line(&format!("{}: {cell}<{ty}>,", rust_name(&field.name)));
+        }
+        self.depth -= 1;
+        self.line("}");
+        let own = declaration.name.clone();
+        let mut interfaces = declaration.implements.clone();
+        interfaces.push(own.clone());
+        for interface in interfaces {
+            self.trait_impl(&interface, &Target::Literal(&own));
+        }
+    }
+
+    /// `fn __call_area(self: Rc<Self>, a0: f64)` and ` -> f64`; for a property,
+    /// the getter and the setter.
+    fn trait_heads(&mut self, name: &str, ty: &Type) -> Vec<(String, String)> {
         match ty {
             Type::Function { params, returns } => {
                 let mut head = format!("fn __call_{name}(self: Rc<Self>");
@@ -52,12 +122,21 @@ impl Generator {
                     head.push_str(&format!(", a{at}: {}", self.type_text(param)));
                 }
                 head.push(')');
-                (head, self.returns_text(returns))
+                vec![(head, self.returns_text(returns))]
             }
-            other => (
-                format!("fn __get_{name}(self: Rc<Self>)"),
-                format!(" -> {}", self.type_text(other)),
-            ),
+            other => {
+                let text = self.type_text(other);
+                vec![
+                    (
+                        format!("fn __get_{name}(self: Rc<Self>)"),
+                        format!(" -> {text}"),
+                    ),
+                    (
+                        format!("fn __set_{name}(self: Rc<Self>, value: {text})"),
+                        String::new(),
+                    ),
+                ]
+            }
         }
     }
 
@@ -71,63 +150,100 @@ impl Generator {
     /// `impl Shape for Circle { ... }`, for each interface a class implements.
     pub(crate) fn trait_implementations(&mut self, class: &TypeDecl) {
         for interface in &class.implements {
-            let Some(members) = self.traits.get(interface).cloned() else {
-                continue;
-            };
-            self.line("");
-            self.line(&format!(
-                "impl {} for {} {{",
-                rust_name(interface),
-                rust_name(&class.name)
-            ));
-            self.depth += 1;
-            for (member, ty) in &members {
-                let (head, returns) = self.trait_head(member, ty);
+            if self.traits.contains_key(interface) {
+                self.trait_impl(interface, &Target::Class(class));
+            }
+        }
+    }
+
+    fn trait_impl(&mut self, interface: &str, target: &Target) {
+        let implementor = match target {
+            Target::Class(class) => rust_name(&class.name),
+            Target::Literal(name) => literal_struct(name),
+        };
+        self.line("");
+        self.line(&format!(
+            "impl {} for {implementor} {{",
+            rust_name(interface)
+        ));
+        self.depth += 1;
+        for (member, ty) in self.own_members(interface) {
+            let heads = self.trait_heads(&member, &ty);
+            let bodies = self.trait_bodies(target, &member, &ty);
+            for ((head, returns), body) in heads.into_iter().zip(bodies) {
                 self.line(&format!("{head}{returns} {{"));
                 self.depth += 1;
-                let body = self.trait_body(class, member, ty);
                 self.line(&body);
                 self.depth -= 1;
                 self.line("}");
             }
-            self.depth -= 1;
-            self.line("}");
         }
+        self.depth -= 1;
+        self.line("}");
     }
 
-    /// What one member of the trait does for this class: read the field, or call
+    /// What each function of one member does: read the field, write it, or call
     /// the method with the arguments it was given.
-    fn trait_body(&mut self, class: &TypeDecl, name: &str, ty: &Type) -> String {
-        let Type::Function { params, returns } = ty else {
-            // `self` is the handle: a field is read as `this.field` is.
-            let object = Expr {
-                ty: Type::Object(class.name.clone()),
-                kind: ExprKind::This,
-            };
-            let read = Expr {
-                ty: ty.clone(),
-                kind: ExprKind::Field {
-                    object: Box::new(object),
-                    field: name.to_string(),
-                },
-            };
-            self.this_is_local = false;
-            return self.expression(&read);
+    fn trait_bodies(&mut self, target: &Target, name: &str, ty: &Type) -> Vec<String> {
+        let owner = match target {
+            Target::Class(class) => class.name.as_str(),
+            Target::Literal(interface) => interface,
         };
-        let args: Vec<String> = (0..params.len()).map(|at| format!(", a{at}")).collect();
+        let field = rust_name(name);
+        if let Type::Function { params, returns } = ty {
+            let args: Vec<String> = (0..params.len()).map(|at| format!("a{at}")).collect();
+            return vec![match target {
+                // The function the literal holds.
+                Target::Literal(_) => format!("(self.{field}.get())({})", args.join(", ")),
+                Target::Class(class) => self.method_forward(class, name, returns, &args),
+            }];
+        }
+        let getter = match target {
+            Target::Literal(_) => format!("self.{field}.get()"),
+            Target::Class(class) => {
+                // `self` is the handle: a field is read as `this.field` is.
+                let this = Expr {
+                    ty: Type::Object(class.name.clone()),
+                    kind: ExprKind::This,
+                };
+                let read = Expr {
+                    ty: ty.clone(),
+                    kind: ExprKind::Field {
+                        object: Box::new(this),
+                        field: name.to_string(),
+                    },
+                };
+                self.this_is_local = false;
+                self.expression(&read)
+            }
+        };
+        let stored = self.stored_type(owner, name);
+        let value = self.stored_value(&stored, &variable("value", ty.clone()));
+        vec![getter, format!("self.{field}.set({value});")]
+    }
+
+    /// `Circle::area(&self, a0)`.
+    fn method_forward(
+        &mut self,
+        class: &TypeDecl,
+        name: &str,
+        returns: &Type,
+        args: &[String],
+    ) -> String {
+        let mut all = vec!["&self".to_string()];
+        all.extend(args.iter().cloned());
         let call = format!(
-            "{}::{}(&self{})",
+            "{}::{}({})",
             rust_name(&class.name),
             method_name(name),
-            args.concat()
+            all.join(", ")
         );
         if self.throwers.contains(&method_key(&class.name, name)) {
             // An error cannot leave through an interface yet.
             let value = format!(
-                "{call}.unwrap_or_else(|_| panic!(\"an error was thrown by `{}` through an interface\"))",
-                name
+                "{call}.unwrap_or_else(|_| panic!(\"an error was thrown by `{name}` through an interface\"))"
             );
-            return if **returns == Type::Void {
+            return if *returns == Type::Void {
                 format!("{value};")
             } else {
                 value

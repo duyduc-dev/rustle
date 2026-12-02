@@ -8,6 +8,7 @@ mod closures;
 mod collections;
 mod collections_more;
 mod enums;
+mod extends;
 mod functions;
 mod generic_types;
 mod generics;

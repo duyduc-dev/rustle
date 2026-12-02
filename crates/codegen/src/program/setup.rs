@@ -1,6 +1,7 @@
 //! The generator at the start of a file.
 
 use crate::generator::Generator;
+use crate::objects::TraitInfo;
 use crate::recursion;
 use crate::statements::ready_early;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -68,14 +69,18 @@ impl Generator {
             traits: program
                 .types
                 .iter()
-                .filter(|declaration| !declaration.implementors.is_empty())
+                .filter(|declaration| declaration.is_trait())
                 .map(|declaration| {
                     let members = declaration
                         .fields
                         .iter()
                         .map(|field| (field.name.clone(), field.ty.clone()))
                         .collect();
-                    (declaration.name.clone(), members)
+                    let info = TraitInfo {
+                        members,
+                        parents: declaration.parents.clone(),
+                    };
+                    (declaration.name.clone(), info)
                 })
                 .collect(),
             weak_arrow: None,

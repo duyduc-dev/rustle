@@ -5,6 +5,30 @@ use crate::type_name::type_name;
 use tsrs_frontend::ast::{self, Type};
 
 impl Checker {
+    /// What an interface that is extended or implemented cannot have yet.
+    pub(crate) fn check_trait(&mut self, interface: &ast::TypeDecl) {
+        if interface.tag.is_some() {
+            let message = "an interface with a `kind` cannot be extended or implemented yet";
+            self.fail::<()>(interface.pos, message);
+        }
+        for field in &interface.fields {
+            // Said where it is declared, not again by each interface that inherits it.
+            let inherited = interface.parents.iter().any(|parent| {
+                self.types[parent]
+                    .fields
+                    .iter()
+                    .any(|have| have.name == field.name)
+            });
+            if field.ty.is_undefinable() && !inherited {
+                let message = format!(
+                    "optional property `{}` is not supported in an interface that is extended or implemented yet",
+                    field.name
+                );
+                self.fail::<()>(interface.pos, message);
+            }
+        }
+    }
+
     /// Reports the first thing missing or different, for each interface.
     pub(crate) fn check_implements(&mut self, class: &ast::TypeDecl) {
         for interface in &class.implements {
@@ -24,9 +48,6 @@ impl Checker {
         for member in &self.types[interface].fields {
             let found = own.fields.iter().find(|field| field.name == member.name);
             let name = &member.name;
-            if member.ty.is_undefinable() {
-                return Some(format!("optional property `{name}` is not supported yet"));
-            }
             if let Type::Function { params, returns } = &member.ty {
                 let Some(method) = own.methods.get(name) else {
                     let problem = if found.is_some() || own.accessors.contains_key(name) {
