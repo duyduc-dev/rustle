@@ -33,6 +33,11 @@ impl Generator {
             let cell = self.field_cell(&declaration.name, &field.ty);
             self.line(&format!("{}: {cell}<{ty}>,", rust_name(&field.name)));
         }
+        if self.gc_types.contains(&declaration.name) {
+            // Where the collector notes it; freeing the object removes the note.
+            self.need(Need::Gc);
+            self.line("__slot: __rt::Slot,");
+        }
         self.depth -= 1;
         self.line("}");
         self.drop_implementation(declaration);

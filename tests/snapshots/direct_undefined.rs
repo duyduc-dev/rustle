@@ -31,6 +31,7 @@ struct Item {
     note: Field<Option<Option<Str>>>,
     next: Field<Option<Rc<Item>>>,
     tag: Field<Option<Str>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Item {
@@ -52,6 +53,10 @@ impl __rt::Trace for Item {
 }
 
 impl __rt::Collect for Item {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -88,7 +93,7 @@ fn build(n: i32) -> Array<Rc<Item>> {
         let mut i: i32 = 0;
         while i < n {
             // from direct_undefined.ts:24
-            items.push(__rt::register(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("item"), &Str::from(i)])), next: Field::new((if i > 0 { Some(items.get(i - 1)) } else { None })), tag: Field::new((if i % 2 == 0 { Some(Str::ascii("even")) } else { None })), note: Field::new(None) })));
+            items.push(__rt::register(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("item"), &Str::from(i)])), next: Field::new((if i > 0 { Some(items.get(i - 1)) } else { None })), tag: Field::new((if i % 2 == 0 { Some(Str::ascii("even")) } else { None })), note: Field::new(None), __slot: __rt::Slot::new() })));
             // from direct_undefined.ts:23
             i += 1;
         }

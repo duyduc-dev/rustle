@@ -56,6 +56,10 @@ impl Generator {
         self.line("");
         self.line(&format!("impl __rt::Collect for {name} {{"));
         self.depth += 1;
+        self.line("fn slot(&self) -> &__rt::Slot {");
+        self.line("    &self.__slot");
+        self.line("}");
+        self.line("");
         self.line("fn clear(&self) {");
         self.depth += 1;
         for field in traced.iter().filter(|field| can_be_emptied(&field.ty)) {

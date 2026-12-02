@@ -9,6 +9,7 @@ struct Node {
     id: i32,
     parent: Field<Option<Rc<Node>>>,
     children: Field<Array<Rc<Node>>>,
+    slot: Slot,
 }
 
 impl Trace for Node {
@@ -19,6 +20,9 @@ impl Trace for Node {
 }
 
 impl Collect for Node {
+    fn slot(&self) -> &Slot {
+        &self.slot
+    }
     fn clear(&self) {
         self.parent.clear();
         self.children.clear();
@@ -30,6 +34,7 @@ fn node(id: i32) -> Rc<Node> {
         id,
         parent: Field::new(None),
         children: Field::new(Array::new()),
+        slot: Slot::new(),
     }))
 }
 
@@ -166,7 +171,58 @@ fn dead_entries_leave_the_registry() {
     for id in 0..1000 {
         drop(node(id));
     }
-    collect();
+    // An object that is freed takes its entry away at once: nothing is left to
+    // clean, and the memory can be used again.
+    assert_eq!(registered(), 0);
+}
+
+#[test]
+fn a_freed_objects_place_in_the_registry_is_used_again() {
+    // Making and freeing one object at a time never grows the registry.
+    for id in 0..10 {
+        drop(node(id));
+    }
+    assert_eq!(registry_size(), 1);
+    let (a, b) = (node(1), node(2));
+    drop(a);
+    let c = node(3);
+    assert_eq!(registry_size(), 2);
+    assert_eq!(registered(), 2);
+    drop((b, c));
+}
+
+#[test]
+fn a_collection_packs_the_registry() {
+    // Every tenth object stays; the others leave gaps, and a pair that refers to
+    // itself is garbage.
+    let all: Vec<_> = (0..1000).map(node).collect();
+    let kept: Vec<_> = all
+        .into_iter()
+        .enumerate()
+        .filter_map(|(at, object)| (at % 10 == 0).then_some(object))
+        .collect();
+    let (a, b) = (node(-1), node(-2));
+    adopt(&a, &b);
+    drop((a, b));
+    assert!(registry_size() >= 1000);
+    assert_eq!(collect(), 2);
+    assert_eq!(registered(), 100);
+    assert_eq!(registry_size(), 100);
+    // The objects that stay still find their place when they are freed.
+    drop(kept);
+    assert_eq!(registered(), 0);
+}
+
+#[test]
+fn what_a_collection_frees_leaves_the_registry_too() {
+    let (a, b) = (node(1), node(2));
+    adopt(&a, &b);
+    let keeper = node(3);
+    drop((a, b));
+    assert_eq!(registered(), 3);
+    assert_eq!(collect(), 2);
+    assert_eq!(registered(), 1);
+    drop(keeper);
     assert_eq!(registered(), 0);
 }
 
@@ -174,6 +230,7 @@ fn dead_entries_leave_the_registry() {
 fn a_map_can_be_part_of_a_cycle() {
     struct Holder {
         by_name: Field<Map<Str, Rc<Holder>>>,
+        slot: Slot,
     }
     impl Trace for Holder {
         fn trace(&self, visit: &mut dyn Visit) {
@@ -181,6 +238,9 @@ fn a_map_can_be_part_of_a_cycle() {
         }
     }
     impl Collect for Holder {
+        fn slot(&self) -> &Slot {
+            &self.slot
+        }
         fn clear(&self) {
             self.by_name.clear();
         }
@@ -188,6 +248,7 @@ fn a_map_can_be_part_of_a_cycle() {
     let make = || {
         register(Rc::new(Holder {
             by_name: Field::new(Map::new()),
+            slot: Slot::new(),
         }))
     };
     let (a, b) = (make(), make());

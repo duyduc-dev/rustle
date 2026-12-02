@@ -1,6 +1,6 @@
 //! The collection itself: see `gc`.
 
-use super::gc::{Collect, Edge, Trace, Visit, restore_registry, take_registry};
+use super::gc::{Collect, Edge, Trace, Visit, collected, take_live};
 use super::hash::QuickHash;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -68,10 +68,7 @@ impl Visit for Find<'_> {
 
 /// Frees the objects that only refer to each other. Gives how many.
 pub fn collect() -> usize {
-    let held: Vec<Rc<dyn Collect>> = take_registry()
-        .iter()
-        .filter_map(|weak| weak.upgrade())
-        .collect();
+    let held = take_live();
     let key = |object: &Rc<dyn Collect>| Rc::as_ptr(object) as *const u8 as usize;
     let mut graph = Graph {
         index: held
@@ -108,12 +105,14 @@ pub fn collect() -> usize {
         .into_iter()
         .partition(|object| graph.live.contains(&key(object)));
     // Letting go of the fields leaves no reference between them, and the
-    // objects are freed when these lists are.
+    // objects are freed when this list is, each taking its entry away.
     for object in &garbage {
         object.clear();
     }
     let freed = garbage.len();
-    restore_registry(alive.iter().map(Rc::downgrade).collect());
+    // Each takes its entry away as it is freed; the entries of those that stay are
+    // then moved together.
     drop(garbage);
+    collected(&alive);
     freed
 }

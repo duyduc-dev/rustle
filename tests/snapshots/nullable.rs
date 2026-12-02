@@ -21,6 +21,7 @@ use wasm_bindgen::prelude::*;
 struct Node {
     value: Cell<i32>,
     next: Field<Option<Rc<Node>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Node {
@@ -42,6 +43,10 @@ impl __rt::Trace for Node {
 }
 
 impl __rt::Collect for Node {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -81,7 +86,7 @@ impl List {
     // from nullable.ts:262
     fn push(self: &Rc<Self>, value: i32) -> Rc<List> {
         // from nullable.ts:263
-        self.head.set(Some(__rt::register(Rc::new(Node { value: Cell::new(value), next: Field::new(self.head.get()) }))));
+        self.head.set(Some(__rt::register(Rc::new(Node { value: Cell::new(value), next: Field::new(self.head.get()), __slot: __rt::Slot::new() }))));
         // from nullable.ts:264
         self.size.set(self.size.get() + 1);
         // from nullable.ts:265
@@ -148,6 +153,7 @@ impl List {
 struct Chain {
     inner: Field<Array<Rc<Chain>>>,
     depth: Cell<i32>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Chain {
@@ -164,6 +170,10 @@ impl __rt::Trace for Chain {
 }
 
 impl __rt::Collect for Chain {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.inner.clear();
     }
@@ -222,7 +232,7 @@ fn list(n: i32) -> Option<Rc<Node>> {
         let mut i: i32 = n;
         while i > 0 {
             // from nullable.ts:18
-            head = Some(__rt::register(Rc::new(Node { value: Cell::new(i), next: Field::new(head.clone()) })));
+            head = Some(__rt::register(Rc::new(Node { value: Cell::new(i), next: Field::new(head.clone()), __slot: __rt::Slot::new() })));
             // from nullable.ts:17
             i -= 1;
         }
@@ -574,7 +584,7 @@ fn whileNull(n: i32) -> i32 {
         // from nullable.ts:156
         if tries >= n {
             // from nullable.ts:157
-            found = Some(__rt::register(Rc::new(Node { value: Cell::new(tries * 2), next: Field::new(None) })));
+            found = Some(__rt::register(Rc::new(Node { value: Cell::new(tries * 2), next: Field::new(None), __slot: __rt::Slot::new() })));
         }
     }
     // from nullable.ts:160
@@ -720,11 +730,11 @@ pub fn __export_identity() -> js_sys::JsString {
 // from nullable.ts:214
 fn identity() -> Str {
     // from nullable.ts:215
-    let a: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(1), next: Field::new(None) }));
+    let a: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(1), next: Field::new(None), __slot: __rt::Slot::new() }));
     // from nullable.ts:216
-    let twin: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(1), next: Field::new(None) }));
+    let twin: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(1), next: Field::new(None), __slot: __rt::Slot::new() }));
     // from nullable.ts:217
-    let holder: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(2), next: Field::new(Some(Rc::clone(&a))) }));
+    let holder: Rc<Node> = __rt::register(Rc::new(Node { value: Cell::new(2), next: Field::new(Some(Rc::clone(&a))), __slot: __rt::Slot::new() }));
     // from nullable.ts:218
     let nothing: Option<Rc<Node>> = None;
     // from nullable.ts:219
@@ -895,13 +905,13 @@ pub fn __export_longChainThroughArrays(n: f64) -> i32 {
 // from nullable.ts:333
 fn longChainThroughArrays(n: i32) -> i32 {
     // from nullable.ts:334
-    let mut top: Rc<Chain> = __rt::register(Rc::new(Chain { inner: Field::new(Array::new()), depth: Cell::new(0) }));
+    let mut top: Rc<Chain> = __rt::register(Rc::new(Chain { inner: Field::new(Array::new()), depth: Cell::new(0), __slot: __rt::Slot::new() }));
     // from nullable.ts:335
     {
         let mut i: i32 = 1;
         while i < n {
             // from nullable.ts:336
-            top = __rt::register(Rc::new(Chain { inner: Field::new(Array::from_vec(vec![Rc::clone(&top)])), depth: Cell::new(i) }));
+            top = __rt::register(Rc::new(Chain { inner: Field::new(Array::from_vec(vec![Rc::clone(&top)])), depth: Cell::new(i), __slot: __rt::Slot::new() }));
             // from nullable.ts:335
             i += 1;
         }

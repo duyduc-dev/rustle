@@ -44,6 +44,7 @@ struct Circle {
 struct Box1 {
     width: Cell<i32>,
     next: Field<Option<Rc<Box1>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Box1 {
@@ -65,6 +66,10 @@ impl __rt::Trace for Box1 {
 }
 
 impl __rt::Collect for Box1 {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -78,7 +83,7 @@ impl Box1 {
         // from destructure.ts:17
         let __this_next: Option<Rc<Box1>> = None;
         // from destructure.ts:15
-        let this = __rt::register(Rc::new(Box1 { width: Cell::new(__this_width), next: Field::new(__this_next.clone()) }));
+        let this = __rt::register(Rc::new(Box1 { width: Cell::new(__this_width), next: Field::new(__this_next.clone()), __slot: __rt::Slot::new() }));
         return this;
     }
 }

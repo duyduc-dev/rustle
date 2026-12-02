@@ -27,6 +27,7 @@ struct Item {
     name: Field<Str>,
     next: Field<Option<Rc<Item>>>,
     tags: Field<Array<Str>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Item {
@@ -48,6 +49,10 @@ impl __rt::Trace for Item {
 }
 
 impl __rt::Collect for Item {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -58,6 +63,7 @@ struct Counter {
     count: Cell<i32>,
     note: Field<Option<Str>>,
     child: Field<Option<Rc<Counter>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Counter {
@@ -79,6 +85,10 @@ impl __rt::Trace for Counter {
 }
 
 impl __rt::Collect for Counter {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.child.clear();
     }
@@ -94,7 +104,7 @@ impl Counter {
         // from optional.ts:13
         let __this_child: Option<Rc<Counter>> = None;
         // from optional.ts:10
-        let this = __rt::register(Rc::new(Counter { count: Cell::new(__this_count), note: Field::new(__this_note.clone()), child: Field::new(__this_child.clone()) }));
+        let this = __rt::register(Rc::new(Counter { count: Cell::new(__this_count), note: Field::new(__this_note.clone()), child: Field::new(__this_child.clone()), __slot: __rt::Slot::new() }));
         return this;
     }
 
@@ -138,7 +148,7 @@ fn chain(length: i32) -> Option<Rc<Item>> {
         let mut i: i32 = 0;
         while i < length {
             // from optional.ts:29
-            head = Some(__rt::register(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("n"), &Str::from(i)])), next: Field::new(head.clone()), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])) })));
+            head = Some(__rt::register(Rc::new(Item { id: Cell::new(i), name: Field::new(Str::concat(&[&Str::ascii("n"), &Str::from(i)])), next: Field::new(head.clone()), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])), __slot: __rt::Slot::new() })));
             // from optional.ts:28
             i += 1;
         }

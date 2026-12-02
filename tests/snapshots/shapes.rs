@@ -141,6 +141,7 @@ struct Num {
 struct Add {
     left: Chained<Expr>,
     right: Chained<Expr>,
+    __slot: __rt::Slot,
 }
 
 impl __rt::Trace for Add {
@@ -151,6 +152,10 @@ impl __rt::Trace for Add {
 }
 
 impl __rt::Collect for Add {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
     }
 }
@@ -159,6 +164,7 @@ impl __rt::Collect for Add {
 struct Multiply {
     left: Chained<Expr>,
     right: Chained<Expr>,
+    __slot: __rt::Slot,
 }
 
 impl __rt::Trace for Multiply {
@@ -169,6 +175,10 @@ impl __rt::Trace for Multiply {
 }
 
 impl __rt::Collect for Multiply {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
     }
 }
@@ -344,9 +354,9 @@ pub fn __export_calculate(x: f64) -> js_sys::JsString {
 // from shapes.ts:114
 fn calculate(x: f64) -> Str {
     // from shapes.ts:115
-    let sum: Expr = Expr::Add(__rt::register(Rc::new(Add { left: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(x) }))), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(2.0) }))) })));
+    let sum: Expr = Expr::Add(__rt::register(Rc::new(Add { left: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(x) }))), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(2.0) }))), __slot: __rt::Slot::new() })));
     // from shapes.ts:116
-    let product: Expr = Expr::Multiply(__rt::register(Rc::new(Multiply { left: Chained::new(sum.clone()), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(3.0) }))) })));
+    let product: Expr = Expr::Multiply(__rt::register(Rc::new(Multiply { left: Chained::new(sum.clone()), right: Chained::new(Expr::Num(Rc::new(Num { value: Cell::new(3.0) }))), __slot: __rt::Slot::new() })));
     // from shapes.ts:117
     return Str::concat(&[&show(product.clone()), &Str::ascii(" = "), &Str::from(evaluate(product.clone()))]);
 }

@@ -26,6 +26,7 @@ struct Options {
     label: Field<Option<Option<Str>>>,
     tags: Field<Array<Str>>,
     next: Field<Option<Rc<Options>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Options {
@@ -47,6 +48,10 @@ impl __rt::Trace for Options {
 }
 
 impl __rt::Collect for Options {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -72,7 +77,7 @@ fn note(value: i32) -> i32 {
 // from patterns.ts:17
 fn options(n: i32) -> Rc<Options> {
     // from patterns.ts:18
-    let made: Rc<Options> = __rt::register(Rc::new(Options { tags: Field::new(Array::from_vec(vec![Str::ascii("a"), Str::ascii("b"), Str::ascii("c")]).slice(0.0, n)), next: Field::new(None), size: Cell::new(None), label: Field::new(None) }));
+    let made: Rc<Options> = __rt::register(Rc::new(Options { tags: Field::new(Array::from_vec(vec![Str::ascii("a"), Str::ascii("b"), Str::ascii("c")]).slice(0.0, n)), next: Field::new(None), size: Cell::new(None), label: Field::new(None), __slot: __rt::Slot::new() }));
     // from patterns.ts:19
     if n > 1 {
         made.size.set(Some(Some(n * 10)));

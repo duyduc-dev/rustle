@@ -34,6 +34,7 @@ struct Item {
     tags: Field<Array<Str>>,
     note: Field<Option<Option<Str>>>,
     next: Field<Option<Rc<Item>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Item {
@@ -55,6 +56,10 @@ impl __rt::Trace for Item {
 }
 
 impl __rt::Collect for Item {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -206,7 +211,7 @@ fn build(n: i32) -> Array<Rc<Item>> {
         let mut i: i32 = 0;
         while i < n {
             // from param_patterns.ts:83
-            items.push(__rt::register(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(i)])), count: Cell::new(i), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])), next: Field::new((if i > 0 { Some(items.get(i - 1)) } else { None })), note: Field::new(None) })));
+            items.push(__rt::register(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(i)])), count: Cell::new(i), tags: Field::new(Array::from_vec(vec![Str::concat(&[&Str::ascii("t"), &Str::from(i)])])), next: Field::new((if i > 0 { Some(items.get(i - 1)) } else { None })), note: Field::new(None), __slot: __rt::Slot::new() })));
             // from param_patterns.ts:82
             i += 1;
         }

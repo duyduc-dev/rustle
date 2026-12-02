@@ -52,6 +52,7 @@ struct Options {
     label: Field<Option<Option<Str>>>,
     ready: Cell<Option<Option<bool>>>,
     child: Field<Option<Option<Rc<Options>>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Options {
@@ -68,6 +69,10 @@ impl __rt::Trace for Options {
 }
 
 impl __rt::Collect for Options {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.child.clear();
     }
@@ -77,6 +82,7 @@ impl __rt::Collect for Options {
 struct Node_ {
     value: Cell<i32>,
     next: Field<Option<Option<Rc<Node_>>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Node_ {
@@ -93,6 +99,10 @@ impl __rt::Trace for Node_ {
 }
 
 impl __rt::Collect for Node_ {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -199,11 +209,11 @@ pub fn __export_literals(n: f64) -> js_sys::JsString {
 // from optional_properties.ts:68
 fn literals(n: i32) -> Str {
     // from optional_properties.ts:69
-    let bare: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("bare")), size: Cell::new(None), label: Field::new(None), ready: Cell::new(None), child: Field::new(None) }));
+    let bare: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("bare")), size: Cell::new(None), label: Field::new(None), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:70
-    let full: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("full")), size: Cell::new(Some(Some(n))), label: Field::new(Some(Some(Str::ascii("L")))), ready: Cell::new(Some(Some(true))), child: Field::new(Some(Some(Rc::clone(&bare)))) }));
+    let full: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("full")), size: Cell::new(Some(Some(n))), label: Field::new(Some(Some(Str::ascii("L")))), ready: Cell::new(Some(Some(true))), child: Field::new(Some(Some(Rc::clone(&bare)))), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:71
-    let cleared: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("cleared")), size: Cell::new(Some(None)), label: Field::new(Some(None)), ready: Cell::new(None), child: Field::new(None) }));
+    let cleared: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("cleared")), size: Cell::new(Some(None)), label: Field::new(Some(None)), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:72
     __console::call(__console::Method::Log, &[&bare, &full, &cleared]);
     // from optional_properties.ts:73
@@ -234,13 +244,13 @@ pub fn __export_spreading(n: f64) -> js_sys::JsString {
 // from optional_properties.ts:81
 fn spreading(n: i32) -> Str {
     // from optional_properties.ts:82
-    let defaults: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("d")), size: Cell::new(Some(Some(1))), label: Field::new(Some(Some(Str::literal(1, "from defaults")))), ready: Cell::new(Some(Some(false))), child: Field::new(None) }));
+    let defaults: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("d")), size: Cell::new(Some(Some(1))), label: Field::new(Some(Some(Str::literal(1, "from defaults")))), ready: Cell::new(Some(Some(false))), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:83
-    let none: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("none")), size: Cell::new(None), label: Field::new(None), ready: Cell::new(None), child: Field::new(None) }));
+    let none: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("none")), size: Cell::new(None), label: Field::new(None), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:84
-    let some: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("some")), size: Cell::new(Some(Some(n))), label: Field::new(None), ready: Cell::new(None), child: Field::new(None) }));
+    let some: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("some")), size: Cell::new(Some(Some(n))), label: Field::new(None), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:85
-    let blank: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("blank")), size: Cell::new(Some(None)), label: Field::new(Some(None)), ready: Cell::new(None), child: Field::new(None) }));
+    let blank: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("blank")), size: Cell::new(Some(None)), label: Field::new(Some(None)), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:86
     let a: Rc<Options> = {
         let __spread0 = Rc::clone(&defaults);
@@ -254,7 +264,7 @@ fn spreading(n: i32) -> Str {
         let __1_label = __spread1.label.get().or(__0_label);
         let __1_ready = __spread1.ready.get().or(__0_ready);
         let __1_child = __spread1.child.get().or(__0_child);
-        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()) }))
+        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()), __slot: __rt::Slot::new() }))
     };
     // from optional_properties.ts:87
     let b: Rc<Options> = {
@@ -269,7 +279,7 @@ fn spreading(n: i32) -> Str {
         let __1_label = __spread1.label.get().or(__0_label);
         let __1_ready = __spread1.ready.get().or(__0_ready);
         let __1_child = __spread1.child.get().or(__0_child);
-        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()) }))
+        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()), __slot: __rt::Slot::new() }))
     };
     // from optional_properties.ts:88
     let c: Rc<Options> = {
@@ -284,7 +294,7 @@ fn spreading(n: i32) -> Str {
         let __1_label = __spread1.label.get().or(__0_label);
         let __1_ready = __spread1.ready.get().or(__0_ready);
         let __1_child = __spread1.child.get().or(__0_child);
-        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()) }))
+        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()), __slot: __rt::Slot::new() }))
     };
     // from optional_properties.ts:89
     let d: Rc<Options> = {
@@ -295,7 +305,7 @@ fn spreading(n: i32) -> Str {
         let __1_ready = __spread1.ready.get();
         let __1_child = __spread1.child.get();
         let __2_name = Str::ascii("d");
-        __rt::register(Rc::new(Options { name: Field::new(__2_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()) }))
+        __rt::register(Rc::new(Options { name: Field::new(__2_name.clone()), size: Cell::new(__1_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()), __slot: __rt::Slot::new() }))
     };
     // from optional_properties.ts:90
     let e: Rc<Options> = {
@@ -309,7 +319,7 @@ fn spreading(n: i32) -> Str {
         let __1_ready = __spread1.ready.get().or(__0_ready);
         let __1_child = __spread1.child.get().or(__0_child);
         let __2_size = Some(None);
-        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__2_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()) }))
+        __rt::register(Rc::new(Options { name: Field::new(__1_name.clone()), size: Cell::new(__2_size), label: Field::new(__1_label.clone()), ready: Cell::new(__1_ready), child: Field::new(__1_child.clone()), __slot: __rt::Slot::new() }))
     };
     // from optional_properties.ts:91
     let f: Rc<Options> = {
@@ -325,7 +335,7 @@ fn spreading(n: i32) -> Str {
         let __2_label = __spread2.label.get().or(__1_label);
         let __2_ready = __spread2.ready.get().or(__1_ready);
         let __2_child = __spread2.child.get().or(__1_child);
-        __rt::register(Rc::new(Options { name: Field::new(__2_name.clone()), size: Cell::new(__2_size), label: Field::new(__2_label.clone()), ready: Cell::new(__2_ready), child: Field::new(__2_child.clone()) }))
+        __rt::register(Rc::new(Options { name: Field::new(__2_name.clone()), size: Cell::new(__2_size), label: Field::new(__2_label.clone()), ready: Cell::new(__2_ready), child: Field::new(__2_child.clone()), __slot: __rt::Slot::new() }))
     };
     // from optional_properties.ts:93
     __console::call(__console::Method::Log, &[&a, &b, &c]);
@@ -355,7 +365,7 @@ fn chains(n: i32) -> Str {
         let mut i: i32 = 0;
         while i < n {
             // from optional_properties.ts:100
-            let node: Rc<Node_> = __rt::register(Rc::new(Node_ { value: Cell::new(i), next: Field::new(None) }));
+            let node: Rc<Node_> = __rt::register(Rc::new(Node_ { value: Cell::new(i), next: Field::new(None), __slot: __rt::Slot::new() }));
             // from optional_properties.ts:101
             if head.is_some() {
                 // from optional_properties.ts:102
@@ -519,14 +529,14 @@ pub fn __export_destructured(n: f64) -> js_sys::JsString {
 // from optional_properties.ts:162
 fn destructured(n: i32) -> Str {
     // from optional_properties.ts:163
-    let source: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("s")), size: Cell::new(Some(Some(n))), label: Field::new(None), ready: Cell::new(None), child: Field::new(None) }));
+    let source: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(Str::ascii("s")), size: Cell::new(Some(Some(n))), label: Field::new(None), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:164
     let __source6: Rc<Options> = Rc::clone(&source);
     let name: Str = __source6.name.get();
     let size: Option<i32> = __source6.size.get().flatten();
     let label: Option<Str> = __source6.label.get().flatten();
     // from optional_properties.ts:165
-    let copy: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(name.clone()), size: Cell::new(Some(size)), label: Field::new(Some(label.clone())), ready: Cell::new(None), child: Field::new(None) }));
+    let copy: Rc<Options> = __rt::register(Rc::new(Options { name: Field::new(name.clone()), size: Cell::new(Some(size)), label: Field::new(Some(label.clone())), ready: Cell::new(None), child: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_properties.ts:166
     __console::call(__console::Method::Log, &[&copy]);
     // from optional_properties.ts:167

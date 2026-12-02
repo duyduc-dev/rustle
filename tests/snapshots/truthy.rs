@@ -30,6 +30,7 @@ struct Item {
     next: Field<Option<Rc<Item>>>,
     flag: Cell<Option<bool>>,
     count: Cell<Option<i32>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Item {
@@ -51,6 +52,10 @@ impl __rt::Trace for Item {
 }
 
 impl __rt::Collect for Item {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -70,7 +75,7 @@ fn make() -> Rc<Item> {
     // from truthy.ts:13
     __g_made.write(__g_made.read() + 1);
     // from truthy.ts:14
-    return __rt::register(Rc::new(Item { name: Field::new(Str::ascii("m")), next: Field::new(None), flag: Cell::new(None), count: Cell::new(Some(__g_made.read() % 3)) }));
+    return __rt::register(Rc::new(Item { name: Field::new(Str::ascii("m")), next: Field::new(None), flag: Cell::new(None), count: Cell::new(Some(__g_made.read() % 3)), __slot: __rt::Slot::new() }));
 }
 
 // from truthy.ts:17

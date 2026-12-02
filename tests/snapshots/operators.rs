@@ -61,6 +61,7 @@ impl Box1 {
 struct Link {
     next: Field<Option<Rc<Link>>>,
     value: Cell<i32>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Link {
@@ -82,6 +83,10 @@ impl __rt::Trace for Link {
 }
 
 impl __rt::Collect for Link {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -94,7 +99,7 @@ impl Link {
         let __this_next: Option<Rc<Link>> = None;
         // from operators.ts:129
         let __this_value: i32 = value;
-        let this = __rt::register(Rc::new(Link { next: Field::new(__this_next.clone()), value: Cell::new(__this_value) }));
+        let this = __rt::register(Rc::new(Link { next: Field::new(__this_next.clone()), value: Cell::new(__this_value), __slot: __rt::Slot::new() }));
         // from operators.ts:128
         return this;
     }

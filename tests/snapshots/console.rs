@@ -67,6 +67,7 @@ struct Node {
     value: Cell<i32>,
     next: Field<Option<Rc<Node>>>,
     tags: Field<Array<Str>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Node {
@@ -88,6 +89,10 @@ impl __rt::Trace for Node {
 }
 
 impl __rt::Collect for Node {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -102,7 +107,7 @@ impl Node {
         let __this_tags: Array<Str> = Array::new();
         // from console.ts:27
         let __this_value: i32 = value;
-        let this = __rt::register(Rc::new(Node { value: Cell::new(__this_value), next: Field::new(__this_next.clone()), tags: Field::new(__this_tags.clone()) }));
+        let this = __rt::register(Rc::new(Node { value: Cell::new(__this_value), next: Field::new(__this_next.clone()), tags: Field::new(__this_tags.clone()), __slot: __rt::Slot::new() }));
         // from console.ts:26
         return this;
     }

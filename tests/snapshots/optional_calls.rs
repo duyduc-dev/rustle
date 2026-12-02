@@ -25,6 +25,7 @@ struct Watcher {
     changed: Field<Option<Option<Rc<dyn Fn(i32)>>>>,
     name: Field<Str>,
     next: Field<Option<Rc<Watcher>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Watcher {
@@ -46,6 +47,10 @@ impl __rt::Trace for Watcher {
 }
 
 impl __rt::Collect for Watcher {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -102,11 +107,11 @@ fn calls(n: i32) -> Str {
     // from optional_calls.ts:26
     __g_seen.write(Str::ascii(""));
     // from optional_calls.ts:27
-    let quiet: Rc<Watcher> = __rt::register(Rc::new(Watcher { name: Field::new(Str::ascii("q")), next: Field::new(None), changed: Field::new(None) }));
+    let quiet: Rc<Watcher> = __rt::register(Rc::new(Watcher { name: Field::new(Str::ascii("q")), next: Field::new(None), changed: Field::new(None), __slot: __rt::Slot::new() }));
     // from optional_calls.ts:28
     let loud: Rc<Watcher> = __rt::register(Rc::new(Watcher { name: Field::new(Str::ascii("l")), next: Field::new(Some(Rc::clone(&quiet))), changed: Field::new(Some(Some(Rc::new(move |value: i32| {
         __g_seen.write(Str::concat(&[&__g_seen.read(), &Str::concat(&[&Str::ascii("["), &Str::from(value), &Str::ascii("]")])]));
-    })))) }));
+    })))), __slot: __rt::Slot::new() }));
     // from optional_calls.ts:30
     if let Some(__it9) = quiet.changed.get().flatten() {
         __it9(note(1));

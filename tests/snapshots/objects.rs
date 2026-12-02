@@ -323,6 +323,7 @@ struct Odd {
 struct Tree {
     value: Cell<i32>,
     children: Field<Array<Rc<Tree>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Tree {
@@ -339,6 +340,10 @@ impl __rt::Trace for Tree {
 }
 
 impl __rt::Collect for Tree {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.children.clear();
     }
@@ -351,7 +356,7 @@ impl Tree {
         let __this_children: Array<Rc<Tree>> = Array::new();
         // from objects.ts:343
         let __this_value: i32 = value;
-        let this = __rt::register(Rc::new(Tree { value: Cell::new(__this_value), children: Field::new(__this_children.clone()) }));
+        let this = __rt::register(Rc::new(Tree { value: Cell::new(__this_value), children: Field::new(__this_children.clone()), __slot: __rt::Slot::new() }));
         // from objects.ts:342
         return this;
     }

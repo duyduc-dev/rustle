@@ -29,6 +29,7 @@ enum NumberOrString {
 struct Item {
     name: Field<Str>,
     next: Field<Option<Rc<Item>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Item {
@@ -50,6 +51,10 @@ impl __rt::Trace for Item {
 }
 
 impl __rt::Collect for Item {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -65,7 +70,7 @@ fn take(mode: Str) -> Str {
 fn build(n: i32) -> Option<Rc<Item>> {
     __stack_check();
     // from assertions.ts:13
-    return if n > 0 { Some(__rt::register(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(n)])), next: Field::new(build(n - 1)) }))) } else { None };
+    return if n > 0 { Some(__rt::register(Rc::new(Item { name: Field::new(Str::concat(&[&Str::ascii("i"), &Str::from(n)])), next: Field::new(build(n - 1)), __slot: __rt::Slot::new() }))) } else { None };
 }
 
 // from assertions.ts:16

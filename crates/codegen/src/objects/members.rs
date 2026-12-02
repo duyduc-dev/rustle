@@ -71,6 +71,10 @@ impl Generator {
             })
             .collect();
         let registered = self.gc_types.contains(name);
+        let mut fields = fields;
+        if registered {
+            fields.push("__slot: __rt::Slot::new()".to_string());
+        }
         let name = rust_name(name);
         let made = if fields.is_empty() {
             format!("Rc::new({name} {{}})")

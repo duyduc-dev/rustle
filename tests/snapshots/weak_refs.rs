@@ -23,6 +23,7 @@ struct Tree {
     depth: Cell<i32>,
     parent: Field<Option<std::rc::Weak<Tree>>>,
     children: Field<Array<Rc<Tree>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Tree {
@@ -39,6 +40,10 @@ impl __rt::Trace for Tree {
 }
 
 impl __rt::Collect for Tree {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.children.clear();
     }
@@ -75,7 +80,7 @@ fn build(parent: Option<Rc<Tree>>, depth: i32) -> Rc<Tree> {
     // from weak_refs.ts:14
     let link: Option<std::rc::Weak<Tree>> = if parent.is_none() { None } else { Some(Rc::downgrade(&parent.clone().unwrap())) };
     // from weak_refs.ts:15
-    let node: Rc<Tree> = __rt::register(Rc::new(Tree { depth: Cell::new(depth), parent: Field::new(link.clone()), children: Field::new(Array::new()) }));
+    let node: Rc<Tree> = __rt::register(Rc::new(Tree { depth: Cell::new(depth), parent: Field::new(link.clone()), children: Field::new(Array::new()), __slot: __rt::Slot::new() }));
     // from weak_refs.ts:16
     if depth > 0 {
         // from weak_refs.ts:17
@@ -331,7 +336,7 @@ fn gone() -> i32 {
     // from weak_refs.ts:116
     {
         // from weak_refs.ts:117
-        let short: Rc<Tree> = __rt::register(Rc::new(Tree { depth: Cell::new(7), parent: Field::new(None), children: Field::new(Array::new()) }));
+        let short: Rc<Tree> = __rt::register(Rc::new(Tree { depth: Cell::new(7), parent: Field::new(None), children: Field::new(Array::new()), __slot: __rt::Slot::new() }));
         // from weak_refs.ts:118
         link = Some(Rc::downgrade(&Rc::clone(&short)));
     }

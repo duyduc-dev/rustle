@@ -31,6 +31,7 @@ struct Size {
     stored: Cell<f64>,
     words: Field<Array<Str>>,
     held: Field<Option<Rc<Size>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Size {
@@ -52,6 +53,10 @@ impl __rt::Trace for Size {
 }
 
 impl __rt::Collect for Size {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.held.clear();
     }
@@ -71,7 +76,7 @@ impl Size {
         // from accessors.ts:15
         let __this_held: Option<Rc<Size>> = None;
         // from accessors.ts:10
-        let this = __rt::register(Rc::new(Size { width: Cell::new(__this_width), height: Cell::new(__this_height), stored: Cell::new(__this_stored), words: Field::new(__this_words.clone()), held: Field::new(__this_held.clone()) }));
+        let this = __rt::register(Rc::new(Size { width: Cell::new(__this_width), height: Cell::new(__this_height), stored: Cell::new(__this_stored), words: Field::new(__this_words.clone()), held: Field::new(__this_held.clone()), __slot: __rt::Slot::new() }));
         return this;
     }
 

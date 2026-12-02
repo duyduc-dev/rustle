@@ -35,6 +35,7 @@ struct Item {
 struct Node1 {
     next: Field<Option<Rc<Node1>>>,
     value: Cell<i32>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for Node1 {
@@ -56,6 +57,10 @@ impl __rt::Trace for Node1 {
 }
 
 impl __rt::Collect for Node1 {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -66,7 +71,7 @@ impl Node1 {
     fn new() -> Rc<Node1> {
         let __this_next: Option<Rc<Node1>> = None;
         let __this_value: i32 = 1;
-        let this = __rt::register(Rc::new(Node1 { next: Field::new(__this_next.clone()), value: Cell::new(__this_value) }));
+        let this = __rt::register(Rc::new(Node1 { next: Field::new(__this_next.clone()), value: Cell::new(__this_value), __slot: __rt::Slot::new() }));
         return this;
     }
 }

@@ -45,45 +45,95 @@ pub trait Trace {
 
 /// An object that the collector can free, by letting go of what it holds.
 pub trait Collect: Trace {
+    /// Where the object is noted in the registry.
+    fn slot(&self) -> &Slot;
     /// Lets go of the fields that can hold other objects: `None`, empty arrays.
     fn clear(&self);
 }
 
+/// Where an object is noted in the registry. Every registered object holds one,
+/// and its entry is removed when the object is freed, so a dead object leaves
+/// nothing behind and its memory can be used again at once.
+pub struct Slot(Cell<usize>);
+
+const NOWHERE: usize = usize::MAX;
+
+impl Slot {
+    pub fn new() -> Slot {
+        Slot(Cell::new(NOWHERE))
+    }
+}
+
+impl Default for Slot {
+    fn default() -> Slot {
+        Slot::new()
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        let at = self.0.get();
+        if at == NOWHERE {
+            return;
+        }
+        // `try_with`: an object can outlive the registry while a thread ends.
+        let _ = REGISTRY.try_with(|registry| {
+            if let Ok(mut registry) = registry.try_borrow_mut() {
+                registry.entries[at] = None;
+                registry.free.push(at);
+            }
+        });
+    }
+}
+
+/// The objects that can be in a cycle. A freed object leaves a gap that the next
+/// one fills.
+struct Registry {
+    entries: Vec<Option<Weak<dyn Collect>>>,
+    /// The gaps, the latest on top.
+    free: Vec<usize>,
+}
+
 // Values that exist once per thread. A Wasm module has a single thread.
 thread_local! {
-    static REGISTRY: RefCell<Vec<Weak<dyn Collect>>> = const { RefCell::new(Vec::new()) };
+    static REGISTRY: RefCell<Registry> = const {
+        RefCell::new(Registry { entries: Vec::new(), free: Vec::new() })
+    };
     /// Objects registered since the last collection.
     static REGISTERED_SINCE: Cell<usize> = const { Cell::new(0) };
     /// How many may be registered before the next one.
     static LIMIT: Cell<usize> = const { Cell::new(FIRST_LIMIT) };
-    /// How long the registry may grow before dead entries are removed.
-    static CLEAN_AT: Cell<usize> = const { Cell::new(CLEAN_FIRST) };
 }
 
 const FIRST_LIMIT: usize = 20_000;
-const CLEAN_FIRST: usize = 4_096;
 
 /// Notes a new object, so that the collector can find it. Gives it back.
 pub fn register<T: Collect + 'static>(object: Rc<T>) -> Rc<T> {
     let weak: Weak<T> = Rc::downgrade(&object);
     REGISTRY.with(|registry| {
         let mut registry = registry.borrow_mut();
-        registry.push(weak);
-        // An object that was freed leaves its entry, which keeps its memory from
-        // being used again. Most objects are freed by their counts, so the list
-        // is cleaned whenever it has doubled: the cost stays in proportion.
-        if registry.len() >= CLEAN_AT.get() {
-            registry.retain(|entry| entry.strong_count() > 0);
-            CLEAN_AT.set((registry.len() * 2).max(CLEAN_FIRST));
-        }
+        let at = match registry.free.pop() {
+            Some(at) => {
+                registry.entries[at] = Some(weak);
+                at
+            }
+            None => {
+                registry.entries.push(Some(weak));
+                registry.entries.len() - 1
+            }
+        };
+        object.slot().0.set(at);
     });
     REGISTERED_SINCE.set(REGISTERED_SINCE.get() + 1);
     object
 }
 
-/// How many objects are noted, some of them perhaps freed already.
+/// How many objects are noted.
 pub fn registered() -> usize {
-    REGISTRY.with(|registry| registry.borrow().len())
+    REGISTRY.with(|registry| {
+        let registry = registry.borrow();
+        registry.entries.len() - registry.free.len()
+    })
 }
 
 /// Runs a collection if many objects were made since the last one and many of
@@ -94,28 +144,54 @@ pub fn collect_if_needed() {
         return;
     }
     // Objects that were freed by their counts have no cycles to find.
-    let alive = REGISTRY.with(|registry| {
-        let mut registry = registry.borrow_mut();
-        registry.retain(|entry| entry.strong_count() > 0);
-        registry.len()
-    });
-    if alive >= LIMIT.get() {
+    if registered() >= LIMIT.get() {
         collect();
     } else {
         REGISTERED_SINCE.set(0);
     }
 }
 
-pub(crate) fn take_registry() -> Vec<Weak<dyn Collect>> {
-    REGISTRY.with(|registry| std::mem::take(&mut *registry.borrow_mut()))
+/// How many places the registry has, filled or not.
+#[cfg(test)]
+pub(crate) fn registry_size() -> usize {
+    REGISTRY.with(|registry| registry.borrow().entries.len())
 }
 
-pub(crate) fn restore_registry(survivors: Vec<Weak<dyn Collect>>) {
-    // The next collection comes after as many new objects as there are old ones,
-    // so that the cost of collecting stays in proportion to the allocation.
+/// Every object that is still there. The registry is emptied, and the objects are
+/// placed nowhere until `collected` puts the survivors back: the collection needs
+/// the memory the registry holds, and an object freed meanwhile must not touch it.
+pub(crate) fn take_live() -> Vec<Rc<dyn Collect>> {
+    let entries = REGISTRY.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        registry.free = Vec::new();
+        std::mem::take(&mut registry.entries)
+    });
+    entries
+        .iter()
+        .flatten()
+        .filter_map(Weak::upgrade)
+        .inspect(|object| object.slot().0.set(NOWHERE))
+        .collect()
+}
+
+/// After a collection: the registry is made again with the objects that are left,
+/// next to each other, so that the gaps and the room that a large burst of
+/// objects needed are given back. Every survivor is given its new place.
+///
+/// The next collection comes after as many new objects as there are old ones, so
+/// that the cost of collecting stays in proportion to the allocation.
+pub(crate) fn collected(survivors: &[Rc<dyn Collect>]) {
+    let entries: Vec<Option<Weak<dyn Collect>>> = survivors
+        .iter()
+        .enumerate()
+        .map(|(at, object)| {
+            object.slot().0.set(at);
+            Some(Rc::downgrade(object))
+        })
+        .collect();
+    REGISTRY.with(|registry| registry.borrow_mut().entries = entries);
     LIMIT.set(survivors.len().max(FIRST_LIMIT));
     REGISTERED_SINCE.set(0);
-    REGISTRY.with(|registry| registry.borrow_mut().extend(survivors));
 }
 
 // Plain values hold no objects.

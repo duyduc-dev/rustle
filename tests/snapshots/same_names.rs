@@ -99,6 +99,7 @@ struct __m1_Item {
 struct __m1_Tag {
     text: Field<Str>,
     next: Field<Option<Rc<__m1_Tag>>>,
+    __slot: __rt::Slot,
 }
 
 impl Drop for __m1_Tag {
@@ -120,6 +121,10 @@ impl __rt::Trace for __m1_Tag {
 }
 
 impl __rt::Collect for __m1_Tag {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.next.clear();
     }
@@ -133,7 +138,7 @@ impl __m1_Tag {
         // from same_names/price.ts:13
         let __this_next: Option<Rc<__m1_Tag>> = None;
         // from same_names/price.ts:11
-        let this = __rt::register(Rc::new(__m1_Tag { text: Field::new(__this_text.clone()), next: Field::new(__this_next.clone()) }));
+        let this = __rt::register(Rc::new(__m1_Tag { text: Field::new(__this_text.clone()), next: Field::new(__this_next.clone()), __slot: __rt::Slot::new() }));
         return this;
     }
 }

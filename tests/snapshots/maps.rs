@@ -51,6 +51,7 @@ struct Item {
 struct Tree {
     name: Field<Str>,
     children: Field<Map<i32, Rc<Tree>>>,
+    __slot: __rt::Slot,
 }
 
 impl __rt::Trace for Tree {
@@ -60,6 +61,10 @@ impl __rt::Trace for Tree {
 }
 
 impl __rt::Collect for Tree {
+    fn slot(&self) -> &__rt::Slot {
+        &self.__slot
+    }
+
     fn clear(&self) {
         self.children.clear();
     }
@@ -72,7 +77,7 @@ impl Tree {
         let __this_children: Map<i32, Rc<Tree>> = Map::<i32, Rc<Tree>>::new();
         // from maps.ts:11
         let __this_name: Str = name.clone();
-        let this = __rt::register(Rc::new(Tree { name: Field::new(__this_name.clone()), children: Field::new(__this_children.clone()) }));
+        let this = __rt::register(Rc::new(Tree { name: Field::new(__this_name.clone()), children: Field::new(__this_children.clone()), __slot: __rt::Slot::new() }));
         // from maps.ts:10
         return this;
     }
