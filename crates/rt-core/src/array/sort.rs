@@ -4,7 +4,7 @@
 //! which JS allows, so this is V8's own sort, ported (see `array_timsort`).
 
 use super::Array;
-use super::array_timsort::timsort;
+use super::timsort::timsort;
 
 impl<T: Clone> Array<T> {
     /// `a.sort(compare)`, which changes the array and returns it.

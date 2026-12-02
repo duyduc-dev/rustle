@@ -1,5 +1,19 @@
 //! `Str`, a string that behaves like a JavaScript string.
 
+mod at;
+mod case;
+mod case_exceptions;
+mod edit;
+mod literal;
+mod methods;
+mod order;
+mod search;
+mod split;
+mod traits;
+mod which;
+use super::*;
+pub(crate) use split::before_space;
+
 use std::rc::Rc;
 
 /// A string that behaves like a JavaScript string.

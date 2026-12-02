@@ -1,0 +1,87 @@
+//! Calls of a name: a declared function or a built-in, `String(x)` and `Boolean(x)`.
+
+use crate::ast::Expr;
+use crate::ast::ExprKind;
+use crate::ast::TypeKind;
+use crate::ast::UnaryOp;
+use crate::lower::Lowered;
+use crate::lower::Lowerer;
+use oxc_ast::ast::{self as js};
+
+impl Lowerer {
+    /// A call of a name that no variable has: a built-in or declared function.
+    pub(super) fn named_call(
+        &mut self,
+        node: &js::CallExpression,
+        callee: &js::IdentifierReference,
+    ) -> Lowered<ExprKind> {
+        let name = callee.name.as_str();
+        // `Boolean(x)` is `!!x`.
+        let own = self.has_value(name) || self.has_type(name);
+        if name == "Boolean" && !own {
+            return self.boolean_of(node);
+        }
+        if name == "String" && !own {
+            return self.string_of(node);
+        }
+        if let Some(func) = self.number_function(name) {
+            return Ok(ExprKind::NumberOp {
+                func,
+                args: self.arguments(&node.arguments)?,
+            });
+        }
+        if let Some(op) = self.timer(name) {
+            self.uses_dom.set(true);
+            return Ok(ExprKind::Document {
+                op,
+                args: self.arguments(&node.arguments)?,
+            });
+        }
+        if matches!(self.named_object(name), Some((_, TypeKind::Class))) {
+            return Err(self.error(
+                callee.span,
+                format!("`{name}` is a class: write `new {name}(...)`"),
+            ));
+        }
+        let Some(function) = self.function_named(name) else {
+            return Err(self.error(callee.span, format!("cannot find function `{name}`")));
+        };
+        self.use_function(name, &function, callee.span)?;
+        Ok(ExprKind::Call {
+            callee: function,
+            args: self.spreadable(&node.arguments)?,
+        })
+    }
+
+    /// `String(x)` is `` `${x}` ``.
+    fn string_of(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
+        let mut args = self.arguments(&node.arguments)?;
+        if args.len() > 1 {
+            return Err(self.error(node.span, "`String` expects at most 1 argument"));
+        }
+        Ok(match args.pop() {
+            Some(value) => ExprKind::Template {
+                texts: vec![Vec::new(), Vec::new()],
+                values: vec![value],
+            },
+            None => ExprKind::String(Vec::new()),
+        })
+    }
+
+    fn boolean_of(&mut self, node: &js::CallExpression) -> Lowered<ExprKind> {
+        let mut args = self.arguments(&node.arguments)?;
+        let (Some(value), true) = (args.pop(), args.is_empty()) else {
+            return Err(self.error(node.span, "`Boolean` expects 1 argument"));
+        };
+        let pos = value.pos;
+        let not = |operand| ExprKind::Unary {
+            op: UnaryOp::Not,
+            operand: Box::new(operand),
+        };
+        let once = Expr {
+            pos,
+            kind: not(value),
+        };
+        Ok(not(once))
+    }
+}

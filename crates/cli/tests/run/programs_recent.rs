@@ -1,0 +1,186 @@
+//! Programs whose Wasm must agree with plain JS in Node: the newest ones.
+
+use super::compare_with_js;
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn conditionals_match_js() {
+    compare_with_js(
+        "tests/run/conditional.ts",
+        "tests/run/conditional.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn math_matches_js() {
+    compare_with_js("tests/run/math.ts", "tests/run/math.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn string_methods_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/string_methods.ts",
+        "tests/run/string_methods.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn console_log_prints_what_js_prints() {
+    compare_with_js("tests/run/console.ts", "tests/run/console.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_methods_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/array_methods.ts",
+        "tests/run/array_methods.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn numbers_and_text_match_js_or_stop() {
+    compare_with_js("tests/run/numbers.ts", "tests/run/numbers.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn top_level_variables_match_js() {
+    compare_with_js("tests/run/globals.ts", "tests/run/globals.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn bit_operators_and_loops_match_js() {
+    compare_with_js("tests/run/operators.ts", "tests/run/operators.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn optional_chains_match_js() {
+    compare_with_js("tests/run/optional.ts", "tests/run/optional.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn maps_and_sets_match_js() {
+    compare_with_js("tests/run/maps.ts", "tests/run/maps.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn destructuring_matches_js() {
+    compare_with_js(
+        "tests/run/destructure.ts",
+        "tests/run/destructure.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn assigning_what_is_in_use_matches_js() {
+    compare_with_js("tests/run/in_use.ts", "tests/run/in_use.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn sorting_words_matches_js() {
+    compare_with_js(
+        "tests/run/sorting_words.ts",
+        "tests/run/sorting_words.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn optional_properties_match_js() {
+    compare_with_js(
+        "tests/run/optional_properties.ts",
+        "tests/run/optional_properties.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn direct_undefined_matches_js() {
+    compare_with_js(
+        "tests/run/direct_undefined.ts",
+        "tests/run/direct_undefined.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn walking_matches_js() {
+    compare_with_js("tests/run/walking.ts", "tests/run/walking.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn throwing_stops() {
+    compare_with_js("tests/run/throwing.ts", "tests/run/throwing.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn more_arrays_match_js() {
+    compare_with_js(
+        "tests/run/more_arrays.ts",
+        "tests/run/more_arrays.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn defaults_match_js() {
+    compare_with_js("tests/run/defaults.ts", "tests/run/defaults.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn text_unions_match_js() {
+    compare_with_js(
+        "tests/run/text_unions.ts",
+        "tests/run/text_unions.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn spread_matches_js() {
+    compare_with_js("tests/run/spread.ts", "tests/run/spread.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn float_division_matches_js() {
+    compare_with_js(
+        "tests/run/float_division.ts",
+        "tests/run/float_division.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn integers_match_js_or_stop() {
+    compare_with_js("tests/run/integers.ts", "tests/run/integers.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn fib_example_matches_js() {
+    compare_with_js("examples/fib.ts", "tests/run/fib.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn empty_exports_match_js_or_stop() {
+    compare_with_js(
+        "tests/run/empty_exports.ts",
+        "tests/run/empty_exports.cases.json",
+    );
+}

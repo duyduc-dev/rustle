@@ -1,5 +1,24 @@
 //! `Array`, a JavaScript array.
 
+mod at;
+mod copy;
+mod extremes;
+mod iter;
+mod join;
+mod lend;
+mod methods;
+mod range;
+mod search;
+mod sort;
+mod splice;
+mod timsort;
+mod timsort_gallop;
+mod timsort_high;
+mod timsort_low;
+use super::*;
+pub use iter::*;
+pub use join::*;
+
 use super::Index;
 use std::cell::RefCell;
 use std::rc::Rc;

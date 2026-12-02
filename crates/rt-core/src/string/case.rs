@@ -1,8 +1,8 @@
 //! `toUpperCase` and `toLowerCase`.
 
 use super::Str;
+use super::case_exceptions::is_unchanged;
 use super::string::SHORT;
-use super::string_case_exceptions::is_unchanged;
 
 impl Str {
     /// `s.toUpperCase()`

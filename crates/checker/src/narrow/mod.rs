@@ -4,6 +4,7 @@ mod combine;
 mod facts;
 mod flow;
 mod globals;
+mod kind_facts;
 mod kinds;
 
 pub(crate) use combine::*;

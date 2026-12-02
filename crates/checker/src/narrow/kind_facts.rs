@@ -1,0 +1,96 @@
+//! What a test of a `kind`, of truthiness or of a type proves.
+
+use crate::narrow::Kind;
+use crate::narrow::Kinds;
+use crate::narrow::Narrowed;
+use crate::narrow::can_narrow;
+use crate::narrow::facts::Facts;
+use crate::narrow::kinds_of;
+use crate::state::Checker;
+use crate::typed;
+use tsrs_frontend::ast::{self, BindingId, ExprKind, Type};
+
+impl Checker {
+    /// The facts from `object.kind === tag`.
+    pub(crate) fn kind_facts(&self, object: &ast::Expr, tag: &str) -> Facts {
+        let Some(id) = self.narrowing_id(object) else {
+            return Facts::default();
+        };
+        let declared = match self.variables.get(&id) {
+            Some(Type::Nullable(inner, _)) => &**inner,
+            Some(other) => other,
+            None => return Facts::default(),
+        };
+        let Type::Tagged(members) = declared else {
+            return Facts::default();
+        };
+        match self.member_with_tag(members, tag) {
+            Some(member) => self.check_of(id, Kinds::from([Kind::Object(member)])),
+            None => Facts::default(),
+        }
+    }
+
+    /// What `if (x)` proves. True, `x` is there. False, it is `null` only if
+    /// what it may hold otherwise always counts as true: `0` and `""` do not.
+    pub(super) fn truthy_facts(&self, id: BindingId) -> Facts {
+        let Some(Type::Nullable(inner, _)) = self.variables.get(&id) else {
+            return Facts::default();
+        };
+        let counts_always = matches!(
+            **inner,
+            Type::Object(_)
+                | Type::Tagged(_)
+                | Type::Array(..)
+                | Type::Map(..)
+                | Type::Record(..)
+                | Type::Set(_)
+                | Type::Function { .. }
+                | Type::Element
+                | Type::Input
+                | Type::KeyboardEvent
+                | Type::SubmitEvent
+        );
+        let mut facts = self.check_of(id, Kinds::from([Kind::Null])).negated();
+        if !counts_always {
+            facts.when_false = Narrowed::default();
+        }
+        facts
+    }
+
+    /// The facts from a check that is true when a variable holds one of `kinds`.
+    pub(crate) fn check_of(&self, id: BindingId, kinds: Kinds) -> Facts {
+        let Some(declared) = self.variables.get(&id) else {
+            return Facts::default();
+        };
+        // A closure may change it at any call, so nothing is ever known about it.
+        if !can_narrow(declared) || self.assigned_by_closures.contains(&id) {
+            return Facts::default();
+        }
+        let all = kinds_of(declared);
+        Facts {
+            when_true: Narrowed::from([(id, &all & &kinds)]),
+            when_false: Narrowed::from([(id, &all - &kinds)]),
+        }
+    }
+
+    /// What a variable can hold after being given `checked`, which came from
+    /// `value`.
+    pub(crate) fn kinds_given(&self, value: &ast::Expr, checked: &typed::Expr) -> Kinds {
+        let mut kinds = match &checked.kind {
+            // The same value seen as another type: it is of a kind both allow.
+            typed::ExprKind::Convert(inner)
+            | typed::ExprKind::Wrap(inner)
+            | typed::ExprKind::WidenNullable(inner) => {
+                &kinds_of(&checked.ty) & &kinds_of(&inner.ty)
+            }
+            typed::ExprKind::Null => Kinds::from([Kind::Null]),
+            _ => kinds_of(&checked.ty),
+        };
+        if let ExprKind::Variable { id, .. } = &value.kind
+            && let Some(known) = self.narrowed.get(id)
+        {
+            kinds.retain(|kind| known.contains(kind));
+        }
+        kinds
+    }
+}

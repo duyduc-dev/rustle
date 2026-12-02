@@ -6,6 +6,8 @@
 mod browser;
 mod loader;
 mod programs;
+mod programs_middle;
+mod programs_recent;
 mod warnings;
 
 use std::path::Path;

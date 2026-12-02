@@ -13,7 +13,11 @@
 //! reference explains. So that counts as held from outside: a cycle through a
 //! closure is never freed, but nothing in use ever is.
 
-use super::gc_collect::collect;
+mod collect;
+mod containers;
+use super::*;
+pub use collect::*;
+
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 

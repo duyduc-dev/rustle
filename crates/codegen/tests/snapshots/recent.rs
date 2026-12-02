@@ -1,0 +1,78 @@
+//! Generated Rust that must stay as in `tests/snapshots/`: recent programs.
+
+use super::check;
+
+#[test]
+fn literal_methods() {
+    check("tests/run/literal_methods.ts");
+}
+
+#[test]
+fn optional_calls() {
+    check("tests/run/optional_calls.ts");
+}
+
+#[test]
+fn assertions() {
+    check("tests/run/assertions.ts");
+}
+
+#[test]
+fn patterns() {
+    check("tests/run/patterns.ts");
+}
+
+#[test]
+fn or_values() {
+    check("tests/run/or_values.ts");
+}
+
+#[test]
+fn truthy() {
+    check("tests/run/truthy.ts");
+}
+
+#[test]
+fn callbacks() {
+    check("tests/run/callbacks.ts");
+}
+
+#[test]
+fn number_switch() {
+    check("tests/run/number_switch.ts");
+}
+
+#[test]
+fn accessors() {
+    check("tests/run/accessors.ts");
+}
+
+#[test]
+fn static_members() {
+    check("tests/run/static_members.ts");
+}
+
+#[test]
+fn param_patterns() {
+    check("tests/run/param_patterns.ts");
+}
+
+#[test]
+fn readonly_arrays() {
+    check("tests/run/readonly_arrays.ts");
+}
+
+#[test]
+fn const_functions() {
+    check("tests/run/const_functions.ts");
+}
+
+#[test]
+fn untyped() {
+    check("tests/run/untyped.ts");
+}
+
+#[test]
+fn read_once() {
+    check("tests/run/read_once.ts");
+}

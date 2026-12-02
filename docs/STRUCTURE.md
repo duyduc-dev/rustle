@@ -16,12 +16,12 @@ splitting a TS class across files.
 | `ast/` | Our own syntax tree: only what tsrs supports, with names already resolved. Files: `console`, `dom`, `expressions`, `files`, `math`, `numbers`, `operators`, `program`, `renamed`, `statements`, `types` |
 | `diagnostic.rs` | Error messages, with their place in the source. |
 | `modules/` | The files of a program: following `import`, and the order they run in. Files: `load`, `paths`, `requests`, `source` |
-| `expressions/` | Expressions. Files: `access`, `arguments`, `array_object`, `arrows`, `assertions`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `operator_kinds`, `operators`, `optional`, `queries`, `statics`, `unsupported` |
+| `expressions/` | Expressions. Files: `access`, `arguments`, `array_object`, `arrows`, `assertions`, `calls`, `conditional`, `console`, `dispatch`, `document`, `math`, `names`, `numbers`, `objects`, `named_calls`, `operator_kinds`, `operators`, `optional`, `queries`, `statics`, `unsupported` |
 | `lower/` | Converts oxc's syntax tree into ours ("lowering"). Files: `const_functions`, `defaults`, `early_calls`, `exports`, `function_body`, `functions`, `globals`, `imports`, `initializer`, `lowerer`, `program`, `reserved`, `setup`, `statics`, `top_level` |
 | `parse.rs` | Parses the files with oxc and lowers them into one program. |
 | `scope/` | Which declaration each name means. Files: `declare`, `lookup`, `visible` |
 | `statements/` | Statements. Files: `assignments`, `compound`, `declarations`, `destructure`, `dispatch`, `do_while`, `loops`, `pattern_parts`, `switch`, `throw` |
-| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `accessors`, `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `unions` |
+| `types/` | Types: annotations, and the interfaces, classes and `type` names of a file. Files: `accessors`, `aliases`, `annotations`, `classes`, `collections`, `objects`, `register`, `reserved`, `signatures`, `unions` |
 
 ## `crates/checker/src`: check types
 
@@ -34,7 +34,7 @@ splitting a TS class across files.
 | `expressions/` | Expressions. Files: `array_methods`, `arrays`, `at`, `binary`, `calls`, `collections`, `comparisons`, `conditional`, `conditions`, `console`, `fitted`, `list_methods`, `literals`, `math`, `methods`, `numbers`, `operand_types`, `operands`, `operator_helpers`, `optional`, `or_value`, `string_methods`, `text`, `text_comparisons`, `unary`, `value`, `variables` |
 | `functions.rs` | Functions and methods. |
 | `inference.rs` | The type of a variable that writes none. |
-| `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kinds` |
+| `narrow/` | Narrowing: what a variable can still hold at each point. Files: `combine`, `facts`, `flow`, `kind_facts`, `kinds` |
 | `objects/` | Interfaces, classes and objects. Files: `accessors`, `assign`, `construction`, `constructor`, `declaration`, `info`, `literal`, `members`, `spread`, `tagged` |
 | `program.rs` | Checks a whole file: its types and functions. |
 | `state.rs` | What the checker knows while it works, and reporting errors. |
@@ -84,43 +84,60 @@ splitting a TS class across files.
 
 | Where | What |
 |---|---|
-| `array.rs` | `Array`, a JavaScript array. |
-| `array_at.rs` | `at`, `lastIndexOf` and `flat`. |
-| `array_copy.rs` | New arrays from old ones, `slice` and `concat`, and `reverse`. |
-| `array_iter.rs` | `for ... of` over an array. |
-| `array_join.rs` | `join`. |
-| `array_lend.rs` | What passing an array to JavaScript needs to know about it. |
-| `array_methods.rs` | Array methods that take a callback. |
-| `array_search.rs` | Looking for a value in an array: `indexOf` and `includes`. |
-| `array_sort.rs` | `sort`. |
-| `array_splice.rs` | `splice`. |
+| `array/` | The array part of the runtime, one file for each job (its files are listed below). |
+| `array/at.rs` | `at`, `lastIndexOf` and `flat`. |
+| `array/copy.rs` | New arrays from old ones, `slice` and `concat`, and `reverse`. |
+| `array/extremes.rs` | `Math.max(...a)` and `Math.min(...a)` of a list of numbers. |
+| `array/iter.rs` | `for ... of` over an array. |
+| `array/join.rs` | `join`. |
+| `array/lend.rs` | What passing an array to JavaScript needs to know about it. |
+| `array/methods.rs` | Array methods that take a callback. |
+| `array/mod.rs` | `Array`, a JavaScript array. |
+| `array/range.rs` | `Array.from({ length: n }, ...)`: the list of numbers it counts through. |
+| `array/search.rs` | Looking for a value in an array: `indexOf` and `includes`. |
+| `array/sort.rs` | `sort`. |
+| `array/splice.rs` | `splice`. |
+| `array/timsort.rs` | V8's sort, a port of its TimSort. With a comparison that is not consistent |
+| `array/timsort_gallop.rs` | Galloping search of V8's TimSort: where an item goes in a sorted run. |
+| `array/timsort_high.rs` | V8's TimSort: merging when the second run is the shorter. It is copied aside, and |
+| `array/timsort_low.rs` | V8's TimSort: merging when the first run is the shorter. It is copied aside, and |
 | `captured.rs` | `Captured`, a value held by a closure. |
 | `chained.rs` | `Chained`, a field that leads on to more objects. |
+| `error.rs` | `Error`, `RangeError` and `TypeError`: what `throw` throws and `catch` gets. |
 | `field.rs` | `Field`, a value that can be changed through a shared handle. |
+| `gc/` | The gc part of the runtime, one file for each job (its files are listed below). |
+| `gc/collect.rs` | The collection itself: see `gc`. |
+| `gc/containers.rs` | Arrays, maps, sets and fields, as the collector sees them. |
+| `gc/mod.rs` | Objects that refer to each other in a cycle are never freed by reference |
 | `global.rs` | `Global`, a variable declared at the top of the file. |
 | `hash.rs` | A quick hash for the keys of maps and sets. |
 | `index.rs` | Array and string indexes. |
 | `key.rs` | What can be a key of a `Map` or a member of a `Set`. |
 | `map.rs` | `Map`, a JavaScript map. |
-| `number_format.rs` | `toFixed`. |
-| `number_parse.rs` | Reading numbers from text: `Number`, `parseFloat` and `parseInt`. |
+| `number/` | The number part of the runtime, one file for each job (its files are listed below). |
+| `number/format.rs` | `toFixed`. |
+| `number/mod.rs` | The `number` part of the runtime. |
+| `number/parse.rs` | Reading numbers from text: `Number`, `parseFloat` and `parseInt`. |
+| `record.rs` | `Record`, an object used as a dictionary: `Record<string, V>`, |
 | `release.rs` | Freeing long chains without deep recursion. |
 | `same.rs` | `===` between the items of arrays. |
 | `set.rs` | `Set`, a JavaScript set. |
-| `string.rs` | `Str`, a string that behaves like a JavaScript string. |
-| `string_at.rs` | `charAt`, `at` and `substring`. |
-| `string_case.rs` | `toUpperCase` and `toLowerCase`. |
-| `string_edit.rs` | Making new strings: `replace`, `repeat` and `padStart`. |
-| `string_literal.rs` | String literals, each made only once. |
-| `string_methods.rs` | Reading parts of a string: `s[i]`, `charCodeAt` and `slice`. |
-| `string_order.rs` | `<` and the like between strings. |
-| `string_search.rs` | Finding text: `indexOf`, `includes`, `startsWith` and `endsWith`. |
-| `string_split.rs` | Taking a string apart: `split` and `trim`. |
-| `string_traits.rs` | Comparing strings, and turning values into them. |
-| `string_which.rs` | Which of a few texts a string is, for `switch`. |
+| `string/` | The string part of the runtime, one file for each job (its files are listed below). |
+| `string/at.rs` | `charAt`, `at` and `substring`. |
+| `string/case.rs` | `toUpperCase` and `toLowerCase`. |
+| `string/case_exceptions.rs` | The letters whose case V8 does not change, but Rust's newer Unicode data does. |
+| `string/edit.rs` | Making new strings: `replace`, `repeat` and `padStart`. |
+| `string/literal.rs` | String literals, each made only once. |
+| `string/methods.rs` | Reading parts of a string: `s[i]`, `charCodeAt` and `slice`. |
+| `string/mod.rs` | `Str`, a string that behaves like a JavaScript string. |
+| `string/order.rs` | `<` and the like between strings. |
+| `string/search.rs` | Finding text: `indexOf`, `includes`, `startsWith` and `endsWith`. |
+| `string/split.rs` | Taking a string apart: `split` and `trim`. |
+| `string/traits.rs` | Comparing strings, and turning values into them. |
+| `string/which.rs` | Which of a few texts a string is, for `switch`. |
 | `table.rs` | What a `Map` is made of: entries in the order added, and where each key is. |
+| `v8_math/` | V8's math functions, ported so that `sin`, `log` and the like match Node bit for bit. |
 | `walk.rs` | Going through the entries of a `Map` in order. |
-| `tests/` | Native tests of the runtime library. Files: `arrays`, `release`, `strings` |
 
 ## `crates/rt-web/src`: browser runtime copied into generated crates
 

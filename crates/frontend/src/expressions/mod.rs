@@ -11,6 +11,7 @@ mod console;
 mod dispatch;
 mod document;
 mod math;
+mod named_calls;
 mod names;
 mod numbers;
 mod object_global;

@@ -5,11 +5,14 @@
 
 use crate::state::{Checker, Place};
 use crate::typed::{self, CollectionMethod as Method};
-use tsrs_frontend::ast::{
-    self, Access, AssignOp, Nothing, ObjectViewKind, Pos, Property, RecordKey, Type,
-};
+use tsrs_frontend::ast::{self, AssignOp, Nothing, Pos, RecordKey, Type};
 
-fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -> typed::Expr {
+pub(super) fn call(
+    ty: Type,
+    object: typed::Expr,
+    method: Method,
+    args: Vec<typed::Expr>,
+) -> typed::Expr {
     typed::Expr {
         ty,
         kind: typed::ExprKind::CollectionCall {
@@ -21,7 +24,7 @@ fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -
 }
 
 /// A key written as `.name`, which is the same as `["name"]`.
-fn named(name: &str) -> typed::Expr {
+pub(super) fn named(name: &str) -> typed::Expr {
     typed::Expr {
         ty: Type::String,
         kind: typed::ExprKind::String(name.encode_utf16().collect()),
@@ -250,129 +253,5 @@ impl Checker {
             Method::Delete,
             vec![key],
         )))
-    }
-
-    /// `{ a: 1, b: 2 }` where a `Record` is wanted.
-    pub(crate) fn record_literal(
-        &mut self,
-        pos: Pos,
-        properties: &[Property],
-        held: &Type,
-        kind: &RecordKey,
-    ) -> Option<typed::Expr> {
-        let ty = Type::Record(Box::new(held.clone()), kind.clone());
-        // A record of fixed keys has exactly those, as in TS.
-        if let Some(keys) = self.fixed_keys(kind) {
-            let written = |key: &str| properties.iter().any(|p| p.name == key);
-            let shown = crate::type_name::type_name(&ty);
-            if let Some(missing) = keys.iter().find(|key| !written(key)) {
-                let message = format!("property `{missing}` is missing, which `{shown}` requires");
-                return self.fail(pos, message);
-            }
-            if let Some(extra) = properties
-                .iter()
-                .find(|p| p.name != "..." && !keys.contains(&p.name))
-            {
-                let message = format!("`{}` is not a key of `{shown}`", extra.name);
-                return self.fail(extra.pos, message);
-            }
-        }
-        let mut record = typed::Expr {
-            ty: ty.clone(),
-            kind: typed::ExprKind::NewCollection(Vec::new()),
-        };
-        let mut failed = false;
-        for property in properties {
-            if property.name == "..." {
-                return self.fail(property.pos, "`...` is not supported in a `Record` literal");
-            }
-            if *kind == RecordKey::Number && property.name.parse::<f64>().is_err() {
-                let message = "a `Record<number, V>` literal takes number keys";
-                return self.fail(property.pos, message);
-            }
-            match self.expect(&property.value, held) {
-                Some(value) => {
-                    // `set` gives the record back, so the calls chain.
-                    record = call(
-                        ty.clone(),
-                        record,
-                        Method::Set,
-                        vec![named(&property.name), value],
-                    );
-                }
-                None => failed = true,
-            }
-        }
-        (!failed).then_some(record)
-    }
-
-    /// `Object.keys(record)` and `Object.values(record)`. `Object.entries` can only
-    /// be looped over: its pairs are tuples, which tsrs does not have.
-    pub(crate) fn object_view(
-        &mut self,
-        pos: Pos,
-        object: &ast::Expr,
-        view: ObjectViewKind,
-    ) -> Option<typed::Expr> {
-        let object = self.value(object, None)?;
-        let Type::Record(held, _) = &object.ty else {
-            let found = crate::type_name::type_name(&object.ty);
-            let name = match view {
-                ObjectViewKind::Keys => "keys",
-                ObjectViewKind::Values => "values",
-                ObjectViewKind::Entries => "entries",
-            };
-            let message = format!("`Object.{name}` takes a `Record`, found `{found}`");
-            return self.fail(pos, message);
-        };
-        let (method, item) = match view {
-            ObjectViewKind::Values => (Method::ObjectValues, held.clone()),
-            ObjectViewKind::Keys => (Method::ObjectKeys, Box::new(Type::String)),
-            ObjectViewKind::Entries => {
-                let message = "`Object.entries` can only be looped over, as in \
-                               `for (const [key, value] of Object.entries(r))`";
-                return self.fail(pos, message);
-            }
-        };
-        Some(call(
-            Type::Array(item, Access::Full),
-            object,
-            method,
-            Vec::new(),
-        ))
-    }
-}
-
-impl Checker {
-    /// What printing a value of this type would reach that the console cannot
-    /// show: a `WeakRef` has no target to show.
-    pub(crate) fn unprintable(&self, ty: &Type, seen: &mut Vec<String>) -> Option<&'static str> {
-        match ty {
-            Type::WeakRef(_) => Some("WeakRef"),
-            Type::Error => Some("Error"),
-            Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
-                self.unprintable(inner, seen)
-            }
-            Type::Map(key, value) => self
-                .unprintable(key, seen)
-                .or_else(|| self.unprintable(value, seen)),
-            Type::Union(members) => members.iter().find_map(|m| self.unprintable(m, seen)),
-            Type::Object(name) => self.object_unprintable(name, seen),
-            Type::Tagged(names) => names
-                .iter()
-                .find_map(|name| self.object_unprintable(name, seen)),
-            _ => None,
-        }
-    }
-
-    fn object_unprintable(&self, name: &str, seen: &mut Vec<String>) -> Option<&'static str> {
-        if seen.iter().any(|done| done == name) {
-            return None;
-        }
-        seen.push(name.to_string());
-        let fields = &self.types[name].fields;
-        fields
-            .iter()
-            .find_map(|field| self.unprintable(&field.ty, seen))
     }
 }

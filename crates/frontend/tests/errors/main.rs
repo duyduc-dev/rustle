@@ -10,6 +10,8 @@ mod page;
 mod reporting;
 mod statics;
 mod syntax;
+mod syntax_last;
+mod syntax_more;
 mod types;
 
 use tsrs_frontend::parse;

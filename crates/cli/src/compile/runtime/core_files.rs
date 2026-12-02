@@ -2,12 +2,12 @@
 
 pub const CORE: &[(&str, &str)] = &[
     (
-        "__rt/array_lend.rs",
-        include_str!("../../../../rt-core/src/array_lend.rs"),
+        "__rt/array/lend.rs",
+        include_str!("../../../../rt-core/src/array/lend.rs"),
     ),
     (
-        "__rt/string_which.rs",
-        include_str!("../../../../rt-core/src/string_which.rs"),
+        "__rt/string/which.rs",
+        include_str!("../../../../rt-core/src/string/which.rs"),
     ),
     (
         "__rt/hash.rs",
@@ -26,8 +26,20 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/set.rs"),
     ),
     (
-        "__rt/array_timsort.rs",
-        include_str!("../../../../rt-core/src/array_timsort.rs"),
+        "__rt/array/timsort.rs",
+        include_str!("../../../../rt-core/src/array/timsort.rs"),
+    ),
+    (
+        "__rt/array/timsort_gallop.rs",
+        include_str!("../../../../rt-core/src/array/timsort_gallop.rs"),
+    ),
+    (
+        "__rt/array/timsort_high.rs",
+        include_str!("../../../../rt-core/src/array/timsort_high.rs"),
+    ),
+    (
+        "__rt/array/timsort_low.rs",
+        include_str!("../../../../rt-core/src/array/timsort_low.rs"),
     ),
     (
         "__rt/v8_math/cbrt.rs",
@@ -70,17 +82,20 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/v8_math/sin_cos.rs"),
     ),
     (
-        "__rt/string_case_exceptions.rs",
-        include_str!("../../../../rt-core/src/string_case_exceptions.rs"),
-    ),
-    ("__rt/gc.rs", include_str!("../../../../rt-core/src/gc.rs")),
-    (
-        "__rt/gc_collect.rs",
-        include_str!("../../../../rt-core/src/gc_collect.rs"),
+        "__rt/string/case_exceptions.rs",
+        include_str!("../../../../rt-core/src/string/case_exceptions.rs"),
     ),
     (
-        "__rt/gc_containers.rs",
-        include_str!("../../../../rt-core/src/gc_containers.rs"),
+        "__rt/gc/mod.rs",
+        include_str!("../../../../rt-core/src/gc/mod.rs"),
+    ),
+    (
+        "__rt/gc/collect.rs",
+        include_str!("../../../../rt-core/src/gc/collect.rs"),
+    ),
+    (
+        "__rt/gc/containers.rs",
+        include_str!("../../../../rt-core/src/gc/containers.rs"),
     ),
     (
         "__rt/error.rs",
@@ -99,92 +114,92 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/key.rs"),
     ),
     (
-        "__rt/string_at.rs",
-        include_str!("../../../../rt-core/src/string_at.rs"),
+        "__rt/string/at.rs",
+        include_str!("../../../../rt-core/src/string/at.rs"),
     ),
     (
-        "__rt/array_at.rs",
-        include_str!("../../../../rt-core/src/array_at.rs"),
+        "__rt/array/at.rs",
+        include_str!("../../../../rt-core/src/array/at.rs"),
     ),
     (
-        "__rt/array_extremes.rs",
-        include_str!("../../../../rt-core/src/array_extremes.rs"),
+        "__rt/array/extremes.rs",
+        include_str!("../../../../rt-core/src/array/extremes.rs"),
     ),
     (
-        "__rt/array_range.rs",
-        include_str!("../../../../rt-core/src/array_range.rs"),
+        "__rt/array/range.rs",
+        include_str!("../../../../rt-core/src/array/range.rs"),
     ),
     (
-        "__rt/array_splice.rs",
-        include_str!("../../../../rt-core/src/array_splice.rs"),
+        "__rt/array/splice.rs",
+        include_str!("../../../../rt-core/src/array/splice.rs"),
     ),
     (
         "__rt/global.rs",
         include_str!("../../../../rt-core/src/global.rs"),
     ),
     (
-        "__rt/number_parse.rs",
-        include_str!("../../../../rt-core/src/number_parse.rs"),
+        "__rt/number/parse.rs",
+        include_str!("../../../../rt-core/src/number/parse.rs"),
     ),
     (
-        "__rt/number_format.rs",
-        include_str!("../../../../rt-core/src/number_format.rs"),
+        "__rt/number/format.rs",
+        include_str!("../../../../rt-core/src/number/format.rs"),
     ),
     (
-        "__rt/string_literal.rs",
-        include_str!("../../../../rt-core/src/string_literal.rs"),
+        "__rt/string/literal.rs",
+        include_str!("../../../../rt-core/src/string/literal.rs"),
     ),
     (
         "__rt/same.rs",
         include_str!("../../../../rt-core/src/same.rs"),
     ),
     (
-        "__rt/array_sort.rs",
-        include_str!("../../../../rt-core/src/array_sort.rs"),
+        "__rt/array/sort.rs",
+        include_str!("../../../../rt-core/src/array/sort.rs"),
     ),
     (
-        "__rt/array_search.rs",
-        include_str!("../../../../rt-core/src/array_search.rs"),
+        "__rt/array/search.rs",
+        include_str!("../../../../rt-core/src/array/search.rs"),
     ),
     (
-        "__rt/array_join.rs",
-        include_str!("../../../../rt-core/src/array_join.rs"),
+        "__rt/array/join.rs",
+        include_str!("../../../../rt-core/src/array/join.rs"),
     ),
     (
-        "__rt/array_copy.rs",
-        include_str!("../../../../rt-core/src/array_copy.rs"),
+        "__rt/array/copy.rs",
+        include_str!("../../../../rt-core/src/array/copy.rs"),
     ),
     (
-        "__rt/string_split.rs",
-        include_str!("../../../../rt-core/src/string_split.rs"),
+        "__rt/string/split.rs",
+        include_str!("../../../../rt-core/src/string/split.rs"),
     ),
     (
-        "__rt/string_search.rs",
-        include_str!("../../../../rt-core/src/string_search.rs"),
+        "__rt/string/search.rs",
+        include_str!("../../../../rt-core/src/string/search.rs"),
     ),
     (
-        "__rt/string_order.rs",
-        include_str!("../../../../rt-core/src/string_order.rs"),
+        "__rt/string/order.rs",
+        include_str!("../../../../rt-core/src/string/order.rs"),
     ),
     (
-        "__rt/string_edit.rs",
-        include_str!("../../../../rt-core/src/string_edit.rs"),
+        "__rt/string/edit.rs",
+        include_str!("../../../../rt-core/src/string/edit.rs"),
     ),
     (
-        "__rt/string_case.rs",
-        include_str!("../../../../rt-core/src/string_case.rs"),
+        "__rt/string/case.rs",
+        include_str!("../../../../rt-core/src/string/case.rs"),
     ),
     (
-        "__rt/array.rs",
-        include_str!("../../../../rt-core/src/array.rs"),
+        "__rt/array/mod.rs",
+        include_str!("../../../../rt-core/src/array/mod.rs"),
     ),
     (
-        "__rt/array_iter.rs",
-        include_str!("../../../../rt-core/src/array_iter.rs"),
+        "__rt/array/iter.rs",
+        include_str!("../../../../rt-core/src/array/iter.rs"),
     ),
     (
-        "__rt/array_methods.rs",
-        include_str!("../../../../rt-core/src/array_methods.rs"),
+        "__rt/array/methods.rs",
+        include_str!("../../../../rt-core/src/array/methods.rs"),
     ),
     (
         "__rt/captured.rs",
@@ -203,6 +218,10 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/index.rs"),
     ),
     (
+        "__rt/number/mod.rs",
+        include_str!("../../../../rt-core/src/number/mod.rs"),
+    ),
+    (
         "__rt/mod.rs",
         include_str!("../../../../rt-core/src/lib.rs"),
     ),
@@ -211,15 +230,15 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/release.rs"),
     ),
     (
-        "__rt/string.rs",
-        include_str!("../../../../rt-core/src/string.rs"),
+        "__rt/string/mod.rs",
+        include_str!("../../../../rt-core/src/string/mod.rs"),
     ),
     (
-        "__rt/string_methods.rs",
-        include_str!("../../../../rt-core/src/string_methods.rs"),
+        "__rt/string/methods.rs",
+        include_str!("../../../../rt-core/src/string/methods.rs"),
     ),
     (
-        "__rt/string_traits.rs",
-        include_str!("../../../../rt-core/src/string_traits.rs"),
+        "__rt/string/traits.rs",
+        include_str!("../../../../rt-core/src/string/traits.rs"),
     ),
 ];

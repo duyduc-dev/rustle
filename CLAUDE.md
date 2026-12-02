@@ -164,9 +164,9 @@ Rules that span crates:
 ## Tests for a new feature
 
 - error messages and accepted programs: `crates/{frontend,checker}/tests/errors/`
-- generated Rust: a function in `crates/codegen/tests/snapshots.rs`
+- generated Rust: a function in `crates/codegen/tests/snapshots/` (the newest in `recent.rs`)
 - behaviour: `tests/run/<name>.ts` and `<name>.cases.json`, plus a function in
-  `crates/cli/tests/run/programs.rs`. Every export needs cases. The format is explained at
+  `crates/cli/tests/run/programs*.rs` (the newest tests go in `programs_recent.rs`). Every export needs cases. The format is explained at
   the top of `tests/run/compare.mjs`.
 - page behaviour: `tests/dom/`, which needs Chrome. `page.ts` runs as JS and as
   Wasm and the pages must match; `stops.ts` runs as Wasm only. `serve.mjs`
