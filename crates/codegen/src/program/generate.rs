@@ -8,7 +8,7 @@ use tsrs_checker::typed::Program;
 pub fn generate(program: &Program) -> Generated {
     let mut generator = Generator::new(program);
 
-    generator.opening();
+    generator.opening(program);
     let header_end = generator.out.len();
     let has_exports = program.functions.iter().any(|function| function.exported);
     let has_globals = !program.globals.is_empty();

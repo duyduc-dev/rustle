@@ -7,11 +7,10 @@ use std::env;
 use std::fs;
 use std::path::Path;
 
-/// `source` is relative to the repository root.
-fn check(source: &str) {
+/// The Rust for `source`, which is relative to the repository root.
+fn generated(source: &str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let source_path = root.join(source);
-    let file_name = source_path.file_name().unwrap().to_str().unwrap();
     let read = |path: &str| {
         let text = fs::read_to_string(path).map_err(|error| error.to_string())?;
         // An import may lead back to a file by a path written another way.
@@ -26,8 +25,14 @@ fn check(source: &str) {
         .unwrap_or_else(|failure| panic!("{}", failure.render()))
         .program;
     let program = tsrs_checker::check(&parsed).unwrap_or_else(|errors| panic!("{errors:?}"));
-    let actual = tsrs_codegen::generate(&program).rust;
+    tsrs_codegen::generate(&program).rust
+}
 
+/// `source` is relative to the repository root.
+fn check(source: &str) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let file_name = Path::new(source).file_name().unwrap().to_str().unwrap();
+    let actual = generated(source);
     let snapshot_path = root
         .join("tests/snapshots")
         .join(file_name)
@@ -43,6 +48,12 @@ fn check(source: &str) {
         "generated Rust differs from {}\nrun `UPDATE_SNAPSHOTS=1 cargo test` to accept",
         snapshot_path.display()
     );
+}
+
+#[test]
+fn lowercase_type_names_do_not_make_rustc_warn() {
+    let rust = generated("tests/run/lowercase_types.ts");
+    assert!(rust.contains("non_camel_case_types"), "{rust}");
 }
 
 #[test]

@@ -59,6 +59,15 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn lowercase_types_match_js() {
+    compare_with_js(
+        "tests/run/lowercase_types.ts",
+        "tests/run/lowercase_types.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn sort_nan_matches_js() {
     compare_with_js("tests/run/sort_nan.ts", "tests/run/sort_nan.cases.json");
 }

@@ -174,8 +174,6 @@ to surprise:
 
 - `Result`, `Option`, `Str`, `Rc` and other names the generated Rust uses cannot
   be type names.
-- A type name starting with a lowercase letter compiles, but `rustc` prints a
-  `non_camel_case_types` warning.
 - Classes cannot be union members, union values cannot be compared with `===`, and
   `switch` works only on `variable.kind`.
 - Objects and functions that refer to each other in a cycle are never freed.
@@ -190,7 +188,9 @@ to surprise:
   variables start again.
 - `console` shows properties in declaration order and functions without names,
   and `console.trace` shows Wasm frames, not source lines.
-- `sin`, `log` and the like may differ from JS in the last digit, and `**` with
+- `sin`, `cos`, `log`, `log10` and the like differ from V8 in the last digit for
+  about 1% to 4% of random inputs (measured on 2026-12-02: `sin` 1892 of 200000,
+  `log10` 7716). Matching exactly would mean porting V8's `ieee754` library. `**` with
   an exponent other than 2 or 0.5 calls JavaScript.
 - The page support is partial: no `children`; only keyboard and `submit`
   listeners receive an event, and a click listener cannot ask what was clicked.
@@ -202,7 +202,8 @@ to surprise:
   guards against it in `rt-web`. Check again when upgrading; the author may want
   to report it upstream.
 - `toUpperCase` and `toLowerCase` differ from Node for 41 characters (a newer
-  Unicode in Rust). Check again when either is upgraded, with
+  Unicode in Rust than in Node's ICU; a browser's ICU may agree with Rust, so
+  this is kept and not patched to Node's table). Check again when either is upgraded, with
   `tools/fuzz/check_unicode.mjs`.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
