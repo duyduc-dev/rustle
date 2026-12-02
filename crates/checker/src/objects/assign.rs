@@ -111,6 +111,12 @@ impl Checker {
             return self.set_property(pos, target, &owner, field, (op, value));
         }
         let info = self.find_field(pos, &owner, field)?;
+        if self.is_trait(&owner) {
+            let message = format!(
+                "property `{field}` of `{owner}` cannot be assigned: it is read through the interface"
+            );
+            return self.fail(pos, message);
+        }
         // A constructor may still set its own `readonly` fields.
         if info.readonly && !(on_this && self.constructor.is_some()) {
             return self.fail(pos, format!("`{field}` is readonly"));

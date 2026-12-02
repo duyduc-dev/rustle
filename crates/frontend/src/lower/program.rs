@@ -72,6 +72,7 @@ impl Lowerer {
         let runs: Vec<bool> = trees.iter().map(|&(_, _, runs)| runs).collect();
         let mut variables = self.variables(&found, &runs)?;
         let (types, mut functions) = self.declared(found)?;
+        let types = with_implementors(types);
         let (generic_types, types): (Vec<TypeDecl>, Vec<TypeDecl>) = types
             .into_iter()
             .partition(|declaration| !declaration.type_params.is_empty());
@@ -204,4 +205,26 @@ impl Lowerer {
         }
         Ok((types, functions))
     }
+}
+
+/// Each interface learns which classes implement it.
+fn with_implementors(mut types: Vec<TypeDecl>) -> Vec<TypeDecl> {
+    let pairs: Vec<(String, String)> = types
+        .iter()
+        .flat_map(|class| {
+            class
+                .implements
+                .iter()
+                .map(|interface| (interface.clone(), class.name.clone()))
+        })
+        .collect();
+    for (interface, class) in pairs {
+        if let Some(found) = types
+            .iter_mut()
+            .find(|declaration| declaration.name == interface)
+        {
+            found.implementors.push(class);
+        }
+    }
+    types
 }

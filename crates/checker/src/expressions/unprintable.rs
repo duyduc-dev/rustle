@@ -30,6 +30,9 @@ impl Checker {
             return None;
         }
         seen.push(name.to_string());
+        if self.is_trait(name) {
+            return Some("interface");
+        }
         let fields = &self.types[name].fields;
         fields
             .iter()

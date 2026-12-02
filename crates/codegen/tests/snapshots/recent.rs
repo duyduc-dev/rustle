@@ -146,3 +146,13 @@ fn generics() {
 fn generic_classes() {
     check("tests/run/generic_classes.ts");
 }
+
+#[test]
+fn implements() {
+    check("tests/run/implements.ts");
+}
+
+#[test]
+fn implements_more() {
+    check("tests/run/implements_more.ts");
+}

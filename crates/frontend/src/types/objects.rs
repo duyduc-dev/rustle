@@ -156,6 +156,8 @@ impl Lowerer {
         }
         Ok(TypeDecl {
             type_params: Vec::new(),
+            implements: Vec::new(),
+            implementors: Vec::new(),
             name: name.to_string(),
             kind: TypeKind::Interface,
             tag: self.tags.get(name).cloned(),

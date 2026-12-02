@@ -210,3 +210,34 @@ fn generic_types_have_rules() {
         }
     }
 }
+
+#[test]
+fn implements_has_rules() {
+    for (source, message) in [
+        (
+            "class A implements Missing { x: i32 = 1; }",
+            "cannot find type `Missing`",
+        ),
+        (
+            "class B { x: i32 = 1; } class A implements B { x: i32 = 1; }",
+            "`B` is a class: `implements` takes an interface",
+        ),
+        (
+            "interface G<T> { x: T; } class A implements G<number> { x: number = 1; }",
+            "implementing a generic interface is not supported yet",
+        ),
+        (
+            "interface I { x: i32; } class A implements I, I { x: i32 = 1; }",
+            "`I` is implemented twice",
+        ),
+        (
+            "interface I { x: i32; } class A { x: i32 = 1; } interface J extends I { y: i32; }",
+            "`extends` is not supported yet",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}

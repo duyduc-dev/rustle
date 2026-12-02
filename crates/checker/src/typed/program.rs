@@ -41,6 +41,11 @@ pub struct TypeDecl {
     /// Set for every class, even one that declares none.
     pub constructor: Option<Function>,
     pub methods: Vec<Function>,
+    /// For a class: the interfaces it implements.
+    pub implements: Vec<String>,
+    /// For an interface: the classes that implement it. With any, the interface
+    /// is a trait and a value of it is any of them.
+    pub implementors: Vec<String>,
 }
 
 #[derive(Debug)]

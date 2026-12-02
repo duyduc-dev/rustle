@@ -295,3 +295,18 @@ fn generic_classes_match_js() {
         "tests/run/generic_classes.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn implements_match_js() {
+    compare_with_js("tests/run/implements.ts", "tests/run/implements.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn implements_more_match_js() {
+    compare_with_js(
+        "tests/run/implements_more.ts",
+        "tests/run/implements_more.cases.json",
+    );
+}

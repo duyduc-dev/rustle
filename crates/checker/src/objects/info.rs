@@ -15,6 +15,10 @@ pub(crate) struct TypeInfo {
     /// The properties with a getter or a setter, by name.
     pub(crate) accessors: HashMap<String, AccessorInfo>,
     pub(crate) constructor: Signature,
+    /// For a class: the interfaces it implements.
+    pub(crate) implements: Vec<String>,
+    /// For an interface: the classes that implement it.
+    pub(crate) implementors: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -53,6 +57,8 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                     .iter()
                     .filter(|method| method.accessor.is_none())
                     .map(|method| (method.function.name.clone(), info_of(method)))
+                    // What a trait says a value can do are methods as well.
+                    .chain(trait_methods(declaration))
                     .collect(),
                 accessors: accessors_of(declaration),
                 constructor: declaration.constructor.as_ref().map_or_else(
@@ -64,8 +70,37 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                     },
                     signature_of,
                 ),
+                implements: declaration.implements.clone(),
+                implementors: declaration.implementors.clone(),
             };
             (declaration.name.clone(), info)
+        })
+        .collect()
+}
+
+/// The members of an interface that classes implement that hold a function.
+fn trait_methods(declaration: &ast::TypeDecl) -> Vec<(String, MethodInfo)> {
+    if declaration.implementors.is_empty() {
+        return Vec::new();
+    }
+    declaration
+        .fields
+        .iter()
+        .filter_map(|field| {
+            let Type::Function { params, returns } = &field.ty else {
+                return None;
+            };
+            let signature = Signature {
+                params: params.clone(),
+                defaults: Vec::new(),
+                rest: false,
+                return_type: (**returns).clone(),
+            };
+            let info = MethodInfo {
+                private: false,
+                signature,
+            };
+            Some((field.name.clone(), info))
         })
         .collect()
 }
@@ -105,6 +140,14 @@ pub(crate) fn signature_of(function: &ast::Function) -> Signature {
 }
 
 impl Checker {
+    /// Is this an interface that classes implement, so that a value of it is any of
+    /// them?
+    pub(crate) fn is_trait(&self, name: &str) -> bool {
+        self.types
+            .get(name)
+            .is_some_and(|info| info.kind == TypeKind::Interface && !info.implementors.is_empty())
+    }
+
     pub(crate) fn field_type(&self, type_name: &str, field: &str) -> Type {
         let fields = &self.types[type_name].fields;
         let found = fields.iter().find(|info| info.name == field);

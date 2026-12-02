@@ -74,6 +74,11 @@ pub struct TypeDecl {
     pub methods: Vec<Method>,
     /// `T` and `U` of `class Box<T, U>`. A generic declaration is only copied.
     pub type_params: Vec<String>,
+    /// For a class: the interfaces it `implements`.
+    pub implements: Vec<String>,
+    /// For an interface: the classes that implement it. With any, a value of the
+    /// interface can be any of them.
+    pub implementors: Vec<String>,
 }
 
 #[derive(Debug, Clone)]

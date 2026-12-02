@@ -101,6 +101,11 @@ impl Generator {
 
             // Unions.
             ExprKind::Convert(inner) => self.conversion(inner, &expr.ty),
+            // The same object, as a handle to what the interface says it is.
+            ExprKind::Upcast(inner) => {
+                let inner = self.expression(inner);
+                format!("({inner}) as {}", self.type_text(&expr.ty))
+            }
             ExprKind::Kind(object) => self.kind(object),
             ExprKind::SharedField { object, field } => self.shared_field(object, field, &expr.ty),
             ExprKind::IsType {
@@ -155,6 +160,11 @@ impl Generator {
                 fields,
             } => self.spread_object_text(name, parts, fields),
             ExprKind::Spread(_) => unreachable!("written with the array around it"),
+            ExprKind::Field { object, field } if matches!(&object.ty, Type::Object(owner) if self.traits.contains_key(owner)) =>
+            {
+                let object = self.borrowed(object);
+                format!("{object}.clone().__get_{field}()")
+            }
             ExprKind::Field { object, field } => {
                 let optional = matches!(&object.ty, Type::Object(owner)
                     if is_optional_property(&self.stored_type(owner, field)));

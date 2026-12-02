@@ -12,6 +12,7 @@ mod functions;
 mod generic_types;
 mod generics;
 mod global_narrowing;
+mod implements;
 mod inference;
 mod modules;
 mod nullable;

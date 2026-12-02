@@ -40,6 +40,11 @@ impl Checker {
                 );
             }
         };
+        if self.is_trait(&name) {
+            let message =
+                "an interface that a class implements cannot be made from an object literal";
+            return self.fail_with_help(pos, message, "create one of the classes with `new`");
+        }
         if self.types[&name].kind == TypeKind::Class {
             return self.fail(
                 pos,

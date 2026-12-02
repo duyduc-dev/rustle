@@ -51,6 +51,10 @@ impl Checker {
             _ => {
                 let value = self.value(arg, None)?;
                 if let Some(kind) = self.unprintable(&value.ty, &mut Vec::new()) {
+                    if kind == "interface" {
+                        let message = "an interface that a class implements cannot be printed yet";
+                        return self.fail_with_help(arg.pos, message, "print its properties");
+                    }
                     let message = format!("a `{kind}` cannot be printed yet");
                     let help = if kind == "Error" {
                         "print its text: `error.message`"

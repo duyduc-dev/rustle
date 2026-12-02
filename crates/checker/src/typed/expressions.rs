@@ -165,6 +165,8 @@ pub enum ExprKind {
     /// union, taken out of one after a check, or moved between two. The type of
     /// the whole says what it becomes.
     Convert(Box<Expr>),
+    /// An object of a class seen as an interface it implements.
+    Upcast(Box<Expr>),
     /// `typeof value === ...`: is the union `value` holding a `member`? Or is it
     /// not, when `negated`.
     IsType {

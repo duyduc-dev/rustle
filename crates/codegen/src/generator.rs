@@ -71,6 +71,9 @@ pub(crate) struct Generator {
     /// The object types whose objects can be part of a cycle: each is registered
     /// with the cycle collector when made.
     pub(crate) gc_types: HashSet<String>,
+    /// The interfaces that classes implement: each is a Rust trait, and a value of
+    /// one is an `Rc<dyn Trait>`.
+    pub(crate) traits: HashMap<String, Vec<(String, Type)>>,
     /// The arrow function being written as a listener, and the elements it holds
     /// that are held weakly: see `rt-web/src/web/weak.rs`.
     pub(crate) weak_arrow: Option<(usize, Vec<String>)>,

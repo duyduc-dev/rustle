@@ -50,6 +50,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Unwrap(inner)
         | ExprKind::WidenNullable(inner)
         | ExprKind::Convert(inner)
+        | ExprKind::Upcast(inner)
         | ExprKind::Spread(inner)
         | ExprKind::Kind(inner)
         | ExprKind::SharedField { object: inner, .. }

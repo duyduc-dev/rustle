@@ -121,6 +121,18 @@ impl Checker {
         if checked.ty == Type::I32 && *target == Type::Number {
             return Some(widen(checked));
         }
+        // A class is the interfaces it implements.
+        if let (Type::Object(class), Type::Object(interface)) = (&checked.ty, target)
+            && self
+                .types
+                .get(class)
+                .is_some_and(|info| info.implements.contains(interface))
+        {
+            return Some(typed::Expr {
+                ty: target.clone(),
+                kind: typed::ExprKind::Upcast(Box::new(checked)),
+            });
+        }
         if checked.ty == Type::Number && *target == Type::I32 {
             return match literal(expr) {
                 Some(value) if value.fract() != 0.0 => self.fail(

@@ -46,6 +46,9 @@ impl Generator {
             // An object is shared through an `Rc`, like a JS reference.
             Type::Object(name) => {
                 self.need(Need::Rc);
+                if self.traits.contains_key(name) {
+                    return format!("Rc<dyn {}>", rust_name(name));
+                }
                 return format!("Rc<{}>", rust_name(name));
             }
             Type::Function { params, returns } => {

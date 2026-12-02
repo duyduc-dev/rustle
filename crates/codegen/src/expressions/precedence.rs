@@ -125,6 +125,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::WidenNullable(_)
         | ExprKind::IsNull { .. }
         | ExprKind::Convert(_)
+        | ExprKind::Upcast(_)
         | ExprKind::Kind(_)
         | ExprKind::SharedField { .. }
         | ExprKind::IsType { .. }

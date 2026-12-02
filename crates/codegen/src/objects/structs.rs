@@ -24,6 +24,10 @@ impl Generator {
         self.last_comment_line = 0;
         self.source_comment(declaration.line);
         self.mark(declaration.line);
+        if self.traits.contains_key(&declaration.name) {
+            self.trait_declaration(declaration);
+            return;
+        }
         let name = rust_name(&declaration.name);
         self.line(&format!("struct {name} {{"));
         self.depth += 1;
@@ -47,6 +51,7 @@ impl Generator {
             // An interface has no functions.
             return;
         };
+        self.trait_implementations(declaration);
         self.line("");
         self.line(&format!("impl {name} {{"));
         self.depth += 1;

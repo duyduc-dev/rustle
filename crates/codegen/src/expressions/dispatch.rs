@@ -144,6 +144,7 @@ impl Generator {
             | ExprKind::IsNull { .. }
             | ExprKind::Coalesce { .. }
             | ExprKind::Convert(_)
+            | ExprKind::Upcast(_)
             | ExprKind::Kind(_)
             | ExprKind::SharedField { .. }
             | ExprKind::IsType { .. } => self.choice(expr),

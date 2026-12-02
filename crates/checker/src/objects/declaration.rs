@@ -7,6 +7,9 @@ use tsrs_frontend::ast::{self, Nothing, Type, TypeKind};
 impl Checker {
     pub(crate) fn type_declaration(&mut self, declaration: &ast::TypeDecl) -> typed::TypeDecl {
         let is_class = declaration.kind == TypeKind::Class;
+        if is_class {
+            self.check_implements(declaration);
+        }
         self.class = is_class.then(|| declaration.name.clone());
         let constructor = is_class.then(|| self.constructor(declaration));
         let methods = declaration
@@ -37,6 +40,8 @@ impl Checker {
                 .collect(),
             constructor,
             methods,
+            implements: declaration.implements.clone(),
+            implementors: declaration.implementors.clone(),
         }
     }
 }

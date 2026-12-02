@@ -20,13 +20,39 @@ use oxc_span::GetSpan;
 use std::collections::{HashMap, HashSet};
 
 impl Lowerer {
+    /// The interfaces after `implements`, by their names in the program.
+    fn implemented(&self, node: &js::Class) -> Lowered<Vec<String>> {
+        let mut names: Vec<String> = Vec::new();
+        for implemented in &node.implements {
+            let js::TSTypeName::IdentifierReference(id) = &implemented.expression else {
+                return Err(self.error(implemented.span, "unsupported type"));
+            };
+            let written = id.name.as_str();
+            let Some(name) = self.type_named(written) else {
+                return Err(self.error(id.span, format!("cannot find type `{written}`")));
+            };
+            if self.generic_types.contains_key(name) || implemented.type_arguments.is_some() {
+                let message = "implementing a generic interface is not supported yet";
+                return Err(self.error(implemented.span, message));
+            }
+            if self.types.get(name) != Some(&TypeKind::Interface) {
+                let message = format!("`{written}` is a class: `implements` takes an interface");
+                return Err(self.error(id.span, message));
+            }
+            if names.iter().any(|seen| seen == name) {
+                let message = format!("`{written}` is implemented twice");
+                return Err(self.error(id.span, message));
+            }
+            names.push(name.to_string());
+        }
+        Ok(names)
+    }
+
     pub(crate) fn class(&mut self, node: &js::Class) -> Lowered<TypeDecl> {
         let unsupported = if !node.decorators.is_empty() {
             Some("decorators are not supported")
         } else if node.heritage.is_some() {
             Some("inheritance with `extends` is not supported")
-        } else if !node.implements.is_empty() {
-            Some("`implements` is not supported yet")
         } else if node.r#abstract {
             Some("abstract classes are not supported")
         } else if node.declare {
@@ -104,8 +130,11 @@ impl Lowerer {
             self.parameter_properties(params, lowered, &mut fields, &mut names)?;
         }
         self.current_class = None;
+        let implements = self.implemented(node)?;
         Ok(TypeDecl {
             type_params: Vec::new(),
+            implements,
+            implementors: Vec::new(),
             name: class_name,
             kind: TypeKind::Class,
             tag: None,

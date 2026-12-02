@@ -51,10 +51,6 @@ fn rejects_unsupported_type_declarations() {
             "class B {} class A extends B {}",
             "inheritance with `extends` is not supported",
         ),
-        (
-            "interface B {} class A implements B {}",
-            "`implements` is not supported yet",
-        ),
         ("class A { x = []; }", "field `x` needs a type annotation"),
         (
             "class A { x = foo(); } function foo(): i32 { return 1; }",

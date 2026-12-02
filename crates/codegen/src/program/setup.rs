@@ -65,6 +65,19 @@ impl Generator {
             recursive: recursion::functions_to_check(program),
             cyclic_types,
             gc_types,
+            traits: program
+                .types
+                .iter()
+                .filter(|declaration| !declaration.implementors.is_empty())
+                .map(|declaration| {
+                    let members = declaration
+                        .fields
+                        .iter()
+                        .map(|field| (field.name.clone(), field.ty.clone()))
+                        .collect();
+                    (declaration.name.clone(), members)
+                })
+                .collect(),
             weak_arrow: None,
             closure_preamble: Vec::new(),
             traced_types,

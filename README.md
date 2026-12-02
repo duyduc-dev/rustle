@@ -734,6 +734,41 @@ hold other copies (`Box<Box<number>>`) and be returned by a generic function
 - A class that asks for ever more copies of itself (`class A<T> { next: A<T[]> }`) is an error
   after 200.
 
+## Interfaces that classes implement
+
+```ts
+interface Shape { name: string; area(): number; }
+
+class Circle implements Shape {
+  name: string = "circle";
+  constructor(public r: number) {}
+  area(): number { return 3 * this.r * this.r; }
+}
+
+const shapes: Shape[] = [new Circle(2), new Square(3)];
+for (const s of shapes) console.log(s.name, s.area());
+```
+
+A class says `implements Shape` and is then a `Shape` wherever one is wanted: a parameter, a
+variable, an array, a field, `Shape | null`. In Rust the interface becomes a **trait** (the
+Rust word for "what a type can do"; a TypeScript interface is the closest thing) and a value
+of it is an `Rc<dyn Shape>`: a shared handle to some class instance, whose method is found
+when it is called. Each class gets an `impl Shape for Circle`. A call through the interface
+costs one indirect call, as a virtual call does in other languages.
+
+- The class is checked where it is declared: every property and method of the interface must be
+  there with exactly the same type (`class Circle incorrectly implements Shape: ...`).
+- TypeScript lets any class with the right shape be used (structural typing); tsrs needs the
+  `implements`, because it must know every implementing class to build the trait.
+- An interface that a class implements cannot be made from an object literal, and its
+  properties cannot be assigned through it (`shape.name = "x"`); both are errors for now.
+  Optional properties, `console.log` of one, generic interfaces, `extends` between interfaces
+  and `instanceof` on one are not supported yet.
+- An error thrown by a method that is called **through the interface** stops the program
+  instead of reaching a `catch` (as in arrow functions).
+- The cycle collector does not follow a reference held as an interface, so a cycle that goes
+  through one is not freed.
+
 ## Destructuring
 
 ```ts
