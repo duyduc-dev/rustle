@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 /// A JavaScript `Map`. Like an array, it is shared: cloning gives another handle.
 pub struct Map<K: Key, V: Clone + 'static> {
-    table: Rc<RefCell<Table<K, V>>>,
+    pub(crate) table: Rc<RefCell<Table<K, V>>>,
 }
 
 impl<K: Key, V: Clone + 'static> Clone for Map<K, V> {

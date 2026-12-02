@@ -2,6 +2,7 @@
 
 mod arrays;
 mod case_mapping;
+mod cycles;
 mod release;
 mod sorting;
 mod strings;

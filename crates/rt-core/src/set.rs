@@ -8,7 +8,7 @@ use super::Map;
 #[derive(Clone)]
 pub struct Set<T: Key> {
     // `()` is the empty value, which takes no room.
-    members: Map<T, ()>,
+    pub(crate) members: Map<T, ()>,
 }
 
 impl<T: Key> Default for Set<T> {

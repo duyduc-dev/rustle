@@ -73,6 +73,15 @@ pub const CORE: &[(&str, &str)] = &[
         "__rt/string_case_exceptions.rs",
         include_str!("../../../../rt-core/src/string_case_exceptions.rs"),
     ),
+    ("__rt/gc.rs", include_str!("../../../../rt-core/src/gc.rs")),
+    (
+        "__rt/gc_collect.rs",
+        include_str!("../../../../rt-core/src/gc_collect.rs"),
+    ),
+    (
+        "__rt/gc_containers.rs",
+        include_str!("../../../../rt-core/src/gc_containers.rs"),
+    ),
     (
         "__rt/record.rs",
         include_str!("../../../../rt-core/src/record.rs"),
