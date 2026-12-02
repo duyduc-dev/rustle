@@ -49,6 +49,9 @@ pub enum Type {
     Text(Vec<String>),
     /// `T[]` or `readonly T[]`, holding `T`. Both are the same array in Rust.
     Array(Box<Type>, Access),
+    /// `[A, B]`: two to four items, each of its own type. A handle to the items, as
+    /// an array is, so that a second name sees a change.
+    Tuple(Vec<Type>),
     /// An interface or class, by name.
     Object(String),
     /// `T | null` or `T | undefined`, holding `T`. Both are an `Option` in Rust,

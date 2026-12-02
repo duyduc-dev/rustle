@@ -148,6 +148,11 @@ impl Checker {
             let target = (object_ast, Some(index), key);
             return self.record_assignment(pos, object?, target, op, value, (&held, &kind));
         }
+        if let Some(tuple) = &object
+            && matches!(tuple.ty, Type::Tuple(_))
+        {
+            return self.tuple_assignment(pos, object?, index, op, value, object_ast);
+        }
         let index = self.index_value(index);
         if let Some(checked) = &object
             && matches!(checked.ty, Type::Nullable(..))
@@ -174,5 +179,35 @@ impl Checker {
             op,
             value: value?,
         })
+    }
+
+    /// `tuple[0] = value`, and `tuple[0] += value`, which is `tuple[0] = tuple[0] + value`
+    /// and so needs a tuple that can be read twice.
+    fn tuple_assignment(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        index: &ast::Expr,
+        op: ast::AssignOp,
+        value: &ast::Expr,
+        object_ast: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let at = self.tuple_position(&object.ty, index)?;
+        let Type::Tuple(items) = &object.ty else {
+            return None;
+        };
+        let target = items[at].clone();
+        let added = self.assigned_value(pos, &target, &Place::Element, op, value)?;
+        let value = if op == ast::AssignOp::Set {
+            added
+        } else {
+            if narrow::may_run_code(object_ast) {
+                let message = "a tuple that is worked out by a call cannot be changed with `+=`";
+                return self.fail_with_help(pos, message, "write `p[0] = p[0] + ...`");
+            }
+            let current = self.tuple_item(object.clone(), index)?;
+            expressions::updated(current, &target, op, added)
+        };
+        Some(typed::StmtKind::AssignTupleItem { object, at, value })
     }
 }

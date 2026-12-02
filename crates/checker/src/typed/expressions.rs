@@ -89,6 +89,13 @@ pub enum ExprKind {
     Length(Box<Expr>),
     /// `[a, b, c]`
     ArrayLiteral(Vec<Expr>),
+    /// `[a, b]` where a tuple is wanted.
+    TupleLiteral(Vec<Expr>),
+    /// `tuple[0]`: the item `at` of a tuple.
+    TupleItem {
+        object: Box<Expr>,
+        at: usize,
+    },
     /// `array[index]`
     ElementAt {
         object: Box<Expr>,

@@ -66,6 +66,9 @@ impl Checker {
         if matches!((a, b), (Type::Array(..), Type::Array(..))) {
             return self.fail(pos, "comparing arrays is not supported yet");
         }
+        if matches!((a, b), (Type::Tuple(_), Type::Tuple(_))) {
+            return self.fail(pos, "comparing tuples is not supported yet");
+        }
         let message = format!("cannot compare `{}` with `{}`", type_name(a), type_name(b));
         self.fail_on_union(pos, message, a, b)
     }

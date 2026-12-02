@@ -72,3 +72,36 @@ fn for_in_takes_one_name() {
         expect_body_error(body, message);
     }
 }
+
+#[test]
+fn tuple_types_have_rules() {
+    for (source, message) in [
+        (
+            "let t: [number, string?] = [1];",
+            "an optional item in a tuple is not supported",
+        ),
+        (
+            "let t: [number, ...string[]] = [1];",
+            "a `...` item in a tuple is not supported",
+        ),
+        (
+            "let t: [a: number, b: string] = [1, \"a\"];",
+            "a named item in a tuple is not supported",
+        ),
+        ("let t: [number] = [1];", "a tuple has 2 to 4 items"),
+        ("let t: [] = [];", "a tuple has 2 to 4 items"),
+        (
+            "let t: [number, number, number, number, number] = [1, 2, 3, 4, 5];",
+            "a tuple has 2 to 4 items",
+        ),
+        (
+            "let t: readonly [number, number] = [1, 2];",
+            "`readonly` can only be written before an array type",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}

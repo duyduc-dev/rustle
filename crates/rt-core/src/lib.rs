@@ -25,6 +25,7 @@ mod same;
 mod set;
 mod string;
 mod table;
+mod tuple;
 pub mod v8_math;
 mod walk;
 
@@ -45,6 +46,7 @@ pub use same::*;
 pub use set::*;
 pub(crate) use string::before_space;
 pub use string::*;
+pub use tuple::*;
 pub use walk::*;
 
 #[cfg(test)]

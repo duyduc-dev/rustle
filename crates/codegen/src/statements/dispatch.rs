@@ -45,6 +45,11 @@ impl Generator {
                 op,
                 value,
             } => self.element_assignment(object, index, *op, value),
+            StmtKind::AssignTupleItem { object, at, value } => {
+                let object = self.borrowed(object);
+                let value = self.expression(value);
+                self.line(&format!("{object}.set_{at}({value});"));
+            }
             StmtKind::AssignField {
                 object,
                 field,

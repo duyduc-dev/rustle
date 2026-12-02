@@ -14,6 +14,7 @@ impl Generator {
             Type::String
             | Type::Text(_)
             | Type::Array(..)
+            | Type::Tuple(_)
             | Type::Map(..)
             | Type::Record(..)
             | Type::WeakRef(_)

@@ -28,6 +28,7 @@ mod text_narrowing;
 mod texts;
 mod throws;
 mod truthy;
+mod tuples;
 mod undefined;
 mod unions;
 mod weak_refs;

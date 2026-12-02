@@ -26,7 +26,8 @@ pub(crate) fn body_shadows(body: &[Stmt], update: &Stmt) -> bool {
             } => [object, index, value]
                 .into_iter()
                 .any(|part| uses_name(part, name)),
-            StmtKind::AssignField { object, value, .. } => {
+            StmtKind::AssignField { object, value, .. }
+            | StmtKind::AssignTupleItem { object, value, .. } => {
                 uses_name(object, name) || uses_name(value, name)
             }
             StmtKind::Call(call) => uses_name(call, name),

@@ -45,3 +45,5 @@ one is fixed.
 **Update** (2026-12-03): M80 (cycle registry places, `Slot`): `buildTrees` is back to JS parity (45 ms) and `walkList` is 102 ms against 28 in JS. Still open: `walkList` (registry push/pop per object is the rest of the gap), errors in arrow functions and getters.
 
 **Update** (2026-12-03): M81 (`for ... in` over a `Record`) done. Still rejected, by how often everyday TS meets them: generics, `extends`/`implements` and methods in interfaces, tuples, `JSON`, regular expressions, `async`, `Date`. Plan: tuples (M82), then generics, then interfaces with methods.
+
+**Update** (2026-12-03): M82 (tuples) done. Next in the plan: generics, then `extends`/`implements` with methods in interfaces (Rust traits; explain them to the author first), `JSON`, regular expressions, `async`.

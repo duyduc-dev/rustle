@@ -7,6 +7,7 @@ mod pool;
 mod release;
 mod sorting;
 mod strings;
+mod tuples;
 mod v8_math;
 mod v8_math_cases;
 

@@ -40,6 +40,9 @@ impl Checker {
         // For a variable that writes no type, whole numbers make a `number[]`.
         whole_as_number: bool,
     ) -> Option<typed::Expr> {
+        if let Some(Type::Tuple(items)) = expected {
+            return self.tuple_literal(pos, elements, items);
+        }
         let mut items = Vec::new();
         let element = match expected {
             Some(Type::Array(element, _)) => (**element).clone(),
@@ -121,6 +124,11 @@ impl Checker {
             let (value, kind) = ((**value).clone(), kind.clone());
             let key = self.record_key(index, &kind);
             return Some(self.record_get(object?, key?, &value, &kind));
+        }
+        if let Some(tuple) = &object
+            && matches!(tuple.ty, Type::Tuple(_))
+        {
+            return self.tuple_item(object?, index);
         }
         let index = self.index_value(index);
         let (object, index) = (object?, index?);

@@ -90,6 +90,7 @@ Last updated 2026-12-02.
 | M79 a pool allocator for small blocks in Wasm builds (`rt-core/src/pool.rs`): `addVectors` 67 to 23 ms, `walkList` 140 to 120, `formatNumbers` 68 to 55; `buildTrees` 63 to 82 (see the decisions table) | done |
 | M80 the cycle registry keeps a place per object (`Slot`), emptied when the object is freed: `buildTrees` 82 to 45 ms, `walkList` 120 to 102 | done |
 | M81 `for (const key in record)`, for a `Record` only: the same as a loop over `Object.keys` | done |
+| M82 tuples `[A, B]` of two to four items: literal, constant-index read and write, destructuring, `for (const [a, b] of pairs)`, `console.log` | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |
@@ -146,8 +147,8 @@ refuses it, and the flag that translated it is gone), so tests could only compar
 with a build by `tsc`.
 
 Also rejected today, from a check of common TypeScript: generics,
-`async`, `extends`, methods in interfaces, `enum`, `Record`,
-tuples, `JSON`, regular expressions and `Date`. (`for ... in` over a `Record` is done: M81.)
+`async`, `extends` and `implements`, methods in interfaces, `JSON`, regular expressions
+and `Date`. (`for ... in` over a `Record` is done: M81.)
 
 Smaller gains still open: strings still cost one allocation each; a function with
 a changeable array parameter that it never changes could be treated as

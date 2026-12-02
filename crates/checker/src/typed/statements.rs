@@ -86,6 +86,12 @@ pub enum StmtKind {
         op: AssignOp,
         value: Expr,
     },
+    /// `tuple[0] = value`
+    AssignTupleItem {
+        object: Expr,
+        at: usize,
+        value: Expr,
+    },
     /// `object.field op value`
     AssignField {
         object: Expr,

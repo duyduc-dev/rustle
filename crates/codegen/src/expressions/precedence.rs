@@ -97,6 +97,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::CharAt { .. }
         | ExprKind::Slice { .. }
         | ExprKind::ArrayLiteral(_)
+        | ExprKind::TupleLiteral(_)
+        | ExprKind::TupleItem { .. }
         | ExprKind::ElementAt { .. }
         | ExprKind::Push { .. }
         | ExprKind::Pop(_)

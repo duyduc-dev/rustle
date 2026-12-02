@@ -35,6 +35,7 @@ pub(crate) fn holds_functions(ty: &Type, holding: &HashSet<String>) -> bool {
         Type::Tagged(names) => names.iter().any(|name| holding.contains(name)),
         Type::Array(inner, _) | Type::Nullable(inner, _) => holds_functions(inner, holding),
         Type::Map(_, value) | Type::Record(value, _) => holds_functions(value, holding),
+        Type::Tuple(items) => items.iter().any(|item| holds_functions(item, holding)),
         _ => false,
     }
 }
@@ -77,6 +78,7 @@ pub(crate) fn objects_inside(ty: &Type) -> Vec<&str> {
             found.extend(objects_inside(value));
             found
         }
+        Type::Tuple(items) => items.iter().flat_map(objects_inside).collect(),
         _ => Vec::new(),
     }
 }

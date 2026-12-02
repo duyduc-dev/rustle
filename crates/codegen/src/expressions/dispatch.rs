@@ -163,6 +163,8 @@ impl Generator {
             | ExprKind::StringCall { .. }
             | ExprKind::Slice { .. }
             | ExprKind::ArrayLiteral(_)
+            | ExprKind::TupleLiteral(_)
+            | ExprKind::TupleItem { .. }
             | ExprKind::Push { .. }
             | ExprKind::Pop(_)
             | ExprKind::Shift(_)

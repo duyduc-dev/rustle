@@ -70,6 +70,11 @@ impl Generator {
                 self.note_logged(inner);
             }
             Type::Map(_, value) | Type::Record(value, _) => self.note_logged(value),
+            Type::Tuple(items) => {
+                for item in items {
+                    self.note_logged(item);
+                }
+            }
             _ => {}
         }
     }

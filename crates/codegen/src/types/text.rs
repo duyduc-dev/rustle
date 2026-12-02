@@ -33,6 +33,12 @@ impl Generator {
                 self.need(Need::Set);
                 return format!("Set<{}>", self.type_text(item));
             }
+            Type::Tuple(items) => {
+                self.need(Need::Tuple);
+                let items: Vec<String> = items.iter().map(|item| self.type_text(item)).collect();
+                // One-item tuples do not exist; two to four need no comma.
+                return format!("Tuple<({})>", items.join(", "));
+            }
             Type::Nullable(inner, _) => return format!("Option<{}>", self.type_text(inner)),
             // An object is shared through an `Rc`, like a JS reference.
             Type::Object(name) => {

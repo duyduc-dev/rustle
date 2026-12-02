@@ -15,6 +15,7 @@ pub(crate) enum Need {
     Record,
     Set,
     Str,
+    Tuple,
     /// V8's math, in `__rt::v8_math`.
     V8Math,
     /// The cycle collector, in `__rt`.

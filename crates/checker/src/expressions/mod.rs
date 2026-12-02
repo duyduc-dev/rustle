@@ -28,6 +28,7 @@ mod records;
 mod string_methods;
 mod text;
 mod text_comparisons;
+mod tuples;
 mod unary;
 mod unprintable;
 mod value;

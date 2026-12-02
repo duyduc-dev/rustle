@@ -45,6 +45,7 @@ impl Generator {
             (self.has(Need::Record), "Record"),
             (self.has(Need::Set), "Set"),
             (self.has(Need::Str), "Str"),
+            (self.has(Need::Tuple), "Tuple"),
         ]
         .iter()
         .filter_map(|&(used, name)| used.then_some(name))

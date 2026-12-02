@@ -80,6 +80,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
             vec![object, index]
         }
+        ExprKind::TupleItem { object, .. } => vec![object],
         ExprKind::Push { object, value, .. } | ExprKind::Unshift { object, value, .. } => {
             vec![object, value]
         }
@@ -87,6 +88,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::New { args: parts, .. }
         | ExprKind::Concat(parts)
         | ExprKind::ArrayLiteral(parts)
+        | ExprKind::TupleLiteral(parts)
         | ExprKind::Console { args: parts, .. }
         | ExprKind::NewCollection(parts)
         | ExprKind::Dom { args: parts, .. }

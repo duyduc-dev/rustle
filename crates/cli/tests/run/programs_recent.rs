@@ -274,3 +274,9 @@ fn errors_reach_the_js_caller() {
 fn for_in_matches_js() {
     compare_with_js("tests/run/for_in.ts", "tests/run/for_in.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn tuples_match_js() {
+    compare_with_js("tests/run/tuples.ts", "tests/run/tuples.cases.json");
+}

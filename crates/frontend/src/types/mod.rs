@@ -9,6 +9,7 @@ mod objects;
 mod register;
 mod reserved;
 mod signatures;
+mod tuples;
 mod unions;
 
 pub(crate) use aliases::without_null;

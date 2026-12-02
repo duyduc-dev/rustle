@@ -641,6 +641,34 @@ it is a type of its own, as in TS: it has no `get` or `set`.
   JavaScript object with the keys in the order they were added, and the engine puts the
   whole-number ones first, as for any object.
 
+## Tuples
+
+`[number, string]` is a fixed list of two to four items, each of its own type.
+
+```ts
+function minMax(values: number[]): [number, number] { ... return [low, high]; }
+const [low, high] = minMax(values);
+const pairs: [string, number][] = [["a", 1], ["b", 2]];
+for (const [name, value] of pairs) { ... }
+```
+
+| TypeScript | Rust | Notes |
+|---|---|---|
+| `[number, string]` | `Tuple<(f64, Str)>` | a handle to the items, as an array is: `const q = p; q[0] = 5` changes `p` too, as in JS |
+| `[1, "a"]` | `Tuple::<(f64, Str)>::new(1.0, ..)` | only where a tuple type is wanted (a typed variable, parameter, return or field, a `push`, `Map.set`); an untyped `[1, "a"]` is not a tuple |
+| `p[0]`, `p[1] = v`, `p[1] += v` | `p.get_0()`, `p.set_1(v)` | the number must be written out, because each item has its own type; `p[i]` is refused. `+=` is refused when the tuple is worked out by a call |
+| `const [a, b] = p` | `p.get_0()`, `p.get_1()` | also in parameters and `for (const [a, b] of pairs)` (two items) |
+| `console.log(p)` | | printed as `[ 1, 'a' ]` |
+
+- Tuples of two to four items. Not supported: optional (`[a, b?]`), `...` and named items,
+  `readonly [a, b]`, `p.length` and array methods on a tuple (it is not an array),
+  `for (const x of p)`, a `...` in a tuple literal, comparing two tuples with `===` (as for
+  arrays), and a tuple in an exported function.
+- A tuple is never emptied by the cycle collector, so a cycle of objects that goes through
+  a tuple is not freed, as with a closure. The collector does look inside a tuple, so
+  nothing in use is freed.
+- `Object.entries(r)` can still only be looped over; its pairs are not yet tuples you can keep.
+
 ## Destructuring
 
 ```ts

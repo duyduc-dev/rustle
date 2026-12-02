@@ -110,6 +110,10 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/map.rs"),
     ),
     (
+        "__rt/tuple.rs",
+        include_str!("../../../../rt-core/src/tuple.rs"),
+    ),
+    (
         "__rt/pool.rs",
         include_str!("../../../../rt-core/src/pool.rs"),
     ),

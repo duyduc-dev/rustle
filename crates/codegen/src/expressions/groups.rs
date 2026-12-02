@@ -31,6 +31,17 @@ impl Generator {
                 self.slice_text(object, start.as_deref(), end.as_deref())
             }
 
+            // Tuples. `Tuple::<(A, B)>::new` names the items, as the same name
+            // serves tuples of every size.
+            ExprKind::TupleLiteral(items) => {
+                let ty = self.type_text(&expr.ty).replacen("Tuple<", "Tuple::<", 1);
+                let items: Vec<String> = items.iter().map(|item| self.expression(item)).collect();
+                format!("{ty}::new({})", items.join(", "))
+            }
+            ExprKind::TupleItem { object, at } => {
+                format!("{}.get_{at}()", self.borrowed(object))
+            }
+
             // Arrays.
             ExprKind::ArrayLiteral(items) => self.array_literal_text(items),
             ExprKind::Push {

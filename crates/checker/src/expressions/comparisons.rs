@@ -128,6 +128,9 @@ impl Checker {
         if matches!((&a, &b), (Type::Array(..), Type::Array(..))) {
             return self.fail(pos, "comparing arrays is not supported yet");
         }
+        if matches!((&a, &b), (Type::Tuple(_), Type::Tuple(_))) {
+            return self.fail(pos, "comparing tuples is not supported yet");
+        }
         if !(numbers || (a == b && comparable)) {
             return self.fail(
                 pos,

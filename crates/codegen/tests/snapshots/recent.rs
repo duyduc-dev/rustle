@@ -131,3 +131,8 @@ fn export_throws() {
 fn for_in() {
     check("tests/run/for_in.ts");
 }
+
+#[test]
+fn tuples() {
+    check("tests/run/tuples.ts");
+}

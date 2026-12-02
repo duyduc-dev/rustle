@@ -136,6 +136,7 @@ impl Lowerer {
                 }
                 Ok(Type::Object(name.to_string()))
             }
+            TSType::TSTupleType(tuple) => self.tuple_type(tuple),
             TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
             TSType::TSUnionType(union) => self.union_type(union),
             TSType::TSFunctionType(function) => self.function_type(function),

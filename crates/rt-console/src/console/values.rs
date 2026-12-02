@@ -4,7 +4,7 @@ use wasm_bindgen::{JsCast, JsValue};
 
 use super::__tsrs_function;
 use super::Copier;
-use crate::__rt::{Array, Str};
+use crate::__rt::{Array, Str, Tuple};
 
 /// A value that can be printed.
 // A `trait` is like a TS interface. `impl Log for f64` below makes numbers
@@ -93,6 +93,54 @@ impl<T: Log + Clone + 'static> Log for Array<T> {
             for item in items.iter() {
                 target.push(&item.copy(copier));
             }
+        })
+    }
+}
+
+// A tuple is shown as the JavaScript array it stands for: `[ 1, 'a' ]`.
+impl<A: Log + Clone + 'static, B: Log + Clone + 'static> Log for Tuple<(A, B)> {
+    fn copy(&self, copier: &mut Copier) -> JsValue {
+        let tuple = self.clone();
+        let create = || js_sys::Array::new().into();
+        copier.shared(self.address(), create, move |copier, target| {
+            let target: &js_sys::Array = target.unchecked_ref();
+            target.push(&tuple.get_0().copy(copier));
+            target.push(&tuple.get_1().copy(copier));
+        })
+    }
+}
+
+impl<A: Log + Clone + 'static, B: Log + Clone + 'static, C: Log + Clone + 'static> Log
+    for Tuple<(A, B, C)>
+{
+    fn copy(&self, copier: &mut Copier) -> JsValue {
+        let tuple = self.clone();
+        let create = || js_sys::Array::new().into();
+        copier.shared(self.address(), create, move |copier, target| {
+            let target: &js_sys::Array = target.unchecked_ref();
+            target.push(&tuple.get_0().copy(copier));
+            target.push(&tuple.get_1().copy(copier));
+            target.push(&tuple.get_2().copy(copier));
+        })
+    }
+}
+
+impl<A, B, C, D> Log for Tuple<(A, B, C, D)>
+where
+    A: Log + Clone + 'static,
+    B: Log + Clone + 'static,
+    C: Log + Clone + 'static,
+    D: Log + Clone + 'static,
+{
+    fn copy(&self, copier: &mut Copier) -> JsValue {
+        let tuple = self.clone();
+        let create = || js_sys::Array::new().into();
+        copier.shared(self.address(), create, move |copier, target| {
+            let target: &js_sys::Array = target.unchecked_ref();
+            target.push(&tuple.get_0().copy(copier));
+            target.push(&tuple.get_1().copy(copier));
+            target.push(&tuple.get_2().copy(copier));
+            target.push(&tuple.get_3().copy(copier));
         })
     }
 }

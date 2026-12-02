@@ -48,6 +48,13 @@ impl Checker {
                             or `map.values()`";
                 return self.fail_with_help(expr.pos, message, help);
             }
+            Type::Tuple(_) => {
+                let message = format!(
+                    "a `{}` cannot be looped over: take its items apart with `const [a, b] = p`",
+                    type_name(&iterable.ty)
+                );
+                return self.fail(expr.pos, message);
+            }
             other => {
                 let found = type_name(other);
                 let message = format!(
@@ -96,6 +103,14 @@ impl Checker {
             Type::Array(item, _) if entries => {
                 let item = (**item).clone();
                 Some((checked, Type::I32, item))
+            }
+            // An array of pairs: `for (const [name, value] of [["a", 1]])`.
+            Type::Array(item, _) if matches!(&**item, Type::Tuple(parts) if parts.len() == 2) => {
+                let Type::Tuple(parts) = &**item else {
+                    return None;
+                };
+                let (first, second) = (parts[0].clone(), parts[1].clone());
+                Some((checked, first, second))
             }
             Type::Nullable(..) => self.may_be_null(source, &checked.ty),
             other => {
