@@ -185,8 +185,8 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 | B7 | **Fixed 2026-12-02 for what a listener captures directly.** A listener that held its row, another element of the row, or an input that reads its own value kept the whole part of the page alive after removal (30,000 DOM nodes per 10,000 removed rows, still so after B6) | Rust's handle to an element is a strong root for JavaScript, and the element holds the listener that holds the handle: a cycle that neither collector sees | an inline listener holds its elements weakly (`WeakRef`) and the element it is on holds them (`keep`), so JavaScript sees one graph; 0 nodes kept in all 5 shapes. Not covered by that: elements reached through `this`, an object, a variable holding the listener, or a timer; those take a `WeakRef<HTMLElement>` |
 
 Not bugs, but in the same list: `console.log` of a `Record` is refused (it would
-print as a `Map`); `Object.entries`, `delete r[k]` and `k in r` are not
-supported; the language gaps and speed gaps below.
+print as a `Map`); `Object.entries` is not supported (`in` and `delete r[k]` are,
+since M69); the language gaps and speed gaps below.
 
 ## Known limits and rough edges
 

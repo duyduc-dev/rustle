@@ -40,6 +40,20 @@ fn records_are_checked() {
             "const k: i32[] = Object.keys(r);",
             "expected `i32[]`, found `string[]`",
         ),
+        ("delete r[i];", "expected `string`, found `i32`"),
+        (
+            "delete m[t];",
+            "`delete` takes a key of a `Record`, found `Map<string, i32>`",
+        ),
+        (
+            "const b: boolean = t in m;",
+            "the `in` operator takes a `Record`, found `Map<string, i32>`",
+        ),
+        (
+            "const b: boolean = i in r;",
+            "expected `string`, found `i32`",
+        ),
+        ("const b: i32 = t in r;", "expected `i32`, found `boolean`"),
         (
             "console.log(r);",
             "a `Record` cannot be printed yet: print `Object.keys(r)` or its values",
@@ -66,6 +80,7 @@ fn records_are_accepted() {
     expect_accepted(&source(
         "r[t] = (r[t] ?? 0) + 1; const x: Record<string, string> = { a: t, \"b-c\": t }; \
          const k: string[] = Object.keys(r); const v: i32[] = Object.values(r); \
-         for (const key of Object.keys(r)) { i = r[key] ?? 0; } const e: Record<string, i32[]> = {};",
+         for (const key of Object.keys(r)) { i = r[key] ?? 0; } const e: Record<string, i32[]> = {}; \
+         if (t in r) { delete r[t]; } const has: boolean = \"a\" in r && !(t in r); delete r[\"b\"];",
     ));
 }

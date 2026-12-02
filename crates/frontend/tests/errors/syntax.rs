@@ -111,7 +111,14 @@ fn rejects_unsupported_syntax() {
     );
     expect_body_error("if (n == 1) {}", "use `===` instead of `==`");
     expect_body_error("if (n != 1) {}", "use `!==` instead of `!=`");
-    expect_body_error("n = n in n;", "operator `in` is not supported yet");
+    expect_body_error(
+        "n = delete n;",
+        "`delete` can only be used as a statement, as in `delete record[key];`",
+    );
+    expect_body_error(
+        "delete n.id;",
+        "`delete` takes a key of a record: `delete record[key];`",
+    );
     expect_body_error(
         "let a: number[] = [1]; a[0] |= 1;",
         "`|=` works on a variable or its field only",

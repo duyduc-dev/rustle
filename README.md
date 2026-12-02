@@ -600,8 +600,10 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 | `r[key] = v` | `set(key, v)` | `+=` and the like are refused: write `r[k] = (r[k] ?? 0) + 1` |
 | `Object.keys(r)`, `Object.values(r)` | `object_keys()`, `object_values()` | in JS order: keys that are array indexes (`"0"`, `"42"`) first, ascending, then the rest as added |
 
-- Only `string` keys. `Object.entries`, `delete r[k]`, `k in r` and `for ... in`
-  are not supported yet.
+| `key in r` | `has(&key)` | `r` must be a `Record`; with a call on both sides the key is worked out first |
+| `delete r[key];` | `delete(&key)` | only as a statement: JS gives `true` also for a missing key |
+
+- Only `string` keys. `Object.entries` and `for ... in` are not supported yet.
 - `console.log` of a record (or of anything holding one) is refused: it would be
   printed as a `Map`, which Node does not.
 

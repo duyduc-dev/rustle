@@ -41,3 +41,25 @@ export function overwrite(): number {
   r["a"] = 2;
   return Object.keys(r).length * 10 + (r["a"] ?? 0);
 }
+
+// `in` and `delete`.
+export function membership(key: string): string {
+  const r: Record<string, i32> = { a: 1, b: 2 };
+  r["10"] = 3;
+  let out = "";
+  out += (key in r) + ";";
+  delete r["a"];
+  out += ("a" in r) + ";" + ("10" in r) + ";" + Object.keys(r).join(",");
+  return out;
+}
+
+export function removal(): string {
+  const r: Record<string, string> = {};
+  for (const word of ["x", "y", "z", "y"]) {
+    r[word] = word + word;
+  }
+  delete r["y"];
+  delete r["missing"];
+  r["y"] = "again";
+  return Object.keys(r).join(",") + "|" + Object.values(r).join(",");
+}

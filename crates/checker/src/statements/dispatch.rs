@@ -38,6 +38,7 @@ impl Checker {
                 op,
                 value,
             } => self.element_assignment(pos, object, index, *op, value)?,
+            StmtKind::Delete { object, index } => self.record_delete(pos, object, index)?,
             StmtKind::AssignField {
                 object,
                 field,

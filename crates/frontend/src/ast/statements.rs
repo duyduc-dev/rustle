@@ -51,6 +51,11 @@ pub enum StmtKind {
         op: AssignOp,
         value: Expr,
     },
+    /// `delete record[key];`
+    Delete {
+        object: Expr,
+        index: Expr,
+    },
     /// `object.field = value`, and `object.field += value` and friends.
     AssignField {
         object: Expr,

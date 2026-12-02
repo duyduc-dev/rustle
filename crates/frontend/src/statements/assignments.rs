@@ -11,7 +11,7 @@ use crate::lower::Lowerer;
 use crate::statements::compound::compound;
 use oxc_ast::ast::{AssignmentTarget, Expression, SimpleAssignmentTarget};
 use oxc_span::{GetSpan, Span};
-use oxc_syntax::operator::{AssignmentOperator, UpdateOperator};
+use oxc_syntax::operator::{AssignmentOperator, UnaryOperator, UpdateOperator};
 
 impl Lowerer {
     /// An expression in statement position: an assignment, `++`/`--`, or a call.
@@ -85,6 +85,22 @@ impl Lowerer {
                         self.member_assignment(member, op, |_| Ok(one))?
                     }
                     _ => return Err(self.error(span, BAD_TARGET)),
+                }
+            }
+            // `delete record[key];` is only a statement: JS gives `true` where the
+            // key was not there too, which `Map.delete` does not.
+            Expression::UnaryExpression(node) if node.operator == UnaryOperator::Delete => {
+                match &node.argument {
+                    Expression::ComputedMemberExpression(member) if !member.optional => {
+                        StmtKind::Delete {
+                            object: self.expression(&member.object)?,
+                            index: self.expression(&member.expression)?,
+                        }
+                    }
+                    _ => {
+                        let message = "`delete` takes a key of a record: `delete record[key];`";
+                        return Err(self.error(span, message));
+                    }
                 }
             }
             // `a?.method();` calls it only if `a` is not `null`.

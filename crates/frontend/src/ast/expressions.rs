@@ -134,6 +134,11 @@ pub enum ExprKind {
         object: Box<Expr>,
         values: bool,
     },
+    /// `key in object`
+    In {
+        key: Box<Expr>,
+        object: Box<Expr>,
+    },
     /// `new WeakRef(value)`, or `new WeakRef<T>(value)`.
     NewWeak {
         ty: Option<Type>,

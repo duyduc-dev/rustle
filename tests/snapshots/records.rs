@@ -4,6 +4,7 @@
 #![allow(arithmetic_overflow, unconditional_panic)]
 
 mod __rt;
+use __rt::Array;
 use __rt::Map;
 use __rt::Str;
 
@@ -130,6 +131,63 @@ fn overwrite() -> f64 {
     r.set(Str::ascii("a"), 2.0);
     // from records.ts:42
     return f64::from(r.object_keys().length() * 10) + r.get(&Str::ascii("a")).unwrap_or_else(|| 0.0);
+}
+
+// from records.ts:46
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "membership")]
+pub fn __export_membership(key: js_sys::JsString) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&membership(__js::argument(key)));
+    __stops::leave();
+    __result
+}
+
+// from records.ts:46
+fn membership(key: Str) -> Str {
+    // from records.ts:47
+    let r: Map<Str, i32> = Map::<Str, i32>::new().set(Str::ascii("a"), 1).set(Str::ascii("b"), 2);
+    // from records.ts:48
+    r.set(Str::ascii("10"), 3);
+    // from records.ts:49
+    let mut out: Str = Str::ascii("");
+    // from records.ts:50
+    out.append(Str::concat(&[&Str::from(r.has(&key)), &Str::ascii(";")]));
+    // from records.ts:51
+    r.delete(&Str::ascii("a"));
+    // from records.ts:52
+    out.append(Str::concat(&[&Str::from(r.has(&Str::ascii("a"))), &Str::ascii(";"), &Str::from(r.has(&Str::ascii("10"))), &Str::ascii(";"), &r.object_keys().join(&Str::ascii(","))]));
+    // from records.ts:53
+    return out.clone();
+}
+
+// from records.ts:56
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "removal")]
+pub fn __export_removal() -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&removal());
+    __stops::leave();
+    __result
+}
+
+// from records.ts:56
+fn removal() -> Str {
+    // from records.ts:57
+    let r: Map<Str, Str> = Map::<Str, Str>::new();
+    // from records.ts:58
+    for word in Array::from_vec(vec![Str::ascii("x"), Str::ascii("y"), Str::ascii("z"), Str::ascii("y")]).iter() {
+        // from records.ts:59
+        r.set(word.clone(), Str::concat(&[&word, &word]));
+    }
+    // from records.ts:61
+    r.delete(&Str::ascii("y"));
+    // from records.ts:62
+    r.delete(&Str::ascii("missing"));
+    // from records.ts:63
+    r.set(Str::ascii("y"), Str::ascii("again"));
+    // from records.ts:64
+    return Str::concat(&[&r.object_keys().join(&Str::ascii(",")), &Str::ascii("|"), &r.object_values().join(&Str::ascii(","))]);
 }
 
 /// Checks a number arriving from JavaScript: it must already be an exact `i32`.

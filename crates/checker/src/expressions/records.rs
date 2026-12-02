@@ -62,6 +62,51 @@ impl Checker {
         )))
     }
 
+    /// `key in record`: is the key there?
+    pub(crate) fn record_in(
+        &mut self,
+        pos: Pos,
+        key: &ast::Expr,
+        object: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        // JavaScript evaluates the key first, which a call on each side would
+        // show.
+        if crate::narrow::may_run_code(key) && crate::narrow::may_run_code(object) {
+            let help = "work out the key first: `const found: string = ...;`";
+            return self.fail_with_help(pos, "`in` has a call on both sides", help);
+        }
+        let key = self.expect(key, &Type::String);
+        let object = self.value(object, None)?;
+        if !matches!(object.ty, Type::Record(_)) {
+            let found = crate::type_name::type_name(&object.ty);
+            let message = format!("the `in` operator takes a `Record`, found `{found}`");
+            return self.fail(pos, message);
+        }
+        Some(call(Type::Boolean, object, Method::Has, vec![key?]))
+    }
+
+    /// `delete record[key];`
+    pub(crate) fn record_delete(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        key: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        let object = self.value(object, None)?;
+        if !matches!(object.ty, Type::Record(_)) {
+            let found = crate::type_name::type_name(&object.ty);
+            let message = format!("`delete` takes a key of a `Record`, found `{found}`");
+            return self.fail(pos, message);
+        }
+        let key = self.expect(key, &Type::String)?;
+        Some(typed::StmtKind::Call(call(
+            Type::Boolean,
+            object,
+            Method::Delete,
+            vec![key],
+        )))
+    }
+
     /// `{ a: 1, b: 2 }` where a `Record` is wanted.
     pub(crate) fn record_literal(
         &mut self,

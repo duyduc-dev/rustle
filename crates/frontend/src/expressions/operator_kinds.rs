@@ -19,6 +19,11 @@ impl Lowerer {
             UnaryOperator::UnaryNegation => UnaryOp::Negate,
             UnaryOperator::LogicalNot => UnaryOp::Not,
             UnaryOperator::BitwiseNot => UnaryOp::BitNot,
+            UnaryOperator::Delete => {
+                let message =
+                    "`delete` can only be used as a statement, as in `delete record[key];`";
+                return Err(self.error(span, message));
+            }
             other => {
                 return Err(self.error(
                     span,
@@ -36,6 +41,12 @@ impl Lowerer {
         let span = node.span;
         if node.operator == BinaryOperator::Exponential {
             return self.power(node);
+        }
+        if node.operator == BinaryOperator::In {
+            return Ok(ExprKind::In {
+                key: Box::new(self.expression(&node.left)?),
+                object: Box::new(self.expression(&node.right)?),
+            });
         }
         let op = match node.operator {
             BinaryOperator::Addition => BinaryOp::Add,
