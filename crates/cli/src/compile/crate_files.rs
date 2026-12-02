@@ -20,6 +20,7 @@ pub fn write_crate(crate_dir: &Path, name: &str, generated: &Generated) -> Resul
         // Usually there is no such file, which is fine.
         let _ = fs::remove_file(source_dir.join(old));
     }
+    clear_libraries(&source_dir);
     let libraries = [
         (generated.needs_runtime, runtime::CORE),
         (generated.needs_js_runtime, runtime::JS),
@@ -48,10 +49,43 @@ pub fn write_crate(crate_dir: &Path, name: &str, generated: &Generated) -> Resul
     Ok(rust_path)
 }
 
+/// Removes the folders of the runtime libraries, which are written afresh each
+/// time. A file that an earlier tsrs copied and this one does not would stay and
+/// could clash with a new one (`array.rs` next to `array/mod.rs`).
+fn clear_libraries(source_dir: &Path) {
+    for folder in ["__rt", "__js", "__web", "__console"] {
+        // Usually there is no such folder, which is fine.
+        let _ = fs::remove_dir_all(source_dir.join(folder));
+    }
+}
+
 fn create_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|error| format!("cannot create {}: {error}", path.display()))
 }
 
 pub fn write(path: &Path, content: &str) -> Result<(), String> {
     fs::write(path, content).map_err(|error| format!("cannot write {}: {error}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file that an earlier tsrs copied, and a later one no longer does, would
+    /// clash with the new folders (`array.rs` next to `array/mod.rs`).
+    #[test]
+    fn stale_library_files_are_removed() {
+        let source = std::env::temp_dir().join(format!("tsrs-stale-{}", std::process::id()));
+        for folder in ["__rt", "__js", "__web", "__console"] {
+            create_dir(&source.join(folder)).unwrap();
+            write(&source.join(folder).join("stale.rs"), "").unwrap();
+        }
+        write(&source.join("keep.rs"), "").unwrap();
+        clear_libraries(&source);
+        for folder in ["__rt", "__js", "__web", "__console"] {
+            assert!(!source.join(folder).exists(), "{folder} is still there");
+        }
+        assert!(source.join("keep.rs").exists());
+        let _ = fs::remove_dir_all(&source);
+    }
 }

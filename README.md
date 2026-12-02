@@ -2658,6 +2658,13 @@ Plain JS (the same `.ts` file, run by Node) against the generated Wasm.
 Apple M3 Pro, Node 26.13.1, rustc 1.100.0, measured 2026-12-02. Median of 7
 runs after 2 warm-up runs, minimum and maximum in brackets.
 
+*Measured again on 2026-12-03, after the work from M72 to M78 (`try`/`finally`
+changes, constructors and methods that return `Result`, lookups): every row
+agrees with this table within the run-to-run spread of this machine, which is
+about 10 to 20% from one hour to the next (`walkList` took 117 ms on 12-02 and 148
+to 153 ms on 12-03, for both the old and the new build). Programs without a `try`
+generate the same code as before, so none of them can have changed.*
+
 | Benchmark | Plain JS | tsrs Wasm | Result |
 |---|---|---|---|
 | `fib(40)` | 609 ms [603-642] | 261 ms [261-264] | Wasm 2.33x faster |
