@@ -29,3 +29,8 @@ metadata:
 real bugs that the written tests missed (M31 events, M34 `entries()`), so run the
 ones in `tools/fuzz/README.md` after changing rules, and break a new rule on
 purpose once to see that a test notices.
+
+- **Read the `ok`/`FAIL` lines of the check round before committing.** In M65 the
+  `FAIL unit` line was in the output and the commit was pushed anyway; two
+  follow-up commits fixed an outdated snapshot and two error tests that named
+  `Math` members that had just been added. Gate the push on all lines being `ok`.
