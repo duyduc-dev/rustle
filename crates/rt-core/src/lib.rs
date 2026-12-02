@@ -9,6 +9,7 @@
 mod array;
 mod array_at;
 mod array_copy;
+mod array_extremes;
 mod array_iter;
 mod array_join;
 mod array_lend;

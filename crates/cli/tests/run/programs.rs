@@ -59,6 +59,15 @@ fn push_many_matches_js() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn list_extremes_match_js() {
+    compare_with_js(
+        "tests/run/list_extremes.ts",
+        "tests/run/list_extremes.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn rest_parameters_match_js() {
     compare_with_js(
         "tests/run/rest_parameters.ts",

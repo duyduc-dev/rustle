@@ -266,6 +266,11 @@ fn push_many() {
 }
 
 #[test]
+fn list_extremes() {
+    check("tests/run/list_extremes.ts");
+}
+
+#[test]
 fn rest_parameters() {
     check("tests/run/rest_parameters.ts");
 }

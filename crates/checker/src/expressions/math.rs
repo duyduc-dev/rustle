@@ -3,6 +3,7 @@
 use crate::conversions::to_number;
 use crate::expressions::{is_constant, is_numeric};
 use crate::state::Checker;
+use crate::type_name::type_name;
 use crate::typed::{self, MathFn};
 use tsrs_frontend::ast::{self, Pos, Type};
 
@@ -40,6 +41,12 @@ impl Checker {
             }
             _ => {}
         }
+        if matches!(func, Min | Max)
+            && let [only] = args
+            && matches!(only.kind, ast::ExprKind::Spread(_))
+        {
+            return self.extreme_of_list(func, only);
+        }
         if matches!(func, Abs | Min | Max) {
             return self.math_keeping_i32(func, args, expected);
         }
@@ -50,6 +57,25 @@ impl Checker {
             .collect();
         let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
         Some(math(Type::Number, func, args))
+    }
+
+    /// `Math.max(...list)` and `Math.min(...list)`. The one argument is the
+    /// list itself, which codegen tells from a single number by its type.
+    fn extreme_of_list(&mut self, func: MathFn, spread: &ast::Expr) -> Option<typed::Expr> {
+        let ast::ExprKind::Spread(source) = &spread.kind else {
+            unreachable!("the caller found a spread");
+        };
+        let list = self.value(source, None)?;
+        let ty = match &list.ty {
+            Type::Array(item, _) if matches!(**item, Type::I32) => Type::I32,
+            Type::Array(item, _) if matches!(**item, Type::Number) => Type::Number,
+            other => {
+                let message = format!("`...` in `{}` needs a list of numbers", func.name());
+                let found = type_name(other);
+                return self.fail_with_help(spread.pos, message, format!("found `{found}`"));
+            }
+        };
+        Some(math(ty, func, vec![list]))
     }
 
     /// `abs`, `min` and `max` of `i32` values give an `i32`, as `+` does.

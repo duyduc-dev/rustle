@@ -49,7 +49,7 @@ impl Lowerer {
         };
         Ok(ExprKind::Math {
             func,
-            args: self.arguments(arguments)?,
+            args: self.spreadable(arguments)?,
         })
     }
 

@@ -70,10 +70,6 @@ fn only_part_of_math_is_supported() {
             "const m: number = Math;",
             "`Math` cannot be used as a value",
         ),
-        (
-            "n = Math.max(...[n]);",
-            "spread arguments are not supported",
-        ),
     ] {
         expect_body_error(body, message);
     }

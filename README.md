@@ -854,8 +854,10 @@ fill it from an array, a set or a string, as in an array literal.
 - Not yet: on an exported function, after a parameter with a default value, on
   an arrow function or in a function type, and a function with a rest parameter
   used as a value (`const g = sum`).
-- Spread arguments are supported for these and for `push` and `unshift`, not for
-  other calls (`Math.max(...list)`).
+- Spread arguments are supported for these, for `push` and `unshift`, and for
+  `Math.max` and `Math.min` (`Math.max(...list)`, a list of `number` or `i32`;
+  no items give `-Infinity` for a `number` list and stop for an `i32` list),
+  not for other calls.
 
 ## `switch` on a number
 

@@ -19,6 +19,19 @@ impl Generator {
         let integer = *ty == Type::I32;
         // Written as `f64::sin(x)`, which needs no parentheses around `x`.
         let call = |function: &str| format!("{function}({list})");
+        // `Math.max(...list)` has the list as its only argument.
+        if matches!(func, Min | Max)
+            && let [list_arg] = args
+            && matches!(list_arg.ty, Type::Array(..))
+        {
+            let method = match (func, integer) {
+                (Min, false) => "smallest",
+                (Max, false) => "largest",
+                (Min, true) => "smallest_whole",
+                _ => "largest_whole",
+            };
+            return format!("{}.{method}()", values[0]);
+        }
         if matches!(func, Pow | Power)
             && let Some(shortcut) = self.power_shortcut(&args[1])
         {

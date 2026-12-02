@@ -42,6 +42,10 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/array_at.rs"),
     ),
     (
+        "__rt/array_extremes.rs",
+        include_str!("../../../../rt-core/src/array_extremes.rs"),
+    ),
+    (
         "__rt/array_splice.rs",
         include_str!("../../../../rt-core/src/array_splice.rs"),
     ),
