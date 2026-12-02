@@ -82,7 +82,9 @@ Last updated 2026-12-02.
 | M70 `enum` (numeric and text), as the key of a `Record`; not yet exported or imported | done |
 | M71 `try`/`catch`, `Error`, `instanceof`; no `finally`, and an error reaches a JS caller only as a stop | done |
 | M72 (not a numbered step) from a larger test program: a field with a plain value needs no type (`position = 0`); `union as Member`; a string narrowed by `===`, `||` and `switch` to its texts; `record[key] += v`; `list[i]` is `undefined` past the end where `T \| undefined` is expected | done |
-| Next: an error thrown in a method reaching a `try` in its caller (found with a recursive-descent parser) | open |
+| M73 an error thrown in a method reaches a `try` in its caller (found with a recursive-descent parser) | done |
+| M74 parameter properties (`constructor(private x: T)`), made in the frontend into a field and a first statement `this.x = x` | done |
+| Next: the same for constructors, arrow functions and getters; `finally`; errors reaching a JS caller; `new Map([...])` with entries | open |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`
@@ -130,9 +132,6 @@ failing test first.
 Next candidates, by how much everyday TypeScript meets them: `extends`; generics; exported enums;
 and speed: string
 allocations, arrays across the boundary, DOM-heavy code.
-
-Parameter properties (`constructor(private x: i32)`) are common too, but like
-`enum`, Node's type stripping refuses them.
 
 `enum` is common too, but Node 26 runs no file with one (its type stripping
 refuses it, and the flag that translated it is gone), so tests could only compare

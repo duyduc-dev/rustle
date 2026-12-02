@@ -1106,8 +1106,9 @@ block that can be left early with a value.
 - **Where it differs from TypeScript:**
   - `e` is typed `Error`, where TS has `unknown` (with `strict`), so `e.message`
     works without a check. A file that tsrs accepts is still valid TS.
-  - Only plain functions pass an error on to their caller. In a **method, a
-    constructor, an arrow function, a getter or at the top of the file** an error
+  - Plain functions and **methods** pass an error on to their caller (a method
+    that can throw returns `Result<T, Error>` and `?` follows its calls). In a
+    **constructor, an arrow function, a getter or at the top of the file** an error
     that is not caught there **stops the program**, as `throw` did before `try`
     existed: it cannot be caught by a `try` around the call.
   - `break` and `continue` cannot leave a `try` body (an error says so): set a
@@ -1582,8 +1583,11 @@ An interface becomes the same kind of struct, without the functions.
   never freed: break it with a [`WeakRef`](#weakref).
 - Exported functions cannot take or return objects, and classes cannot be
   exported.
-- Not yet: inheritance, `implements`, parameter properties
-  (`constructor(private x: i32)`), generics.
+- **Parameter properties**: `constructor(private x: i32, public readonly y: string)`
+  declares the fields `x` and `y` and starts the constructor with `this.x = x;
+  this.y = y;`, as TS does. A default value works (`private w: number = 1`). Node's
+  type stripping refuses this syntax, so the tests compare with what `tsc` makes.
+- Not yet: inheritance, `implements`, generics.
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
 
 ### Methods in interfaces and object literals
@@ -2628,8 +2632,8 @@ once `rustc` ships a fixed LLVM.
   array and string methods (`keys` of an array, `codePointAt` and so on). For
   imports, see [Programs of more than one
   file](#programs-of-more-than-one-file).
-- A `throw` inside a class method, constructor or arrow function is not caught by
-  a `try` in its caller: the program stops, with the line of the `throw` (see
+- A `throw` inside a constructor, arrow function or getter is not caught by a
+  `try` in its caller: the program stops, with the line of the `throw` (see
   [`try` and `catch`](#try-and-catch)).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.

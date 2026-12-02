@@ -1,8 +1,12 @@
 //! Classes.
 
+use crate::ast::AssignOp;
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::Field;
+use crate::ast::Function;
+use crate::ast::Stmt;
+use crate::ast::StmtKind;
 use crate::ast::Type;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
@@ -96,6 +100,10 @@ impl Lowerer {
                     ));
                 }
             }
+        }
+        if let (Some(node), Some(lowered)) = (constructor_node, &mut constructor) {
+            let params = &node.value.params;
+            self.parameter_properties(params, lowered, &mut fields, &mut names)?;
         }
         self.current_class = None;
         Ok(TypeDecl {
@@ -237,5 +245,49 @@ impl Lowerer {
             }
             _ => None,
         }
+    }
+
+    /// `constructor(private x: T)` declares the field `x` and starts the constructor
+    /// with `this.x = x;`, as TS does.
+    fn parameter_properties(
+        &mut self,
+        params: &js::FormalParameters,
+        constructor: &mut Function,
+        fields: &mut Vec<Field>,
+        names: &mut HashSet<String>,
+    ) -> Lowered<()> {
+        let mut assignments = Vec::new();
+        for (written, param) in params.items.iter().zip(&constructor.params) {
+            if written.accessibility.is_none() && !written.readonly {
+                continue;
+            }
+            if !names.insert(param.name.clone()) {
+                return Err(self.error(written.span, format!("`{}` is declared twice", param.name)));
+            }
+            let pos = self.position(written.span);
+            fields.push(Field {
+                name: param.name.clone(),
+                ty: param.ty.clone(),
+                pos,
+                readonly: written.readonly,
+                private: written.accessibility == Some(TSAccessibility::Private),
+                initializer: None,
+            });
+            let expr = |kind| Expr { pos, kind };
+            assignments.push(Stmt {
+                pos,
+                kind: StmtKind::AssignField {
+                    object: expr(ExprKind::This),
+                    field: param.name.clone(),
+                    op: AssignOp::Set,
+                    value: expr(ExprKind::Variable {
+                        id: param.id,
+                        name: param.name.clone(),
+                    }),
+                },
+            });
+        }
+        constructor.body.splice(0..0, assignments);
+        Ok(())
     }
 }

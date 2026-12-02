@@ -97,11 +97,10 @@ impl Lowerer {
             Some("default values are only supported on functions, methods and constructors")
         } else if !param.decorators.is_empty() {
             Some("decorators are not supported")
-        } else if param.accessibility.is_some() || param.readonly || param.r#override {
-            Some(
-                "parameter modifiers are not supported: declare the field in the class and \
-                 assign it in the constructor",
-            )
+        } else if param.r#override {
+            Some("`override` is not supported")
+        } else if param.accessibility == Some(oxc_ast::ast::TSAccessibility::Protected) {
+            Some("`protected` is not supported: there is no inheritance")
         } else {
             None
         };

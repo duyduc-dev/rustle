@@ -226,3 +226,12 @@ fn errors_thrown_in_methods_match_js() {
         "tests/run/method_throws.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn parameter_properties_match_js() {
+    compare_with_js(
+        "tests/run/param_properties.ts",
+        "tests/run/param_properties.cases.json",
+    );
+}

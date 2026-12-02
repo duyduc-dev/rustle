@@ -73,11 +73,6 @@ fn rejects_unsupported_type_declarations() {
             "`x` is declared twice",
         ),
         (
-            "class A { constructor(private x: i32) {} }",
-            "parameter modifiers are not supported: declare the field in the class and assign it \
-             in the constructor",
-        ),
-        (
             "class A { x: i32 = this.y; y: i32 = 0; }",
             "`this` can only be used in a method or constructor",
         ),
@@ -199,6 +194,50 @@ fn a_field_with_a_plain_value_needs_no_annotation() {
     for source in [
         "class A { x = 0; y = -1.5; s = \"a\"; t = `b`; b = false; private n = 3; }",
         "class A { m = new Map<string, i32>(); z = new Set<string>(); }",
+    ] {
+        assert!(tsrs_frontend::parse("t.ts", source).is_ok(), "{source}");
+    }
+}
+
+#[test]
+fn parameter_properties_have_rules() {
+    let cases = [
+        (
+            "class A { constructor(private x: i32) {} private x: i32 = 0; }",
+            "`x` is declared twice",
+        ),
+        (
+            "class A { constructor(private x: i32, public x: i32) {} }",
+            "`x` is already declared in this scope",
+        ),
+        (
+            "class A { constructor(protected x: i32) {} }",
+            "`protected` is not supported: there is no inheritance",
+        ),
+        (
+            "class A { constructor(override x: i32) {} }",
+            "`override` is not supported",
+        ),
+        // `oxc` refuses these two itself.
+        (
+            "class A { m(private x: i32): void {} }",
+            "'private' modifier cannot appear on a parameter.",
+        ),
+        (
+            "function f(readonly x: i32): void {}",
+            "'readonly' modifier cannot appear on a parameter.",
+        ),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(message(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn parameter_properties_are_accepted() {
+    for source in [
+        "class A { constructor(private x: i32, public readonly y: string, readonly z: i32 = 3) {} }",
+        "class A { n: i32 = 1; constructor(public x?: i32) {} }",
     ] {
         assert!(tsrs_frontend::parse("t.ts", source).is_ok(), "{source}");
     }

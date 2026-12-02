@@ -101,3 +101,8 @@ fn lookup() {
 fn method_throws() {
     check("tests/run/method_throws.ts");
 }
+
+#[test]
+fn param_properties() {
+    check("tests/run/param_properties.ts");
+}
