@@ -1,6 +1,7 @@
 //! Lowers the files of a program into one.
 
-use crate::ast::{Files, Function, Global, Program, TypeDecl};
+use crate::ast::{Files, Function, Generics, Global, Program, TypeDecl};
+use crate::diagnostic::Diagnostic;
 use crate::diagnostic::LineIndex;
 use crate::lower::{FunctionKind, Initial, Initials, Lowered, Lowerer, TopLevel, Written};
 use crate::scope::FileScope;
@@ -71,6 +72,9 @@ impl Lowerer {
         let runs: Vec<bool> = trees.iter().map(|&(_, _, runs)| runs).collect();
         let mut variables = self.variables(&found, &runs)?;
         let (types, mut functions) = self.declared(found)?;
+        let (generic_types, types): (Vec<TypeDecl>, Vec<TypeDecl>) = types
+            .into_iter()
+            .partition(|declaration| !declaration.type_params.is_empty());
         functions.append(&mut self.default_functions);
         let (generics, mut functions): (Vec<Function>, Vec<Function>) = functions
             .drain(..)
@@ -82,9 +86,10 @@ impl Lowerer {
             &mut functions,
         );
 
-        Ok(Program {
+        let mut program = Program {
             files,
             types,
+            generic_types: Generics::new(generic_types),
             union_names: std::mem::take(&mut self.union_names),
             enums: std::mem::take(&mut self.enums),
             functions,
@@ -96,7 +101,20 @@ impl Lowerer {
             // Filled in by the caller, which needs it for errors too.
             renamed: Default::default(),
             uses_dom: self.uses_dom.get(),
-        })
+        };
+        // `Box<number>` becomes a class of its own.
+        let mut generics = std::mem::take(&mut program.generic_types);
+        generics.program(&mut program);
+        if let Some((name, pos)) = &generics.overflowed {
+            let message = format!("`{name}` asks for more and more copies of itself");
+            return Err(Diagnostic::new(&program.files.entry().path, *pos, message));
+        }
+        for (made, written) in generics.written() {
+            self.renamed
+                .add_member(made.clone(), written.clone(), String::new());
+        }
+        program.generic_types = generics;
+        Ok(program)
     }
 
     /// What each file declares. The file being built goes first, so that its

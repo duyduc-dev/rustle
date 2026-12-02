@@ -42,6 +42,7 @@ impl Lowerer {
             switch_count: 0,
             tags: HashMap::new(),
             pending_aliases: HashSet::new(),
+            generic_types: HashMap::new(),
             aliases: HashMap::new(),
             union_names: Vec::new(),
             enums: Vec::new(),

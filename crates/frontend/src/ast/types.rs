@@ -55,6 +55,10 @@ pub enum Type {
     /// A type parameter of a generic function, such as `T`. Only the generic
     /// function itself has these: each copy made for a call has concrete types.
     Param(String),
+    /// `Box<number>`: a generic class or interface with its type arguments. It
+    /// is only there until the program is rewritten (`Generics`), which turns
+    /// each into an `Object` named for its arguments.
+    Applied(String, Vec<Type>),
     /// An interface or class, by name.
     Object(String),
     /// `T | null` or `T | undefined`, holding `T`. Both are an `Option` in Rust,
@@ -105,6 +109,16 @@ impl Type {
 }
 
 impl Type {
+    /// Does a type parameter appear anywhere in it?
+    pub fn has_param(&self) -> bool {
+        let mut found = false;
+        crate::ast::retype::map_type(self, &mut |part| {
+            found |= matches!(part, Type::Param(_));
+            part
+        });
+        found
+    }
+
     /// A `T | undefined`.
     pub fn is_undefinable(&self) -> bool {
         matches!(self, Type::Nullable(_, Nothing::Undefined))

@@ -92,6 +92,7 @@ Last updated 2026-12-02.
 | M81 `for (const key in record)`, for a `Record` only: the same as a loop over `Object.keys` | done |
 | M82 tuples `[A, B]` of two to four items: literal, constant-index read and write, destructuring, `for (const [a, b] of pairs)`, `console.log` | done |
 | M83 generic functions `function f<T>(...)`: each set of types a call works out gets a copy of the function | done |
+| M84 generic classes and interfaces `Stack<T>`, `Pair<A, B>`: a copy for each set of types | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |
@@ -147,9 +148,11 @@ allocations, arrays across the boundary, DOM-heavy code.
 refuses it, and the flag that translated it is gone), so tests could only compare
 with a build by `tsc`.
 
-Also rejected today, from a check of common TypeScript: generic classes and
-interfaces (generic functions are done: M83), `async`, `extends` and `implements`, methods in interfaces, `JSON`, regular expressions
-and `Date`. (`for ... in` over a `Record` is done: M81.)
+Also rejected today, from a check of common TypeScript: `async`, `extends` and
+`implements`, methods in interfaces, `JSON`, regular expressions and `Date`.
+(`for ... in` over a `Record` is done: M81; generics: M83 and M84, with the
+limits listed in the README: constraints, generic methods, `new Box(1)` without
+its types.)
 
 Smaller gains still open: strings still cost one allocation each; a function with
 a changeable array parameter that it never changes could be treated as

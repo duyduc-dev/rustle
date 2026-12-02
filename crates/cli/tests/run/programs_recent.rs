@@ -286,3 +286,12 @@ fn tuples_match_js() {
 fn generics_match_js() {
     compare_with_js("tests/run/generics.ts", "tests/run/generics.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_classes_match_js() {
+    compare_with_js(
+        "tests/run/generic_classes.ts",
+        "tests/run/generic_classes.cases.json",
+    );
+}

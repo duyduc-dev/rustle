@@ -1,0 +1,165 @@
+//! Generic classes and interfaces: a copy of the declaration for each set of types.
+//!
+//! `Box<number>` is written `Type::Applied` until `Generics` rewrites it to
+//! `Type::Object("Box__number")` and makes a declaration of that name, with
+//! `number` in place of `T`. The rest of the compiler then sees only ordinary
+//! classes and interfaces.
+
+use crate::ast::retype::{Retype, map_type};
+use crate::ast::substitute::substituted;
+use crate::ast::{Annotation, Function, Pos, Program, Type, TypeDecl, type_name};
+use std::collections::{HashMap, HashSet};
+
+/// More copies than this means a declaration keeps asking for new ones, as
+/// `class A<T> { next: A<T[]> }` does.
+const LIMIT: usize = 200;
+
+#[derive(Debug, Clone, Default)]
+pub struct Generics {
+    /// The generic declarations, by name.
+    declarations: HashMap<String, TypeDecl>,
+    /// The names of the copies made so far.
+    made: HashSet<String>,
+    /// Copies nobody has taken yet.
+    fresh: Vec<TypeDecl>,
+    /// For each copy: its name in the program, and how it is written in source.
+    written: Vec<(String, String)>,
+    /// For each copy, the generic declaration it is made from and the types.
+    arguments: HashMap<String, (String, Vec<Type>)>,
+    /// The generic declaration that went over `LIMIT`, if one did.
+    pub overflowed: Option<(String, Pos)>,
+}
+
+impl Generics {
+    pub fn new(declarations: Vec<TypeDecl>) -> Self {
+        Generics {
+            declarations: declarations
+                .into_iter()
+                .map(|declaration| (declaration.name.clone(), declaration))
+                .collect(),
+            ..Generics::default()
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.declarations.is_empty()
+    }
+
+    /// The copies made since the last call.
+    pub fn take_fresh(&mut self) -> Vec<TypeDecl> {
+        std::mem::take(&mut self.fresh)
+    }
+
+    /// The generic declaration a copy was made from, and its types.
+    pub fn made_from(&self, copy: &str) -> Option<(&str, &[Type])> {
+        let (name, args) = self.arguments.get(copy)?;
+        Some((name, args))
+    }
+
+    /// The name of each copy in the program, and as it is written: `Box<number>`.
+    pub fn written(&self) -> &[(String, String)] {
+        &self.written
+    }
+
+    /// `ty` with each generic type turned into the copy it names. One that still
+    /// mentions a type parameter stays as it is, for the copy of a function or
+    /// declaration to settle later.
+    pub fn normalize(&mut self, ty: &Type) -> Type {
+        map_type(ty, &mut |part| match part {
+            Type::Applied(name, args)
+                if self.declarations.contains_key(&name) && !args.iter().any(Type::has_param) =>
+            {
+                Type::Object(self.copy(&name, &args))
+            }
+            other => other,
+        })
+    }
+
+    /// The same for everything a function writes.
+    pub fn function(&mut self, function: &mut Function) {
+        Retype(&mut |ty| self.normalize(ty)).function(function);
+    }
+
+    /// The same for every type in the program, and `Program::types` gets the
+    /// copies.
+    pub fn program(&mut self, program: &mut Program) {
+        if self.declarations.is_empty() {
+            return;
+        }
+        let mut retype = Retype(&mut |ty| self.normalize(ty));
+        for function in program
+            .functions
+            .iter_mut()
+            .chain(&mut program.generics)
+            .chain(&mut program.initializer)
+            .chain(&mut program.unrun)
+        {
+            retype.function(function);
+        }
+        for declaration in &mut program.types {
+            retype.declaration(declaration);
+        }
+        for global in &mut program.globals {
+            if let Annotation::Written(ty) = &mut global.ty {
+                *ty = (retype.0)(ty);
+            }
+        }
+        program.types.append(&mut self.take_fresh());
+    }
+
+    /// The name of the copy of `name` for these types, made if it is new.
+    fn copy(&mut self, name: &str, args: &[Type]) -> String {
+        let parts: Vec<String> = args.iter().map(|arg| mangled(&type_name(arg))).collect();
+        let copy = format!("{name}__{}", parts.join("__"));
+        if !self.made.insert(copy.clone()) {
+            return copy;
+        }
+        self.arguments
+            .insert(copy.clone(), (name.to_string(), args.to_vec()));
+        if self.made.len() > LIMIT {
+            let pos = self.declarations[name].pos;
+            self.overflowed
+                .get_or_insert_with(|| (name.to_string(), pos));
+            return copy;
+        }
+        let mut declaration = self.declarations[name].clone();
+        let types: HashMap<String, Type> = declaration
+            .type_params
+            .iter()
+            .cloned()
+            .zip(args.iter().cloned())
+            .collect();
+        declaration.name = copy.clone();
+        declaration.type_params.clear();
+        Retype(&mut |ty| substituted(ty, &types)).declaration(&mut declaration);
+        // Written in source, an argument that is itself a copy shows as such.
+        let shown: Vec<Type> = args.iter().map(|arg| self.shown(arg)).collect();
+        self.written.push((
+            copy.clone(),
+            type_name(&Type::Applied(name.to_string(), shown)),
+        ));
+        // The copy may name more copies, and itself.
+        Retype(&mut |ty| self.normalize(ty)).declaration(&mut declaration);
+        self.fresh.push(declaration);
+        copy
+    }
+
+    /// A type with the names of the copies in it written as in source.
+    fn shown(&self, ty: &Type) -> Type {
+        map_type(ty, &mut |part| match part {
+            Type::Object(name) => match self.written.iter().find(|(made, _)| *made == name) {
+                Some((_, written)) => Type::Object(written.clone()),
+                None => Type::Object(name),
+            },
+            other => other,
+        })
+    }
+}
+
+/// A type as part of a name: letters, digits and `_`.
+fn mangled(written: &str) -> String {
+    written
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect()
+}

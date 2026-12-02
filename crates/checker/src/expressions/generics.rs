@@ -78,7 +78,12 @@ impl Checker {
         let parts: Vec<String> = types.iter().map(|ty| mangled(&type_name(ty))).collect();
         let name = format!("{}__{}", generic.name, parts.join("__"));
         if self.instances.insert(name.clone()) {
-            let copy = ast::instance(generic, name.clone(), found);
+            let mut copy = ast::instance(generic, name.clone(), found);
+            // `Box<T>` is `Box<number>` now, and needs its own class.
+            self.generic_types.function(&mut copy);
+            let fresh = self.generic_types.take_fresh();
+            self.types.extend(crate::objects::type_infos(&fresh));
+            self.pending_types.extend(fresh);
             self.signatures.insert(name.clone(), signature_of(&copy));
             self.pending.push(copy);
         }
@@ -115,7 +120,7 @@ impl Checker {
         for (param, arg) in later {
             // With every type parameter in it known, the call checks it against
             // the copy's parameter, which says what is wrong if anything is.
-            if mentions_param(&ast::substituted(param, found)) {
+            if ast::substituted(param, found).has_param() {
                 self.value(arg, None);
                 return None;
             }
@@ -182,6 +187,22 @@ impl Checker {
                     self.fail(pos, message)
                 }
             },
+            // `Box<T>` against the copy `Box__number`: `T` is `number`.
+            (Type::Applied(name, params), Type::Object(copy)) => {
+                let made = self.generic_types.made_from(copy);
+                let Some((made_name, args)) = made.map(|(n, a)| (n.to_string(), a.to_vec())) else {
+                    let message = format!("expected `{}`, found `{copy}`", type_name(param));
+                    return self.fail(pos, message);
+                };
+                if &made_name != name {
+                    let message = format!("expected `{}`, found `{copy}`", type_name(param));
+                    return self.fail(pos, message);
+                }
+                for (p, a) in params.iter().zip(&args) {
+                    again(self, p, a)?;
+                }
+                Some(())
+            }
             (Type::Array(p, _), Type::Array(a, _))
             | (Type::Nullable(p, _), Type::Nullable(a, _))
             | (Type::Set(p), Type::Set(a))
@@ -213,30 +234,12 @@ impl Checker {
                 again(self, pr, ar)
             }
             // Nothing to learn, and the call will say if they do not fit.
-            (p, _) if !mentions_param(p) => Some(()),
+            (p, _) if !p.has_param() => Some(()),
             (p, a) => {
                 let message = format!("expected `{}`, found `{}`", type_name(p), type_name(a));
                 self.fail(pos, message)
             }
         }
-    }
-}
-
-/// Does the type have a type parameter inside?
-fn mentions_param(ty: &Type) -> bool {
-    match ty {
-        Type::Param(_) => true,
-        Type::Array(inner, _)
-        | Type::Nullable(inner, _)
-        | Type::Set(inner)
-        | Type::Record(inner, _)
-        | Type::WeakRef(inner) => mentions_param(inner),
-        Type::Map(key, value) => mentions_param(key) || mentions_param(value),
-        Type::Tuple(items) | Type::Union(items) => items.iter().any(mentions_param),
-        Type::Function { params, returns } => {
-            params.iter().any(mentions_param) || mentions_param(returns)
-        }
-        _ => false,
     }
 }
 

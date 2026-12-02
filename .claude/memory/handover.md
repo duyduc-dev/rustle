@@ -50,3 +50,5 @@ one is fixed.
 
 
 **Update** (2026-12-03): M83 (generic functions, by copying: `ast::instance`, `checker/expressions/generics.rs`) done. Next: M84 generic classes and interfaces (`Stack<T>`, `Box<T>`: instantiate a type declaration per set of types, in the frontend where annotations are resolved; `value_type` is `&self`, so the table of types needs interior mutability or a pre-pass that finds every `Name<Args>`), then `extends`/`implements` (Rust traits), `JSON`, regular expressions, `async`.
+
+**Update** (2026-12-03): M84 (generic classes and interfaces: `ast::Generics`, `ast::Retype`, `Type::Applied`) done. Next in the plan: `extends`/`implements` with methods in interfaces (Rust traits; explain them to the author first), then `JSON`, regular expressions, `async`. Open: `new Box(1)` without the types written, generic methods, constraints.

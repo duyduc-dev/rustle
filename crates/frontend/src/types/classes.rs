@@ -23,8 +23,6 @@ impl Lowerer {
     pub(crate) fn class(&mut self, node: &js::Class) -> Lowered<TypeDecl> {
         let unsupported = if !node.decorators.is_empty() {
             Some("decorators are not supported")
-        } else if node.type_parameters.is_some() {
-            Some("generic classes are not supported yet")
         } else if node.heritage.is_some() {
             Some("inheritance with `extends` is not supported")
         } else if !node.implements.is_empty() {
@@ -107,6 +105,7 @@ impl Lowerer {
         }
         self.current_class = None;
         Ok(TypeDecl {
+            type_params: Vec::new(),
             name: class_name,
             kind: TypeKind::Class,
             tag: None,

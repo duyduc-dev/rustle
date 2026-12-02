@@ -33,6 +33,8 @@ pub struct Program {
     pub functions: Vec<Function>,
     /// The generic functions, which are only copied for a call.
     pub generics: Vec<Function>,
+    /// The generic classes and interfaces, and the copies made of them so far.
+    pub generic_types: crate::ast::Generics,
     /// The variables declared at the top of a file.
     pub globals: Vec<Global>,
     /// Gives those variables their first values, in order. It runs when the
@@ -70,6 +72,8 @@ pub struct TypeDecl {
     /// Only classes have one, and it is optional.
     pub constructor: Option<Function>,
     pub methods: Vec<Method>,
+    /// `T` and `U` of `class Box<T, U>`. A generic declaration is only copied.
+    pub type_params: Vec<String>,
 }
 
 #[derive(Debug, Clone)]

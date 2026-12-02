@@ -47,7 +47,12 @@ impl Lowerer {
             return Err(self.error(node.span, message));
         }
 
-        self.type_params = self.type_parameters(node, &name, exported, kind)?;
+        // A method sees the type parameters of its class.
+        let outer = self.type_params.clone();
+        let own = self.type_parameters(node, &name, exported, kind)?;
+        if kind == FunctionKind::Plain {
+            self.type_params = own;
+        }
         let pos = self.position(node.id.as_ref().map_or(node.span, |id| id.span));
         let Some(body) = &node.body else {
             return Err(self.error(node.span, format!("function `{name}` needs a body")));
@@ -73,7 +78,7 @@ impl Lowerer {
         };
         self.in_class = kind != FunctionKind::Plain;
         let function = self.finish_function(head, &node.params, Body::Block(body));
-        self.type_params.clear();
+        self.type_params = outer;
         self.in_class = false;
         function
     }
@@ -97,6 +102,29 @@ impl Lowerer {
             let message = "a generic function cannot be exported to JavaScript";
             return Err(self.error(declaration.span, message));
         }
+        let names = self.parameter_names(declaration)?;
+        let has_default = node
+            .params
+            .items
+            .iter()
+            .any(|param| param.initializer.is_some() || param.optional);
+        if has_default {
+            let message = "a generic function cannot have default values yet";
+            return Err(self.error(node.params.span, message));
+        }
+        if node.params.rest.is_some() {
+            let message = format!("generic function `{name}` cannot have a rest parameter yet");
+            return Err(self.error(node.params.span, message));
+        }
+        Ok(names)
+    }
+
+    /// The names in `<T, U>` after a function, class or interface. Nothing is
+    /// said about what they stand for.
+    pub(crate) fn parameter_names(
+        &self,
+        declaration: &js::TSTypeParameterDeclaration,
+    ) -> Lowered<Vec<String>> {
         let mut names: Vec<String> = Vec::new();
         for parameter in &declaration.params {
             let written = parameter.name.name.as_str();
@@ -119,19 +147,6 @@ impl Lowerer {
                 return Err(self.error(parameter.span, message));
             }
             names.push(written.to_string());
-        }
-        let has_default = node
-            .params
-            .items
-            .iter()
-            .any(|param| param.initializer.is_some() || param.optional);
-        if has_default {
-            let message = "a generic function cannot have default values yet";
-            return Err(self.error(node.params.span, message));
-        }
-        if node.params.rest.is_some() {
-            let message = format!("generic function `{name}` cannot have a rest parameter yet");
-            return Err(self.error(node.params.span, message));
         }
         Ok(names)
     }

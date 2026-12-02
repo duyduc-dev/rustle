@@ -141,7 +141,7 @@ impl Checker {
                 self.optional(expr.pos, chain, false)
             }
             ExprKind::This => self.this(expr.pos),
-            ExprKind::New { class, args } => self.new_object(expr.pos, class, args),
+            ExprKind::New { class, args, .. } => self.new_object(expr.pos, class, args),
             ExprKind::Index { object, index } => self.index(expr.pos, object, index, expected),
             ExprKind::EnumMember { name, member } => self.enum_member(name, member),
             ExprKind::EnumName { name, index } => self.enum_name(expr.pos, name, index),

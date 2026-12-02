@@ -95,6 +95,9 @@ pub(crate) struct Lowerer {
     pub(crate) tags: HashMap<String, String>,
     /// `type` names not worked out yet.
     pub(crate) pending_aliases: HashSet<String>,
+    /// The generic classes and interfaces, by name in the program, with how many
+    /// type parameters each has.
+    pub(crate) generic_types: HashMap<String, usize>,
     /// What each other `type` name stands for.
     pub(crate) aliases: HashMap<String, Type>,
     pub(crate) union_names: Vec<(String, Vec<String>)>,

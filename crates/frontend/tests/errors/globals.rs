@@ -148,3 +148,65 @@ fn type_parameters_have_rules() {
         }
     }
 }
+
+#[test]
+fn generic_types_have_rules() {
+    let box_class = "class Box<T> { value: T; constructor(value: T) { this.value = value; } }";
+    for (source, message) in [
+        (
+            "class Box<T extends number> { value: i32 = 1; }",
+            "a constraint on a type parameter is not supported yet",
+        ),
+        (
+            "interface Pair<A = number> { first: A; }",
+            "a default for a type parameter is not supported",
+        ),
+        (
+            "class Box<T, T> { value: i32 = 1; }",
+            "type parameter `T` is declared twice",
+        ),
+        (
+            "interface T { x: i32; } class Box<T> { value: i32 = 1; }",
+            "type parameter `T` has the name of a type that is already declared",
+        ),
+        (
+            "class Box<T> { static make(): i32 { return 1; } }",
+            "a generic class cannot have `static` members yet",
+        ),
+        (
+            "class Box<T> { make<U>(value: U): U { return value; } }",
+            "a method cannot have type parameters yet",
+        ),
+        (
+            &format!("{box_class} function f(b: Box): void {{}}"),
+            "`Box` expects 1 type argument, found 0",
+        ),
+        (
+            &format!("{box_class} function f(b: Box<number, string>): void {{}}"),
+            "`Box` expects 1 type argument, found 2",
+        ),
+        (
+            "class P { x: i32 = 1; } function f(b: P<number>): void {}",
+            "`P` has no type parameters",
+        ),
+        (
+            &format!("{box_class} function f(): void {{ const b = new Box(1); }}"),
+            "write the types of `Box` out, as in `new Box<number>(...)`",
+        ),
+        (
+            "class P { x: i32 = 1; } function f(): void { const b = new P<number>(); }",
+            "`P` has no type parameters",
+        ),
+        (
+            &format!(
+                "{box_class} class P {{ x: i32 = 1; }} function f(b: Box<number> | P): void {{}}"
+            ),
+            "a generic type cannot be a member of a union yet",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}

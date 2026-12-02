@@ -167,6 +167,9 @@ pub enum ExprKind {
     /// `new Class(args)`
     New {
         class: String,
+        /// `Box<number>` of `new Box<number>(1)`; empty once the class is named for
+        /// them, or for a class that is not generic.
+        type_args: Vec<Type>,
         args: Vec<Expr>,
     },
     /// `object[index]`

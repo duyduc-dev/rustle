@@ -704,6 +704,36 @@ templates or of Rust generics will know the idea; it is called *monomorphization
   values and rest parameters in it, and working out `T` from the type the result goes to
   (`const x: string[] = make()`: write `make<string>()`).
 
+## Generic classes and interfaces
+
+```ts
+class Stack<T> {
+  private items: T[] = [];
+  push(item: T): void { this.items.push(item); }
+  peek(): T | null { ... }
+}
+interface Pair<A, B> { first: A; second: B; }
+
+const names = new Stack<string>();
+const p: Pair<number, string> = { first: 1, second: "x" };
+```
+
+The same idea as for generic functions: `Stack<string>` and `Stack<number>` are two classes in
+the generated Rust, `Stack__string` and `Stack__number`, each as if written by hand, and
+`console.log` still prints `Stack { ... }`. A class may refer to itself (`next: Node<T> | null`),
+hold other copies (`Box<Box<number>>`) and be returned by a generic function
+(`function wrap<T>(v: T): Box<T>`); each of those asks for the copies it needs.
+
+- `new` needs the types written out: `new Stack<string>()`. TypeScript can work them out from
+  the arguments; tsrs cannot yet, and says so.
+- Error messages say `Box<number>`, not the made-up name.
+- Not supported yet: constraints (`T extends X`), defaults (`T = number`), generic methods,
+  `static` members of a generic class, a generic type as one member of a union of several
+  objects (`Box<number> | Point`; `Box<number> | null` is fine), and a generic type that only
+  names another (`type Maybe<T> = T | null`).
+- A class that asks for ever more copies of itself (`class A<T> { next: A<T[]> }`) is an error
+  after 200.
+
 ## Destructuring
 
 ```ts

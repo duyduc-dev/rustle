@@ -115,6 +115,11 @@ impl Lowerer {
                 self.uses_dom.set(true);
                 Ok(page_type(reference).expect("just checked"))
             }
+            TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_some() && self.declares(&reference.type_name) =>
+            {
+                self.applied_type(reference)
+            }
             TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
                 let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
                     return Err(self.error(reference.span, "unsupported type"));
@@ -137,6 +142,10 @@ impl Lowerer {
                 if !self.types.contains_key(name) {
                     return Err(missing());
                 }
+                if let Some(wanted) = self.generic_types.get(name) {
+                    let message = format!("`{written}` expects {}, found 0", count(*wanted));
+                    return Err(self.error(id.span, message));
+                }
                 Ok(Type::Object(name.to_string()))
             }
             TSType::TSTupleType(tuple) => self.tuple_type(tuple),
@@ -157,6 +166,47 @@ impl Lowerer {
                  interfaces, classes and arrays of these",
             )),
         }
+    }
+
+    /// Does the file declare a type with this name?
+    fn declares(&self, name: &js::TSTypeName) -> bool {
+        matches!(name, js::TSTypeName::IdentifierReference(id)
+            if self.type_named(id.name.as_str()).is_some())
+    }
+
+    /// `Box<number>`: a generic class or interface with its types.
+    fn applied_type(&self, reference: &js::TSTypeReference) -> Lowered<Type> {
+        let js::TSTypeName::IdentifierReference(id) = &reference.type_name else {
+            return Err(self.error(reference.span, "unsupported type"));
+        };
+        let written = id.name.as_str();
+        let missing = || self.error(id.span, format!("cannot find type `{written}`"));
+        let name = self.type_named(written).ok_or_else(missing)?;
+        let arguments = reference
+            .type_arguments
+            .as_ref()
+            .expect("the caller checked");
+        let Some(&wanted) = self.generic_types.get(name) else {
+            if self.types.contains_key(name) || self.aliases.contains_key(name) {
+                let message = format!("`{written}` has no type parameters");
+                return Err(self.error(reference.span, message));
+            }
+            return Err(missing());
+        };
+        if arguments.params.len() != wanted {
+            let message = format!(
+                "`{written}` expects {}, found {}",
+                count(wanted),
+                arguments.params.len()
+            );
+            return Err(self.error(arguments.span, message));
+        }
+        let args = arguments
+            .params
+            .iter()
+            .map(|argument| self.held_type(argument))
+            .collect::<Lowered<Vec<Type>>>()?;
+        Ok(Type::Applied(name.to_string(), args))
     }
 
     /// The type of what an array, a map or a set holds.
@@ -182,4 +232,10 @@ impl Lowerer {
             other => Ok(Type::Nullable(Box::new(other), Nothing::Undefined)),
         }
     }
+}
+
+/// "1 type argument", "2 type arguments".
+pub(crate) fn count(number: usize) -> String {
+    let plural = if number == 1 { "" } else { "s" };
+    format!("{number} type argument{plural}")
 }

@@ -17,6 +17,15 @@ pub(crate) enum TypeSource<'a, 'b> {
 }
 
 impl<'a, 'b> TypeSource<'a, 'b> {
+    /// `<T, U>` after the name, if it has them.
+    pub(crate) fn type_parameters(&self) -> Option<&'b js::TSTypeParameterDeclaration<'a>> {
+        match self {
+            TypeSource::Interface(node) => node.type_parameters.as_deref(),
+            TypeSource::Alias(node) => node.type_parameters.as_deref(),
+            TypeSource::Class(node) => node.type_parameters.as_deref(),
+        }
+    }
+
     pub(crate) fn class(&self) -> Option<&'b js::Class<'a>> {
         match self {
             TypeSource::Class(node) => Some(node),
@@ -47,7 +56,9 @@ impl Lowerer {
         // it names a union of objects, which is checked once that is known.
         let only_names = matches!(source, TypeSource::Alias(node)
             if !matches!(node.type_annotation, TSType::TSTypeLiteral(_)));
-        let reserved = if only_names {
+        // A generic declaration is never written out: only its copies are, and
+        // their names are made up.
+        let reserved = if only_names || source.type_parameters().is_some() {
             BUILT_IN_TYPES
         } else {
             RESERVED_TYPES
@@ -57,7 +68,16 @@ impl Lowerer {
                 .error(id.span, format!("`{name}` is a reserved type name"))
                 .with_help("the generated Rust already uses this name: pick another"));
         }
+        let parameters = source.type_parameters();
+        if let (Some(parameters), true) = (parameters, only_names) {
+            let message = "a generic type that only names another type is not supported yet";
+            return Err(self.error(parameters.span, message));
+        }
         let program_name = self.claim(name);
+        if let Some(parameters) = parameters {
+            self.generic_types
+                .insert(program_name.clone(), parameters.params.len());
+        }
         if kind == TypeKind::Class && self.function_names.contains(&program_name) {
             return Err(self.error(id.span, format!("`{name}` is declared twice")));
         }

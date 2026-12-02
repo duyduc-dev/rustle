@@ -44,9 +44,6 @@ impl Lowerer {
     pub(crate) fn type_declaration(&mut self, source: &TypeSource) -> Lowered<Option<TypeDecl>> {
         let declaration = match source {
             TypeSource::Interface(node) => {
-                if node.type_parameters.is_some() {
-                    return Err(self.error(node.span, "generic types are not supported yet"));
-                }
                 if !node.extends.is_empty() {
                     return Err(self.error(node.span, "`extends` is not supported yet"));
                 }
@@ -54,21 +51,47 @@ impl Lowerer {
                     return Err(self.error(node.span, "`declare` is not supported"));
                 }
                 let name = self.own_name(node.id.name.as_str());
-                self.object_type(&name, node.id.span, &node.body.body)
+                let parameters = node.type_parameters.as_deref();
+                self.with_type_parameters(parameters, |this| {
+                    this.object_type(&name, node.id.span, &node.body.body)
+                })
             }
             TypeSource::Alias(node) => {
-                if node.type_parameters.is_some() {
-                    return Err(self.error(node.span, "generic types are not supported yet"));
-                }
                 let TSType::TSTypeLiteral(literal) = &node.type_annotation else {
                     return Ok(None);
                 };
                 let name = self.own_name(node.id.name.as_str());
-                self.object_type(&name, node.id.span, &literal.members)
+                let parameters = node.type_parameters.as_deref();
+                self.with_type_parameters(parameters, |this| {
+                    this.object_type(&name, node.id.span, &literal.members)
+                })
             }
-            TypeSource::Class(node) => self.class(node),
+            TypeSource::Class(node) => {
+                let parameters = node.type_parameters.as_deref();
+                self.with_type_parameters(parameters, |this| this.class(node))
+            }
         };
         declaration.map(Some)
+    }
+
+    /// Lowers a declaration that may have `<T, U>`: the names mean types
+    /// to be filled in while it is lowered, and it keeps them.
+    fn with_type_parameters(
+        &mut self,
+        parameters: Option<&js::TSTypeParameterDeclaration>,
+        lower: impl FnOnce(&mut Self) -> Lowered<TypeDecl>,
+    ) -> Lowered<TypeDecl> {
+        let names = match parameters {
+            Some(parameters) => self.parameter_names(parameters)?,
+            None => Vec::new(),
+        };
+        self.type_params = names.clone();
+        let declaration = lower(self);
+        self.type_params.clear();
+        declaration.map(|declaration| TypeDecl {
+            type_params: names,
+            ..declaration
+        })
     }
 
     pub(crate) fn object_type(
@@ -132,6 +155,7 @@ impl Lowerer {
             });
         }
         Ok(TypeDecl {
+            type_params: Vec::new(),
             name: name.to_string(),
             kind: TypeKind::Interface,
             tag: self.tags.get(name).cloned(),

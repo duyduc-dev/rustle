@@ -44,6 +44,12 @@ impl Lowerer {
         // Static names are apart from those of the objects' members.
         let mut names = HashSet::new();
         for element in &class.body.body {
+            let is_static = matches!(element, ClassElement::PropertyDefinition(node) if node.r#static)
+                || matches!(element, ClassElement::MethodDefinition(node) if node.r#static);
+            if is_static && class.type_parameters.is_some() {
+                let message = "a generic class cannot have `static` members yet";
+                return Err(self.error(element.span(), message));
+            }
             let (key, field, readonly, accessibility) = match element {
                 ClassElement::PropertyDefinition(node) if node.r#static => {
                     self.check_static_field(node)?;

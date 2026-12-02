@@ -81,6 +81,15 @@ impl Lowerer {
                 self.tagged_union(union.span, members)?
             }
             _ => {
+                if members
+                    .iter()
+                    .any(|member| matches!(member, Type::Applied(..)))
+                {
+                    let message = "a generic type cannot be a member of a union yet";
+                    return Err(self
+                        .error(union.span, message)
+                        .with_help("`T | null` works"));
+                }
                 if members.iter().any(|member| order(member).0 >= 4) {
                     return Err(self
                         .error(

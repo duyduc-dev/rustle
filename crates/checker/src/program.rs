@@ -27,6 +27,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             .collect(),
         instances: HashSet::new(),
         pending: Vec::new(),
+        generic_types: program.generic_types.clone(),
+        pending_types: Vec::new(),
         uses_try: false,
         enums: program
             .enums
@@ -80,7 +82,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     if let Some(function) = &program.unrun {
         checker.function(function);
     }
-    let types = program
+    let mut types: Vec<typed::TypeDecl> = program
         .types
         .iter()
         .map(|declaration| checker.type_declaration(declaration))
@@ -90,17 +92,27 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         .iter()
         .map(|function| checker.function(function))
         .collect();
-    // The copies of generic functions that calls asked for. Checking one can ask
-    // for more.
-    while let Some(copy) = checker.pending.pop() {
-        functions.push(checker.function(&copy));
+    // The copies of generic functions that calls asked for, and of the generic
+    // types they named. Checking one can ask for more of either.
+    loop {
+        if let Some(copy) = checker.pending.pop() {
+            functions.push(checker.function(&copy));
+        } else if let Some(declaration) = checker.pending_types.pop() {
+            types.push(checker.type_declaration(&declaration));
+        } else {
+            break;
+        }
+    }
+    if let Some((name, pos)) = checker.generic_types.overflowed.clone() {
+        let message = format!("`{name}` asks for more and more copies of itself");
+        checker.fail::<()>(pos, message);
     }
 
     if checker.errors.is_empty() {
         Ok(typed::Program {
             files: program.files.clone(),
             aliased: program.aliased.clone(),
-            renamed: program.renamed.clone(),
+            renamed: with_copies(program, checker.generic_types.written()),
             union_names: program.union_names.clone(),
             enums: program.enums.clone(),
             types,
@@ -116,18 +128,35 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             uses_try: checker.uses_try,
         })
     } else {
-        Err(placed(checker.errors, program))
+        let written = checker.generic_types.written().to_vec();
+        Err(placed(checker.errors, program, &written))
     }
 }
 
 /// The errors in order, each with its file and its line within that file.
-fn placed(mut errors: Vec<Diagnostic>, program: &ast::Program) -> Vec<Diagnostic> {
+fn placed(
+    mut errors: Vec<Diagnostic>,
+    program: &ast::Program,
+    // Each copy of a generic type, and how it is written: `Box<number>`.
+    written: &[(String, String)],
+) -> Vec<Diagnostic> {
+    let renamed = with_copies(program, written);
     errors.sort_by_key(|error| (error.line, error.column));
     for error in &mut errors {
         let (file, line) = program.files.place(error.line);
         error.file = file.path.clone();
         error.line = line;
-        program.renamed.restore(error);
+        renamed.restore(error);
     }
     errors
+}
+
+/// The names the frontend made up, and those of the copies of generic types made
+/// while checking.
+fn with_copies(program: &ast::Program, written: &[(String, String)]) -> ast::Renamed {
+    let mut renamed = program.renamed.clone();
+    for (made, as_written) in written {
+        renamed.add_member(made.clone(), as_written.clone(), String::new());
+    }
+    renamed
 }

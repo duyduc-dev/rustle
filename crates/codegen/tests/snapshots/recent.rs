@@ -141,3 +141,8 @@ fn tuples() {
 fn generics() {
     check("tests/run/generics.ts");
 }
+
+#[test]
+fn generic_classes() {
+    check("tests/run/generic_classes.ts");
+}

@@ -51,7 +51,11 @@ impl Generator {
         let name = rust_name(&declaration.name);
         // A class shows its name, a plain object none.
         let class = match declaration.constructor {
-            Some(_) => self.renamed.written(&declaration.name),
+            // `Box<number>` shows as `Box`, as JavaScript has it.
+            Some(_) => {
+                let written = self.renamed.written(&declaration.name);
+                written.split('<').next().unwrap_or(written)
+            }
             None => "",
         }
         .to_string();

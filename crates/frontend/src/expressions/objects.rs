@@ -3,10 +3,12 @@
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::Property;
+use crate::ast::Type;
 use crate::ast::TypeKind;
 use crate::lower::Body;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
+use crate::types::count;
 use oxc_ast::ast::{self as js, Expression};
 
 impl Lowerer {
@@ -65,12 +67,10 @@ impl Lowerer {
                 value: Box::new(self.expression(value)?),
             });
         }
-        if node.type_arguments.is_some() {
-            return Err(self.error(node.span, "generic classes are not supported yet"));
-        }
         let found = self.named_object(name);
         match found.map(|(class, kind)| (class.to_string(), kind)) {
             Some((class, TypeKind::Class)) if self.find(name).is_none() => {
+                let type_args = self.type_arguments_of_new(node, name, &class)?;
                 if self.file().type_only.contains(name) {
                     let message = format!(
                         "`{name}` was imported with `import type`, so it can only be used as a \
@@ -82,6 +82,7 @@ impl Lowerer {
                 }
                 Ok(ExprKind::New {
                     class,
+                    type_args,
                     args: self.spreadable(&node.arguments)?,
                 })
             }
@@ -90,6 +91,42 @@ impl Lowerer {
                 format!("`{name}` is an interface: write an object literal `{{ ... }}`"),
             )),
             _ => Err(self.error(callee.span, format!("cannot find class `{name}`"))),
+        }
+    }
+
+    /// The types written in `new Box<number>(...)`. A generic class needs them.
+    fn type_arguments_of_new(
+        &self,
+        node: &js::NewExpression,
+        name: &str,
+        class: &str,
+    ) -> Lowered<Vec<Type>> {
+        let wanted = self.generic_types.get(class).copied();
+        match (wanted, node.type_arguments.as_deref()) {
+            (None, None) => Ok(Vec::new()),
+            (None, Some(_)) => {
+                Err(self.error(node.span, format!("`{name}` has no type parameters")))
+            }
+            (Some(_), None) => {
+                let message =
+                    format!("write the types of `{name}` out, as in `new {name}<number>(...)`");
+                Err(self.error(node.span, message))
+            }
+            (Some(wanted), Some(arguments)) => {
+                if arguments.params.len() != wanted {
+                    let message = format!(
+                        "`{name}` expects {}, found {}",
+                        count(wanted),
+                        arguments.params.len()
+                    );
+                    return Err(self.error(arguments.span, message));
+                }
+                arguments
+                    .params
+                    .iter()
+                    .map(|argument| self.held_type(argument))
+                    .collect()
+            }
         }
     }
 

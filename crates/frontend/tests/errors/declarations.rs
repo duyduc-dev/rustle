@@ -6,8 +6,8 @@ use super::message;
 fn rejects_unsupported_type_declarations() {
     let cases = [
         (
-            "interface A<T> { x: T; }",
-            "generic types are not supported yet",
+            "type A<T> = T[];",
+            "a generic type that only names another type is not supported yet",
         ),
         (
             "interface B {} interface A extends B {}",

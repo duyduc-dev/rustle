@@ -35,6 +35,10 @@ pub(crate) struct Checker {
     pub(crate) instances: HashSet<String>,
     /// Copies that a call asked for and that are still to be checked.
     pub(crate) pending: Vec<ast::Function>,
+    /// The generic classes and interfaces, and the copies made of them.
+    pub(crate) generic_types: ast::Generics,
+    /// Copies of those made while checking, which are still to be checked.
+    pub(crate) pending_types: Vec<ast::TypeDecl>,
     /// The types of the variables at the top of the file.
     pub(crate) globals: HashMap<String, Type>,
     /// The id each top-level variable is narrowed by (see `narrow::is_global_id`).
