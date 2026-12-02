@@ -1229,10 +1229,12 @@ uses strings.
 | `charCodeAt(i)` | `char_code_at(i)` | `NaN` outside the string |
 | `a.localeCompare(b)` | `__locale_compare(&a, &b)` | asks JavaScript; no locale or options |
 
-All give the results JS gives, with one exception. Rust 1.100.0 follows Unicode
-18, newer than the Unicode 17 of Node 26.13: 41 characters have a case pair in
-Rust only, and `toUpperCase` or `toLowerCase` changes them where Node leaves them.
-Every other character was compared and matches.
+All give the results JS gives. Rust 1.100.0 follows Unicode 18, newer than the
+Unicode 17 of Node: 41 characters have a case pair in Rust only. Node and Chrome 158
+leave them as they are, so `toUpperCase` and `toLowerCase` do too (a list in
+`rt-core/src/string_case_exceptions.rs`). Every code point and 100,000 random texts
+were compared with Node and match. Check the list again when Node, Chrome or Rust
+is upgraded, with `tools/fuzz/check_unicode.mjs`.
 
 ## `console`
 

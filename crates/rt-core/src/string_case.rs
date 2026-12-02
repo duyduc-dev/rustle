@@ -2,6 +2,7 @@
 
 use super::Str;
 use super::string::SHORT;
+use super::string_case_exceptions::is_unchanged;
 
 impl Str {
     /// `s.toUpperCase()`
@@ -34,12 +35,17 @@ impl Str {
     }
 
     /// Applies Rust's case change to the text between unpaired surrogates, which
-    /// have no case and are kept.
+    /// have no case and are kept, and between the letters that V8 leaves alone.
     fn change_unicode_case(&self, change: fn(&str) -> String) -> Str {
         let mut units = Vec::with_capacity(self.units().len());
         let mut text = String::new();
         for decoded in char::decode_utf16(self.units().iter().copied()) {
             match decoded {
+                Ok(c) if is_unchanged(c) => {
+                    units.extend(change(&text).encode_utf16());
+                    units.extend(c.encode_utf16(&mut [0; 2]).iter());
+                    text.clear();
+                }
                 Ok(c) => text.push(c),
                 Err(unpaired) => {
                     units.extend(change(&text).encode_utf16());

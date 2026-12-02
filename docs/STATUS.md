@@ -177,7 +177,7 @@ test first (TDD). Fixed already: `sort` with an inconsistent comparison
 | # | Bug | Why it is open | Likely fix |
 |---|---|---|---|
 | B1 | **Fixed 2026-12-02.** `sin`, `cos`, `log`, `log10` and similar differed from V8 in the last digit | Rust's math library is not V8's | ported into `rt-core/src/v8_math/`; 7,902 calls match Node bit for bit |
-| B2 | `toUpperCase`/`toLowerCase` differ from Node for 41 characters | Rust's Unicode is newer than Node's ICU; a browser may agree with Rust | check Chrome first (`tests/dom`); patch only if browsers agree with Node |
+| B2 | **Fixed 2026-12-02.** `toUpperCase`/`toLowerCase` differed from Node for 41 characters | Rust's Unicode is newer; Chrome 158 agrees with Node on all 41 (checked), not with Rust | those letters are left unchanged (`string_case_exceptions.rs`); 0 differences over every code point |
 | B3 | An error just short of the engine's call-depth limit may lose its report, and so may the next call | the engine cuts the call off before the panic hook runs | measure with `--stack-size` as in the 2026-12-01 stack check fix |
 | B4 | A top-level `let` cannot be narrowed by a check | a function may change it between the check and the use | narrow only until the next call that may touch it |
 | B5 | After a stop, top-level variables start again | a stop replaces the Wasm instance | keep the values, or say so in the report of the stop |
@@ -219,10 +219,9 @@ to surprise:
 - `wasm-bindgen` 0.2.130 lets one old listener run on a replaced instance. tsrs
   guards against it in `rt-web`. Check again when upgrading; the author may want
   to report it upstream.
-- `toUpperCase` and `toLowerCase` differ from Node for 41 characters (a newer
-  Unicode in Rust than in Node's ICU; a browser's ICU may agree with Rust, so
-  this is kept and not patched to Node's table). Check again when either is upgraded, with
-  `tools/fuzz/check_unicode.mjs`.
+- The 41 letters that `toUpperCase` and `toLowerCase` leave alone (Rust's Unicode is
+  newer than Node's and Chrome's) are a list to check again when any is upgraded,
+  with `tools/fuzz/check_unicode.mjs`.
 - Creating closures, walking linked lists and formatting numbers are much slower
   than plain JS (see [Performance](../README.md#performance)).
 - Files cannot import each other in a circle unless a link of it is

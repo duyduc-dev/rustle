@@ -1,6 +1,7 @@
 //! Native tests of the runtime library.
 
 mod arrays;
+mod case_mapping;
 mod release;
 mod sorting;
 mod strings;

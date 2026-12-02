@@ -70,6 +70,10 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/v8_math/sin_cos.rs"),
     ),
     (
+        "__rt/string_case_exceptions.rs",
+        include_str!("../../../../rt-core/src/string_case_exceptions.rs"),
+    ),
+    (
         "__rt/record.rs",
         include_str!("../../../../rt-core/src/record.rs"),
     ),

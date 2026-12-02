@@ -36,6 +36,7 @@ mod set;
 mod string;
 mod string_at;
 mod string_case;
+mod string_case_exceptions;
 mod string_edit;
 mod string_literal;
 mod string_methods;
