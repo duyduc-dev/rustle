@@ -43,6 +43,10 @@ impl Checker {
         {
             return self.set_of(items);
         }
+        // A map may start with entries written out.
+        if !set && let [entries] = args {
+            return self.map_of(pos, wanted, entries);
+        }
         let Some(ty) = wanted else {
             let example = if set {
                 "new Set<string>()"
@@ -65,6 +69,71 @@ impl Checker {
         Some(typed::Expr {
             ty,
             kind: typed::ExprKind::NewCollection(items.into_iter().collect()),
+        })
+    }
+
+    /// `new Map([[key, value], ...])`. What it holds is written, follows from where
+    /// it goes, or is what the first entry has, as in TS. The typed tree lists the
+    /// keys and values in turn.
+    fn map_of(
+        &mut self,
+        pos: Pos,
+        wanted: Option<Type>,
+        entries: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        let ast::ExprKind::Array(entries) = &entries.kind else {
+            let message = "a `Map` starts from an array of `[key, value]` pairs written out";
+            return self.fail_with_help(
+                entries.pos,
+                message,
+                "write `new Map<string, i32>([[\"a\", 1]])`",
+            );
+        };
+        let mut pairs = Vec::new();
+        for entry in entries {
+            match &entry.kind {
+                ast::ExprKind::Array(pair) if pair.len() == 2 => pairs.push(pair),
+                _ => {
+                    let message = "each entry of a `Map` is a `[key, value]` pair";
+                    self.fail::<()>(entry.pos, message);
+                }
+            }
+        }
+        if pairs.len() != entries.len() {
+            return None;
+        }
+        let (key, value) = match (&wanted, pairs.first()) {
+            (Some(Type::Map(key, value)), _) => ((**key).clone(), (**value).clone()),
+            (_, Some(first)) => {
+                let key = self.value(&first[0], None);
+                let value = self.value(&first[1], None);
+                let (key, value) = (key?.ty, value?.ty);
+                let usable = matches!(
+                    key,
+                    Type::Number | Type::String | Type::Boolean | Type::Enum(_) | Type::Object(_)
+                );
+                if !usable {
+                    let message = format!("`{}` cannot be the key of a `Map`", type_name(&key));
+                    return self.fail(first[0].pos, message);
+                }
+                (key, value)
+            }
+            (_, None) => {
+                let message = "cannot tell what this `Map` holds";
+                return self.fail_with_help(pos, message, "write `new Map<string, i32>()`");
+            }
+        };
+        let mut parts = Vec::new();
+        for pair in pairs {
+            let key = self.expect(&pair[0], &key);
+            let value = self.expect(&pair[1], &value);
+            parts.push(key);
+            parts.push(value);
+        }
+        let parts = parts.into_iter().collect::<Option<Vec<_>>>()?;
+        Some(typed::Expr {
+            ty: Type::Map(Box::new(key), Box::new(value)),
+            kind: typed::ExprKind::NewCollection(parts),
         })
     }
 

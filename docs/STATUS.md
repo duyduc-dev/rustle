@@ -84,7 +84,8 @@ Last updated 2026-12-02.
 | M72 (not a numbered step) from a larger test program: a field with a plain value needs no type (`position = 0`); `union as Member`; a string narrowed by `===`, `||` and `switch` to its texts; `record[key] += v`; `list[i]` is `undefined` past the end where `T \| undefined` is expected | done |
 | M73 an error thrown in a method reaches a `try` in its caller (found with a recursive-descent parser) | done |
 | M74 parameter properties (`constructor(private x: T)`), made in the frontend into a field and a first statement `this.x = x` | done |
-| Next: the same for constructors, arrow functions and getters; `finally`; errors reaching a JS caller; `new Map([...])` with entries | open |
+| M75 `new Map([[key, value], ...])` with the pairs written out | done |
+| Next: the same for constructors, arrow functions and getters; `finally`; errors reaching a JS caller | open |
 | Native and server phase | not to be started until the author says so |
 
 After M45 (on Linux x86-64, WSL) the fast tests, `cargo fmt`, `clippy` and `tsc`

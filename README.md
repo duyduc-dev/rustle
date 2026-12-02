@@ -560,6 +560,7 @@ for word in text.split(&Str::ascii(" ")).iter() {
 | TS | Rust | Notes |
 |---|---|---|
 | `new Map<K, V>()`, `new Set<T>(items)` | `Map::<K, V>::new()`, `Set::<T>::from_array(&items)` | the types may also come from the annotation or the items |
+| `new Map([["a", 1], ["b", 2]])` | `Map::new().set(a, 1.0).set(b, 2.0)` | the pairs must be written out, as an array of two-item arrays; the types may come from the first pair. A repeated key keeps its first place and takes the last value, as in JS |
 | `get(k)` | `get(&k)` | gives a `V \| undefined`, an `Option<V>`; see [`null` or `undefined`](#null-or-undefined) |
 | `set`, `add`, `has`, `delete`, `clear`, `size` | the same names, `size()` | |
 | `forEach(f)` | `for_each` | `f(value)` or `f(value, key)` |

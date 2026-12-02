@@ -141,3 +141,45 @@ fn strings_and_entries_are_gone_through() {
     let found = errors("function f(a: i32[]): void { for (const [i, v] of a.keys()) {} }");
     assert_eq!(found.len(), 1);
 }
+
+#[test]
+fn a_map_can_start_with_entries() {
+    let source = |body: &str| format!("function f(n: i32, s: string): void {{ {body} }}");
+    for (body, message) in [
+        (
+            "const m = new Map<string, i32>([[\"a\", \"x\"]]);",
+            "expected `i32`, found `string`",
+        ),
+        (
+            "const m = new Map<string, i32>([[\"a\", 1, 2]]);",
+            "each entry of a `Map` is a `[key, value]` pair",
+        ),
+        (
+            "const m = new Map<string, i32>([\"a\"]);",
+            "each entry of a `Map` is a `[key, value]` pair",
+        ),
+        (
+            "const m = new Map<string, i32>(1);",
+            "a `Map` starts from an array of `[key, value]` pairs written out",
+        ),
+        (
+            "const m = new Map([]);",
+            "cannot tell what this `Map` holds",
+        ),
+        (
+            "const m = new Map<string, i32>([[1, 1]]);",
+            "expected `string`, found `number`",
+        ),
+    ] {
+        let found: Vec<String> = errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+    expect_accepted(&source(
+        "const a = new Map<string, i32>([[\"a\", 1], [\"b\", n]]); const b = new Map([[\"x\", 1.5]]); \
+         const c = new Map<string, i32>([]); const d: Map<i32, string> = new Map([[1, \"one\"]]); \
+         const e: string[] = [...b.keys()];",
+    ));
+}

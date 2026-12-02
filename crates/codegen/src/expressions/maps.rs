@@ -10,6 +10,16 @@ impl Generator {
         let (name, holds) = text.split_once('<').expect("a type with arguments");
         let path = format!("{name}::<{holds}");
         match args {
+            // A map: the keys and values in turn.
+            [_, ..] if matches!(ty, Type::Map(..)) => {
+                let mut text = format!("{path}::new()");
+                for pair in args.chunks(2) {
+                    let key = self.array_item(&pair[0]);
+                    let value = self.array_item(&pair[1]);
+                    text.push_str(&format!(".set({key}, {value})"));
+                }
+                text
+            }
             [items] => format!("{path}::from_array({})", self.lent(items)),
             _ => format!("{path}::new()"),
         }

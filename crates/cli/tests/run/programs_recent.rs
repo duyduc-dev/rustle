@@ -235,3 +235,12 @@ fn parameter_properties_match_js() {
         "tests/run/param_properties.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn map_entries_match_js() {
+    compare_with_js(
+        "tests/run/map_entries.ts",
+        "tests/run/map_entries.cases.json",
+    );
+}

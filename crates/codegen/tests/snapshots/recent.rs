@@ -106,3 +106,8 @@ fn method_throws() {
 fn param_properties() {
     check("tests/run/param_properties.ts");
 }
+
+#[test]
+fn map_entries() {
+    check("tests/run/map_entries.ts");
+}

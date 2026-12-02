@@ -49,7 +49,7 @@ fn maps_and_sets_are_checked() {
         ),
         (
             "const x: Map<string, i32> = new Map(s);",
-            "`new Map` expects 0 arguments, found 1",
+            "a `Map` starts from an array of `[key, value]` pairs written out",
         ),
         (
             "if (m === m) {}",
