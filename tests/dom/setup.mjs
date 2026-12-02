@@ -10,6 +10,7 @@ const root = resolve(import.meta.dirname, "../..");
 const programs = {
   page: join(root, "tests/dom/page.ts"),
   stops: join(root, "tests/dom/stops.ts"),
+  cycles: join(root, "tests/dom/cycles.ts"),
   counter: join(root, "examples/counter.ts"),
   todo: join(root, "examples/todo.ts"),
 };

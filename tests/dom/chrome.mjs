@@ -143,7 +143,7 @@ ${body}
   await import("./tsrs-runtime.mjs");
   const wasm = new URL(location).searchParams.get("impl") === "wasm";
   const program = await import(wasm ? "./build/${name}/pkg/${name}.js" : "./${name}.mjs");
-  if (wasm) await program.default();
-  window.test = { program, reports, errors, logged };
+  const exports = wasm ? await program.default() : null;
+  window.test = { program, reports, errors, logged, exports };
 </script>`;
 }

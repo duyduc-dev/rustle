@@ -14,6 +14,7 @@ fn page_matches_js_in_chrome() {
     for source in [
         "tests/dom/page.ts",
         "tests/dom/stops.ts",
+        "tests/dom/cycles.ts",
         "examples/counter.ts",
         "examples/todo.ts",
     ] {

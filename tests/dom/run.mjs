@@ -13,6 +13,7 @@
 import { resolve } from "node:path";
 import { checks, failures } from "./checks.mjs";
 import { compareWithJs } from "./compare.mjs";
+import { cycleTests } from "./cycles.mjs";
 import { pageTests } from "./generated.mjs";
 import { overflowTests } from "./overflows.mjs";
 import { overlapTests } from "./overlaps.mjs";
@@ -28,6 +29,7 @@ try {
   await overlapTests(page);
   await stopTests(page);
   await overflowTests(page);
+  await cycleTests(page);
   await pageTests(chrome, steps);
 } finally {
   chrome.close();

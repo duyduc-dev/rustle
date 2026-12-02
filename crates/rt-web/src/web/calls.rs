@@ -22,11 +22,6 @@ pub struct Call {
     calling_out: bool,
 }
 
-/// Is no call under way, so that nothing up the stack is half done?
-pub fn outermost() -> bool {
-    DEPTH.get() == 0
-}
-
 /// Every call from JavaScript, an export or a click, starts with this and ends
 /// with `leave`.
 ///
@@ -58,6 +53,12 @@ pub fn leave(call: Call) {
     flush();
     DEPTH.set(call.depth);
     CALLING_OUT.set(call.calling_out);
+    // A call from JavaScript has ended: a listener, a timer or an export. With
+    // no call under way, nothing is half done, so objects that only refer to
+    // each other can be freed.
+    if call.depth == 0 {
+        crate::__rt::collect_if_needed();
+    }
 }
 
 /// A call was cut off: the memory it held is never freed and its work is half

@@ -79,6 +79,28 @@ fn cycles_are_freed() {
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn cycles_through_maps_match_js() {
+    compare_with_js(
+        "tests/run/cycles_maps.ts",
+        "tests/run/cycles_maps.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn cycles_through_maps_are_freed() {
+    let (root, name, work_dir) = super::build("tests/run/cycles_maps.ts", &[]);
+    super::run(
+        std::process::Command::new("node")
+            .arg(root.join("tests/run/leaks.mjs"))
+            .arg(work_dir.join("build").join(&name).join("pkg"))
+            .arg(&name)
+            .arg("2"),
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
 fn stop_state_matches_js() {
     compare_with_js("tests/run/stop_state.ts", "tests/run/stop_state.cases.json");
 }

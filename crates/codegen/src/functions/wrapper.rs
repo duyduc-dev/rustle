@@ -83,11 +83,9 @@ impl Generator {
             // Between calls nothing is half done, and what is not held can be
             // told from what is.
             self.need(Need::Gc);
-            if self.uses_dom {
-                self.line("if __web::outermost() {");
-                self.line("    __rt::collect_if_needed();");
-                self.line("}");
-            } else {
+            // A page does it when any call from JavaScript ends: see
+            // `__web::leave`.
+            if !self.uses_dom {
                 self.line("__rt::collect_if_needed();");
             }
         }

@@ -2364,6 +2364,14 @@ impl __rt::Collect for Tree {               // how to let go of them
 - **Limits.** A field that is never `null` cannot be cleared, so a cycle made only
   of such fields is kept; so is any cycle through a function value or a `Chained`
   union field. The collector reads fields, so it runs only when no call is half done.
+- **Maps, sets and records** can be part of a cycle (`tests/run/cycles_maps.ts`: a
+  `Map`, a `Record` and a `Set` that hold the same children and a parent), and are
+  freed like the rest.
+- **Pages.** `__web::leave` runs the collector whenever the outermost call ends, so a
+  click, a timer or an export all count. What a listener holds is held from
+  outside, so a tree that only listeners refer to stays whole
+  (`tests/dom/cycles.ts`: 40 clicks make 484,000 cyclic objects and memory grows by
+  0.0 MB, and the held tree still reads `40 3`).
 
 ## A compiler bug worked around
 
