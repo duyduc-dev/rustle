@@ -19,3 +19,9 @@ fn a_conversion_function_needs_its_use_to_give_the_type() {
         "cannot tell the type of `value`: nothing here says it",
     );
 }
+
+#[test]
+fn unary_plus_converts_like_number() {
+    expect_accepted("function f(s: string, b: boolean, n: i32): number { return +s + +b + +n; }");
+    expect_error("const k = +[1];", "`Number` cannot convert `number[]`");
+}

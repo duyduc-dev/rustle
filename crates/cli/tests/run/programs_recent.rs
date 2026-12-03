@@ -625,3 +625,9 @@ fn number_value_matches_js() {
         "tests/run/number_value.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn unary_plus_matches_js() {
+    compare_with_js("tests/run/unary_plus.ts", "tests/run/unary_plus.cases.json");
+}

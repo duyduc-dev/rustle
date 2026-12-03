@@ -43,6 +43,13 @@ impl Lowerer {
                      `typeof value === \"string\"`",
                 ));
             }
+            // `+x` is `Number(x)`.
+            UnaryOperator::UnaryPlus => {
+                return Ok(ExprKind::NumberOp {
+                    func: crate::ast::NumberFn::Convert,
+                    args: vec![self.expression(&node.argument)?],
+                });
+            }
             UnaryOperator::UnaryNegation => UnaryOp::Negate,
             UnaryOperator::LogicalNot => UnaryOp::Not,
             UnaryOperator::BitwiseNot => UnaryOp::BitNot,

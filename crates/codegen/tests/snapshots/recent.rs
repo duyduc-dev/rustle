@@ -326,3 +326,8 @@ fn error_classes() {
 fn number_value() {
     check("tests/run/number_value.ts");
 }
+
+#[test]
+fn unary_plus() {
+    check("tests/run/unary_plus.ts");
+}

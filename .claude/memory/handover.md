@@ -131,3 +131,5 @@ one is fixed.
 **Update** (2026-12-03): M121 (`class E extends Error`: `TypeDecl::error`, `ExprKind::ErrorFrom`, `Error::from_object`/`downcast`) done. Open: a class that extends an error class, `cause`, `stack`. A pre-existing `unused_parens` rustc warning shows in generated code for `"r" + method()` in a `try` when the method throws. Next from the probe list: `Number` as a value, `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.
 
 **Update** (2026-12-03): M122 (`Number`/`String`/`Boolean` as function values: `callable_value` in `frontend/src/expressions/named_calls.rs`) done. Next from the probe list: `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.
+
+**Update** (2026-12-03): M123 (unary `+x` as `Number(x)`) done. Next from the probe list: `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.

@@ -339,6 +339,7 @@ Speed, 10 million calls in Node (a small test of each way to compute them):
 |---|---|---|
 | `Number(text)` | `text.to_number()` | the whole text must be a number; empty text is `0` |
 | `Number(flag)` | `f64::from(u8::from(flag))` | |
+| `+x` | the same as `Number(x)` | text, a boolean or a number |
 | `parseInt(text, radix)`, `parseFloat(text)` | `text.parse_int(radix)`, `text.parse_float()` | the number the text starts with; also as `Number.parseInt` |
 | `x.toFixed(digits)` | `Str::to_fixed(x, digits)` | stops if `digits` is not between 0 and 100 |
 | `x.toString()` | `Str::from(x)` | also on booleans; no radix |
