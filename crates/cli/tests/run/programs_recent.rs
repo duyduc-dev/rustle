@@ -589,3 +589,12 @@ fn update_expressions_match_js() {
         "tests/run/update_expressions.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn inline_types_match_js() {
+    compare_with_js(
+        "tests/run/inline_types.ts",
+        "tests/run/inline_types.cases.json",
+    );
+}

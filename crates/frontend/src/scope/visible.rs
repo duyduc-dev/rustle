@@ -20,6 +20,9 @@ pub(crate) struct FileScope {
     pub(crate) values: HashMap<String, String>,
     /// Interfaces, classes and `type` names.
     pub(crate) types: HashMap<String, String>,
+    /// The object types written inline: by where the literal starts, the name in
+    /// the program.
+    pub(crate) inline: HashMap<u32, String>,
     /// What other files can import, as values and as types.
     pub(crate) exported_values: HashSet<String>,
     pub(crate) exported_types: HashSet<String>,
@@ -35,6 +38,7 @@ impl FileScope {
             own: HashMap::new(),
             values: HashMap::new(),
             types: HashMap::new(),
+            inline: HashMap::new(),
             exported_values: HashSet::new(),
             exported_types: HashSet::new(),
             type_only: HashSet::new(),

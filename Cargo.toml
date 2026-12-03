@@ -14,6 +14,7 @@ ryu-js = "1.0.4"
 # oxc is pre-1.0 and its API changes between releases, so these are pinned exactly.
 oxc_allocator = "=0.160.0"
 oxc_ast = "=0.160.0"
+oxc_ast_visit = "=0.160.0"
 oxc_parser = "=0.160.0"
 oxc_span = "=0.160.0"
 oxc_syntax = "=0.160.0"

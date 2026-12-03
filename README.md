@@ -848,6 +848,21 @@ getter is not written, as in JS. Private fields are written, as in JS.
   (no text indent); with any other count the call is an error.
 - A value that contains itself stops the program, where JS throws a `TypeError`.
 
+### Object types written inline
+
+```ts
+function parse(line: string): { name: string; qty: number } | null { ... }
+interface Order { customer: { name: string; vip: boolean }; items: { sku: string }[] }
+type Shape = { kind: "circle"; r: number } | { kind: "square"; side: number };
+```
+
+An object type can be written where it is used, in parameters, results, fields, variables,
+`as`, arrow functions and unions. Each becomes an interface of a made-up name (`__Obj1`);
+two written alike (spaces and `,` or `;` do not count) are the same type, so a value can
+pass from one place to the other. Errors show the type as written. Written in another order
+it is another type, and inside a generic declaration it cannot name that declaration's type
+parameters yet.
+
 ### Assignments as values
 
 ```ts

@@ -152,6 +152,12 @@ pub(crate) struct Lowerer {
     pub(crate) switch_count: usize,
     /// The `kind` of each object type that declares one.
     pub(crate) tags: HashMap<String, String>,
+    /// The object types written inline, by their text without spaces, and the
+    /// name each has in the program.
+    pub(crate) inline_shapes: HashMap<String, String>,
+    /// The inline types not lowered yet, and those that are.
+    pub(crate) inline_to_define: Vec<String>,
+    pub(crate) inline_types: Vec<TypeDecl>,
     /// `type` names not worked out yet.
     pub(crate) pending_aliases: HashSet<String>,
     /// The generic classes and interfaces, by name in the program, with how many

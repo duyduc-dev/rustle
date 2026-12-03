@@ -172,9 +172,12 @@ impl Lowerer {
                     .error(literal.span, "only a string can be a literal type")
                     .with_help("use `number`, `i32` or `boolean`")),
             },
-            TSType::TSTypeLiteral(literal) => Err(self
-                .error(literal.span, "unsupported type")
-                .with_help("declare an interface for an object type")),
+            TSType::TSTypeLiteral(literal) => match self.file().inline.get(&literal.span.start) {
+                Some(name) => Ok(Type::Object(name.clone())),
+                None => Err(self
+                    .error(literal.span, "unsupported type")
+                    .with_help("declare an interface for an object type")),
+            },
             other => Err(self.error(other.span(), "unsupported type").with_help(
                 "the types supported so far are `number`, `i32`, `boolean`, `string`, \
                  interfaces, classes and arrays of these",

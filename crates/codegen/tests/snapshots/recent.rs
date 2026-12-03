@@ -306,3 +306,8 @@ fn loose_null() {
 fn update_expressions() {
     check("tests/run/update_expressions.ts");
 }
+
+#[test]
+fn inline_types() {
+    check("tests/run/inline_types.ts");
+}

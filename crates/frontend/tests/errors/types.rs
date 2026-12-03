@@ -13,7 +13,11 @@ fn rejects_unsupported_types() {
     );
     expect_body_error("let x: void = 1;", "unsupported type");
     expect_body_error("let x: Foo = 1;", "cannot find type `Foo`");
-    expect_body_error("let x: { a: number } = 1;", "unsupported type");
+    // An object type written inline is a type now: the checker rejects the `1`.
+    expect_body_error(
+        "let x: { (a: number): number } = 1;",
+        "interfaces can only declare properties and methods so far",
+    );
     expect_body_error("let x: i32<number> = 1;", "unsupported type");
 }
 

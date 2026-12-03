@@ -7,6 +7,7 @@ mod annotations;
 mod classes;
 mod collections;
 mod heritage;
+mod inline;
 mod objects;
 mod register;
 mod reserved;

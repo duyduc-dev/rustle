@@ -67,6 +67,10 @@ impl Lowerer {
             .flat_map(|(at, file)| file.types.iter().map(move |source| (at, source)))
             .collect();
         self.resolve_aliases(&aliases)?;
+        for (at, (program, _, _)) in trees.iter().enumerate() {
+            self.current = at;
+            self.define_inlines(program)?;
+        }
 
         // Second pass: lower the members, initial values and bodies. The
         // variables come first, since functions find all of them ready.
@@ -145,6 +149,7 @@ impl Lowerer {
         if let Some(directive) = program.directives.first() {
             return Err(self.error(directive.span, "directives are not supported"));
         }
+        self.name_inlines(program)?;
         let mut found = self.top_level(&program.body)?;
         for source in &found.types {
             self.register_type(source)?;
@@ -189,7 +194,7 @@ impl Lowerer {
 
     /// The types and functions of all the files.
     fn declared(&mut self, found: Vec<TopLevel>) -> Lowered<(Vec<TypeDecl>, Vec<Function>)> {
-        let mut types = Vec::new();
+        let mut types = std::mem::take(&mut self.inline_types);
         let mut functions = Vec::new();
         for (at, file) in found.into_iter().enumerate() {
             self.current = at;

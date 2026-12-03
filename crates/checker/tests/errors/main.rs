@@ -22,6 +22,7 @@ mod global_narrowing;
 mod implements;
 mod inference;
 mod inheritance;
+mod inline_types;
 mod instance_of;
 mod json;
 mod json_parse;

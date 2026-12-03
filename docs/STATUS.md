@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M119 object types written inline (`{ x: number }`), made into interfaces by a walk of each file (`types/inline.rs`) | done |
 | M118 `i++`, `--i`, `a = b` as values (`ExprKind::Effect`) | done |
 | M117 two missing-runtime bugs: a program that only reads `Date.now()` lacked `__rt`, and `Array.from({ length }, fn)` alone lacked `Array` | done |
 | M116 the loose `x == null` / `x != null` | done |
