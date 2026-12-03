@@ -706,3 +706,12 @@ fn code_point_at_matches_js() {
         "tests/run/code_point_at.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn object_assign_matches_js() {
+    compare_with_js(
+        "tests/run/object_assign.ts",
+        "tests/run/object_assign.cases.json",
+    );
+}

@@ -604,6 +604,7 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 | `{}`, `{ a: 1, "b-c": 2 }` | `Map::new().set(..).set(..)` | only where a `Record` is wanted |
 | `r[key]` | `get(&key)` | gives a `V \| undefined`, as TS does with `noUncheckedIndexedAccess` |
 | `r[key] = v` | `set(key, v)` | `+=` and the like are refused: write `r[k] = (r[k] ?? 0) + 1` |
+| `Object.assign({}, a, { b: 1 })` | the same as `{ ...a, b: 1 }` | only with `{}` first (a copy); `Object.assign(target, ...)` would change an existing object, so it is an error: assign the fields |
 | `Object.keys(r)`, `Object.values(r)` | `object_keys()`, `object_values()` | in JS order: keys that are array indexes (`"0"`, `"42"`) first, ascending, then the rest as added |
 
 | `for (const key in r)` | `for key in r.object_keys().iter()` | only for a `Record`; the keys are taken before the first turn, so an entry added or removed in the loop does not change it (JS may or may not visit them). The variable is a plain name, with `const` or `let`; `for ... in` over an array or a class is refused |

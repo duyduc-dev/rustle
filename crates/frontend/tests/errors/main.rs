@@ -10,6 +10,7 @@ mod error_classes;
 mod globals;
 mod modules;
 mod names;
+mod object_assign;
 mod page;
 mod reporting;
 mod statics;

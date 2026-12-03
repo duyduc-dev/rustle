@@ -376,3 +376,8 @@ fn array_fill() {
 fn code_point_at() {
     check("tests/run/code_point_at.ts");
 }
+
+#[test]
+fn object_assign() {
+    check("tests/run/object_assign.ts");
+}

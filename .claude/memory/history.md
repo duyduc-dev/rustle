@@ -116,3 +116,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok" after the pause: M130 (`toPrecision`, `toExponential`).
 - 2026-12-04: said "ok": M131 (`new Array(n).fill(value)`).
 - 2026-12-04: said "ok": M132 (`codePointAt`).
+- 2026-12-04: said "ok": M133 (`Object.assign({}, a, b)`).

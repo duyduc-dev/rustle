@@ -1,8 +1,9 @@
 //! JavaScript's `Object.keys` and `Object.values`, for a `Record`.
 
-use crate::ast::{ExprKind, ObjectViewKind};
+use crate::ast::{Expr, ExprKind, ObjectViewKind, Property};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, Expression};
+use oxc_span::GetSpan;
 
 impl Lowerer {
     /// Is this JavaScript's `Object`, not something of the same name that the
@@ -15,6 +16,50 @@ impl Lowerer {
                 && !self.has_type("Object"))
     }
 
+    /// `Object.assign({}, a, { b: 1 })`, written as `{ ...a, b: 1 }`. Copying into an
+    /// object that already exists would change it, which a literal cannot say.
+    fn object_assign(
+        &mut self,
+        callee: &js::StaticMemberExpression,
+        arguments: &[js::Argument],
+    ) -> Lowered<ExprKind> {
+        let empty = matches!(arguments.first(),
+            Some(js::Argument::ObjectExpression(object)) if object.properties.is_empty());
+        if !empty {
+            let message = "`Object.assign` is only supported with `{}` first, as in \
+                           `Object.assign({}, a, b)`: write `{ ...a, ...b }` or assign the fields";
+            return Err(self.error(callee.span, message));
+        }
+        if arguments.len() == 1 {
+            let message = "`Object.assign` needs the objects to copy: `Object.assign({}, a, b)`";
+            return Err(self.error(callee.span, message));
+        }
+        let mut properties = Vec::new();
+        for argument in &arguments[1..] {
+            let Some(source) = argument.as_expression() else {
+                return Err(self.error(callee.span, "`...` is not supported here"));
+            };
+            // A literal gives its own properties; anything else is copied from.
+            if let js::Expression::ObjectExpression(literal) = source {
+                if let ExprKind::Object(own) = self.object_literal(literal)? {
+                    properties.extend(own);
+                }
+                continue;
+            }
+            let pos = self.position(source.span());
+            let value = self.expression(source)?;
+            properties.push(Property {
+                name: "...".to_string(),
+                pos,
+                value: Expr {
+                    pos,
+                    kind: ExprKind::Spread(Box::new(value)),
+                },
+            });
+        }
+        Ok(ExprKind::Object(properties))
+    }
+
     /// `Object.name(arguments)`
     pub(crate) fn object_call(
         &mut self,
@@ -22,6 +67,9 @@ impl Lowerer {
         arguments: &[js::Argument],
     ) -> Lowered<ExprKind> {
         let name = callee.property.name.as_str();
+        if name == "assign" {
+            return self.object_assign(callee, arguments);
+        }
         let view = match name {
             "keys" => ObjectViewKind::Keys,
             "values" => ObjectViewKind::Values,
@@ -29,7 +77,7 @@ impl Lowerer {
             _ => {
                 let message = format!("`Object.{name}` is not supported");
                 return Err(self.error(callee.span, message).with_help(
-                    "`Object` has `keys`, `values` and `entries`, for a `Record`, so far",
+                    "`Object` has `keys`, `values` and `entries`, for a `Record`, and `assign({}, ...)`, so far",
                 ));
             }
         };
