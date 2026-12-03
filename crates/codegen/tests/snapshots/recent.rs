@@ -216,3 +216,8 @@ fn date_setters() {
 fn date_parts() {
     check("tests/run/date_parts.ts");
 }
+
+#[test]
+fn date_statics() {
+    check("tests/run/date_statics.ts");
+}

@@ -49,6 +49,28 @@ impl Date {
         js_sys::Date::now()
     }
 
+    /// `Date.UTC(year, month, ...)`
+    pub fn utc(parts: &[f64]) -> f64 {
+        let args = js_sys::Array::new();
+        for part in parts {
+            args.push(&JsValue::from_f64(*part));
+        }
+        let date = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("Date"));
+        let date = date.unwrap_or_default();
+        let function = js_sys::Reflect::get(&date, &JsValue::from_str("UTC")).unwrap_or_default();
+        let function: js_sys::Function = function.unchecked_into();
+        function
+            .apply(&date, &args)
+            .ok()
+            .and_then(|time| time.as_f64())
+            .unwrap_or(f64::NAN)
+    }
+
+    /// `Date.parse(text)`: `NaN` for a text that is no date.
+    pub fn parse(text: &Str) -> f64 {
+        js_sys::Date::parse(&String::from(str_to_js(text)))
+    }
+
     /// A getter, by its name in JavaScript: `getFullYear` and the like.
     pub fn number(&self, name: &str) -> f64 {
         call(&self.0, name, &[]).as_f64().unwrap_or(f64::NAN)

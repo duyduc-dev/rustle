@@ -100,6 +100,14 @@ impl Generator {
                 self.need(Need::JsRuntime);
                 format!("__js::Date::from_parts(&[{}])", self.list(parts))
             }
+            ExprKind::DateStatic { name, args } => {
+                self.need(Need::JsRuntime);
+                if name == "UTC" {
+                    format!("__js::Date::utc(&[{}])", self.list(args))
+                } else {
+                    format!("__js::Date::parse({})", self.lent(&args[0]))
+                }
+            }
             ExprKind::DateNow => {
                 self.need(Need::JsRuntime);
                 "__js::Date::now()".to_string()

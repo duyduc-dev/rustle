@@ -416,9 +416,10 @@ fn dates_have_rules() {
             "`new Date` takes nothing, milliseconds, a text, or a year and month with up to five more numbers: `new Date(0)`, `new Date(\"2020-01-31\")`, `new Date(2020, 0, 31)`",
         ),
         (
-            "const d = Date.parse(\"2020-01-01\");",
-            "`Date.now()` is the one static `Date` offers",
+            "const d = Date.foo(\"2020-01-01\");",
+            "`Date.foo` is not supported: `Date` offers `now`, `UTC` and `parse`",
         ),
+        ("const d = Date.now(1);", "`Date.now()` takes no arguments"),
     ] {
         expect_body_error(body, message);
     }

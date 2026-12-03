@@ -94,6 +94,32 @@ impl Checker {
         })
     }
 
+    /// `Date.UTC(year, month?, ...)` and `Date.parse(text)`.
+    pub(crate) fn date_static(
+        &mut self,
+        pos: Pos,
+        name: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let (full, wanted, least, most) = if name == "UTC" {
+            ("Date.UTC", Type::Number, 1, 7)
+        } else {
+            ("Date.parse", Type::String, 1, 1)
+        };
+        self.argument_range(pos, full, args.len(), least, most)?;
+        let mut checked = Vec::new();
+        for arg in args {
+            checked.push(self.expect(arg, &wanted)?);
+        }
+        Some(typed::Expr {
+            ty: Type::Number,
+            kind: typed::ExprKind::DateStatic {
+                name: name.to_string(),
+                args: checked,
+            },
+        })
+    }
+
     pub(crate) fn date_method(
         &mut self,
         pos: Pos,

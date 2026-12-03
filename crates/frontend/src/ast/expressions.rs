@@ -158,6 +158,11 @@ pub enum ExprKind {
     NewDate(Option<Box<Expr>>),
     /// `new Date(year, month, ...)`: two to seven numbers.
     NewDateParts(Vec<Expr>),
+    /// `Date.UTC(...)` or `Date.parse(text)`.
+    DateStatic {
+        name: String,
+        args: Vec<Expr>,
+    },
     /// `Date.now()`
     DateNow,
     /// `error instanceof Error` (or `RangeError`, `TypeError`).

@@ -54,10 +54,21 @@ impl Lowerer {
             && self.find("Date").is_none()
             && !self.has_type("Date")
         {
-            if member.property.name.as_str() != "now" || !node.arguments.is_empty() {
-                return Err(self.error(node.span, "`Date.now()` is the one static `Date` offers"));
-            }
-            return Ok(ExprKind::DateNow);
+            let name = member.property.name.as_str();
+            return match name {
+                "now" if node.arguments.is_empty() => Ok(ExprKind::DateNow),
+                "now" => Err(self.error(node.span, "`Date.now()` takes no arguments")),
+                "UTC" | "parse" => Ok(ExprKind::DateStatic {
+                    name: name.to_string(),
+                    args: self.arguments(&node.arguments)?,
+                }),
+                _ => {
+                    let message = format!(
+                        "`Date.{name}` is not supported: `Date` offers `now`, `UTC` and `parse`"
+                    );
+                    Err(self.error(node.span, message))
+                }
+            };
         }
         let query = match &node.callee {
             Expression::StaticMemberExpression(member) if !member.optional => {

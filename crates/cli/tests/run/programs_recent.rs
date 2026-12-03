@@ -415,3 +415,12 @@ fn date_setters_match_js() {
 fn date_parts_match_js() {
     compare_with_js("tests/run/date_parts.ts", "tests/run/date_parts.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn date_statics_match_js() {
+    compare_with_js(
+        "tests/run/date_statics.ts",
+        "tests/run/date_statics.cases.json",
+    );
+}
