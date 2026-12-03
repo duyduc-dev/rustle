@@ -53,6 +53,16 @@ pub enum ExprKind {
     },
     /// `new WeakRef(value)`
     NewWeak(Box<Expr>),
+    /// `/pattern/flags` or `new RegExp(pattern, flags)`
+    NewRegExp {
+        pattern: Box<Expr>,
+        flags: Option<Box<Expr>>,
+    },
+    /// `regexp.test(text)`
+    RegExpTest {
+        regexp: Box<Expr>,
+        text: Box<Expr>,
+    },
     /// `weak.deref()`: the target if something still holds it.
     DerefWeak(Box<Expr>),
     /// `left || right` as a value. If `left` counts as true, the value is

@@ -66,6 +66,10 @@ impl Generator {
                 let members = unions::members_of(ty).expect("a union");
                 return self.union_type(&members);
             }
+            Type::RegExp => {
+                self.need(Need::JsRuntime);
+                "__js::RegExp"
+            }
             Type::Error => {
                 self.need(Need::Error);
                 "Error"

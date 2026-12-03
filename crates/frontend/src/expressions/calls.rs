@@ -35,6 +35,13 @@ impl Lowerer {
             }
             _ => {}
         }
+        if let Expression::Identifier(id) = &node.callee
+            && id.name.as_str() == "RegExp"
+            && self.find("RegExp").is_none()
+            && !self.has_type("RegExp")
+        {
+            return Err(self.error(node.span, "`RegExp` is a class: write `new RegExp(...)`"));
+        }
         let query = match &node.callee {
             Expression::StaticMemberExpression(member) if !member.optional => {
                 query_method(member.property.name.as_str()).map(|all| (member, all))

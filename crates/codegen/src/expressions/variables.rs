@@ -18,6 +18,7 @@ impl Generator {
             | Type::Map(..)
             | Type::Record(..)
             | Type::WeakRef(_)
+            | Type::RegExp
             | Type::Set(_)
             | Type::Element
             | Type::Input

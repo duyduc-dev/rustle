@@ -15,6 +15,11 @@ impl Generator {
         if method == StringMethod::LocaleCompare {
             return self.locale_compare_text(&object, &args[0]);
         }
+        if let Some(function) = regexp_function(method) {
+            self.need(Need::JsRuntime);
+            let rest: Vec<String> = args.iter().map(|arg| self.lent(arg)).collect();
+            return format!("__js::{function}(&{object}, {})", rest.join(", "));
+        }
         let values: Vec<String> = args
             .iter()
             .map(|arg| match arg.ty {
@@ -33,6 +38,18 @@ impl Generator {
         let other = self.borrowed(other);
         format!("__js::locale_compare(&{object}, &{other})")
     }
+}
+
+/// The function of `__js` for a method that takes a regular expression.
+fn regexp_function(method: StringMethod) -> Option<&'static str> {
+    Some(match method {
+        StringMethod::ReplaceRegExp => "replace_regexp",
+        StringMethod::ReplaceAllRegExp => "replace_all_regexp",
+        StringMethod::SplitRegExp => "split_regexp",
+        StringMethod::Match => "match_regexp",
+        StringMethod::Search => "search_regexp",
+        _ => return None,
+    })
 }
 
 /// The method of `Str`. Some have a second form for an optional argument.
@@ -61,6 +78,9 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         CharCodeAt => return "char_code_at",
         LocaleCompare => unreachable!("written as a function"),
         Characters => return "characters",
+        ReplaceRegExp | ReplaceAllRegExp | SplitRegExp | Match | Search => {
+            unreachable!("written as a function")
+        }
     };
     if count == 1 { short } else { long }
 }

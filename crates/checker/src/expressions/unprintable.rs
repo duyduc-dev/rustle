@@ -10,6 +10,7 @@ impl Checker {
         match ty {
             Type::WeakRef(_) => Some("WeakRef"),
             Type::Error => Some("Error"),
+            Type::RegExp => Some("RegExp"),
             Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Set(inner) => {
                 self.unprintable(inner, seen)
             }

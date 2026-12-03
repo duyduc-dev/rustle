@@ -813,6 +813,22 @@ getter is not written, as in JS. Private fields are written, as in JS.
   (no text indent); with any other count the call is an error.
 - A value that contains itself stops the program, where JS throws a `TypeError`.
 
+### Regular expressions
+
+```ts
+const word = /^[a-z]+\d*$/i;                  // or new RegExp(pattern, "i")
+word.test(text);                              // boolean
+text.replace(/o/g, "0");  text.replaceAll(/a/g, "b");  text.split(/\s*,\s*/);
+text.match(/\d+/g);   // string[] | null      text.search(/b+/);   // i32, -1 if none
+```
+
+The host's own `RegExp` does the work, so flags, groups (`$1`, `$<name>`, `$&`), lookbehind and
+the `g` state (`lastIndex`) are JavaScript's. A `RegExp` is a reference, as in JS: a copy
+shares the same `lastIndex`. Differences: a group that took no part in `match` is `""` here
+(JS: `undefined`); a bad pattern from `new RegExp(text)` stops the program (JS throws a
+`SyntaxError` that `try` could catch). Not yet: `exec`, `matchAll`, `lastIndex`, `source`,
+`flags`, a function as the replacement, printing a `RegExp` and comparing two with `===`.
+
 ### `JSON.parse`
 
 ```ts

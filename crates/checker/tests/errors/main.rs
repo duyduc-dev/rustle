@@ -29,6 +29,7 @@ mod page;
 mod page_more;
 mod readonly;
 mod records;
+mod regexp;
 mod strings_arrays;
 mod strings_arrays_more;
 mod text_narrowing;

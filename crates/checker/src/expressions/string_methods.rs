@@ -10,7 +10,7 @@ use tsrs_frontend::ast::{self, Pos, Type};
 const METHODS: &str = "strings support `slice`, `substring`, `charAt`, `at`, `indexOf`, \
      `lastIndexOf`, `includes`, `startsWith`, `endsWith`, `split`, `trim`, `trimStart`, \
      `trimEnd`, `toUpperCase`, `toLowerCase`, `replace`, `replaceAll`, `repeat`, `padStart`, \
-     `padEnd`, `charCodeAt` and `localeCompare` so far";
+     `padEnd`, `charCodeAt`, `localeCompare`, `match` and `search` so far";
 
 /// What an argument must be.
 #[derive(Clone, Copy)]
@@ -54,6 +54,8 @@ fn signature(name: &str) -> Option<Signature> {
         "charAt" => (Method::CharAt, &[Number][..], 1, Type::String),
         "substring" => (Method::Substring, &[Number, Number][..], 1, Type::String),
         "lastIndexOf" => search(Method::LastIndexOf, Type::I32),
+        // Only with a regular expression; `string_regexp_call` handles those.
+        "match" | "search" => return None,
         _ => return None,
     })
 }
@@ -71,6 +73,9 @@ impl Checker {
         name: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        if let Some(result) = self.string_regexp_call(pos, &object, name, args) {
+            return result;
+        }
         let Some((method, takes, required, ty)) = signature(name) else {
             let message = format!("method `{name}` is not supported on `string`");
             return self.fail_with_help(pos, message, METHODS);

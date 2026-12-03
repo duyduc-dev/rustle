@@ -63,3 +63,4 @@ one is fixed.
 
 **Update** (2026-12-03): M89 (`JSON.parse` typed by the wanted type, checked at run time: `checker/expressions/json_parse.rs`, `codegen/console/json.rs`, `rt-console/json.rs`, a thrower with `SyntaxError`/`TypeError`) done. Next: regular expressions, `async`; open: `JSON.parse` of unions/tuples/enums, `instanceof` on interfaces, `abstract`.
 
+**Update** (2026-12-03): M90 (regular expressions on the host `RegExp`: `rt-js/regexp.rs`, `checker/expressions/regexp.rs`, `frontend/expressions/regexp.rs`) done. Next: `async`; open: `exec`, `matchAll`, `lastIndex`, replacement functions, catching a bad pattern.

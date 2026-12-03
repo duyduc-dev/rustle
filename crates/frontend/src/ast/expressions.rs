@@ -149,6 +149,11 @@ pub enum ExprKind {
         class: String,
         message: Box<Expr>,
     },
+    /// `/pattern/flags`, or `new RegExp(pattern, flags)`.
+    NewRegExp {
+        pattern: Box<Expr>,
+        flags: Option<Box<Expr>>,
+    },
     /// `error instanceof Error` (or `RangeError`, `TypeError`).
     InstanceOf {
         value: Box<Expr>,

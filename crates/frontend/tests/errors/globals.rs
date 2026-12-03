@@ -381,3 +381,24 @@ fn json_has_rules() {
         expect_body_error(body, message);
     }
 }
+
+#[test]
+fn regular_expressions_have_rules() {
+    use super::expect_body_error;
+    for (body, message) in [
+        (
+            "const r = new RegExp();",
+            "`new RegExp` takes a pattern and, optionally, flags: `new RegExp(\"a\", \"g\")`",
+        ),
+        (
+            "const r = new RegExp(\"a\", \"g\", \"i\");",
+            "`new RegExp` takes a pattern and, optionally, flags: `new RegExp(\"a\", \"g\")`",
+        ),
+        (
+            "const r = RegExp(\"a\");",
+            "`RegExp` is a class: write `new RegExp(...)`",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}

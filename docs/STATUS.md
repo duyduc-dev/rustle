@@ -97,6 +97,7 @@ Last updated 2026-12-02.
 | M86 interface `extends`: parents' members, supertraits, literals and writes through trait objects | done |
 | M87 class `extends`: `super(...)`, `super.m()`, overriding, `protected`; a base class is also an interface | done |
 | M88 `JSON.stringify` (value, or value `null` indent), through the console copier | done |
+| M90 regular expressions (`RegExp`, `test`, `replace`, `replaceAll`, `split`, `match`, `search`), through the host | done |
 | M89 `JSON.parse` typed by the declared type, checked, with catchable `SyntaxError` and `TypeError` | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |

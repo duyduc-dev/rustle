@@ -1,0 +1,143 @@
+//! `RegExp`: `test`, and the methods of strings that take one.
+
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed::{self, StringMethod};
+use tsrs_frontend::ast::{self, Access, ExprKind, Nothing, Pos, Type};
+
+const HELP: &str = "a `RegExp` offers `test` so far";
+
+impl Checker {
+    /// `/a/g` and `new RegExp(pattern, flags)`: both texts.
+    pub(crate) fn new_regexp(
+        &mut self,
+        pattern: &ast::Expr,
+        flags: Option<&ast::Expr>,
+    ) -> Option<typed::Expr> {
+        let pattern = self.expect(pattern, &Type::String);
+        let flags = flags.map(|flags| self.expect(flags, &Type::String));
+        let flags = match flags {
+            Some(flags) => Some(Box::new(flags?)),
+            None => None,
+        };
+        Some(typed::Expr {
+            ty: Type::RegExp,
+            kind: typed::ExprKind::NewRegExp {
+                pattern: Box::new(pattern?),
+                flags,
+            },
+        })
+    }
+
+    pub(crate) fn regexp_method(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        name: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        if name != "test" {
+            let message = format!("method `{name}` is not supported on `RegExp`");
+            return self.fail_with_help(pos, message, HELP);
+        }
+        self.argument_range(pos, name, args.len(), 1, 1)?;
+        let text = self.expect(&args[0], &Type::String)?;
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::RegExpTest {
+                regexp: Box::new(object),
+                text: Box::new(text),
+            },
+        })
+    }
+
+    /// `text.replace(/a/g, "b")` and the others that take a regular expression.
+    /// `None` if the first argument is not one, and the ordinary rules apply.
+    pub(crate) fn string_regexp_call(
+        &mut self,
+        pos: Pos,
+        object: &typed::Expr,
+        name: &str,
+        args: &[ast::Expr],
+    ) -> Option<Option<typed::Expr>> {
+        let (method, count, ty) = match name {
+            "replace" => (StringMethod::ReplaceRegExp, 2, Type::String),
+            "replaceAll" => (StringMethod::ReplaceAllRegExp, 2, Type::String),
+            "split" => (
+                StringMethod::SplitRegExp,
+                1,
+                Type::Array(Box::new(Type::String), Access::Full),
+            ),
+            "match" => (
+                StringMethod::Match,
+                1,
+                Type::Nullable(
+                    Box::new(Type::Array(Box::new(Type::String), Access::Full)),
+                    Nothing::Null,
+                ),
+            ),
+            "search" => (StringMethod::Search, 1, Type::I32),
+            _ => return None,
+        };
+        let first = args.first()?;
+        let probe = matches!(
+            first.kind,
+            ExprKind::NewRegExp { .. }
+                | ExprKind::Variable { .. }
+                | ExprKind::Member { .. }
+                | ExprKind::Global(_)
+        );
+        // `match` and `search` have nothing but a regular expression to take.
+        if !probe && !matches!(name, "match" | "search") {
+            return None;
+        }
+        let Some(regexp) = self.value(first, None) else {
+            return Some(None);
+        };
+        if regexp.ty != Type::RegExp {
+            if matches!(name, "match" | "search") {
+                let found = type_name(&regexp.ty);
+                return Some(self.fail(first.pos, format!("expected `RegExp`, found `{found}`")));
+            }
+            return None;
+        }
+        if name == "replaceAll" && lacks_global_flag(first) {
+            let message = "`replaceAll` needs a regular expression with the `g` flag";
+            return Some(self.fail(first.pos, message.to_string()));
+        }
+        let _ = object;
+        if self
+            .argument_range(pos, name, args.len(), count, count)
+            .is_none()
+        {
+            return Some(None);
+        }
+        let mut checked = vec![regexp];
+        if count == 2 {
+            let Some(with) = self.expect(&args[1], &Type::String) else {
+                return Some(None);
+            };
+            checked.push(with);
+        }
+        Some(Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::StringCall {
+                object: Box::new(object.clone()),
+                method,
+                args: checked,
+            },
+        }))
+    }
+}
+
+/// Is this a literal whose flags are known, and `g` is not among them?
+fn lacks_global_flag(expr: &ast::Expr) -> bool {
+    let ExprKind::NewRegExp { flags, .. } = &expr.kind else {
+        return false;
+    };
+    match flags.as_deref().map(|flags| &flags.kind) {
+        None => true,
+        Some(ExprKind::String(units)) => !units.contains(&u16::from(b'g')),
+        Some(_) => false,
+    }
+}

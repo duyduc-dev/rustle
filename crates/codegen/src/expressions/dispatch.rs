@@ -86,6 +86,20 @@ impl Generator {
                     call
                 }
             }
+            ExprKind::NewRegExp { pattern, flags } => {
+                self.need(Need::JsRuntime);
+                match flags {
+                    Some(flags) => format!(
+                        "__js::RegExp::with_flags({}, {})",
+                        self.lent(pattern),
+                        self.lent(flags)
+                    ),
+                    None => format!("__js::RegExp::new({})", self.lent(pattern)),
+                }
+            }
+            ExprKind::RegExpTest { regexp, text } => {
+                format!("{}.test({})", self.borrowed(regexp), self.lent(text))
+            }
             ExprKind::NewError { class, message } => {
                 self.need(Need::Error);
                 format!("Error::new({class:?}, {})", self.whole(message))

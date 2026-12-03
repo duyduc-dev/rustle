@@ -1,0 +1,116 @@
+//! `RegExp`: the host's own, so that every answer is JavaScript's. A value is a
+//! reference, as in JS: a copy shares the same object and its `lastIndex`.
+
+use super::strings::{str_from_js, str_to_js};
+use crate::__rt::{Array, Str};
+use std::rc::Rc;
+use wasm_bindgen::{JsCast, JsValue};
+
+#[derive(Clone)]
+pub struct RegExp(Rc<JsValue>);
+
+/// `target.name(...args)`, through the host.
+fn call(target: &JsValue, name: &str, args: &[JsValue]) -> JsValue {
+    // `Reflect.get` refuses a text, so its methods come from `String.prototype`.
+    let holder = if target.is_string() {
+        let string = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("String"));
+        js_sys::Reflect::get(&string.unwrap_or_default(), &JsValue::from_str("prototype"))
+            .unwrap_or_default()
+    } else {
+        target.clone()
+    };
+    let method = js_sys::Reflect::get(&holder, &JsValue::from_str(name)).unwrap_or_default();
+    let method: js_sys::Function = method.unchecked_into();
+    let list = js_sys::Array::new();
+    for arg in args {
+        list.push(arg);
+    }
+    match method.apply(target, &list) {
+        Ok(value) => value,
+        Err(error) => panic!("{}", describe(&error)),
+    }
+}
+
+/// What the host threw, as text: `SyntaxError: Invalid regular expression: ...`.
+fn describe(error: &JsValue) -> String {
+    match error.dyn_ref::<js_sys::Error>() {
+        Some(error) => format!("{}: {}", error.name(), error.message()),
+        None => "a regular expression failed".to_string(),
+    }
+}
+
+/// A string of the host, from something that is one.
+fn text(value: &JsValue) -> Str {
+    match value.dyn_ref::<js_sys::JsString>() {
+        Some(text) => str_from_js(text.clone()),
+        None => Str::new(""),
+    }
+}
+
+impl RegExp {
+    pub fn new(pattern: &Str) -> RegExp {
+        RegExp::build(&[str_to_js(pattern).into()])
+    }
+
+    pub fn with_flags(pattern: &Str, flags: &Str) -> RegExp {
+        RegExp::build(&[str_to_js(pattern).into(), str_to_js(flags).into()])
+    }
+
+    fn build(args: &[JsValue]) -> RegExp {
+        let constructor = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("RegExp"))
+            .unwrap_or_default();
+        let constructor: js_sys::Function = constructor.unchecked_into();
+        let list = js_sys::Array::new();
+        for arg in args {
+            list.push(arg);
+        }
+        match js_sys::Reflect::construct(&constructor, &list) {
+            Ok(made) => RegExp(Rc::new(made)),
+            Err(error) => panic!("{}", describe(&error)),
+        }
+    }
+
+    pub fn test(&self, value: &Str) -> bool {
+        call(&self.0, "test", &[str_to_js(value).into()])
+            .as_bool()
+            .unwrap_or(false)
+    }
+}
+
+/// `text.replace(regexp, with)`
+pub fn replace_regexp(value: &Str, regexp: &RegExp, with: &Str) -> Str {
+    let args = [(*regexp.0).clone(), str_to_js(with).into()];
+    text(&call(&str_to_js(value), "replace", &args))
+}
+
+/// `text.replaceAll(regexp, with)`
+pub fn replace_all_regexp(value: &Str, regexp: &RegExp, with: &Str) -> Str {
+    let args = [(*regexp.0).clone(), str_to_js(with).into()];
+    text(&call(&str_to_js(value), "replaceAll", &args))
+}
+
+/// `text.split(regexp)`
+pub fn split_regexp(value: &Str, regexp: &RegExp) -> Array<Str> {
+    let parts = call(&str_to_js(value), "split", &[(*regexp.0).clone()]);
+    let parts: js_sys::Array = parts.unchecked_into();
+    Array::from_vec(parts.iter().map(|part| text(&part)).collect())
+}
+
+/// `text.match(regexp)`: the matches (with `g`) or the match and its groups. A
+/// group that took no part is an empty text here; JS has `undefined` there.
+pub fn match_regexp(value: &Str, regexp: &RegExp) -> Option<Array<Str>> {
+    let found = call(&str_to_js(value), "match", &[(*regexp.0).clone()]);
+    if found.is_null() {
+        return None;
+    }
+    let found: js_sys::Array = found.unchecked_into();
+    Some(Array::from_vec(
+        found.iter().map(|part| text(&part)).collect(),
+    ))
+}
+
+/// `text.search(regexp)`
+pub fn search_regexp(value: &Str, regexp: &RegExp) -> i32 {
+    let at = call(&str_to_js(value), "search", &[(*regexp.0).clone()]);
+    at.as_f64().unwrap_or(-1.0) as i32
+}

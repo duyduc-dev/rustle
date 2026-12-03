@@ -43,6 +43,7 @@ pub(crate) fn map_type(ty: &Type, leaf: &mut dyn FnMut(Type) -> Type) -> Type {
         | Type::KeyboardEvent
         | Type::SubmitEvent
         | Type::Error
+        | Type::RegExp
         | Type::Enum(_)
         | Type::Void => ty.clone(),
     };
@@ -178,6 +179,7 @@ impl Retype<'_> {
             | ExprKind::ObjectView { object: inner, .. }
             | ExprKind::EnumName { index: inner, .. }
             | ExprKind::NewError { message: inner, .. }
+            | ExprKind::NewRegExp { pattern: inner, .. }
             | ExprKind::InstanceOf { value: inner, .. }
             | ExprKind::Unary { operand: inner, .. } => self.expr(inner),
             ExprKind::Coalesce { left, right } | ExprKind::Binary { left, right, .. } => {

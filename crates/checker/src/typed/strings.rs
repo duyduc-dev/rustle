@@ -14,6 +14,12 @@ pub enum StringMethod {
     ToLowerCase,
     Replace,
     ReplaceAll,
+    /// The same, `split`, `match` and `search`, with a regular expression.
+    ReplaceRegExp,
+    ReplaceAllRegExp,
+    SplitRegExp,
+    Match,
+    Search,
     Repeat,
     PadStart,
     PadEnd,

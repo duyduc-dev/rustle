@@ -77,6 +77,7 @@ pub(crate) const BUILT_IN_TYPES: &[&str] = &[
     "Error",
     "RangeError",
     "TypeError",
+    "RegExp",
     "HTMLElement",
     "HTMLInputElement",
     "KeyboardEvent",

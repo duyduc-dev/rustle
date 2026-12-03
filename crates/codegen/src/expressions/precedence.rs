@@ -115,6 +115,8 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::Present(_)
         | ExprKind::NewWeak(_)
         | ExprKind::NewError { .. }
+        | ExprKind::NewRegExp { .. }
+        | ExprKind::RegExpTest { .. }
         | ExprKind::ErrorPart { .. }
         | ExprKind::InstanceOf { .. }
         | ExprKind::EnumName { .. }

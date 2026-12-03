@@ -93,6 +93,8 @@ pub enum Type {
     WeakRef(Box<Type>),
     /// `Error`, `RangeError` and `TypeError`: an error that can be thrown.
     Error,
+    /// `RegExp`: the host's own regular expression, shared by reference.
+    RegExp,
     /// An `enum`, by its name in the program: numbers, or texts, that have names.
     Enum(String),
     /// `Set<T>`

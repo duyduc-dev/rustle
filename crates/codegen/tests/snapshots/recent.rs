@@ -181,3 +181,8 @@ fn json_stringify() {
 fn json_parse() {
     check("tests/run/json_parse.ts");
 }
+
+#[test]
+fn regexp() {
+    check("tests/run/regexp.ts");
+}

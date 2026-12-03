@@ -9,8 +9,10 @@
 
 mod arrays;
 mod items;
+mod regexp;
 mod strings;
 
 pub use arrays::*;
 pub use items::*;
+pub use regexp::*;
 pub use strings::*;

@@ -27,6 +27,7 @@ mod optional;
 mod or_value;
 mod record_literal;
 mod records;
+mod regexp;
 mod string_methods;
 mod text;
 mod text_comparisons;

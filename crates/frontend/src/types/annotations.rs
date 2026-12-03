@@ -100,6 +100,13 @@ impl Lowerer {
                 Ok(Type::Error)
             }
             TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_none()
+                    && is_named(reference, "RegExp")
+                    && !self.has_type("RegExp") =>
+            {
+                Ok(Type::RegExp)
+            }
+            TSType::TSTypeReference(reference)
                 if is_named(reference, "WeakRef") && !self.has_type("WeakRef") =>
             {
                 self.weak_type(reference.span, reference.type_arguments.as_deref())

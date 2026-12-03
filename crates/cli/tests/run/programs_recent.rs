@@ -361,3 +361,9 @@ fn json_parse_errors_match_js() {
         "tests/run/json_parse_errors.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn regexp_match_js() {
+    compare_with_js("tests/run/regexp.ts", "tests/run/regexp.cases.json");
+}

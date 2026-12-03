@@ -102,6 +102,7 @@ impl Rewrite<'_> {
             | ExprKind::ObjectView { object: inner, .. }
             | ExprKind::EnumName { index: inner, .. }
             | ExprKind::NewError { message: inner, .. }
+            | ExprKind::NewRegExp { pattern: inner, .. }
             | ExprKind::InstanceOf { value: inner, .. }
             | ExprKind::As { value: inner, .. }
             | ExprKind::NewWeak { value: inner, .. }

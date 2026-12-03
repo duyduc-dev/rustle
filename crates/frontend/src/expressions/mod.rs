@@ -21,6 +21,7 @@ mod operator_kinds;
 mod operators;
 mod optional;
 mod queries;
+mod regexp;
 mod statics;
 mod unsupported;
 

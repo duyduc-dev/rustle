@@ -1,0 +1,183 @@
+{
+ "calls": {
+  "tests": [
+   [
+    "abc"
+   ],
+   [
+    "abc123"
+   ],
+   [
+    "123"
+   ],
+   [
+    "ABC9"
+   ],
+   [
+    ""
+   ]
+  ],
+  "replaced": [
+   [
+    "foo boo"
+   ],
+   [
+    "hello world"
+   ],
+   [
+    "axe"
+   ],
+   [
+    ""
+   ]
+  ],
+  "replacedAll": [
+   [
+    "banana"
+   ],
+   [
+    "xyz"
+   ]
+  ],
+  "splitting": [
+   [
+    "a, b ,c"
+   ],
+   [
+    "abc"
+   ],
+   [
+    ""
+   ],
+   [
+    " , "
+   ]
+  ],
+  "wordCount": [
+   [
+    "  one two\tthree\n"
+   ],
+   [
+    ""
+   ],
+   [
+    "x"
+   ]
+  ],
+  "allMatches": [
+   [
+    "a1b22c333"
+   ],
+   [
+    "abc"
+   ],
+   [
+    ""
+   ]
+  ],
+  "firstMatch": [
+   [
+    "tel 12-345 x"
+   ],
+   [
+    "none here"
+   ],
+   [
+    "1-2 3-4"
+   ]
+  ],
+  "searching": [
+   [
+    "aabbc"
+   ],
+   [
+    "xyz"
+   ],
+   [
+    "b"
+   ]
+  ],
+  "sticky": [
+   [
+    "a"
+   ],
+   [
+    "aaa"
+   ],
+   [
+    "b"
+   ]
+  ],
+  "sharedState": [
+   [
+    "a"
+   ],
+   [
+    "aa"
+   ]
+  ],
+  "dynamic": [
+   [
+    "^a.c$",
+    "abc"
+   ],
+   [
+    "^a.c$",
+    "abcd"
+   ],
+   [
+    "x*",
+    ""
+   ]
+  ],
+  "flagged": [
+   [
+    "Hello"
+   ],
+   [
+    "a\nb\nc"
+   ],
+   [
+    "a\nb"
+   ],
+   [
+    "nothing"
+   ]
+  ],
+  "unicode": [
+   [
+    "x\ud83d\ude00y"
+   ],
+   [
+    "abc"
+   ]
+  ],
+  "inObjects": [
+   [
+    "aaa"
+   ],
+   [
+    "b"
+   ]
+  ],
+  "trimmed": [
+   [
+    "  a b  "
+   ],
+   [
+    "x"
+   ],
+   [
+    "   "
+   ]
+  ]
+ },
+ "stops": {
+  "dynamic": [
+   [
+    "[",
+    "a"
+   ]
+  ]
+ }
+}

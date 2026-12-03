@@ -78,6 +78,10 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
             std::iter::once(&**object).chain(args).collect()
         }
         ExprKind::Binary { left, right, .. } => vec![left, right],
+        ExprKind::RegExpTest { regexp, text } => vec![regexp, text],
+        ExprKind::NewRegExp { pattern, flags } => std::iter::once(&**pattern)
+            .chain(flags.as_deref())
+            .collect(),
         ExprKind::CharAt { object, index } | ExprKind::ElementAt { object, index } => {
             vec![object, index]
         }
