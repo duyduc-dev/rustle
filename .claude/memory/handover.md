@@ -48,7 +48,6 @@ one is fixed.
 
 **Update** (2026-12-03): M82 (tuples) done. Next in the plan: generics, then `extends`/`implements` with methods in interfaces (Rust traits; explain them to the author first), `JSON`, regular expressions, `async`.
 
-
 **Update** (2026-12-03): M83 (generic functions, by copying: `ast::instance`, `checker/expressions/generics.rs`) done. Next: M84 generic classes and interfaces (`Stack<T>`, `Box<T>`: instantiate a type declaration per set of types, in the frontend where annotations are resolved; `value_type` is `&self`, so the table of types needs interior mutability or a pre-pass that finds every `Name<Args>`), then `extends`/`implements` (Rust traits), `JSON`, regular expressions, `async`.
 
 **Update** (2026-12-03): M84 (generic classes and interfaces: `ast::Generics`, `ast::Retype`, `Type::Applied`) done. Next in the plan: `extends`/`implements` with methods in interfaces (Rust traits; explain them to the author first), then `JSON`, regular expressions, `async`. Open: `new Box(1)` without the types written, generic methods, constraints.
@@ -128,3 +127,5 @@ one is fixed.
 **Update** (2026-12-03): M119 (object types written inline: `frontend/src/types/inline.rs`, dependency `oxc_ast_visit`) done. Next from the probe list: `sort()` without a comparator, `class E extends Error`, `Number` as a value, `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.
 
 **Update** (2026-12-03): M120 (`sort()` without a comparison: `ListMethod::SortDefault`, `Array::sort_by_text`) done. Next from the probe list: `class E extends Error`, `Number` as a value, `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`. The `cycles_are_freed` test can fail once in a full run (a `wasm-opt` race between parallel builds): run it alone.
+
+**Update** (2026-12-03): M121 (`class E extends Error`: `TypeDecl::error`, `ExprKind::ErrorFrom`, `Error::from_object`/`downcast`) done. Open: a class that extends an error class, `cause`, `stack`. A pre-existing `unused_parens` rustc warning shows in generated code for `"r" + method()` in a `try` when the method throws. Next from the probe list: `Number` as a value, `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.

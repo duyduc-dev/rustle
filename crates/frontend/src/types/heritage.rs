@@ -33,6 +33,14 @@ impl Lowerer {
                 ));
             };
             let written = base.name.as_str();
+            // `Error` and its two kinds, unless the program declares its own.
+            if crate::types::ERRORS.contains(&written) && self.type_named(written).is_none() {
+                if heritage.type_arguments.is_some() {
+                    return Err(self.error(class.span, "`Error` is not generic"));
+                }
+                self.error_classes.insert(child, written.to_string());
+                continue;
+            }
             let Some(parent) = self.type_named(written).map(str::to_string) else {
                 return Err(self.error(base.span, format!("cannot find type `{written}`")));
             };
@@ -50,10 +58,20 @@ impl Lowerer {
                 return Err(self.error(base.span, message));
             }
             self.superclass.insert(child.clone(), parent.clone());
-            found.push((child, class.span, id.name.to_string()));
+            found.push((child, class.span, id.name.to_string(), written.to_string()));
             self.bases.insert(parent);
         }
-        for (child, span, written) in found {
+        for (child, span, written, base) in found {
+            if self
+                .error_classes
+                .contains_key(self.superclass[&child].as_str())
+            {
+                let message = format!(
+                    "class `{written}` cannot extend `{base}`: extending a class that extends \
+                     `Error` is not supported yet"
+                );
+                return Err(self.error(span, message));
+            }
             let mut at = &child;
             while let Some(parent) = self.superclass.get(at) {
                 if *parent == child {

@@ -100,7 +100,9 @@ pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
         }
     }
     // An interface or base class that a check has shown to be one class of it.
-    if let (Type::Object(_), 1, Some(Kind::Instance(to))) = (inner, kinds.len(), kinds.first()) {
+    if let (Type::Object(_) | Type::Error, 1, Some(Kind::Instance(to))) =
+        (inner, kinds.len(), kinds.first())
+    {
         return Type::Object(to.clone());
     }
     let possible = |ty: &Type| !kinds_of(ty).is_disjoint(kinds);

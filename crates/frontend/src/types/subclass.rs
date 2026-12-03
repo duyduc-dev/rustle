@@ -6,6 +6,7 @@
 //! for an `Animal` is the interface `Animal`, which every class that extends it
 //! implements (see `implements`).
 
+use crate::ast::AssignOp;
 use crate::ast::rewrite::Rewrite;
 use crate::ast::{
     Annotation, Expr, ExprKind, Field, Method, Stmt, StmtKind, Type, TypeDecl, TypeKind, type_name,
@@ -201,6 +202,7 @@ impl Lowerer {
             parents: parent.map(str::to_string).into_iter().collect(),
             implements: Vec::new(),
             implementors: Vec::new(),
+            error: None,
             name: name.to_string(),
             kind: TypeKind::Interface,
             tag: None,
@@ -259,6 +261,13 @@ impl Lowerer {
         out: &mut Vec<Stmt>,
     ) -> Lowered<()> {
         let Some(parent) = self.base_of_current.clone() else {
+            if self
+                .current_class
+                .as_ref()
+                .is_some_and(|class| self.error_classes.contains_key(class))
+            {
+                return self.error_super_call(node, first, out);
+            }
             let message = "`super` can only be used in a class that extends another";
             return Err(self.error(node.span, message));
         };
@@ -322,6 +331,41 @@ impl Lowerer {
         self.captured.extend(constructor.captured.iter().copied());
         self.assigned_by_closures
             .extend(constructor.assigned_by_closures.iter().copied());
+        Ok(())
+    }
+
+    /// `super(message);` of a class that extends `Error`: it sets `message`.
+    fn error_super_call(
+        &mut self,
+        node: &js::CallExpression,
+        first: bool,
+        out: &mut Vec<Stmt>,
+    ) -> Lowered<()> {
+        if !first {
+            let message = "`super(...)` can only be the first statement of a constructor";
+            return Err(self.error(node.span, message));
+        }
+        if node.arguments.len() > 1 {
+            let message = "`super(...)` of a class that extends `Error` takes the message only";
+            return Err(self.error(node.span, message));
+        }
+        self.super_done = true;
+        let args = self.arguments(&node.arguments)?;
+        if let Some(value) = args.into_iter().next() {
+            let pos = value.pos;
+            out.push(Stmt {
+                pos,
+                kind: StmtKind::AssignField {
+                    object: Expr {
+                        pos,
+                        kind: ExprKind::This,
+                    },
+                    field: "message".to_string(),
+                    op: AssignOp::Set,
+                    value,
+                },
+            });
+        }
         Ok(())
     }
 

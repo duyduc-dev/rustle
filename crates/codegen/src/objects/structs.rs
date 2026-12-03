@@ -4,7 +4,7 @@ use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
 use crate::recursion::CyclicTypes;
-use tsrs_checker::typed::{Field, Nothing, Type, TypeDecl};
+use tsrs_checker::typed::{Expr, ExprKind, Field, Nothing, Type, TypeDecl};
 
 /// The Rust name of a method. A few names must change:
 ///
@@ -65,6 +65,9 @@ impl Generator {
         for method in &declaration.methods {
             self.line("");
             self.member(owner, method, &method_name(&method.name), true);
+        }
+        if let Some(base) = &declaration.error {
+            self.error_conversion(declaration, base);
         }
         self.depth -= 1;
         self.line("}");
@@ -132,6 +135,38 @@ impl Generator {
         }
         self.depth -= 1;
         self.line("}");
+        self.depth -= 1;
+        self.line("}");
+    }
+}
+
+impl Generator {
+    /// `__to_error`: the `Error` that holds this object, which `throw` throws. Its
+    /// `name` and `message` are those of the object when it is thrown.
+    fn error_conversion(&mut self, declaration: &TypeDecl, base: &str) {
+        self.need(Need::Error);
+        let this = Expr {
+            ty: Type::Object(declaration.name.clone()),
+            kind: ExprKind::This,
+        };
+        let mut read = |field: &str| {
+            let field = Expr {
+                ty: Type::String,
+                kind: ExprKind::Field {
+                    object: Box::new(this.clone()),
+                    field: field.to_string(),
+                },
+            };
+            self.expression(&field)
+        };
+        let name = read("name");
+        let message = read("message");
+        self.line("");
+        self.line("fn __to_error(self: &Rc<Self>) -> Error {");
+        self.depth += 1;
+        self.line(&format!(
+            "Error::from_object({base:?}, {name}, {message}, self.clone())"
+        ));
         self.depth -= 1;
         self.line("}");
     }

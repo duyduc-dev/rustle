@@ -36,6 +36,14 @@ impl Generator {
 
     /// `__cast_Animal_Dog(&a).is_some()`
     pub(crate) fn is_instance_text(&mut self, value: &Expr, class: &str) -> String {
+        // An `Error` that holds an object of the class?
+        if value.ty == Type::Error {
+            return format!(
+                "{}.downcast::<{}>().is_some()",
+                self.borrowed(value),
+                rust_name(class)
+            );
+        }
         let (Type::Object(interface), nullable) = subject(&value.ty) else {
             unreachable!("the checker allows only interfaces");
         };
@@ -50,6 +58,13 @@ impl Generator {
 
     /// The object as the class that a check has shown it to be.
     pub(crate) fn downcast_text(&mut self, value: &Expr, to: &Type) -> String {
+        if let (Type::Error, Type::Object(class)) = (&value.ty, to) {
+            return format!(
+                "{}.downcast::<{}>().unwrap()",
+                self.borrowed(value),
+                rust_name(class)
+            );
+        }
         let (Type::Object(interface), nullable) = subject(&value.ty) else {
             unreachable!("the checker allows only interfaces");
         };

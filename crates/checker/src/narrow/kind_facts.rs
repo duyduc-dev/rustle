@@ -69,6 +69,13 @@ impl Checker {
             Some(other) => other,
             None => return Facts::default(),
         };
+        // An `Error` that has been shown to be an object of a class.
+        if *subject == Type::Error && self.types.get(class).is_some_and(|info| info.error) {
+            return Facts {
+                when_true: Narrowed::from([(id, Kinds::from([Kind::Instance(class.to_string())]))]),
+                when_false: Narrowed::new(),
+            };
+        }
         let Type::Object(interface) = subject else {
             return Facts::default();
         };

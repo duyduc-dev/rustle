@@ -16,6 +16,19 @@ impl Checker {
         })
     }
 
+    /// Is this the type of an object of a class that extends `Error`?
+    pub(crate) fn is_error_class(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Object(name) if self.types.get(name).is_some_and(|info| info.error))
+    }
+
+    /// An object of a class that extends `Error`, as an `Error`.
+    pub(crate) fn error_from(&self, object: typed::Expr) -> typed::Expr {
+        typed::Expr {
+            ty: Type::Error,
+            kind: typed::ExprKind::ErrorFrom(Box::new(object)),
+        }
+    }
+
     /// Only an `Error` can be asked: JS allows any object, but only errors are
     /// of the three classes.
     pub(crate) fn instance_of(
@@ -53,6 +66,16 @@ impl Checker {
         class: &str,
     ) -> Option<typed::Expr> {
         let value = self.value(value, None)?;
+        // An `Error` that a class of the program can be behind.
+        if value.ty == Type::Error && self.types.get(class).is_some_and(|info| info.error) {
+            return Some(typed::Expr {
+                ty: Type::Boolean,
+                kind: typed::ExprKind::IsInstance {
+                    value: Box::new(value),
+                    class: class.to_string(),
+                },
+            });
+        }
         let subject = match &value.ty {
             Type::Nullable(inner, _) => &**inner,
             other => other,

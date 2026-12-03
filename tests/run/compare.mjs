@@ -8,6 +8,8 @@
 //   stops:    the Wasm must stop with an error (where JS would carry on)
 //   throws:   calls where JS throws an error that nothing catches. The Wasm must throw
 //             an error with the same `name` and `message` (not stop), and go on working.
+//             A class of the program that extends `Error` has no class in JS: the Wasm
+//             throws the nearest built-in class that it extends (and keeps its `name`).
 //   wasm_only: where tsrs is stricter than JS on purpose (a `JSON.parse` that does not
 //             make the declared type): { fn: [[args, expected result], ...] }. Only the
 //             Wasm is run, and it must give exactly that result.
@@ -189,6 +191,15 @@ function thrownBy(target, fn, args) {
   }
 }
 
+const builtinErrors = [Error, RangeError, TypeError, SyntaxError];
+
+/** The prototype of the nearest built-in error class that `error` is an instance of. */
+function nearestBuiltin(error) {
+  let at = Object.getPrototypeOf(error);
+  while (at && !builtinErrors.some((builtin) => builtin.prototype === at)) at = Object.getPrototypeOf(at);
+  return at;
+}
+
 let throwCount = 0;
 for (const [fn, argumentLists] of Object.entries(throws)) {
   for (const args of argumentLists) {
@@ -205,7 +216,7 @@ for (const [fn, argumentLists] of Object.entries(throws)) {
     } else if (
       actual.name !== expected.name ||
       actual.message !== expected.message ||
-      Object.getPrototypeOf(actual) !== Object.getPrototypeOf(expected)
+      Object.getPrototypeOf(actual) !== nearestBuiltin(expected)
     ) {
       failures.push(
         `${fn}(${show(args)}): JS threw ${expected.name}: ${expected.message}, Wasm threw ${actual.name}: ${actual.message}`,

@@ -50,6 +50,13 @@ impl Checker {
             Type::Nullable(inner, _) => &**inner,
             other => other,
         };
+        // An `Error` shown to be an object of a class: the same error, as it.
+        if let (Type::Error, Type::Object(_)) = (subject, &ty) {
+            return typed::Expr {
+                ty,
+                kind: typed::ExprKind::Downcast(Box::new(variable)),
+            };
+        }
         if let (Type::Object(interface), Type::Object(class)) = (subject, &ty)
             && interface != class
         {

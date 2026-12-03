@@ -316,3 +316,8 @@ fn inline_types() {
 fn sort_default() {
     check("tests/run/sort_default.ts");
 }
+
+#[test]
+fn error_classes() {
+    check("tests/run/error_classes.ts");
+}

@@ -40,6 +40,7 @@ impl Lowerer {
             extra_types: Vec::new(),
             base_of_current: None,
             super_calls: Vec::new(),
+            error_classes: HashMap::new(),
             super_first: false,
             super_done: false,
             first_id: 0,

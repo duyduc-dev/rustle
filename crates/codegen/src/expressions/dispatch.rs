@@ -169,6 +169,10 @@ impl Generator {
                 self.need(Need::Error);
                 format!("Error::new({class:?}, {})", self.whole(message))
             }
+            ExprKind::ErrorFrom(object) => {
+                self.need(Need::Error);
+                format!("{}.__to_error()", self.borrowed(object))
+            }
             ExprKind::ErrorPart { error, name } => {
                 let error = self.whole(error);
                 if *name {

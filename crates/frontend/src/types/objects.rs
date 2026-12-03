@@ -197,6 +197,7 @@ impl Lowerer {
             parents: Vec::new(),
             implements: Vec::new(),
             implementors: Vec::new(),
+            error: None,
             name: name.to_string(),
             kind: TypeKind::Interface,
             tag: self.tags.get(name).cloned(),

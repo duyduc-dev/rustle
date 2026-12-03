@@ -4,6 +4,7 @@ mod abstract_classes;
 mod const_functions;
 mod declarations;
 mod enums;
+mod error_classes;
 mod globals;
 mod modules;
 mod names;

@@ -52,6 +52,9 @@ pub struct TypeDecl {
     /// For an interface: the classes that implement it. With any, the interface
     /// is a trait and a value of it is any of them.
     pub implementors: Vec<String>,
+    /// A class that extends `Error`: its objects can be thrown, as an `Error`
+    /// that holds the object.
+    pub error: Option<String>,
 }
 
 impl TypeDecl {

@@ -42,6 +42,8 @@ pub enum ExprKind {
         class: String,
         message: Box<Expr>,
     },
+    /// An object of a class that extends `Error`, as the `Error` that holds it.
+    ErrorFrom(Box<Expr>),
     /// `error.name` or `error.message`.
     ErrorPart {
         error: Box<Expr>,

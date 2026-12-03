@@ -234,5 +234,9 @@ fn inFinally(low: f64, high: f64) -> Str {
 /// An error that nothing caught stops the program, at the place that made it.
 fn __rethrow(error: &Error) -> ! {
     __stops::thrown_at(error.line);
-    panic!("{}: {}", error.name, String::from_utf16_lossy(error.message.units()));
+    panic!(
+        "{}: {}",
+        String::from_utf16_lossy(error.name().units()),
+        String::from_utf16_lossy(error.message.units())
+    );
 }

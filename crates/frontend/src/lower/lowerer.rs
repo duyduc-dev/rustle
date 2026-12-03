@@ -122,6 +122,8 @@ pub(crate) struct Lowerer {
     /// The base of the class being lowered, and what it calls through `super`.
     pub(crate) base_of_current: Option<String>,
     pub(crate) super_calls: Vec<String>,
+    /// Each class that extends `Error`, `RangeError` or `TypeError`, with which.
+    pub(crate) error_classes: HashMap<String, String>,
     /// Set until the first statement of a subclass constructor is lowered, which
     /// is where `super(...)` belongs; and whether it was there.
     pub(crate) super_first: bool,

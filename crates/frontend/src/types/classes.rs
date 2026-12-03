@@ -93,7 +93,9 @@ impl Lowerer {
         }
         self.base_of_current = parent.clone();
         self.super_calls.clear();
-        let extends = parent.is_some();
+        // A class that extends `Error` has its `message` and `name`, and a `super(message)`.
+        let error_base = self.error_classes.get(&written).cloned();
+        let extends = parent.is_some() || error_base.is_some();
 
         // The constructor is found first, because field initializers may not use
         // its parameter names.
@@ -213,6 +215,13 @@ impl Lowerer {
             let params = &node.value.params;
             self.parameter_properties(params, lowered, &mut fields, &mut names)?;
         }
+        if let Some(base) = &error_base {
+            let pos = self.position(id.span);
+            self.error_members(node, base, pos, &mut fields)?;
+            if constructor.is_none() {
+                constructor = Some(self.error_constructor(pos));
+            }
+        }
         self.current_class = None;
         let interfaces = self.implemented(node)?;
         let mut class = TypeDecl {
@@ -221,6 +230,7 @@ impl Lowerer {
             parents: Vec::new(),
             implements: Vec::new(),
             implementors: Vec::new(),
+            error: self.error_classes.get(&written).cloned(),
             name: class_name.clone(),
             kind: TypeKind::Class,
             tag: None,
@@ -427,5 +437,115 @@ impl Lowerer {
         }
         constructor.body.splice(0..0, assignments);
         Ok(())
+    }
+}
+
+impl Lowerer {
+    /// `message` and `name`, which every error has: a class that extends one gets
+    /// them as fields, unless it declares them itself.
+    fn error_members(
+        &self,
+        node: &js::Class,
+        base: &str,
+        pos: crate::ast::Pos,
+        fields: &mut Vec<Field>,
+    ) -> Lowered<()> {
+        let mut added = Vec::new();
+        for (name, initial) in [("message", ""), ("name", base)] {
+            if let Some(own) = fields.iter().find(|field| field.name == name) {
+                if own.ty != Type::String {
+                    let found = crate::ast::type_name(&own.ty);
+                    let written = self.renamed.written(&self.error_name(node)).to_string();
+                    let message = format!(
+                        "class `{written}` incorrectly extends `{base}`: property `{name}` is \
+                         `{found}`, not `string`"
+                    );
+                    return Err(self.error(node.span, message));
+                }
+                continue;
+            }
+            added.push(Field {
+                name: name.to_string(),
+                ty: Type::String,
+                pos,
+                readonly: false,
+                private: false,
+                initializer: Some(Expr {
+                    pos,
+                    kind: ExprKind::String(initial.encode_utf16().collect()),
+                }),
+            });
+        }
+        fields.splice(0..0, added);
+        Ok(())
+    }
+
+    fn error_name(&self, node: &js::Class) -> String {
+        let id = node.id.as_ref().expect("checked when registered");
+        self.own_name(id.name.as_str())
+    }
+
+    /// The constructor that a class which extends `Error` and has none gets, as JS
+    /// gives it: `constructor(message?: string) { this.message = message ?? ""; }`.
+    fn error_constructor(&mut self, pos: crate::ast::Pos) -> Function {
+        use crate::ast::{Nothing, Param};
+        // Left out, `message` is `undefined`, as for a `?` parameter.
+        let optional = Type::Nullable(Box::new(Type::String), Nothing::Undefined);
+        let default = format!("__default{}", self.default_functions.len());
+        self.default_functions.push(Function {
+            name: default.clone(),
+            type_params: Vec::new(),
+            bounds: Vec::new(),
+            exported: false,
+            params: Vec::new(),
+            return_type: optional.clone(),
+            body: vec![Stmt {
+                pos,
+                kind: StmtKind::Return(Some(Expr {
+                    pos,
+                    kind: ExprKind::Undefined,
+                })),
+            }],
+            pos,
+            reassigned: HashSet::new(),
+            captured: HashSet::new(),
+            assigned_by_closures: HashSet::new(),
+        });
+        let expr = |kind| Expr { pos, kind };
+        let text = |text: &str| expr(ExprKind::String(text.encode_utf16().collect()));
+        let message = expr(ExprKind::Variable {
+            id: 0,
+            name: "message".to_string(),
+        });
+        Function {
+            name: "constructor".to_string(),
+            type_params: Vec::new(),
+            bounds: Vec::new(),
+            exported: false,
+            params: vec![Param {
+                id: 0,
+                name: "message".to_string(),
+                ty: optional,
+                default: Some(default),
+                rest: false,
+            }],
+            return_type: Type::Void,
+            body: vec![Stmt {
+                pos,
+                kind: StmtKind::AssignField {
+                    object: expr(ExprKind::This),
+                    field: "message".to_string(),
+                    op: AssignOp::Set,
+                    value: expr(ExprKind::Coalesce {
+                        left: Box::new(message),
+                        right: Box::new(text("")),
+                    }),
+                },
+            }],
+            pos,
+            reassigned: HashSet::new(),
+            captured: HashSet::new(),
+            assigned_by_closures: HashSet::new(),
+        }
     }
 }

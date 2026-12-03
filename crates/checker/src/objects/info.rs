@@ -22,6 +22,8 @@ pub(crate) struct TypeInfo {
     pub(crate) implements: Vec<String>,
     /// An interface that classes implement or other interfaces extend.
     pub(crate) is_trait: bool,
+    /// A class that extends `Error`.
+    pub(crate) error: bool,
 }
 
 #[derive(Clone)]
@@ -82,6 +84,7 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                 ),
                 implements: declaration.implements.clone(),
                 is_trait: declaration.is_trait(),
+                error: declaration.error.is_some(),
             };
             (declaration.name.clone(), info)
         })

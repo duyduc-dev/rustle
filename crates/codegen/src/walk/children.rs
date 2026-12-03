@@ -46,6 +46,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Field { object: inner, .. }
         | ExprKind::Wrap(inner)
         | ExprKind::NewError { message: inner, .. }
+        | ExprKind::ErrorFrom(inner)
         | ExprKind::ErrorPart { error: inner, .. }
         | ExprKind::InstanceOf { value: inner, .. }
         | ExprKind::IsInstance { value: inner, .. }

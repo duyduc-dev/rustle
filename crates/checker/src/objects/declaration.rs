@@ -47,6 +47,7 @@ impl Checker {
             parents: declaration.parents.clone(),
             implements: declaration.implements.clone(),
             implementors: declaration.implementors.clone(),
+            error: declaration.error.clone(),
         }
     }
 }

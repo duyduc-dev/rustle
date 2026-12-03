@@ -9,6 +9,7 @@ mod collections;
 mod collections_more;
 mod dates;
 mod enums;
+mod error_classes;
 mod extends;
 mod functions;
 mod generic_aliases;

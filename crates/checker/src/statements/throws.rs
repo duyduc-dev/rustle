@@ -9,7 +9,10 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 impl Checker {
     pub(crate) fn throw(&mut self, pos: Pos, error: &ast::Expr) -> Option<typed::StmtKind> {
-        let error = self.value(error, Some(&Type::Error))?;
+        let mut error = self.value(error, Some(&Type::Error))?;
+        if self.is_error_class(&error.ty) {
+            error = self.error_from(error);
+        }
         if error.ty != Type::Error {
             let found = type_name(&error.ty);
             return self.fail(

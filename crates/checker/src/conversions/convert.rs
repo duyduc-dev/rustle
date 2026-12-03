@@ -121,6 +121,10 @@ impl Checker {
         if checked.ty == Type::I32 && *target == Type::Number {
             return Some(widen(checked));
         }
+        // An object of a class that extends `Error` is an `Error`.
+        if *target == Type::Error && self.is_error_class(&checked.ty) {
+            return Some(self.error_from(checked));
+        }
         // A class is the interfaces it implements.
         if let (Type::Object(class), Type::Object(interface)) = (&checked.ty, target)
             && self

@@ -405,7 +405,11 @@ fn inLoop(count: f64) -> Str {
 /// An error that nothing caught stops the program, at the place that made it.
 fn __rethrow(error: &Error) -> ! {
     __stops::thrown_at(error.line);
-    panic!("{}: {}", error.name, String::from_utf16_lossy(error.message.units()));
+    panic!(
+        "{}: {}",
+        String::from_utf16_lossy(error.name().units()),
+        String::from_utf16_lossy(error.message.units())
+    );
 }
 
 /// An error that nothing caught, as the exception that the JavaScript caller gets.
@@ -417,5 +421,9 @@ fn __js_error(error: &Error) -> JsValue {
         _ => js_sys::Error::new("").into(),
     };
     let _ = js_sys::Reflect::set(&made, &JsValue::from_str("message"), &__js::str_to_js(&error.message));
+    // An object of a class that extends `Error` may have its own `name`.
+    if error.custom_name.is_some() {
+        let _ = js_sys::Reflect::set(&made, &JsValue::from_str("name"), &__js::str_to_js(&error.name()));
+    }
     made
 }

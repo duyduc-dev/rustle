@@ -1520,6 +1520,50 @@ block that can be left early with a value.
   - `Error` has no `stack` or `cause`, cannot be printed with `console.log`
     (print `e.message`), and cannot be compared or put in a union yet.
 
+### Classes that extend `Error`
+
+```ts
+class NotFound extends Error {
+  code: i32;
+  constructor(message: string, code: i32) {
+    super(message);
+    this.code = code;
+  }
+}
+
+try {
+  throw new NotFound("missing", 404);
+} catch (e) {
+  if (e instanceof NotFound) return e.message + e.code; // `e` is a `NotFound` here
+}
+```
+
+```rust
+// The class is an ordinary class with `message` and `name` fields added; `throw`
+// wraps the object in an `Error` that keeps it, and `instanceof` asks it back.
+break '__try_1 Some(NotFound::new(Str::ascii("missing"), 404).__to_error());
+// ...
+e.downcast::<NotFound>().is_some()
+```
+
+- A class can `extends Error`, `RangeError` or `TypeError`. It has the fields
+  `message` and `name` (the name of the base, as in JS) without declaring them, and
+  `super(message)` sets `message`. With no constructor of its own it takes the
+  message as JS does: `new Plain()` and `new Plain("text")` both work. It may
+  declare `name = "NotFound"`, other fields and methods.
+- Where an `Error` is wanted (`throw`, `const e: Error = new NotFound(...)`, an
+  `Error[]`), the object counts as one. It is an `Error` that holds the object, with
+  the `name` and `message` it has at that moment; `e instanceof NotFound` gives the
+  object back, and `e instanceof Error` is true.
+- **Rust concept:** `Rc<dyn Any>` is a shared pointer to a value of any type that
+  can be asked "are you a `NotFound`?" (`downcast`). Compare `x instanceof NotFound`
+  in JS, where the object carries its class; a Rust value does not, so the `Error`
+  carries the object as `dyn Any`.
+- Not yet: a class that extends a class that extends `Error` (an error that says
+  so), `super(message, { cause })`, `stack`. An error that nothing catches and that
+  reaches JavaScript is the nearest built-in class, with its `name` and `message`:
+  JS has no `NotFound` class to give it.
+
 ## Conditions
 
 ```ts
