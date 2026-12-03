@@ -321,3 +321,8 @@ fn sort_default() {
 fn error_classes() {
     check("tests/run/error_classes.ts");
 }
+
+#[test]
+fn number_value() {
+    check("tests/run/number_value.ts");
+}

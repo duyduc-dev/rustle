@@ -40,6 +40,9 @@ impl Lowerer {
                 .error(span, "`Math` cannot be used as a value")
                 .with_help("use one of its functions, such as `Math.floor(x)`"));
         }
+        if let Some(arrow) = self.callable_value(name, span)? {
+            return Ok(arrow);
+        }
         if self.find(name).is_none()
             && let Some(function) = self.function_named(name)
         {

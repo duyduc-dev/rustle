@@ -1,12 +1,19 @@
 //! Calls of a name: a declared function or a built-in, `String(x)` and `Boolean(x)`.
 
+use crate::ast::Arrow;
 use crate::ast::Expr;
 use crate::ast::ExprKind;
+use crate::ast::NumberFn;
+use crate::ast::Param;
+use crate::ast::Stmt;
+use crate::ast::StmtKind;
+use crate::ast::Type;
 use crate::ast::TypeKind;
 use crate::ast::UnaryOp;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js};
+use std::collections::{HashMap, HashSet};
 
 impl Lowerer {
     /// A call of a name that no variable has: a built-in or declared function.
@@ -68,6 +75,74 @@ impl Lowerer {
             callee: function,
             args: self.spreadable(&node.arguments)?,
         })
+    }
+
+    /// `Number`, `String` or `Boolean` used as a function value, as in
+    /// `.map(Number)`: the arrow function `(x) => Number(x)`, which takes its type
+    /// from where it is used. `None` for any other name.
+    pub(crate) fn callable_value(
+        &mut self,
+        name: &str,
+        span: oxc_span::Span,
+    ) -> Lowered<Option<ExprKind>> {
+        let own = self.find(name).is_some() || self.has_value(name) || self.has_type(name);
+        if own || !matches!(name, "Number" | "String" | "Boolean") {
+            return Ok(None);
+        }
+        let pos = self.position(span);
+        let id = self.arrow_count;
+        self.arrow_count += 1;
+        self.scopes.push(HashMap::new());
+        let param = self.declare("value", false, span);
+        self.scopes.pop();
+        let param = param?;
+        let value = Expr {
+            pos,
+            kind: ExprKind::Variable {
+                id: param,
+                name: "value".to_string(),
+            },
+        };
+        let body = match name {
+            "Number" => ExprKind::NumberOp {
+                func: NumberFn::Convert,
+                args: vec![value],
+            },
+            "String" => ExprKind::Template {
+                texts: vec![Vec::new(), Vec::new()],
+                values: vec![value],
+            },
+            _ => {
+                let not = |operand| Expr {
+                    pos,
+                    kind: ExprKind::Unary {
+                        op: UnaryOp::Not,
+                        operand: Box::new(operand),
+                    },
+                };
+                not(not(value)).kind
+            }
+        };
+        Ok(Some(ExprKind::Arrow(Box::new(Arrow {
+            id,
+            params: vec![Param {
+                id: param,
+                name: "value".to_string(),
+                ty: Type::Void,
+                default: None,
+                rest: false,
+            }],
+            untyped: HashSet::from([param]),
+            return_type: None,
+            concise: true,
+            body: vec![Stmt {
+                pos,
+                kind: StmtKind::Return(Some(Expr { pos, kind: body })),
+            }],
+            captures: Vec::new(),
+            uses_this: false,
+            pos,
+        }))))
     }
 
     /// `String(x)` is `` `${x}` ``.

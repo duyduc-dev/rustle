@@ -3,6 +3,7 @@
 mod accessors;
 mod assertions;
 mod basics;
+mod callable_values;
 mod callbacks;
 mod closures;
 mod collections;

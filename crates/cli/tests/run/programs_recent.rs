@@ -616,3 +616,12 @@ fn error_classes_match_js() {
         "tests/run/error_classes.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn number_value_matches_js() {
+    compare_with_js(
+        "tests/run/number_value.ts",
+        "tests/run/number_value.cases.json",
+    );
+}

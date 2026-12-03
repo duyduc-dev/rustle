@@ -104,3 +104,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "yes" to M119 (object types written inline).
 - 2026-12-03: said "ok" after M119: M120 (`sort()` without a comparison).
 - 2026-12-03: said "ok" after M120: M121 (`class E extends Error`).
+- 2026-12-03: said "okay" after M121: M122 (`Number` as a function value).

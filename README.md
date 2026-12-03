@@ -343,6 +343,7 @@ Speed, 10 million calls in Node (a small test of each way to compute them):
 | `x.toFixed(digits)` | `Str::to_fixed(x, digits)` | stops if `digits` is not between 0 and 100 |
 | `x.toString()` | `Str::from(x)` | also on booleans; no radix |
 | `String(x)` | what `` `${x}` `` becomes | numbers, booleans and strings |
+| `Number`, `String`, `Boolean` as values: `xs.map(Number)`, `xs.filter(Boolean)` | the arrow `(x) => Number(x)`, its type from where it is used | not as `const f = Number;`, which says no type |
 | `isNaN`, `isFinite`, `Number.isNaN`, `Number.isFinite` | `f64::is_nan(x)` and so on | numbers only |
 | `Number.isInteger`, `Number.isSafeInteger` | `__is_integer(x)`, `__is_safe_integer(x)` | |
 | `Number.MAX_SAFE_INTEGER`, `MIN_SAFE_INTEGER`, `EPSILON` | the numbers themselves | |
