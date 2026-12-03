@@ -69,10 +69,6 @@ impl Lowerer {
                 .with_help("the generated Rust already uses this name: pick another"));
         }
         let parameters = source.type_parameters();
-        if let (Some(parameters), true) = (parameters, only_names) {
-            let message = "a generic type that only names another type is not supported yet";
-            return Err(self.error(parameters.span, message));
-        }
         let program_name = self.claim(name);
         if let Some(parameters) = parameters {
             self.generic_types

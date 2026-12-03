@@ -6,8 +6,20 @@ use super::message;
 fn rejects_unsupported_type_declarations() {
     let cases = [
         (
-            "type A<T> = T[];",
-            "a generic type that only names another type is not supported yet",
+            "type A<T extends number> = T[];",
+            "a constraint on a type parameter of a class or interface is not supported yet",
+        ),
+        (
+            "type A<T> = T[]; function f(a: A): void {}",
+            "`A` expects 1 type argument, found 0",
+        ),
+        (
+            "type A<T> = T[]; function f(a: A<number, string>): void {}",
+            "`A` expects 1 type argument, found 2",
+        ),
+        (
+            "type A<T> = B<T>; type B<T> = A<T>;",
+            "type `B` refers to itself",
         ),
         (
             "interface A { f(); }",

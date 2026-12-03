@@ -153,7 +153,7 @@ impl Lowerer {
                     self.waiting.set(true);
                     return Err(self.error(id.span, format!("type `{written}` is not ready")));
                 }
-                if !self.types.contains_key(name) {
+                if !self.types.contains_key(name) && !self.generic_aliases.contains_key(name) {
                     return Err(missing());
                 }
                 if let Some(wanted) = self.generic_types.get(name) {
@@ -200,6 +200,10 @@ impl Lowerer {
             .type_arguments
             .as_ref()
             .expect("the caller checked");
+        if self.pending_aliases.contains(name) {
+            self.waiting.set(true);
+            return Err(self.error(id.span, format!("type `{written}` is not ready")));
+        }
         let Some(&wanted) = self.generic_types.get(name) else {
             if self.types.contains_key(name) || self.aliases.contains_key(name) {
                 let message = format!("`{written}` has no type parameters");
@@ -220,6 +224,11 @@ impl Lowerer {
             .iter()
             .map(|argument| self.held_type(argument))
             .collect::<Lowered<Vec<Type>>>()?;
+        // A generic `type` is only a name: put the types in its place.
+        if let Some((names, body)) = self.generic_aliases.get(name) {
+            let types = names.iter().cloned().zip(args).collect();
+            return Ok(crate::ast::substituted(body, &types));
+        }
         Ok(Type::Applied(name.to_string(), args))
     }
 

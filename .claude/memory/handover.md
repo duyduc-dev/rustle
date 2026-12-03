@@ -92,3 +92,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M102 (types written at a method call, `b.map<string>(...)`: `ExprKind::GenericMethodCall`, `explicit_types`) done. Open generics: constraints (`T extends X`), defaults, `type Maybe<T> = T | null`, generic methods in extended or abstract classes, inferring from the wanted type alone.
 
 **Update** (2026-12-03): the author said "oka"; M103 (`T extends X` on generic functions and methods: `Function::bounds`, `checker/expressions/bounds.rs`) done. Open generics: constraints on classes and interfaces, a constraint naming another parameter, defaults, `type Maybe<T> = T | null`, generic methods in extended or abstract classes.
+
+**Update** (2026-12-03): the author said "ok"; M104 (generic `type` aliases: `Lowerer::generic_aliases`, expanded in `types/annotations.rs`) done. Open generics: constraints on classes, interfaces and aliases, defaults, unions of generic objects (`Ok<T> | Err`), generic methods in extended or abstract classes.

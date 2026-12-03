@@ -469,3 +469,12 @@ fn generic_bounds_match_js() {
         "tests/run/generic_bounds.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_aliases_match_js() {
+    compare_with_js(
+        "tests/run/generic_aliases.ts",
+        "tests/run/generic_aliases.cases.json",
+    );
+}

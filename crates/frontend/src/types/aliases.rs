@@ -31,11 +31,23 @@ impl Lowerer {
                 if !self.pending_aliases.contains(&name) {
                     continue;
                 }
-                if node.type_parameters.is_some() {
-                    return Err(self.error(node.span, "generic types are not supported yet"));
-                }
                 self.waiting.set(false);
-                match self.value_type(&node.type_annotation) {
+                let generic = match node.type_parameters.as_deref() {
+                    Some(parameters) => Some(self.parameter_names(parameters)?),
+                    None => None,
+                };
+                // Its type parameters mean the holes to fill in at each use.
+                let outer =
+                    std::mem::replace(&mut self.type_params, generic.clone().unwrap_or_default());
+                let lowered = self.value_type(&node.type_annotation);
+                self.type_params = outer;
+                match lowered {
+                    Ok(ty) if generic.is_some() => {
+                        self.pending_aliases.remove(&name);
+                        self.generic_aliases
+                            .insert(name, (generic.unwrap_or_default(), ty));
+                        progressed = true;
+                    }
                     Ok(ty) => {
                         if matches!(without_null(&ty), Type::Tagged(_))
                             && RESERVED_TYPES.contains(&written)

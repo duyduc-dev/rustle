@@ -11,6 +11,7 @@ mod dates;
 mod enums;
 mod extends;
 mod functions;
+mod generic_aliases;
 mod generic_bounds;
 mod generic_methods;
 mod generic_types;
