@@ -341,3 +341,8 @@ fn regexp_exec() {
 fn swap_assignment() {
     check("tests/run/swap_assignment.ts");
 }
+
+#[test]
+fn as_const_arrays() {
+    check("tests/run/as_const_arrays.ts");
+}

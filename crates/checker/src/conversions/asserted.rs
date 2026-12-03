@@ -1,12 +1,12 @@
 //! `value!`, `value as T` and `value as const`. TypeScript only believes them.
 //! tsrs looks, and stops the program where one is wrong.
 
-use crate::conversions::{converted, fits, without_null, wrap};
+use crate::conversions::{converted, fits, retyped, without_null, wrap};
 use crate::dom::{as_input_query, dom};
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, DomOp};
-use tsrs_frontend::ast::{self, ExprKind, Type};
+use tsrs_frontend::ast::{self, Access, ExprKind, Type};
 
 impl Checker {
     /// `value!`: it is there.
@@ -99,9 +99,15 @@ impl Checker {
                 Err(_) => self.value(value, expected),
             },
             ExprKind::Number(_) | ExprKind::Boolean(_) => self.value(value, expected),
+            // A list written out that cannot be changed, nor the lists in it.
+            ExprKind::Array(_) => {
+                let checked = self.value(value, expected)?;
+                let ty = frozen(&checked.ty);
+                Some(retyped(checked, &ty))
+            }
             _ => self.fail(
                 value.pos,
-                "`as const` is only supported on a text, a number or a boolean",
+                "`as const` is only supported on a text, a number, a boolean or a list written out",
             ),
         }
     }
@@ -122,4 +128,12 @@ fn taken_out(value: typed::Expr) -> typed::Expr {
 /// Is this a union of several types, which `as` can take one of?
 fn is_union(ty: &Type) -> bool {
     matches!(ty, Type::Union(_) | Type::Tagged(_))
+}
+
+/// An array type, and the arrays inside it, as `readonly` ones.
+fn frozen(ty: &Type) -> Type {
+    match ty {
+        Type::Array(element, _) => Type::Array(Box::new(frozen(element)), Access::ReadOnly),
+        other => other.clone(),
+    }
 }

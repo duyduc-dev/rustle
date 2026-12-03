@@ -649,3 +649,12 @@ fn swap_assignment_matches_js() {
         "tests/run/swap_assignment.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn as_const_arrays_match_js() {
+    compare_with_js(
+        "tests/run/as_const_arrays.ts",
+        "tests/run/as_const_arrays.cases.json",
+    );
+}

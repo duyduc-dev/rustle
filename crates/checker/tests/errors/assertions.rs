@@ -31,8 +31,16 @@ fn an_assertion_cannot_say_just_anything() {
         ),
         ("const x: number = p!;", "expected `number`, found `P`"),
         (
-            "const x = [i] as const;",
-            "`as const` is only supported on a text, a number or a boolean",
+            "const x = { a: 1 } as const;",
+            "`as const` is only supported on a text, a number, a boolean or a list written out",
+        ),
+        (
+            "const x = [i] as const; x.push(2);",
+            "`push` changes the array, which a `readonly i32[]` does not allow",
+        ),
+        (
+            "const x = [[i]] as const; x[0].push(2);",
+            "`push` changes the array, which a `readonly i32[]` does not allow",
         ),
     ] {
         let found = errors(&source(body));
