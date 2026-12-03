@@ -249,9 +249,8 @@ impl Lowerer {
             Type::Nullable(inner, Nothing::Undefined) => {
                 Ok(Type::Nullable(inner, Nothing::Undefined))
             }
-            Type::Nullable(..) => {
-                Err(self.error(ty.span(), "`?` together with `| null` is not supported yet"))
-            }
+            // `x?: T | null` may be `null`, `undefined`, or a `T`.
+            Type::Nullable(inner, _) => Ok(Type::Nullable(inner, Nothing::Both)),
             other => Ok(Type::Nullable(Box::new(other), Nothing::Undefined)),
         }
     }

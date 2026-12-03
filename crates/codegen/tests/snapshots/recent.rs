@@ -286,3 +286,8 @@ fn dates_identity() {
 fn nothing_both() {
     check("tests/run/nothing_both.ts");
 }
+
+#[test]
+fn optional_nullable() {
+    check("tests/run/optional_nullable.ts");
+}

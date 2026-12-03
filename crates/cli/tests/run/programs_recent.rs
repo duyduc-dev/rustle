@@ -538,3 +538,12 @@ fn nothing_both_match_js() {
         "tests/run/nothing_both.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn optional_nullable_match_js() {
+    compare_with_js(
+        "tests/run/optional_nullable.ts",
+        "tests/run/optional_nullable.cases.json",
+    );
+}

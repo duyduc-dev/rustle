@@ -98,14 +98,6 @@ fn undefined_has_its_places() {
             "interface A { x: i32 | undefined; }",
             "write `x?: T` for a property that may be `undefined`",
         ),
-        (
-            "interface A { x?: i32 | null; }",
-            "`?` together with `| null` is not supported yet",
-        ),
-        (
-            "function f(a?: i32 | null): void {}",
-            "`?` together with `| null` is not supported yet",
-        ),
     ] {
         assert_eq!(message(source), expected, "{source}");
     }

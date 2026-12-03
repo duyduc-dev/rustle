@@ -121,6 +121,7 @@ Last updated 2026-12-03.
 | M110 faster array reads: no reader count on `get`, `with_item`, `length` (`multiplyMatrices` 2.8x slower than JS -> 1.7 to 2x faster) | done |
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
+| M114 `x?: T | null` (property and parameter) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |
@@ -187,8 +188,7 @@ a changeable array parameter that it never changes could be treated as
 
 Ideas, roughly by how much a program is likely to want them:
 
-- `x?: T | null` and the loose `x == null` (the rest of `T | null | undefined`
-  is done, M113); collections that hold `undefined`;
+- the loose `x == null` (`T | null | undefined` and `x?: T | null` are done, M113, M114); collections that hold `undefined`;
 - keeping the hash of a string, for word counting, which is still 1.8x slower
   than JavaScript;
 - errors that reach the JS caller of an export as exceptions;

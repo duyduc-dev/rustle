@@ -2186,8 +2186,10 @@ let __1_size = __spread1.size.get().or(__0_size);
   to what is left; `??`, `?.`, `||` and `if (x)` treat both as nothing; `x!` stops on
   either. A `T | null` or `T | undefined` goes into it, but it does not go back
   without a check. In Rust it is an `Option` inside an `Option`.
-- Not yet: `?` together with `| null` (`x?: T | null`), a plain interface property
-  of that type, the loose `x == null`, arrays, maps and sets that hold `undefined`.
+- `x?: T | null` on a property or parameter is a `T | null | undefined`; on a plain
+  object, missing still differs from `undefined` in `console.log`.
+- Not yet: the loose `x == null`, a plain interface property written `x: T | null |
+  undefined` (write `x?: T | null`), arrays, maps and sets that hold `undefined`.
 - `pop()`, `shift()` and `a[i]` still give the item, and stop where there is none.
 
 ### `null` or `undefined`

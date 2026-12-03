@@ -192,3 +192,14 @@ fn both_nothings_are_not_one() {
         ["expected `i32 | null`, found `i32 | undefined`"]
     );
 }
+
+#[test]
+fn optional_with_null_is_all_three() {
+    expect_accepted(
+        "interface U { name: string; nick?: string | null; } \
+         function f(u: U, a?: string | null): string { \
+           const n: string | null | undefined = u.nick; \
+           u.nick = null; u.nick = undefined; u.nick = \"x\"; \
+           return (u.nick ?? a ?? \"none\") + (n === null ? \"\" : \"\"); }",
+    );
+}
