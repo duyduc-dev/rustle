@@ -43,7 +43,10 @@ impl Generator {
                 self.math_helpers.insert(IS_SAFE_INTEGER);
                 format!("__is_safe_integer({})", self.whole(value))
             }
-            (Range, [length]) => format!("Array::range({})", self.whole(length)),
+            (Range, [length]) => {
+                self.need(Need::Array);
+                format!("Array::range({})", self.whole(length))
+            }
             (FromCharCode, codes) => {
                 self.need(Need::Str);
                 let codes: Vec<String> = codes.iter().map(|code| self.whole(code)).collect();

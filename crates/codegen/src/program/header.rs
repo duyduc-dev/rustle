@@ -62,6 +62,7 @@ impl Generator {
     pub(crate) fn needs_runtime(&self) -> bool {
         // A page calls into it whenever a call ends.
         self.uses_dom
+            || self.needs_js_runtime()
             || self.has(Need::Console)
             || self.has(Need::V8Math)
             || self.has(Need::Gc)

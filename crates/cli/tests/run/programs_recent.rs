@@ -562,3 +562,21 @@ fn generic_type_bounds_match_js() {
 fn loose_null_matches_js() {
     compare_with_js("tests/run/loose_null.ts", "tests/run/loose_null.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn needs_runtime_clock_match_js() {
+    compare_with_js(
+        "tests/run/needs_clock.ts",
+        "tests/run/needs_clock.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn needs_runtime_range_match_js() {
+    compare_with_js(
+        "tests/run/needs_range.ts",
+        "tests/run/needs_range.cases.json",
+    );
+}

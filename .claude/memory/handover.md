@@ -120,3 +120,5 @@ one is fixed.
 **Paused** (2026-12-03): after M115 (constraints on classes and interfaces, pushed as f621491) the author said "note it": the autonomous run is paused until they say continue. Next when resumed: arrows that throw (reach the caller's `try`), then loose `x == null`, a `Both` parameter with a default, `U extends T`, constraints on aliases. `async` stays off until they ask.
 
 **Update** (2026-12-03): the author said "continue"; M116 (the loose `x == null` / `!= null`: `frontend/expressions/operator_kinds.rs` `loose_equality`) done. `async` stays off (server phase). Next: see `docs/STATUS.md` "Next candidates" (speed, collections holding `undefined`).
+
+**Update** (2026-12-03): M117 (two missing-runtime bugs) done. A probe of ~70 small snippets found these gaps, in the order to do them: `x++` inside an expression (M118), an object type written inline `{ x: number }` (M119), `sort()` without a comparator, `class E extends Error`, `Number` as a value, `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, array destructuring assignment `[a, b] = [b, a]`.

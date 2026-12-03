@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M117 two missing-runtime bugs: a program that only reads `Date.now()` lacked `__rt`, and `Array.from({ length }, fn)` alone lacked `Array` | done |
 | M116 the loose `x == null` / `x != null` | done |
 | M115 constraints on classes and interfaces (`class Shelf<T extends Named>`) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
