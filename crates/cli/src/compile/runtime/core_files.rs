@@ -154,6 +154,10 @@ pub const CORE: &[(&str, &str)] = &[
         include_str!("../../../../rt-core/src/number/format.rs"),
     ),
     (
+        "__rt/number/radix.rs",
+        include_str!("../../../../rt-core/src/number/radix.rs"),
+    ),
+    (
         "__rt/string/literal.rs",
         include_str!("../../../../rt-core/src/string/literal.rs"),
     ),

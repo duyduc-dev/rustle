@@ -342,6 +342,7 @@ Speed, 10 million calls in Node (a small test of each way to compute them):
 | `+x` | the same as `Number(x)` | text, a boolean or a number |
 | `parseInt(text, radix)`, `parseFloat(text)` | `text.parse_int(radix)`, `text.parse_float()` | the number the text starts with; also as `Number.parseInt` |
 | `x.toFixed(digits)` | `Str::to_fixed(x, digits)` | stops if `digits` is not between 0 and 100 |
+| `x.toString(radix)` | `Str::to_radix(x, radix)` | stops if `radix` is not between 2 and 36, or if `x` is 2^53 or more and the radix is not 2, 4, 8, 16 or 32 (V8 picks the digits of a huge number by a rule that is not the exact one) |
 | `x.toString()` | `Str::from(x)` | also on booleans; no radix |
 | `String(x)` | what `` `${x}` `` becomes | numbers, booleans and strings |
 | `Number`, `String`, `Boolean` as values: `xs.map(Number)`, `xs.filter(Boolean)` | the arrow `(x) => Number(x)`, its type from where it is used | not as `const f = Number;`, which says no type |

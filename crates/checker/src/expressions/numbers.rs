@@ -81,8 +81,18 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let numeric = matches!(object.ty, Type::Number | Type::I32);
         match method {
+            "toString" if numeric && args.len() == 1 => {
+                let radix = self.expect(&args[0], &Type::Number)?;
+                let value = crate::conversions::to_number(object);
+                Some(number_op(
+                    Type::String,
+                    NumberFn::ToRadix,
+                    vec![value, radix],
+                ))
+            }
             "toString" => {
-                self.argument_range(pos, method, args.len(), 0, 0)?;
+                let most = if numeric { 1 } else { 0 };
+                self.argument_range(pos, method, args.len(), 0, most)?;
                 Some(typed::Expr {
                     ty: Type::String,
                     kind: typed::ExprKind::ToStr(Box::new(object)),

@@ -356,3 +356,8 @@ fn satisfies() {
 fn utility_types() {
     check("tests/run/utility_types.ts");
 }
+
+#[test]
+fn number_radix() {
+    check("tests/run/number_radix.ts");
+}

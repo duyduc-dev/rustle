@@ -32,6 +32,14 @@ impl Generator {
                 };
                 format!("Str::to_fixed({value}, {digits})")
             }
+            (ToRadix, [value, radix]) => {
+                self.need(Need::Str);
+                format!(
+                    "Str::to_radix({}, {})",
+                    self.whole(value),
+                    self.whole(radix)
+                )
+            }
             (IsNaN, [value]) => format!("f64::is_nan({})", self.whole(value)),
             (IsFinite, [value]) => format!("f64::is_finite({})", self.whole(value)),
             (IsInteger, [value]) => {

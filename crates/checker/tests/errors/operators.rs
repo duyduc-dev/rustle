@@ -135,7 +135,15 @@ fn numbers_and_text_are_checked() {
             "`toFixed` expects 0 to 1 arguments, found 2",
         ),
         (
-            "const t: string = n.toString(16);",
+            "const t: string = n.toString(16, 2);",
+            "`toString` expects 0 to 1 arguments, found 2",
+        ),
+        (
+            "const t: string = n.toString(\"x\");",
+            "expected `number`, found `string`",
+        ),
+        (
+            "const t: string = b.toString(16);",
             "`toString` expects 0 arguments, found 1",
         ),
         (
