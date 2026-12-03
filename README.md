@@ -881,8 +881,13 @@ seconds?, ms?)` reads the parts in the local time zone, as JS does (a year from 
 1900 to 1999, and a part out of range rolls over). A setter changes the date (a reference, so every
 name for it sees that) and gives the new time, `NaN` for an invalid date; every argument is a
 `number`. `Date.UTC(year, month?, ...)` (one to seven numbers) and `Date.parse(text)` give a
-time in milliseconds, `NaN` for a text that is no date. Not yet:
-`toString` and the locale formats, printing a `Date`, comparing with `<`.
+time in milliseconds, `NaN` for a text that is no date. A date gives text with `toString`,
+`toDateString`, `toTimeString`, `toUTCString`, `toLocaleString`, `toLocaleDateString` and
+`toLocaleTimeString` (each of the last three takes a locale such as `"en-US"`, no options
+object), and `${date}` or `"at " + date` is its `toString`. The host does the formatting, so the
+text is JavaScript's own, also for an invalid date (`"Invalid Date"`). Two dates compare with
+`<`, `<=`, `>` and `>=` by their time (`NaN`, so false, for an invalid one). Not yet: printing
+a `Date` with `console.log`, `===` between dates, `toJSON`, `Date.prototype.toLocale...` options.
 An invalid date gives `NaN` from the getters; `toISOString` on it stops the program (JS throws).
 
 ### `JSON.parse`

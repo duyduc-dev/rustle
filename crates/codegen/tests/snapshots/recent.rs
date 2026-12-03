@@ -266,3 +266,8 @@ fn accessor_throws() {
 fn json_parse_closed() {
     check("tests/run/json_parse_closed.ts");
 }
+
+#[test]
+fn dates_text() {
+    check("tests/run/dates_text.ts");
+}

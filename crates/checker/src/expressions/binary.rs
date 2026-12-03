@@ -75,6 +75,23 @@ impl Checker {
         right: typed::Expr,
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
+        // Dates are compared by their time, as in JavaScript (`valueOf`).
+        let (left, right) = if matches!(op, Less | LessEqual | Greater | GreaterEqual)
+            && left.ty == Type::Date
+            && right.ty == Type::Date
+        {
+            let time = |date: typed::Expr| typed::Expr {
+                ty: Type::Number,
+                kind: typed::ExprKind::DateGet {
+                    date: Box::new(date),
+                    name: "getTime".to_string(),
+                    args: Vec::new(),
+                },
+            };
+            (time(left), time(right))
+        } else {
+            (left, right)
+        };
         // Members of an enum are numbers or texts, as in JavaScript.
         let (mut left, mut right) =
             if matches!(left.ty, Type::Enum(_)) || matches!(right.ty, Type::Enum(_)) {

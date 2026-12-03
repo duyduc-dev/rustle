@@ -116,10 +116,16 @@ impl Generator {
                 let date = self.borrowed(date);
                 format!("{date}.set({name:?}, &[{}])", self.list(args))
             }
-            ExprKind::DateGet { date, name } => {
+            ExprKind::DateGet { date, name, args } => {
                 let date = self.borrowed(date);
                 if name == "toISOString" {
                     format!("{date}.iso_string()")
+                } else if expr.ty == Type::String {
+                    let locale = match args.first() {
+                        Some(locale) => format!("Some({})", self.lent(locale)),
+                        None => "None".to_string(),
+                    };
+                    format!("{date}.text({name:?}, {locale})")
                 } else {
                     format!("{date}.number({name:?})")
                 }

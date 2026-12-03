@@ -6,8 +6,28 @@ use super::{expect_accepted, expect_error};
 fn what_dates_cannot_do_yet() {
     for (body, message) in [
         (
-            "const d = new Date(); const t = d.toString();",
-            "method `toString` is not supported on `Date`",
+            "const d = new Date(); const t = d.toString(1);",
+            "`toString` expects 0 arguments, found 1",
+        ),
+        (
+            "const d = new Date(); const t = d.toLocaleDateString(5);",
+            "expected `string`, found `number`",
+        ),
+        (
+            "const d = new Date(); const t = d.toLocaleDateString(\"a\", \"b\");",
+            "`toLocaleDateString` expects 0 to 1 arguments, found 2",
+        ),
+        (
+            "const d = new Date(); const t = d.toDateString() + 1; const k: number = d.toDateString();",
+            "expected `number`, found `string`",
+        ),
+        (
+            "const d = new Date(); const x = d < 5;",
+            "operator `<` needs numbers, found `Date` and `number`",
+        ),
+        (
+            "const d = new Date(); const x = d - d;",
+            "operator `-` needs numbers, found `Date` and `Date`",
         ),
         (
             "const d = new Date(); d.setUTCDate();",
@@ -88,5 +108,12 @@ fn dates_are_accepted() {
            d.setFullYear(2000); d.setUTCMonth(i, 1); d.setHours(1, 2, 3, 4); a.setTime(d.setSeconds(5));
            return Date.now() + d.getTime() + a.getFullYear() + b.getUTCDay() + c.getMonth() \
              + d.toISOString().length; }",
+    );
+    expect_accepted(
+        "function f(a: Date, b: Date): string { \
+           const lt = a < b || a <= b || a > b || a >= b; \
+           return a.toString() + b.toDateString() + a.toTimeString() + b.toUTCString() \
+             + a.toLocaleString() + a.toLocaleDateString(\"en-US\") + b.toLocaleTimeString(\"de-DE\") \
+             + `${a}` + \"at \" + b + lt; }",
     );
 }

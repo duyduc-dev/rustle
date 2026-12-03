@@ -8,7 +8,8 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 const HELP: &str = "a `Date` offers `getTime`, `getFullYear`, `getMonth`, `getDate`, `getDay`, \
      `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, their `getUTC...` forms, \
-     `getTimezoneOffset`, `toISOString`, `setTime`, and `setFullYear`, `setMonth`, `setDate`, \
+     `getTimezoneOffset`, `toISOString`, `toString`, `toDateString`, `toTimeString`, \
+     `toUTCString`, `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `setTime`, and `setFullYear`, `setMonth`, `setDate`, \
      `setHours`, `setMinutes`, `setSeconds`, `setMilliseconds` with their `setUTC...` forms";
 
 /// The setters, by what they set, with the most arguments each takes: `setHours(h, m, s, ms)`.
@@ -142,20 +143,29 @@ impl Checker {
                 },
             });
         }
-        let ty = match name {
-            "toISOString" => Type::String,
-            _ if is_getter(name) => Type::Number,
+        let (ty, most) = match name {
+            "toISOString" | "toString" | "toDateString" | "toTimeString" | "toUTCString" => {
+                (Type::String, 0)
+            }
+            // The locale, as `"en-US"`; the options object is not supported.
+            "toLocaleString" | "toLocaleDateString" | "toLocaleTimeString" => (Type::String, 1),
+            _ if is_getter(name) => (Type::Number, 0),
             _ => {
                 let message = format!("method `{name}` is not supported on `Date`");
                 return self.fail_with_help(pos, message, HELP);
             }
         };
-        self.argument_range(pos, name, args.len(), 0, 0)?;
+        self.argument_range(pos, name, args.len(), 0, most)?;
+        let mut checked = Vec::new();
+        for arg in args {
+            checked.push(self.expect(arg, &Type::String)?);
+        }
         Some(typed::Expr {
             ty,
             kind: typed::ExprKind::DateGet {
                 date: Box::new(object),
                 name: name.to_string(),
+                args: checked,
             },
         })
     }

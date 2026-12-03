@@ -86,9 +86,12 @@ pub enum ExprKind {
         name: String,
         args: Vec<Expr>,
     },
+    /// A getter, or a method that gives text (`toLocaleDateString("en-US")`, whose
+    /// locale is the argument).
     DateGet {
         date: Box<Expr>,
         name: String,
+        args: Vec<Expr>,
     },
     /// `regexp.test(text)`
     RegExpTest {

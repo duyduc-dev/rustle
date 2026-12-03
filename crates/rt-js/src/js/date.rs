@@ -83,6 +83,17 @@ impl Date {
         call(&self.0, name, &args).as_f64().unwrap_or(f64::NAN)
     }
 
+    /// A method that gives text: `toString`, `toLocaleDateString` and the like. The
+    /// host formats it, so the answer is JavaScript's own.
+    pub fn text(&self, name: &str, locale: Option<&Str>) -> Str {
+        let args: Vec<JsValue> = locale.iter().map(|text| str_to_js(text).into()).collect();
+        let text = call(&self.0, name, &args);
+        match text.dyn_ref::<js_sys::JsString>() {
+            Some(text) => str_from_js(text.clone()),
+            None => Str::new(""),
+        }
+    }
+
     /// `toISOString()`, which JavaScript refuses for an invalid date.
     pub fn iso_string(&self) -> Str {
         let text = call(&self.0, "toISOString", &[]);

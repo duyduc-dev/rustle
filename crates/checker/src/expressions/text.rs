@@ -7,7 +7,10 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 /// Can a value of this type be turned into a string?
 pub(crate) fn has_text(ty: &Type) -> bool {
-    matches!(ty, Type::String | Type::Number | Type::I32 | Type::Boolean)
+    matches!(
+        ty,
+        Type::String | Type::Number | Type::I32 | Type::Boolean | Type::Date
+    )
 }
 
 pub(crate) fn string_literal(units: Vec<u16>) -> typed::Expr {
@@ -35,6 +38,16 @@ pub(crate) fn text_literal(units: &[u16], expected: Option<&Type>) -> typed::Exp
 pub(crate) fn as_text(expr: typed::Expr) -> typed::Expr {
     if expr.ty == Type::String {
         expr
+    } else if expr.ty == Type::Date {
+        // What `String(date)` and `${date}` give in JavaScript.
+        typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::DateGet {
+                date: Box::new(expr),
+                name: "toString".to_string(),
+                args: Vec::new(),
+            },
+        }
     } else {
         typed::Expr {
             ty: Type::String,

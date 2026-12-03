@@ -505,3 +505,9 @@ fn json_parse_closed_matches_js() {
         "tests/run/json_parse_closed.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn dates_text_match_js() {
+    compare_with_js("tests/run/dates_text.ts", "tests/run/dates_text.cases.json");
+}
