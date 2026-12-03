@@ -1,5 +1,6 @@
 //! Reading through a union.
 
+use crate::expressions::peek_layers;
 use crate::generator::Generator;
 use crate::needs::Need;
 use crate::types::read_type;
@@ -18,12 +19,13 @@ impl Generator {
             Type::Nullable(inner, _) => (&**inner, true),
             other => (other, false),
         };
+        let peek = peek_layers(&value.ty);
         let members = members_of(inner)?;
         let position = members.iter().position(|member| member == to)?;
         self.used(&members).accessed.insert(position);
         let mut base = self.borrowed(value);
         if nullable {
-            base.push_str(".as_ref().unwrap()");
+            base.push_str(peek);
         }
         Some(format!("{base}.{}()", accessor(to)))
     }

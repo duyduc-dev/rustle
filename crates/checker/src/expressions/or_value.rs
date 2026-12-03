@@ -1,6 +1,6 @@
 //! `a || b` as a value: `a` if it counts as true, and else `b`.
 
-use crate::conversions::{nothing_of, nothing_written, null, widen_text, without_null};
+use crate::conversions::{collapse, nothing_of, nothing_written, null, widen_text, without_null};
 use crate::expressions::{common_type, fitted};
 use crate::narrow;
 use crate::state::Checker;
@@ -21,7 +21,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let facts = self.facts(left);
         // Both `null` and `undefined` are false, so either will do.
-        let mut first = self.either(left, expected)?;
+        let mut first = collapse(self.either(left, expected)?);
         let both_boolean = first.ty == Type::Boolean;
         let before = self.narrowed.clone();
         self.narrowed = narrow::both(&before, &facts.when_false);

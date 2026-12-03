@@ -54,6 +54,10 @@ impl Generator {
                 "if {name}.is_undefined() {{ None }} else {{ {value} }}"
             )),
             (Nothing::Undefined, Some(_)) => argument.push_str(&format!("{{ {value} }}")),
+            // Outer `None` is `undefined`, `Some(None)` is `null`.
+            (Nothing::Both, _) => argument.push_str(&format!(
+                "if {name}.is_undefined() {{ None }} else if {name}.is_null() {{ Some(None) }} else {{ Some({value}) }}"
+            )),
         }
         (format!("{attribute}{name}: JsValue"), argument)
     }
@@ -96,9 +100,14 @@ impl Generator {
         } else {
             "JsValue::from(value)"
         };
+        if nothing == Nothing::Both {
+            return format!(
+                "match {call} {{ Some(Some(value)) => {value}, Some(None) => JsValue::NULL, None => JsValue::UNDEFINED }}"
+            );
+        }
         let empty = match nothing {
             Nothing::Null => "JsValue::NULL",
-            Nothing::Undefined => "JsValue::UNDEFINED",
+            _ => "JsValue::UNDEFINED",
         };
         format!("match {call} {{ Some(value) => {value}, None => {empty} }}")
     }

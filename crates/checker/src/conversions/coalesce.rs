@@ -1,6 +1,7 @@
 //! `??`.
 
 use crate::conversions::as_element;
+use crate::conversions::collapse;
 use crate::conversions::involves_union;
 use crate::conversions::is_ambiguous;
 use crate::conversions::is_element;
@@ -49,7 +50,7 @@ impl Checker {
         right: &ast::Expr,
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
-        let checked_left = checked_left.map(|left| text_for(left, wanted));
+        let checked_left = checked_left.map(|left| collapse(text_for(left, wanted)));
         let inner = match checked_left.as_ref().map(|checked| &checked.ty) {
             Some(Type::Nullable(inner, _)) => (**inner).clone(),
             Some(other) => {

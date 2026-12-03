@@ -1,6 +1,5 @@
 //! What a condition proves.
 
-use crate::narrow::Kind;
 use crate::narrow::Kinds;
 use crate::narrow::Narrowed;
 use crate::narrow::both;
@@ -76,7 +75,10 @@ impl Checker {
                     },
                 };
                 let facts = match target {
-                    Some(id) => self.check_of(id, Kinds::from([Kind::Null])),
+                    Some(id) => {
+                        let written = if nothing(right) { right } else { left };
+                        self.check_of(id, self.nothing_kinds(id, written))
+                    }
                     None if text_target.is_some() => {
                         let (id, text) = text_target.expect("just checked");
                         self.text_facts(id, &text)

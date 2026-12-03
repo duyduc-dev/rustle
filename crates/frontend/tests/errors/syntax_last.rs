@@ -91,10 +91,6 @@ fn errors_are_new_errors() {
 fn undefined_has_its_places() {
     let held = "`undefined` cannot be held in a collection yet";
     for (source, expected) in [
-        (
-            "function f(a: i32 | null | undefined): void {}",
-            "a type cannot be both `| null` and `| undefined` yet",
-        ),
         ("function f(a: (i32 | undefined)[]): void {}", held),
         ("function f(a: Map<string, i32 | undefined>): void {}", held),
         ("function f(a: Set<i32 | undefined>): void {}", held),

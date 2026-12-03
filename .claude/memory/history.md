@@ -95,3 +95,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok" for M110 (speed: array reads).
 - 2026-12-03: said "ok" for M111 (speed of closures: measured, nothing changed).
 - 2026-12-03: said "okay" for M112 (`===` between dates).
+- 2026-12-03: said "ok" to the plan for `T | null | undefined` (M113).

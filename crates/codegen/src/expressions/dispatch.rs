@@ -8,7 +8,15 @@ use crate::needs::Need;
 use crate::program::enum_name_function;
 use crate::statements::once_name;
 use crate::throws::method_key;
-use tsrs_checker::typed::{Expr, ExprKind, Type};
+use tsrs_checker::typed::{Expr, ExprKind, Nothing, Type};
+
+/// What the value may be instead of one, if it may be.
+fn inner_ty(expr: &Expr) -> Option<Nothing> {
+    match &expr.ty {
+        Type::Nullable(_, nothing) => Some(*nothing),
+        _ => None,
+    }
+}
 
 impl Generator {
     pub(crate) fn expression(&mut self, expr: &Expr) -> String {
@@ -23,10 +31,16 @@ impl Generator {
             ExprKind::Variable(name) => self.variable_value(name, &expr.ty),
             ExprKind::Counter(name) => self.counter_value(name),
             ExprKind::Truthy(value) => self.truthy(value),
-            ExprKind::Present(value) => {
-                let value = self.wrap(value, precedence(value) < UNARY);
+            ExprKind::Present(value_expr) => {
+                let value = self.wrap(value_expr, precedence(value_expr) < UNARY);
                 let message = "a value is missing where `!` or `as` says there is one";
-                format!("{value}.expect(\"{message}\")")
+                // A `T | null | undefined` has two layers to take off.
+                let again = if matches!(inner_ty(value_expr), Some(Nothing::Both)) {
+                    format!(".expect(\"{message}\")")
+                } else {
+                    String::new()
+                };
+                format!("{value}.expect(\"{message}\"){again}")
             }
             ExprKind::EnumName {
                 name,
@@ -204,6 +218,7 @@ impl Generator {
             | ExprKind::Unwrap(_)
             | ExprKind::WidenNullable(_)
             | ExprKind::IsNull { .. }
+            | ExprKind::IsNullValue { .. }
             | ExprKind::Coalesce { .. }
             | ExprKind::Convert(_)
             | ExprKind::Upcast(_)

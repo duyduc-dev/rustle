@@ -140,3 +140,55 @@ fn an_element_may_be_undefined_where_that_is_expected() {
     // Where `undefined` is not expected, the element must be there.
     expect_accepted("function f(a: i32[], i: i32): i32 { return a[i]; }");
 }
+
+fn both_source(body: &str) -> String {
+    format!(
+        "function f(b: i32 | null | undefined, u: i32 | undefined, n: i32 | null, v: i32): void {{ {body} }}"
+    )
+}
+
+#[test]
+fn a_type_with_both_nothings_is_accepted() {
+    for body in [
+        "const a: i32 | null | undefined = null; const c: i32 | null | undefined = undefined; const d: i32 | null | undefined = 5;",
+        "const x: i32 = b ?? 0;",
+        "if (b === null) {} if (b === undefined) {} if (b !== null) {} if (b !== undefined) {}",
+        "if (b !== null && b !== undefined) { const x: i32 = b; }",
+        "if (b === null) { const x: i32 | null = b; }",
+        "if (b === undefined) { const x: i32 | undefined = b; }",
+        "if (b !== null) { const x: i32 | undefined = b; }",
+        "if (b !== undefined) { const x: i32 | null = b; }",
+        "const x: i32 = b!;",
+        "const y: i32 | null | undefined = u; const z: i32 | null | undefined = n;",
+        "const y: i32 | null | undefined = v;",
+    ] {
+        expect_accepted(&both_source(body));
+    }
+}
+
+#[test]
+fn both_nothings_are_not_one() {
+    let source = |body: &str| both_source(body);
+    let found = |body: &str| -> Vec<String> {
+        errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect()
+    };
+    assert_eq!(
+        found("u = b;"),
+        ["expected `i32 | undefined`, found `i32 | null | undefined`"]
+    );
+    assert_eq!(
+        found("n = b;"),
+        ["expected `i32 | null`, found `i32 | null | undefined`"]
+    );
+    assert_eq!(
+        found("v = b;"),
+        ["expected `i32`, found `i32 | null | undefined`"]
+    );
+    assert_eq!(
+        found("if (b === undefined) { n = b; }"),
+        ["expected `i32 | null`, found `i32 | undefined`"]
+    );
+}

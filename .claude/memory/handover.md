@@ -110,3 +110,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M111 was a measurement only (`manyClosures`: the closure's allocation is the cost, no cheap fix; BRIEF row). The slower-than-JS rows left (`manyClosures`, `walkList`, `buildTrees`, `sumMixed`, `countWords`) are all allocation costs. Timings on this WSL machine vary by 30% between runs: alternate variants and take several runs.
 
 **Update** (2026-12-03): the author said "okay"; M112 (`===` between dates) done; `Date` is as complete as planned (not: `toJSON`, locale options). Open: `T | null | undefined`, arrows that throw, constraints on classes and interfaces, `async` (off until asked).
+
+**Update** (2026-12-03): the author said "ok" to `docs/PLAN-null-and-undefined.md`; M113 (`T | null | undefined`: `Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`, `collapse`, `IsNullValue`) done. Open: `x?: T | null`, loose `x == null`, a `Both` parameter with a default, arrows that throw, constraints on classes and interfaces, `async` (off until asked).

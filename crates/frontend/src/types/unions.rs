@@ -51,10 +51,7 @@ impl Lowerer {
         let nothing = match found.as_slice() {
             [] => None,
             [first, rest @ ..] if rest.iter().all(|other| other == first) => Some(*first),
-            _ => {
-                let message = "a type cannot be both `| null` and `| undefined` yet";
-                return Err(self.error(union.span, message));
-            }
+            _ => Some(Nothing::Both),
         };
         if members.iter().any(|member| matches!(member, Type::Text(_))) {
             let ty = self.text_union(union.span, members)?;

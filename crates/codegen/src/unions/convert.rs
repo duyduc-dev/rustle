@@ -1,5 +1,6 @@
 //! Moving values into, out of and between unions.
 
+use crate::expressions::{peek_layers, unwrap_layers};
 use crate::generator::Generator;
 use crate::needs::Need;
 use crate::types::is_copy;
@@ -7,7 +8,7 @@ use crate::unions::accessor;
 use crate::unions::members_of;
 use crate::unions::target;
 use crate::unions::variant;
-use tsrs_checker::typed::{Expr, Type};
+use tsrs_checker::typed::{Expr, Nothing, Type};
 
 impl Generator {
     /// A value seen as type `to`: put into a union, taken out of one, or moved
@@ -15,6 +16,36 @@ impl Generator {
     pub(crate) fn conversion(&mut self, value: &Expr, to: &Type) -> String {
         let from = &value.ty;
         match (from, to) {
+            // Between the layers of a `T | null | undefined` and one of its
+            // halves. Taking the empty ones out of the outer layer is the same
+            // for both halves, because the check has left only one of them.
+            (Type::Nullable(inner, Nothing::Both), Type::Nullable(wanted, nothing))
+                if *nothing != Nothing::Both =>
+            {
+                let layer = format!("{}.flatten()", self.expression(value));
+                if inner == wanted {
+                    return layer;
+                }
+                let body = self.converted_text("value".to_string(), inner, wanted);
+                format!("{layer}.map(|value| {body})")
+            }
+            (Type::Nullable(inner, nothing), Type::Nullable(wanted, Nothing::Both))
+                if *nothing != Nothing::Both =>
+            {
+                let value = self.expression(value);
+                let body = self.converted_text("value".to_string(), inner, wanted);
+                let item = if inner == wanted {
+                    value.clone()
+                } else {
+                    format!("{value}.map(|value| {body})")
+                };
+                // `null` (`None` in a `T | null`) becomes `Some(None)`; an absent
+                // `undefined` stays `None`.
+                match nothing {
+                    Nothing::Null => format!("Some({item})"),
+                    _ => format!("{item}.map(Some)"),
+                }
+            }
             (Type::Nullable(from, _), Type::Nullable(to, _)) => {
                 let value = self.expression(value);
                 if from == to {
@@ -26,11 +57,11 @@ impl Generator {
             // The checker has proved that the value is there.
             (Type::Nullable(inner, _), to) => {
                 let present = if members_of(to).is_some() {
-                    format!("{}.unwrap()", self.expression(value))
+                    format!("{}{}", self.expression(value), unwrap_layers(from))
                 } else if is_copy(from) {
-                    format!("{}.unwrap()", self.borrowed(value))
+                    format!("{}{}", self.borrowed(value), unwrap_layers(from))
                 } else {
-                    format!("{}.as_ref().unwrap()", self.borrowed(value))
+                    format!("{}{}", self.borrowed(value), peek_layers(from))
                 };
                 self.converted_text(present, inner, to)
             }

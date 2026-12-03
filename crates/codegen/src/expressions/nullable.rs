@@ -2,15 +2,33 @@
 
 use crate::generator::Generator;
 use crate::types::is_copy;
-use tsrs_checker::typed::{Expr, ExprKind, Type};
+use tsrs_checker::typed::{Expr, ExprKind, Nothing, Type};
+
+/// `.unwrap()` for each `Option` layer a value of this type has.
+pub(crate) fn unwrap_layers(ty: &Type) -> &'static str {
+    match ty {
+        Type::Nullable(_, Nothing::Both) => ".unwrap().unwrap()",
+        _ => ".unwrap()",
+    }
+}
+
+/// `.as_ref().unwrap()` for each layer: looks inside without taking out.
+pub(crate) fn peek_layers(ty: &Type) -> &'static str {
+    match ty {
+        Type::Nullable(_, Nothing::Both) => ".as_ref().unwrap().as_ref().unwrap()",
+        _ => ".as_ref().unwrap()",
+    }
+}
 
 impl Generator {
     /// The value of something that is not null: the checker has proved it.
     pub(crate) fn unwrap_text(&mut self, inner: &Expr, ty: &Type) -> String {
+        // A `T | null | undefined` has two layers to take off.
+        let layers = unwrap_layers(&inner.ty);
         if is_copy(ty) {
-            format!("{}.unwrap()", self.borrowed(inner))
+            format!("{}{layers}", self.borrowed(inner))
         } else {
-            format!("{}.unwrap()", self.expression(inner))
+            format!("{}{layers}", self.expression(inner))
         }
     }
 

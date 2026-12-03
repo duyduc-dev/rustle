@@ -1,5 +1,6 @@
 //! Comparisons with `null` and with a `kind`.
 
+use crate::conversions::collapse;
 use crate::conversions::nothing_of;
 use crate::conversions::nothing_written;
 use crate::conversions::to_number;
@@ -78,6 +79,30 @@ impl Checker {
         };
         let checked = self.raw(other, None)?;
         let may_be = nothing_of(&checked.ty);
+        let negated = op == BinaryOp::NotEqual;
+        if may_be == Some(Nothing::Both) {
+            let kind = match written {
+                // Outer `None` is `undefined`.
+                Some(Nothing::Undefined) => typed::ExprKind::IsNull {
+                    value: Box::new(checked),
+                    negated,
+                },
+                // `Some(None)` is `null`.
+                Some(_) => typed::ExprKind::IsNullValue {
+                    value: Box::new(checked),
+                    negated,
+                },
+                // `??=` asks about either of them.
+                None => typed::ExprKind::IsNull {
+                    value: Box::new(collapse(checked)),
+                    negated,
+                },
+            };
+            return Some(typed::Expr {
+                ty: Type::Boolean,
+                kind,
+            });
+        }
         if may_be.is_none() || written.is_some_and(|written| may_be != Some(written)) {
             let found = type_name(&checked.ty);
             let word = written.map_or("null", Nothing::word);

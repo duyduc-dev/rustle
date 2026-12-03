@@ -58,6 +58,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::Kind(inner)
         | ExprKind::SharedField { object: inner, .. }
         | ExprKind::IsType { value: inner, .. }
+        | ExprKind::IsNullValue { value: inner, .. }
         | ExprKind::IsNull { value: inner, .. } => vec![inner],
         ExprKind::Coalesce { left, right } => vec![left, right],
         ExprKind::Or { left, kept, right } => vec![left, kept, right],

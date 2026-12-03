@@ -1,13 +1,17 @@
 //! The kinds of value a variable may hold.
 
 use std::collections::{BTreeSet, HashMap};
-use tsrs_frontend::ast::{BindingId, Type, TypeTag};
+use tsrs_frontend::ast::{BindingId, Nothing, Type, TypeTag};
 
 /// One kind of value, as `typeof`, a null check and a `kind` property tell them
 /// apart.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Kind {
+    /// `null`. Also what a `T | undefined` is when it is nothing: a type that
+    /// has only one of the two needs no telling apart.
     Null,
+    /// `undefined`, in a type that may be both.
+    Undefined,
     Number,
     String,
     Boolean,
@@ -38,9 +42,12 @@ pub(crate) fn kinds_of(ty: &Type) -> Kinds {
         Type::Object(name) => Kind::Object(name.clone()),
         Type::Union(members) => return members.iter().flat_map(kinds_of).collect(),
         Type::Tagged(names) => return names.iter().cloned().map(Kind::Object).collect(),
-        Type::Nullable(inner, _) => {
+        Type::Nullable(inner, nothing) => {
             let mut kinds = kinds_of(inner);
             kinds.insert(Kind::Null);
+            if *nothing == Nothing::Both {
+                kinds.insert(Kind::Undefined);
+            }
             return kinds;
         }
         _ => Kind::Other,
@@ -67,6 +74,18 @@ pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
         Type::Nullable(inner, nothing) => (&**inner, Some(*nothing)),
         other => (other, None),
     };
+    // A `T | null | undefined` that cannot hold a `T` any more: what is left of
+    // the two, as a type that has only one of them.
+    if nullable == Some(Nothing::Both) && kinds_of(inner).is_disjoint(kinds) {
+        return match (
+            kinds.contains(&Kind::Null),
+            kinds.contains(&Kind::Undefined),
+        ) {
+            (true, false) => Type::Nullable(Box::new(inner.clone()), Nothing::Null),
+            (false, true) => Type::Nullable(Box::new(inner.clone()), Nothing::Undefined),
+            _ => declared.clone(),
+        };
+    }
     // A `string` that is one of some texts.
     if *inner == Type::String && !kinds.contains(&Kind::String) && nullable.is_none() {
         let texts: Vec<String> = kinds
@@ -110,9 +129,20 @@ pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
         single if possible(single) => single.clone(),
         _ => return declared.clone(),
     };
+    let nothing_of = |nothing| Type::Nullable(Box::new(narrowed.clone()), nothing);
     match nullable {
-        // `Kind::Null` stands for `undefined` too: a type has only one of them.
-        Some(nothing) if kinds.contains(&Kind::Null) => Type::Nullable(Box::new(narrowed), nothing),
+        // What is left of the two, when a type may be both.
+        Some(Nothing::Both) => match (
+            kinds.contains(&Kind::Null),
+            kinds.contains(&Kind::Undefined),
+        ) {
+            (true, true) => nothing_of(Nothing::Both),
+            (true, false) => nothing_of(Nothing::Null),
+            (false, true) => nothing_of(Nothing::Undefined),
+            (false, false) => narrowed,
+        },
+        // `Kind::Null` stands for `undefined` too: such a type has only one.
+        Some(nothing) if kinds.contains(&Kind::Null) => nothing_of(nothing),
         _ => narrowed,
     }
 }

@@ -97,6 +97,10 @@ impl Generator {
                 format!("{}.map(f64::from)", self.expression(inner))
             }
             ExprKind::IsNull { value, negated } => self.null_check(value, *negated),
+            ExprKind::IsNullValue { value, negated } => {
+                let text = format!("matches!({}, Some(None))", self.borrowed(value));
+                if *negated { format!("!{text}") } else { text }
+            }
             ExprKind::Coalesce { left, right } => self.coalesce_text(left, right),
 
             // Unions.

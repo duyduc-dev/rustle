@@ -1,5 +1,6 @@
 //! `?.`
 
+use crate::conversions::collapse;
 use crate::diagnostics::describe;
 use crate::state::Checker;
 use crate::typed;
@@ -22,7 +23,7 @@ impl Checker {
         chain: Chain,
         statement: bool,
     ) -> Option<typed::Expr> {
-        let object = self.raw_either(chain.object, None)?;
+        let object = collapse(self.raw_either(chain.object, None)?);
         let Type::Nullable(inner, _) = &object.ty else {
             let subject = describe(chain.object);
             let message = format!("{subject} is never `null`: write `.` instead of `?.`");

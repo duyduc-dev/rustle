@@ -224,6 +224,12 @@ pub enum ExprKind {
         value: Box<Expr>,
         negated: bool,
     },
+    /// `value === null` where the value is a `T | null | undefined`: it is
+    /// there, and empty. `IsNull` asks for `undefined` there.
+    IsNullValue {
+        value: Box<Expr>,
+        negated: bool,
+    },
     /// `left ?? right`. `right` is evaluated only if `left` is null.
     Coalesce {
         left: Box<Expr>,

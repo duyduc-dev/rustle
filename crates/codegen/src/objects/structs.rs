@@ -4,7 +4,7 @@ use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
 use crate::recursion::CyclicTypes;
-use tsrs_checker::typed::{Field, Type, TypeDecl};
+use tsrs_checker::typed::{Field, Nothing, Type, TypeDecl};
 
 /// The Rust name of a method. A few names must change:
 ///
@@ -103,15 +103,22 @@ impl Generator {
         match chained.as_slice() {
             // An ordinary linked list can be freed with a loop, which is faster.
             [link] if CyclicTypes::is_self_link(owner, &link.ty) => {
+                let chain_link = link;
                 self.need(Need::Rc);
                 let link = rust_name(&link.name);
                 self.line("// Take the chain apart one link at a time, for as long as");
                 self.line("// nothing else is holding the next one.");
-                self.line(&format!("let mut next = self.{link}.take();"));
+                // A `T | null | undefined` link has an `Option` inside its `Option`.
+                let flat = if matches!(chain_link.ty, Type::Nullable(_, Nothing::Both)) {
+                    ".flatten()"
+                } else {
+                    ""
+                };
+                self.line(&format!("let mut next = self.{link}.take(){flat};"));
                 self.line("while let Some(object) = next {");
                 self.depth += 1;
                 self.line(&format!(
-                    "next = Rc::into_inner(object).and_then(|mut object| object.{link}.take());"
+                    "next = Rc::into_inner(object).and_then(|mut object| object.{link}.take(){flat});"
                 ));
                 self.depth -= 1;
                 self.line("}");

@@ -529,3 +529,12 @@ fn dates_identity_match_js() {
         "tests/run/dates_identity.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nothing_both_match_js() {
+    compare_with_js(
+        "tests/run/nothing_both.ts",
+        "tests/run/nothing_both.cases.json",
+    );
+}

@@ -7,10 +7,11 @@ use crate::conversions::involves_union;
 use crate::conversions::is_input_for;
 use crate::conversions::is_readonly_view;
 use crate::conversions::is_wider_text;
+use crate::conversions::nothing_for;
 use crate::conversions::nothing_of;
 use crate::conversions::nothing_written;
-use crate::conversions::null;
 use crate::conversions::retyped;
+use crate::conversions::takes;
 use crate::conversions::widen_nullable;
 use crate::conversions::without_null;
 use crate::conversions::wrap;
@@ -81,8 +82,8 @@ impl Checker {
     /// `expect`, where the value or the place it goes is a union.
     pub(crate) fn expect_union(&mut self, expr: &ast::Expr, target: &Type) -> Option<typed::Expr> {
         if let Some(written) = nothing_written(expr) {
-            if nothing_of(target) == Some(written) {
-                return Some(null(target.clone()));
+            if nothing_of(target).is_some_and(|nothing| takes(nothing, written)) {
+                return Some(nothing_for(target, written));
             }
             return self.cannot_be(expr.pos, target, written);
         }
@@ -108,8 +109,8 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let nothing = nothing_of(target).expect("the caller has seen it");
         if let Some(written) = nothing_written(expr) {
-            if written == nothing {
-                return Some(null(target.clone()));
+            if takes(nothing, written) {
+                return Some(nothing_for(target, written));
             }
             return self.cannot_be(expr.pos, target, written);
         }
@@ -118,11 +119,26 @@ impl Checker {
             ExprKind::Index { .. } if nothing == Nothing::Undefined => target,
             _ => inner,
         };
-        let checked = as_input_query(self.raw(expr, Some(wanted))?, inner);
+        let mut checked = self.raw(expr, Some(wanted))?;
+        // A `T | null | undefined` that a check has narrowed to one half.
+        if nothing_of(&checked.ty) == Some(Nothing::Both) && nothing != Nothing::Both {
+            checked = self.value(expr, Some(wanted))?;
+        }
+        let checked = as_input_query(checked, inner);
         if checked.ty == *target {
             return Some(checked);
         }
         if let Some(other) = nothing_of(&checked.ty) {
+            // A `T | null` or `T | undefined` goes into a `T | null | undefined`.
+            if nothing == Nothing::Both
+                && other != Nothing::Both
+                && *without_null(&checked.ty) == *inner
+            {
+                return Some(typed::Expr {
+                    ty: target.clone(),
+                    kind: typed::ExprKind::Convert(Box::new(checked)),
+                });
+            }
             if other != nothing {
                 let message = format!(
                     "expected `{}`, found `{}`",

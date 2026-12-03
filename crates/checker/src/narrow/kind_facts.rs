@@ -8,7 +8,7 @@ use crate::narrow::facts::Facts;
 use crate::narrow::kinds_of;
 use crate::state::Checker;
 use crate::typed;
-use tsrs_frontend::ast::{self, BindingId, ExprKind, Type};
+use tsrs_frontend::ast::{self, BindingId, ExprKind, Nothing, Type};
 
 impl Checker {
     /// The facts from `text === "a"`, where `text` is declared as `string`: when
@@ -107,11 +107,26 @@ impl Checker {
                 | Type::KeyboardEvent
                 | Type::SubmitEvent
         );
-        let mut facts = self.check_of(id, Kinds::from([Kind::Null])).negated();
+        let both = Kinds::from([Kind::Null, Kind::Undefined]);
+        let mut facts = self.check_of(id, both).negated();
         if !counts_always {
             facts.when_false = Narrowed::default();
         }
         facts
+    }
+
+    /// The kinds that `written`, a `null` or `undefined` or `== null`, stands for
+    /// in the variable `id`: only a type that may be both tells them apart.
+    pub(crate) fn nothing_kinds(&self, id: BindingId, written: &ast::Expr) -> Kinds {
+        let both = matches!(
+            self.variables.get(&id),
+            Some(Type::Nullable(_, Nothing::Both))
+        );
+        match &written.kind {
+            ExprKind::Undefined if both => Kinds::from([Kind::Undefined]),
+            ExprKind::NullOrUndefined => Kinds::from([Kind::Null, Kind::Undefined]),
+            _ => Kinds::from([Kind::Null]),
+        }
     }
 
     /// The facts from a check that is true when a variable holds one of `kinds`.
@@ -133,7 +148,15 @@ impl Checker {
     /// What a variable can hold after being given `checked`, which came from
     /// `value`.
     pub(crate) fn kinds_given(&self, value: &ast::Expr, checked: &typed::Expr) -> Kinds {
+        let both = matches!(checked.ty, Type::Nullable(_, Nothing::Both));
         let mut kinds = match &checked.kind {
+            // A `null` or a `T` put into a `T | null | undefined`.
+            typed::ExprKind::Wrap(inner) if both => match &inner.kind {
+                typed::ExprKind::Null => Kinds::from([Kind::Null]),
+                typed::ExprKind::Wrap(value) => kinds_of(&value.ty),
+                _ => kinds_of(&inner.ty),
+            },
+            typed::ExprKind::Null if both => Kinds::from([Kind::Undefined]),
             // The same value seen as another type: it is of a kind both allow.
             typed::ExprKind::Convert(inner)
             | typed::ExprKind::Wrap(inner)

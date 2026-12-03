@@ -27,6 +27,7 @@ mod variables;
 
 pub(crate) use lent::is_quiet;
 pub(crate) use literals::*;
+pub(crate) use nullable::{peek_layers, unwrap_layers};
 pub(crate) use operators::*;
 pub(crate) use places::*;
 pub(crate) use precedence::*;

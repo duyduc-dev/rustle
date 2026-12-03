@@ -112,6 +112,7 @@ impl Checker {
             None => {
                 let mut kinds = kinds_of(declared);
                 kinds.remove(&Kind::Null);
+                kinds.remove(&Kind::Undefined);
                 kinds
             }
         };

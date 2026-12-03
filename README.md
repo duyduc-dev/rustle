@@ -2181,8 +2181,13 @@ let __1_size = __spread1.size.get().or(__0_size);
   `const user: User | undefined = users.get(id);`.
 - `console.log` lists properties in the order **declared**, also those added
   later, where JavaScript lists them in the order they came.
-- Not yet: `T | null | undefined` (and so `?` with `| null`), arrays, maps and
-  sets that hold `undefined`.
+- `T | null | undefined` is allowed (variables, parameters, results, class fields):
+  three states, told apart as in JS. `x === null` and `x === undefined` each narrow
+  to what is left; `??`, `?.`, `||` and `if (x)` treat both as nothing; `x!` stops on
+  either. A `T | null` or `T | undefined` goes into it, but it does not go back
+  without a check. In Rust it is an `Option` inside an `Option`.
+- Not yet: `?` together with `| null` (`x?: T | null`), a plain interface property
+  of that type, the loose `x == null`, arrays, maps and sets that hold `undefined`.
 - `pop()`, `shift()` and `a[i]` still give the item, and stop where there is none.
 
 ### `null` or `undefined`

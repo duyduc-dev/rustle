@@ -281,3 +281,8 @@ fn dates_print() {
 fn dates_identity() {
     check("tests/run/dates_identity.ts");
 }
+
+#[test]
+fn nothing_both() {
+    check("tests/run/nothing_both.ts");
+}

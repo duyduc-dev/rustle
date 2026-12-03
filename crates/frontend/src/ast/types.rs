@@ -22,6 +22,9 @@ pub enum Access {
 pub enum Nothing {
     Null,
     Undefined,
+    /// `T | null | undefined`: stored as an `Option` of an `Option`, where the
+    /// outer `None` is `undefined` and `Some(None)` is `null`.
+    Both,
 }
 
 impl Nothing {
@@ -30,6 +33,7 @@ impl Nothing {
         match self {
             Nothing::Null => "null",
             Nothing::Undefined => "undefined",
+            Nothing::Both => "null | undefined",
         }
     }
 }
@@ -125,7 +129,7 @@ impl Type {
 
     /// A `T | undefined`.
     pub fn is_undefinable(&self) -> bool {
-        matches!(self, Type::Nullable(_, Nothing::Undefined))
+        matches!(self, Type::Nullable(_, Nothing::Undefined | Nothing::Both))
     }
 }
 

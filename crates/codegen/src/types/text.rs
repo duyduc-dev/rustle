@@ -4,7 +4,7 @@ use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
 use crate::unions;
-use tsrs_checker::typed::Type;
+use tsrs_checker::typed::{Nothing, Type};
 
 impl Generator {
     pub(crate) fn type_text(&mut self, ty: &Type) -> String {
@@ -41,6 +41,10 @@ impl Generator {
                 let items: Vec<String> = items.iter().map(|item| self.type_text(item)).collect();
                 // One-item tuples do not exist; two to four need no comma.
                 return format!("Tuple<({})>", items.join(", "));
+            }
+            // A `T | null | undefined` is an `Option` inside an `Option`.
+            Type::Nullable(inner, Nothing::Both) => {
+                return format!("Option<Option<{}>>", self.type_text(inner));
             }
             Type::Nullable(inner, _) => return format!("Option<{}>", self.type_text(inner)),
             // An object is shared through an `Rc`, like a JS reference.

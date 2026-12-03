@@ -35,7 +35,8 @@ impl Checker {
         }
         Some(typed::Expr {
             ty: Type::Boolean,
-            kind: typed::ExprKind::Truthy(Box::new(checked)),
+            // Both `null` and `undefined` are false.
+            kind: typed::ExprKind::Truthy(Box::new(crate::conversions::collapse(checked))),
         })
     }
 

@@ -1,5 +1,6 @@
 //! Whether a value is borrowed, cloned or moved.
 
+use crate::expressions::peek_layers;
 use crate::expressions::{UNARY, precedence};
 use crate::generator::Generator;
 use crate::names::rust_name;
@@ -84,7 +85,7 @@ impl Generator {
             },
             // `as_ref` looks inside the `Option` without taking the value out.
             ExprKind::Unwrap(inner) if !is_copy(&expr.ty) => {
-                format!("{}.as_ref().unwrap()", self.borrowed(inner))
+                format!("{}{}", self.borrowed(inner), peek_layers(&inner.ty))
             }
             _ => self.expression(expr),
         }
