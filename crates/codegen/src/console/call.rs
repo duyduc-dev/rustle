@@ -19,6 +19,20 @@ impl Generator {
                 let data = self.printed(std::slice::from_ref(data));
                 format!("__console::table({data}, {})", self.lent(columns))
             }
+            // The text of a copy of the value, made by JavaScript's `JSON`.
+            (ConsoleMethod::Stringify, [value]) => {
+                format!(
+                    "__console::stringify({})",
+                    self.printed(std::slice::from_ref(value))
+                )
+            }
+            (ConsoleMethod::Stringify, [value, indent]) => {
+                let value = self.printed(std::slice::from_ref(value));
+                format!(
+                    "__console::stringify_indented({value}, {})",
+                    self.whole(indent)
+                )
+            }
             // The runtime's `Method` has variants of the same names.
             _ => format!(
                 "__console::call(__console::Method::{method:?}, &[{}])",

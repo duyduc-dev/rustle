@@ -16,7 +16,11 @@ impl Generator {
             }
         }
         for declaration in &program.types {
-            self.object_log(declaration);
+            // A value of an interface that classes implement is printed as the class
+            // it is, and the interface is a trait, which has no `impl` of this kind.
+            if !declaration.is_trait() {
+                self.object_log(declaration);
+            }
         }
         let unions: Vec<(String, Vec<String>)> = self
             .unions

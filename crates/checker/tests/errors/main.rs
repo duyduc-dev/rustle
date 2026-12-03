@@ -16,6 +16,7 @@ mod global_narrowing;
 mod implements;
 mod inference;
 mod inheritance;
+mod json;
 mod modules;
 mod nullable;
 mod number_switch;

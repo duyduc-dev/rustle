@@ -197,6 +197,9 @@ impl Checker {
     /// A call whose result is used, so there must be one.
     fn used_call(&mut self, expr: &ast::Expr, wanted: Option<&Type>) -> Option<typed::Expr> {
         match &expr.kind {
+            ExprKind::Console { method, args } if *method == ast::ConsoleMethod::Stringify => {
+                self.console(expr.pos, *method, args)
+            }
             ExprKind::Console { method, .. } => {
                 let name = method.name();
                 self.fail(

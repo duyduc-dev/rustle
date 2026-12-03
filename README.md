@@ -790,6 +790,30 @@ would be ambiguous in Rust. An interface that is a parent or a child works like 
 class implements, with the limits above. Not supported yet: `extends` of a generic interface,
 or on one, and an interface with a `kind` that takes part in `extends`.
 
+## JSON
+
+```ts
+interface Point { x: number; y: number; }
+const p: Point = { x: 1, y: 2 };
+JSON.stringify(p);            // '{"x":1,"y":2}'
+JSON.stringify(p, null, 2);   // the same, over several lines, indented by 2
+```
+
+`JSON.stringify` gives the same text as JavaScript, because it is JavaScript's own: the value
+is copied into a JavaScript value, as `console.log` does (so it needs the browser or Node),
+and the host's `JSON.stringify` writes it. That is why `NaN` and `Infinity` are `null`, a
+property that is not there (`note?: string`) is left out, a `Map` or a `Set` is `{}`, and a
+getter is not written, as in JS. Private fields are written, as in JS.
+
+- The value may be a number, text, boolean, array, tuple, object, class instance, `Record`, a
+  union of them, or `null`. A value that may be `undefined` is an error (JS answers `undefined`
+  there, not text): give it a fallback with `??`. So is a function (JS leaves it out), a
+  `WeakRef`, an `Error`, and a value of an interface that classes implement.
+- The second argument must be `null` (no replacer function or list) and the third a number
+  (no text indent); with any other count the call is an error.
+- A value that contains itself stops the program, where JS throws a `TypeError`.
+- `JSON.parse` is not supported yet: what it gives has to have a type.
+
 ## Inheritance
 
 ```ts

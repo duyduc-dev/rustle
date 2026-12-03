@@ -337,3 +337,12 @@ fn class_extends_more_match_js() {
         "tests/run/class_extends_more.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn json_stringify_match_js() {
+    compare_with_js(
+        "tests/run/json_stringify.ts",
+        "tests/run/json_stringify.cases.json",
+    );
+}

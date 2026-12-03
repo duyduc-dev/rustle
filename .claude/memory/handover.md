@@ -59,3 +59,5 @@ one is fixed.
 
 **Update** (2026-12-03): M87 (class `extends`: copies into the subclass, a base class is also an interface `A` with the class `__A` behind it; `types/subclass.rs`, `types/heritage.rs`, `ast/rewrite.rs`) done. Next: `JSON`, regular expressions, `async`; open: `abstract`, generic bases, getters in a base, `instanceof` on interfaces/bases.
 
+**Update** (2026-12-03): M88 (`JSON.stringify` through the console copier: `ConsoleMethod::Stringify`, `frontend/expressions/json.rs`, `rt-console` `stringify`) done; also fixed console impls for trait interfaces. Next: `JSON.parse` (typed by the expected type, with errors), regular expressions, `async`.
+

@@ -2,6 +2,7 @@
 
 use super::__tsrs_console;
 use super::Copier;
+use super::JsValue;
 use super::Log;
 use super::Method;
 use crate::__rt::{Array, Str};
@@ -26,6 +27,27 @@ pub fn assert(condition: bool, values: &[&dyn Log]) {
         let arguments = copies(values);
         arguments.unshift(&false.into());
         __tsrs_console(Method::Assert as u32, &arguments);
+    }
+}
+
+/// `JSON.stringify(value)`: JavaScript's own, on a copy of the value.
+pub fn stringify(value: &dyn Log) -> Str {
+    stringified(value, &JsValue::UNDEFINED)
+}
+
+/// `JSON.stringify(value, null, indent)`
+pub fn stringify_indented(value: &dyn Log, indent: f64) -> Str {
+    stringified(value, &JsValue::from_f64(indent))
+}
+
+fn stringified(value: &dyn Log, indent: &JsValue) -> Str {
+    let mut copier = Copier::default();
+    let copy = value.copy(&mut copier);
+    copier.finish();
+    match js_sys::JSON::stringify_with_replacer_and_space(&copy, &JsValue::NULL, indent) {
+        Ok(text) => Str::new(&String::from(text)),
+        // What JavaScript throws, as it does: a value that refers to itself.
+        Err(_) => panic!("Converting circular structure to JSON"),
     }
 }
 

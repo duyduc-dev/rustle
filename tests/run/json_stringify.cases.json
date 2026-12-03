@@ -1,0 +1,1 @@
+{"calls": {"scalars": [[]], "nulls": [[]], "arrays": [[]], "objects": [[]], "classes": [[]], "collections": [[]], "unions": [[]], "indented": [[]], "roundTrip": [[1, "a"], [-2.5, "q\"uote"], [0, ""], [1e300, "é\n"]]}}

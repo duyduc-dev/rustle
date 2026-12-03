@@ -22,6 +22,10 @@ pub enum ConsoleMethod {
     CountReset,
     Assert,
     Clear,
+    /// `JSON.stringify(value)` or `JSON.stringify(value, null, indent)`, which
+    /// is made from a copy of the value, as printing is. It gives a text, and
+    /// `console` has no method of this name.
+    Stringify,
 }
 
 impl ConsoleMethod {
@@ -74,6 +78,7 @@ impl ConsoleMethod {
             CountReset => "countReset",
             Assert => "assert",
             Clear => "clear",
+            Stringify => "stringify",
         }
     }
 }

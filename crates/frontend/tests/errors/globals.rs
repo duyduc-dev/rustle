@@ -351,3 +351,29 @@ fn subclasses_have_rules() {
         }
     }
 }
+
+#[test]
+fn json_has_rules() {
+    use super::expect_body_error;
+    for (body, message) in [
+        (
+            "const s: string = JSON.stringify();",
+            "`JSON.stringify` takes a value, or a value, `null` and an indent: `JSON.stringify(value, null, 2)`",
+        ),
+        (
+            "const s: string = JSON.stringify(1, null);",
+            "`JSON.stringify` takes a value, or a value, `null` and an indent: `JSON.stringify(value, null, 2)`",
+        ),
+        (
+            "const s: string = JSON.stringify(1, [\"a\"], 2);",
+            "a replacer is not supported: write `null`",
+        ),
+        (
+            "const s = JSON.parse(\"1\");",
+            "`JSON.parse` is not supported yet",
+        ),
+        ("const s = JSON.other(1);", "`JSON.other` is not supported"),
+    ] {
+        expect_body_error(body, message);
+    }
+}

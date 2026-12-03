@@ -111,6 +111,11 @@ impl Lowerer {
                 self.string_object_call(member, &node.arguments)
             }
             Expression::StaticMemberExpression(member)
+                if !member.optional && self.is_json(&member.object) =>
+            {
+                self.json_call(member, &node.arguments)
+            }
+            Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_object_global(&member.object) =>
             {
                 self.object_call(member, &node.arguments)
