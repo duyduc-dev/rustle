@@ -25,6 +25,7 @@ impl Generator {
             loop_count: 0,
             lent_count: 0,
             needs: HashSet::new(),
+            uses_date: false,
             literals: HashMap::new(),
             logged_functions: BTreeSet::new(),
             json_targets: Vec::new(),

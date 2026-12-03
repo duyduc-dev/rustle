@@ -886,8 +886,10 @@ time in milliseconds, `NaN` for a text that is no date. A date gives text with `
 `toLocaleTimeString` (each of the last three takes a locale such as `"en-US"`, no options
 object), and `${date}` or `"at " + date` is its `toString`. The host does the formatting, so the
 text is JavaScript's own, also for an invalid date (`"Invalid Date"`). Two dates compare with
-`<`, `<=`, `>` and `>=` by their time (`NaN`, so false, for an invalid one). Not yet: printing
-a `Date` with `console.log`, `===` between dates, `toJSON`, `Date.prototype.toLocale...` options.
+`<`, `<=`, `>` and `>=` by their time (`NaN`, so false, for an invalid one). `console.log(date)`
+prints it as the host does (`2023-11-14T22:13:20.123Z` in Node, `Invalid Date` for an invalid one),
+alone or inside arrays, objects and maps, and `JSON.stringify` gives its ISO text (`null` for an
+invalid date). Not yet: `===` between dates, `toJSON`, the options object of the locale methods.
 An invalid date gives `NaN` from the getters; `toISOString` on it stops the program (JS throws).
 
 ### `JSON.parse`

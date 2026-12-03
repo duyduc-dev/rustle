@@ -67,6 +67,7 @@ impl Generator {
                 return self.union_type(&members);
             }
             Type::Date => {
+                self.uses_date = true;
                 self.need(Need::JsRuntime);
                 "__js::Date"
             }

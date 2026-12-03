@@ -25,6 +25,11 @@ impl Date {
         }
     }
 
+    /// The date as the host has it, for `console.log` to show.
+    pub fn js_value(&self) -> JsValue {
+        (*self.0).clone()
+    }
+
     /// `new Date()`
     pub fn now_date() -> Date {
         Date::build(&[])

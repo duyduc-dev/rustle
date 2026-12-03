@@ -37,6 +37,10 @@ impl Generator {
             self.log_impl(&function, "_", &["__console::function()".to_string()]);
         }
         self.json_impls(program);
+        // The host's own date, which its console shows as it shows its own.
+        if self.uses_date {
+            self.log_impl("__js::Date", "_", &["self.js_value()".to_string()]);
+        }
         if self.uses_dom {
             let element = ["self.js_value()".to_string()];
             self.log_impl("__web::HTMLElement", "_", &element);

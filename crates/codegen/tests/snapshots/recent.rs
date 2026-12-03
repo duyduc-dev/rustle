@@ -271,3 +271,8 @@ fn json_parse_closed() {
 fn dates_text() {
     check("tests/run/dates_text.ts");
 }
+
+#[test]
+fn dates_print() {
+    check("tests/run/dates_print.ts");
+}

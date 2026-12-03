@@ -110,6 +110,12 @@ fn dates_are_accepted() {
              + d.toISOString().length; }",
     );
     expect_accepted(
+        "interface Ev { name: string; at: Date; } \
+         function g(a: Date, e: Ev, m: Map<string, Date>): string { \
+           console.log(a); console.log(\"at\", a, [a], e, m); \
+           return JSON.stringify(a) + JSON.stringify(e); }",
+    );
+    expect_accepted(
         "function f(a: Date, b: Date): string { \
            const lt = a < b || a <= b || a > b || a >= b; \
            return a.toString() + b.toDateString() + a.toTimeString() + b.toUTCString() \

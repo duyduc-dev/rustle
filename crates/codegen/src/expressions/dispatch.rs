@@ -87,6 +87,7 @@ impl Generator {
                 }
             }
             ExprKind::NewDate(arg) => {
+                self.uses_date = true;
                 self.need(Need::JsRuntime);
                 match arg {
                     None => "__js::Date::now_date()".to_string(),
@@ -97,6 +98,7 @@ impl Generator {
                 }
             }
             ExprKind::NewDateParts(parts) => {
+                self.uses_date = true;
                 self.need(Need::JsRuntime);
                 format!("__js::Date::from_parts(&[{}])", self.list(parts))
             }

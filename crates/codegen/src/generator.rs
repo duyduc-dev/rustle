@@ -36,6 +36,8 @@ pub(crate) struct Generator {
     pub(crate) lent_count: usize,
     /// What the code written so far relies on.
     pub(crate) needs: HashSet<Need>,
+    /// Does the program have a `Date`?
+    pub(crate) uses_date: bool,
     /// The number of each string literal, by its code units.
     pub(crate) literals: HashMap<Vec<u16>, usize>,
     /// The Rust types of the functions that may be printed.
