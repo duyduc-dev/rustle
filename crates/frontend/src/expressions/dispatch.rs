@@ -58,6 +58,7 @@ impl Lowerer {
                 ExprKind::Present(Box::new(self.expression(&node.expression)?))
             }
             Expression::TSAsExpression(node) => self.assertion(node)?,
+            Expression::TSSatisfiesExpression(node) => self.satisfaction(node)?,
             other => return Err(self.unsupported(other)),
         };
         Ok(Expr {

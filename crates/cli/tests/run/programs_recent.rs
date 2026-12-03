@@ -658,3 +658,9 @@ fn as_const_arrays_match_js() {
         "tests/run/as_const_arrays.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn satisfies_matches_js() {
+    compare_with_js("tests/run/satisfies.ts", "tests/run/satisfies.cases.json");
+}

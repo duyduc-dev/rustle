@@ -346,3 +346,8 @@ fn swap_assignment() {
 fn as_const_arrays() {
     check("tests/run/as_const_arrays.ts");
 }
+
+#[test]
+fn satisfies() {
+    check("tests/run/satisfies.ts");
+}

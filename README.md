@@ -1672,10 +1672,11 @@ no `<input>`. JavaScript would carry on until something used it, if anything did
 | `value as T` | the same; or anything a variable of type `T` could be given, such as an `i32` as a `number`; or one member of a union the value has (`shape as Circle`, `value as number`): the program **stops** if it is another member |
 | `element as HTMLInputElement` | the element is an `<input>`; also `as HTMLInputElement \| null` |
 | `"on" as const` | the text stays `"on"` |
+| `value satisfies T` | the value is checked against `T`: an object or list written out takes the type `T`; any other value keeps its own type (a `number` that satisfies `number \| string` is still a `number`) |
 | `[2, 3, 5] as const` | a `readonly` list (and the lists inside it): reading, `for ... of`, `map`, `join` and so on work; `push` and `a[0] = 1` are errors, as in TS |
 
 Other assertions, such as `as` from a `string` to a `number`, are errors. Not yet: `<T>value`,
-`satisfies`, `as const` on objects, and `!` after a `?.` chain. `as const` on a list does not
+`as const` on objects, and `!` after a `?.` chain. `as const` on a list does not
 keep the literal types of its items (`readonly string[]`, where TS has `readonly ["a", "b"]`),
 so `typeof DAYS[number]` is not available either.
 

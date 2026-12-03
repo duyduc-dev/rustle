@@ -109,3 +109,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: the run went on: M124 (regex `exec` and `matchAll`).
 - 2026-12-03: the run went on: M125 (`[a, b] = [b, a]`).
 - 2026-12-03: the run went on: M126 (`as const` on lists).
+- 2026-12-03: the run went on: M127 (`satisfies`).

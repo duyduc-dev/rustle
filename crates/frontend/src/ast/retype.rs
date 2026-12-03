@@ -205,7 +205,7 @@ impl Retype<'_> {
                 self.expr(value);
                 self.expr(fallback);
             }
-            ExprKind::As { value, ty } => {
+            ExprKind::As { value, ty } | ExprKind::Satisfies { value, ty } => {
                 self.expr(value);
                 *ty = self.of(ty);
             }

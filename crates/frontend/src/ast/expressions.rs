@@ -128,6 +128,11 @@ pub enum ExprKind {
     },
     /// `value as const`
     AsConst(Box<Expr>),
+    /// `value satisfies T`: checked against `T`; the value keeps its own type.
+    Satisfies {
+        value: Box<Expr>,
+        ty: Type,
+    },
     /// `{ name: value, ... }`
     Object(Vec<Property>),
     /// `Object.keys(object)`, `Object.values(object)` or `Object.entries(object)`.

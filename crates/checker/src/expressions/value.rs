@@ -93,6 +93,7 @@ impl Checker {
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
             ExprKind::Present(value) => self.present(value, expected),
             ExprKind::As { value, ty } => self.asserted(value, ty),
+            ExprKind::Satisfies { value, ty } => self.satisfied(value, ty),
             ExprKind::AsConst(value) => self.as_const(value, expected),
             ExprKind::Defaulted {
                 value,

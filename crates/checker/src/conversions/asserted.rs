@@ -1,7 +1,7 @@
 //! `value!`, `value as T` and `value as const`. TypeScript only believes them.
 //! tsrs looks, and stops the program where one is wrong.
 
-use crate::conversions::{converted, fits, retyped, without_null, wrap};
+use crate::conversions::{converted, fits, involves_union, retyped, without_null, wrap};
 use crate::dom::{as_input_query, dom};
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -85,6 +85,25 @@ impl Checker {
             }
             _ => Some(checked),
         }
+    }
+
+    /// `value satisfies T`: the value must fit `T`, and keeps its own type where
+    /// that is one of the plain types and `T` is a union, as in TS. A written-out
+    /// object or list takes `T`, as it would after a declaration.
+    pub(crate) fn satisfied(&mut self, value: &ast::Expr, target: &Type) -> Option<typed::Expr> {
+        let fitted = self.expect(value, target)?;
+        let wide = matches!(target, Type::Nullable(..)) || involves_union(target);
+        if wide && !matches!(value.kind, ExprKind::Object(_) | ExprKind::Array(_)) {
+            let own = self.value(value, None)?;
+            let plain = matches!(
+                own.ty,
+                Type::Number | Type::I32 | Type::String | Type::Boolean | Type::Text(_)
+            );
+            if plain {
+                return Some(own);
+            }
+        }
+        Some(fitted)
     }
 
     /// `value as const`: a text stays the text it is.

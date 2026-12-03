@@ -69,3 +69,27 @@ fn an_assertion_does_not_narrow() {
     let found = errors(&source("const x: P = p!; const y: P = p;"));
     assert_eq!(found.len(), 1, "{found:?}");
 }
+
+#[test]
+fn satisfies_checks_without_changing_the_type() {
+    expect_accepted(
+        "interface P { x: number; y: number }\n\
+         function f(n: number): number { const p = { x: n, y: 1 } satisfies P; \
+           const v = n satisfies number | string; return p.x + v.toFixed(0).length; }",
+    );
+    for (body, message) in [
+        ("const w = {} satisfies P;", "this `P` is missing `id`"),
+        (
+            "const w = 5 satisfies string;",
+            "expected `string`, found `number`",
+        ),
+        (
+            "const w = [1] satisfies string[];",
+            "expected `string`, found `number`",
+        ),
+    ] {
+        let found = errors(&source(body));
+        assert_eq!(found.len(), 1, "{body}: {found:?}");
+        assert_eq!(found[0].message, message, "{body}");
+    }
+}

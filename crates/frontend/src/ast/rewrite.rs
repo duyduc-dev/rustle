@@ -114,6 +114,7 @@ impl Rewrite<'_> {
             | ExprKind::NewDate(Some(inner))
             | ExprKind::InstanceOf { value: inner, .. }
             | ExprKind::As { value: inner, .. }
+            | ExprKind::Satisfies { value: inner, .. }
             | ExprKind::NewWeak { value: inner, .. }
             | ExprKind::Unary { operand: inner, .. } => self.expr(inner),
             ExprKind::Coalesce { left, right } | ExprKind::Binary { left, right, .. } => {
