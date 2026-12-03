@@ -126,11 +126,9 @@ impl Lowerer {
             (None, Some(_)) => {
                 Err(self.error(node.span, format!("`{name}` has no type parameters")))
             }
-            (Some(_), None) => {
-                let message =
-                    format!("write the types of `{name}` out, as in `new {name}<number>(...)`");
-                Err(self.error(node.span, message))
-            }
+            // The checker works the types out, from the arguments or from the type
+            // that is wanted.
+            (Some(_), None) => Ok(Vec::new()),
             (Some(wanted), Some(arguments)) => {
                 if arguments.params.len() != wanted {
                     let message = format!(

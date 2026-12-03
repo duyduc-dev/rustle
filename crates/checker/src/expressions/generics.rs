@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 
 /// What each type parameter stands for, so far.
-type Found = HashMap<String, Type>;
+pub(crate) type Found = HashMap<String, Type>;
 
 impl Checker {
     pub(crate) fn generic_call(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
@@ -72,6 +72,13 @@ impl Checker {
         self.call(&call)
     }
 
+    /// The copies of generic classes made since the last call get checked too.
+    pub(crate) fn adopt_new_types(&mut self) {
+        let fresh = self.generic_types.take_fresh();
+        self.types.extend(crate::objects::type_infos(&fresh));
+        self.pending_types.extend(fresh);
+    }
+
     /// The name of the copy of `generic` for these types, asking for it if it is
     /// new.
     fn generic_copy(&mut self, generic: &ast::Function, types: &[Type], found: &Found) -> String {
@@ -81,9 +88,7 @@ impl Checker {
             let mut copy = ast::instance(generic, name.clone(), found);
             // `Box<T>` is `Box<number>` now, and needs its own class.
             self.generic_types.function(&mut copy);
-            let fresh = self.generic_types.take_fresh();
-            self.types.extend(crate::objects::type_infos(&fresh));
-            self.pending_types.extend(fresh);
+            self.adopt_new_types();
             self.signatures.insert(name.clone(), signature_of(&copy));
             self.pending.push(copy);
         }
@@ -92,7 +97,7 @@ impl Checker {
 
     /// Works out the type parameters from the arguments. The arguments are only
     /// looked at here: the call checks them again against the copy's parameters.
-    fn infer(
+    pub(crate) fn infer(
         &mut self,
         callee: &str,
         generic: &ast::Function,

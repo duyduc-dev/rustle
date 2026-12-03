@@ -724,8 +724,10 @@ the generated Rust, `Stack__string` and `Stack__number`, each as if written by h
 hold other copies (`Box<Box<number>>`) and be returned by a generic function
 (`function wrap<T>(v: T): Box<T>`); each of those asks for the copies it needs.
 
-- `new` needs the types written out: `new Stack<string>()`. TypeScript can work them out from
-  the arguments; tsrs cannot yet, and says so.
+- `new Box(1)` works out the types as TypeScript does: from the arguments (`new Box(1)` is a
+  `Box<number>`, `new Pair(1, "a")` a `Pair<number, string>`), or from the type that is wanted
+  (`const s: Stack<number> = new Stack()`, `const b: Box<number[]> = new Box([])`). Where nothing
+  says (`new Stack()` with no type around it) it is an error that asks for `new Stack<number>()`.
 - Error messages say `Box<number>`, not the made-up name.
 - Not supported yet: constraints (`T extends X`), defaults (`T = number`), generic methods,
   `static` members of a generic class, a generic type as one member of a union of several

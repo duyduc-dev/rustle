@@ -41,6 +41,11 @@ impl Generics {
         }
     }
 
+    /// The generic declaration of this name, if there is one.
+    pub fn declaration(&self, name: &str) -> Option<&TypeDecl> {
+        self.declarations.get(name)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.declarations.is_empty()
     }

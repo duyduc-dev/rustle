@@ -231,3 +231,8 @@ fn abstract_properties() {
 fn json_parse_unions() {
     check("tests/run/json_parse_unions.ts");
 }
+
+#[test]
+fn generic_new() {
+    check("tests/run/generic_new.ts");
+}

@@ -190,10 +190,6 @@ fn generic_types_have_rules() {
             "`P` has no type parameters",
         ),
         (
-            &format!("{box_class} function f(): void {{ const b = new Box(1); }}"),
-            "write the types of `Box` out, as in `new Box<number>(...)`",
-        ),
-        (
             "class P { x: i32 = 1; } function f(): void { const b = new P<number>(); }",
             "`P` has no type parameters",
         ),

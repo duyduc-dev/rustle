@@ -442,3 +442,12 @@ fn json_parse_unions_match_js() {
         "tests/run/json_parse_unions.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_new_matches_js() {
+    compare_with_js(
+        "tests/run/generic_new.ts",
+        "tests/run/generic_new.cases.json",
+    );
+}

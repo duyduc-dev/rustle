@@ -141,6 +141,11 @@ impl Checker {
                 self.optional(expr.pos, chain, false)
             }
             ExprKind::This => self.this(expr.pos),
+            ExprKind::New { class, args, .. }
+                if self.generic_types.declaration(class).is_some() =>
+            {
+                self.new_generic(expr.pos, class, args, expected)
+            }
             ExprKind::New { class, args, .. } => self.new_object(expr.pos, class, args),
             ExprKind::Index { object, index } => self.index(expr.pos, object, index, expected),
             ExprKind::EnumMember { name, member } => self.enum_member(name, member),
