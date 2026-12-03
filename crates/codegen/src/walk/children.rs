@@ -18,6 +18,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::FunctionRef(_)
         | ExprKind::This
         | ExprKind::Null
+        | ExprKind::DateNow
         | ExprKind::Absent => Vec::new(),
         ExprKind::Apply { callee, args } => std::iter::once(&**callee).chain(args).collect(),
         ExprKind::ArrayCall {
@@ -79,6 +80,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         }
         ExprKind::Binary { left, right, .. } => vec![left, right],
         ExprKind::RegExpTest { regexp, text } => vec![regexp, text],
+        ExprKind::NewDate(arg) => arg.iter().map(|arg| &**arg).collect(),
+        ExprKind::DateGet { date, .. } => vec![date],
         ExprKind::NewRegExp { pattern, flags } => std::iter::once(&**pattern)
             .chain(flags.as_deref())
             .collect(),

@@ -402,3 +402,24 @@ fn regular_expressions_have_rules() {
         expect_body_error(body, message);
     }
 }
+
+#[test]
+fn dates_have_rules() {
+    use super::expect_body_error;
+    for (body, message) in [
+        (
+            "const d = Date();",
+            "`Date` is a class: write `new Date(...)`",
+        ),
+        (
+            "const d = new Date(1, 2);",
+            "`new Date` takes nothing, milliseconds or a text: `new Date(0)`, `new Date(\"2020-01-31\")`",
+        ),
+        (
+            "const d = Date.parse(\"2020-01-01\");",
+            "`Date.now()` is the one static `Date` offers",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}

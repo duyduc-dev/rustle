@@ -86,6 +86,28 @@ impl Generator {
                     call
                 }
             }
+            ExprKind::NewDate(arg) => {
+                self.need(Need::JsRuntime);
+                match arg {
+                    None => "__js::Date::now_date()".to_string(),
+                    Some(arg) if arg.ty == Type::String => {
+                        format!("__js::Date::from_text({})", self.lent(arg))
+                    }
+                    Some(arg) => format!("__js::Date::from_ms({})", self.whole(arg)),
+                }
+            }
+            ExprKind::DateNow => {
+                self.need(Need::JsRuntime);
+                "__js::Date::now()".to_string()
+            }
+            ExprKind::DateGet { date, name } => {
+                let date = self.borrowed(date);
+                if name == "toISOString" {
+                    format!("{date}.iso_string()")
+                } else {
+                    format!("{date}.number({name:?})")
+                }
+            }
             ExprKind::NewRegExp { pattern, flags } => {
                 self.need(Need::JsRuntime);
                 match flags {

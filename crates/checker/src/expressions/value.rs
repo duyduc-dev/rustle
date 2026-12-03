@@ -146,6 +146,11 @@ impl Checker {
             ExprKind::EnumMember { name, member } => self.enum_member(name, member),
             ExprKind::EnumName { name, index } => self.enum_name(expr.pos, name, index),
             ExprKind::NewError { class, message } => self.new_error(class, message),
+            ExprKind::NewDate(arg) => self.new_date(expr.pos, arg.as_deref()),
+            ExprKind::DateNow => Some(typed::Expr {
+                ty: Type::Number,
+                kind: typed::ExprKind::DateNow,
+            }),
             ExprKind::NewRegExp { pattern, flags } => self.new_regexp(pattern, flags.as_deref()),
             ExprKind::InstanceOf { value, class } => self.instance_of(expr.pos, value, class),
             ExprKind::In { key, object } => self.record_in(expr.pos, key, object),

@@ -97,6 +97,7 @@ Last updated 2026-12-02.
 | M86 interface `extends`: parents' members, supertraits, literals and writes through trait objects | done |
 | M87 class `extends`: `super(...)`, `super.m()`, overriding, `protected`; a base class is also an interface | done |
 | M88 `JSON.stringify` (value, or value `null` indent), through the console copier | done |
+| M91 `Date` (`new Date`, `Date.now`, getters, `toISOString`), through the host | done |
 | M90 regular expressions (`RegExp`, `test`, `replace`, `replaceAll`, `split`, `match`, `search`), through the host | done |
 | M89 `JSON.parse` typed by the declared type, checked, with catchable `SyntaxError` and `TypeError` | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
@@ -154,8 +155,8 @@ allocations, arrays across the boundary, DOM-heavy code.
 refuses it, and the flag that translated it is gone), so tests could only compare
 with a build by `tsc`.
 
-Also rejected today, from a check of common TypeScript: `async`, `abstract` classes,
-regular expressions and `Date`.
+Also rejected today, from a check of common TypeScript: `async` (it belongs with the
+server phase, which waits for the author), `abstract` classes.
 (`for ... in` over a `Record` is done: M81; generics: M83 and M84, with the
 limits listed in the README: constraints, generic methods, `new Box(1)` without
 its types.)

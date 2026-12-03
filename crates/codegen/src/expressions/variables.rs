@@ -19,6 +19,7 @@ impl Generator {
             | Type::Record(..)
             | Type::WeakRef(_)
             | Type::RegExp
+            | Type::Date
             | Type::Set(_)
             | Type::Element
             | Type::Input

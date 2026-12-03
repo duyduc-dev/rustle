@@ -188,7 +188,7 @@ pub fn __export_clocks() -> bool {
 // from optional_calls.ts:54
 fn clocks() -> bool {
     // from optional_calls.ts:55
-    let day: f64 = js_sys::Date::now();
+    let day: f64 = __js::Date::now();
     // from optional_calls.ts:56
     let start: f64 = __performance_now();
     // from optional_calls.ts:57
@@ -204,7 +204,7 @@ fn clocks() -> bool {
     // from optional_calls.ts:59
     let after: f64 = __performance_now();
     // from optional_calls.ts:60
-    return day > 1700000000000.0 && after >= start && js_sys::Date::now() >= day && spin > 0.0;
+    return day > 1700000000000.0 && after >= start && __js::Date::now() >= day && spin > 0.0;
 }
 
 // from optional_calls.ts:16

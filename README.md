@@ -829,6 +829,21 @@ shares the same `lastIndex`. Differences: a group that took no part in `match` i
 `SyntaxError` that `try` could catch). Not yet: `exec`, `matchAll`, `lastIndex`, `source`,
 `flags`, a function as the replacement, printing a `RegExp` and comparing two with `===`.
 
+### `Date`
+
+```ts
+const now = Date.now();                       // number, milliseconds
+const d = new Date(1700000000123);            // or new Date(), new Date("2024-02-29T12:34:56Z")
+d.getTime();  d.getFullYear();  d.getUTCMonth();  d.getDay();  d.toISOString();
+```
+
+The host's own `Date` does the work, so parsing, time zones and calendar rules are JavaScript's.
+A `Date` is a reference, as in JS. Offered: `getTime`, `valueOf`, `getFullYear`, `getMonth`,
+`getDate`, `getDay`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, their `getUTC...`
+forms, `getTimezoneOffset`, `toISOString`. Not yet: setters (`setDate`...), `new Date(y, m, d)`,
+`toString` and the locale formats, `Date.parse`/`Date.UTC`, printing a `Date`, comparing with `<`.
+An invalid date gives `NaN` from the getters; `toISOString` on it stops the program (JS throws).
+
 ### `JSON.parse`
 
 ```ts

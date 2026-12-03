@@ -58,6 +58,16 @@ pub enum ExprKind {
         pattern: Box<Expr>,
         flags: Option<Box<Expr>>,
     },
+    /// `new Date()`, or with milliseconds (a `number`) or a text.
+    NewDate(Option<Box<Expr>>),
+    /// `Date.now()`
+    DateNow,
+    /// A getter of a date: `name` is the method of JavaScript, which gives a
+    /// `number`, or a text for `toISOString`.
+    DateGet {
+        date: Box<Expr>,
+        name: String,
+    },
     /// `regexp.test(text)`
     RegExpTest {
         regexp: Box<Expr>,

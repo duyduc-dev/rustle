@@ -7,6 +7,7 @@ mod callbacks;
 mod closures;
 mod collections;
 mod collections_more;
+mod dates;
 mod enums;
 mod extends;
 mod functions;

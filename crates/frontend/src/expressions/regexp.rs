@@ -35,3 +35,17 @@ impl Lowerer {
         })
     }
 }
+
+impl Lowerer {
+    /// `new Date()`, `new Date(milliseconds)` or `new Date(text)`.
+    pub(crate) fn new_date(&mut self, node: &js::NewExpression) -> Lowered<ExprKind> {
+        let mut arguments = self.arguments(&node.arguments)?;
+        if node.type_arguments.is_some() || arguments.len() > 1 {
+            return Err(self.error(
+                node.span,
+                "`new Date` takes nothing, milliseconds or a text: `new Date(0)`, `new Date(\"2020-01-31\")`",
+            ));
+        }
+        Ok(ExprKind::NewDate(arguments.pop().map(Box::new)))
+    }
+}

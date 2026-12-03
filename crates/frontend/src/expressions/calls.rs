@@ -42,6 +42,23 @@ impl Lowerer {
         {
             return Err(self.error(node.span, "`RegExp` is a class: write `new RegExp(...)`"));
         }
+        if let Expression::Identifier(id) = &node.callee
+            && id.name.as_str() == "Date"
+            && self.find("Date").is_none()
+            && !self.has_type("Date")
+        {
+            return Err(self.error(node.span, "`Date` is a class: write `new Date(...)`"));
+        }
+        if let Expression::StaticMemberExpression(member) = &node.callee
+            && matches!(&member.object, Expression::Identifier(id) if id.name.as_str() == "Date")
+            && self.find("Date").is_none()
+            && !self.has_type("Date")
+        {
+            if member.property.name.as_str() != "now" || !node.arguments.is_empty() {
+                return Err(self.error(node.span, "`Date.now()` is the one static `Date` offers"));
+            }
+            return Ok(ExprKind::DateNow);
+        }
         let query = match &node.callee {
             Expression::StaticMemberExpression(member) if !member.optional => {
                 query_method(member.property.name.as_str()).map(|all| (member, all))

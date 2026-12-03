@@ -154,6 +154,10 @@ pub enum ExprKind {
         pattern: Box<Expr>,
         flags: Option<Box<Expr>>,
     },
+    /// `new Date()`, `new Date(milliseconds)` or `new Date(text)`.
+    NewDate(Option<Box<Expr>>),
+    /// `Date.now()`
+    DateNow,
     /// `error instanceof Error` (or `RangeError`, `TypeError`).
     InstanceOf {
         value: Box<Expr>,

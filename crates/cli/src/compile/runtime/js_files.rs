@@ -14,6 +14,10 @@ pub const JS: &[(&str, &str)] = &[
         include_str!("../../../../rt-js/src/js/mod.rs"),
     ),
     (
+        "__js/date.rs",
+        include_str!("../../../../rt-js/src/js/date.rs"),
+    ),
+    (
         "__js/regexp.rs",
         include_str!("../../../../rt-js/src/js/regexp.rs"),
     ),

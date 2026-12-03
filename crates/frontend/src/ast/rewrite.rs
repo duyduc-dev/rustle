@@ -58,6 +58,8 @@ impl Rewrite<'_> {
             | ExprKind::NullOrUndefined
             | ExprKind::This
             | ExprKind::Null
+            | ExprKind::DateNow
+            | ExprKind::NewDate(None)
             | ExprKind::EnumMember { .. } => {}
             ExprKind::Variable { id, name } => (self.binding)(*id, name),
             ExprKind::Array(items) => self.exprs(items),
@@ -103,6 +105,7 @@ impl Rewrite<'_> {
             | ExprKind::EnumName { index: inner, .. }
             | ExprKind::NewError { message: inner, .. }
             | ExprKind::NewRegExp { pattern: inner, .. }
+            | ExprKind::NewDate(Some(inner))
             | ExprKind::InstanceOf { value: inner, .. }
             | ExprKind::As { value: inner, .. }
             | ExprKind::NewWeak { value: inner, .. }

@@ -186,3 +186,8 @@ fn json_parse() {
 fn regexp() {
     check("tests/run/regexp.ts");
 }
+
+#[test]
+fn dates() {
+    check("tests/run/dates.ts");
+}

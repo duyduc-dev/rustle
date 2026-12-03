@@ -8,11 +8,13 @@
 #![allow(dead_code, unused_imports)]
 
 mod arrays;
+mod date;
 mod items;
 mod regexp;
 mod strings;
 
 pub use arrays::*;
+pub use date::*;
 pub use items::*;
 pub use regexp::*;
 pub use strings::*;

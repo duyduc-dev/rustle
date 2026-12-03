@@ -48,6 +48,9 @@ impl Lowerer {
                 message: Box::new(message),
             });
         }
+        if name == "Date" && !self.has_type(name) && self.find(name).is_none() {
+            return self.new_date(node);
+        }
         if name == "RegExp" && !self.has_type(name) && self.find(name).is_none() {
             return self.new_regexp(node);
         }

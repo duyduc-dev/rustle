@@ -95,6 +95,8 @@ pub enum Type {
     Error,
     /// `RegExp`: the host's own regular expression, shared by reference.
     RegExp,
+    /// `Date`: the host's own, shared by reference.
+    Date,
     /// An `enum`, by its name in the program: numbers, or texts, that have names.
     Enum(String),
     /// `Set<T>`

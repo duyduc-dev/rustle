@@ -1,0 +1,83 @@
+//! `Date`: the host's own, with the getters.
+
+use crate::expressions::is_numeric;
+use crate::state::Checker;
+use crate::type_name::type_name;
+use crate::typed;
+use tsrs_frontend::ast::{self, Pos, Type};
+
+const HELP: &str = "a `Date` offers `getTime`, `getFullYear`, `getMonth`, `getDate`, `getDay`, \
+     `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, their `getUTC...` forms, \
+     `getTimezoneOffset` and `toISOString`";
+
+/// Methods that give a `number`, besides the `get` and `getUTC` ones.
+const GETTERS: [&str; 8] = [
+    "FullYear",
+    "Month",
+    "Date",
+    "Day",
+    "Hours",
+    "Minutes",
+    "Seconds",
+    "Milliseconds",
+];
+
+fn is_getter(name: &str) -> bool {
+    let rest = name
+        .strip_prefix("getUTC")
+        .or_else(|| name.strip_prefix("get"));
+    matches!(name, "getTime" | "valueOf" | "getTimezoneOffset")
+        || rest.is_some_and(|rest| GETTERS.contains(&rest))
+}
+
+impl Checker {
+    /// `new Date()`, `new Date(milliseconds)` or `new Date(text)`.
+    pub(crate) fn new_date(&mut self, pos: Pos, arg: Option<&ast::Expr>) -> Option<typed::Expr> {
+        let arg = match arg {
+            None => None,
+            Some(arg) => {
+                let value = self.value(arg, None)?;
+                let value = match &value.ty {
+                    Type::String => value,
+                    ty if is_numeric(ty) => self.expect(arg, &Type::Number)?,
+                    other => {
+                        let found = type_name(other);
+                        let message = format!("expected `number` or `string`, found `{found}`");
+                        return self.fail(arg.pos, message);
+                    }
+                };
+                Some(Box::new(value))
+            }
+        };
+        let _ = pos;
+        Some(typed::Expr {
+            ty: Type::Date,
+            kind: typed::ExprKind::NewDate(arg),
+        })
+    }
+
+    pub(crate) fn date_method(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        name: &str,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let ty = match name {
+            "toISOString" => Type::String,
+            _ if is_getter(name) => Type::Number,
+            _ => {
+                let message = format!("method `{name}` is not supported on `Date`");
+                return self.fail_with_help(pos, message, HELP);
+            }
+        };
+        self.argument_range(pos, name, args.len(), 0, 0)?;
+        Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::DateGet {
+                date: Box::new(object),
+                name: name.to_string(),
+            },
+        })
+    }
+}

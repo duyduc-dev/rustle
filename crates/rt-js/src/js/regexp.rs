@@ -10,7 +10,7 @@ use wasm_bindgen::{JsCast, JsValue};
 pub struct RegExp(Rc<JsValue>);
 
 /// `target.name(...args)`, through the host.
-fn call(target: &JsValue, name: &str, args: &[JsValue]) -> JsValue {
+pub(super) fn call(target: &JsValue, name: &str, args: &[JsValue]) -> JsValue {
     // `Reflect.get` refuses a text, so its methods come from `String.prototype`.
     let holder = if target.is_string() {
         let string = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("String"));
@@ -32,7 +32,7 @@ fn call(target: &JsValue, name: &str, args: &[JsValue]) -> JsValue {
 }
 
 /// What the host threw, as text: `SyntaxError: Invalid regular expression: ...`.
-fn describe(error: &JsValue) -> String {
+pub(super) fn describe(error: &JsValue) -> String {
     match error.dyn_ref::<js_sys::Error>() {
         Some(error) => format!("{}: {}", error.name(), error.message()),
         None => "a regular expression failed".to_string(),
