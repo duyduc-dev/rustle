@@ -108,11 +108,33 @@ impl Checker {
                 let args = [value].into_iter().chain(digits).collect();
                 Some(number_op(Type::String, NumberFn::ToFixed, args))
             }
+            "toExponential" | "toPrecision" if numeric => {
+                self.argument_range(pos, method, args.len(), 0, 1)?;
+                let digits = match args.first() {
+                    Some(digits) => Some(self.expect(digits, &Type::Number)?),
+                    None => None,
+                };
+                let value = crate::conversions::to_number(object);
+                // `toPrecision()` with no digits is `toString()`.
+                if digits.is_none() && method == "toPrecision" {
+                    return Some(typed::Expr {
+                        ty: Type::String,
+                        kind: typed::ExprKind::ToStr(Box::new(value)),
+                    });
+                }
+                let func = if method == "toPrecision" {
+                    NumberFn::ToPrecision
+                } else {
+                    NumberFn::ToExponential
+                };
+                let args = [value].into_iter().chain(digits).collect();
+                Some(number_op(Type::String, func, args))
+            }
             _ => {
                 let found = type_name(&object.ty);
                 let message = format!("method `{method}` is not supported on `{found}`");
                 let help = if numeric {
-                    "numbers support `toFixed` and `toString` so far"
+                    "numbers support `toFixed`, `toString`, `toPrecision` and `toExponential` so far"
                 } else {
                     "booleans support `toString` only"
                 };

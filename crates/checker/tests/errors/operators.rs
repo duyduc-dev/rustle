@@ -147,8 +147,16 @@ fn numbers_and_text_are_checked() {
             "`toString` expects 0 arguments, found 1",
         ),
         (
-            "const t: string = n.toPrecision(2);",
-            "method `toPrecision` is not supported on `number`",
+            "const t: string = n.toPrecision(1, 2);",
+            "`toPrecision` expects 0 to 1 arguments, found 2",
+        ),
+        (
+            "const t: string = n.toExponential(\"x\");",
+            "expected `number`, found `string`",
+        ),
+        (
+            "const t: string = n.toLocaleString();",
+            "method `toLocaleString` is not supported on `number`",
         ),
         (
             "const t: string = b.toFixed(2);",

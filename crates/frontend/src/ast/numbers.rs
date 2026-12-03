@@ -18,6 +18,9 @@ pub enum NumberFn {
     ToFixed,
     /// `value.toString(radix)`, which only the checker produces.
     ToRadix,
+    /// `value.toExponential(digits)` and `value.toPrecision(digits)`.
+    ToExponential,
+    ToPrecision,
     /// The whole numbers from 0 up to the argument, as a list: the frontend
     /// makes it for `Array.from({ length: n }, ...)`.
     Range,
@@ -80,6 +83,8 @@ impl NumberFn {
             Epsilon => "Number.EPSILON",
             ToFixed => "toFixed",
             ToRadix => "toString",
+            ToExponential => "toExponential",
+            ToPrecision => "toPrecision",
             Range => "Array.from",
             FromCharCode => "String.fromCharCode",
         }

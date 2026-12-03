@@ -40,6 +40,22 @@ impl Generator {
                     self.whole(radix)
                 )
             }
+            (ToExponential, [value, digits @ ..]) => {
+                self.need(Need::Str);
+                let digits = match digits {
+                    [digits] => format!("Some({})", self.whole(digits)),
+                    _ => "None".to_string(),
+                };
+                format!("Str::to_exponential({}, {digits})", self.whole(value))
+            }
+            (ToPrecision, [value, digits]) => {
+                self.need(Need::Str);
+                format!(
+                    "Str::to_precision({}, {})",
+                    self.whole(value),
+                    self.whole(digits)
+                )
+            }
             (IsNaN, [value]) => format!("f64::is_nan({})", self.whole(value)),
             (IsFinite, [value]) => format!("f64::is_finite({})", self.whole(value)),
             (IsInteger, [value]) => {

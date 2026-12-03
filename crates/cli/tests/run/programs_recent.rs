@@ -682,3 +682,12 @@ fn number_radix_matches_js() {
         "tests/run/number_radix.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn number_precision_matches_js() {
+    compare_with_js(
+        "tests/run/number_precision.ts",
+        "tests/run/number_precision.cases.json",
+    );
+}

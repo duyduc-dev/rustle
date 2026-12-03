@@ -147,3 +147,5 @@ one is fixed.
 **Update** (2026-12-03): M129 (`n.toString(radix)`: `NumberFn::ToRadix`, `rt-core/src/number/radix.rs`) done; a probe of 30 snippets found these gaps, in rough order: `toPrecision`/`toExponential`, `new Array(n).fill(x)`, `codePointAt`, `Object.assign`, `structuredClone`, `"a" in x` narrowing, `for ... in` over arrays, static blocks, `keyof`, labels, comma operator, `bigint`, call signatures in interfaces, `unknown`, `toLocaleString`.
 
 **Paused** (2026-12-03): after M129 (`toString(radix)`, pushed) the author said to note it and stop. The autonomous run is paused until they say continue. Next when resumed: `toPrecision`/`toExponential`, then `new Array(n).fill(x)`, `codePointAt`, `Object.assign`, `"a" in x` narrowing, `keyof`, labels, the comma operator.
+
+**Update** (2026-12-04): the author said "ok" after the pause; M130 (`toPrecision`/`toExponential`: `rt-core/src/number/exponent.rs`) done. Next: `new Array(n).fill(x)`, `codePointAt`, `Object.assign`, `"a" in x` narrowing, `keyof`, labels, the comma operator.

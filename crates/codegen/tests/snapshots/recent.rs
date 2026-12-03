@@ -361,3 +361,8 @@ fn utility_types() {
 fn number_radix() {
     check("tests/run/number_radix.ts");
 }
+
+#[test]
+fn number_precision() {
+    check("tests/run/number_precision.ts");
+}
