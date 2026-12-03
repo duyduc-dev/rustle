@@ -28,6 +28,14 @@ impl Checker {
         if self.gave_up_on(expr) {
             return None;
         }
+        // `JSON.parse` makes the whole target, `null` included.
+        if let ExprKind::Console {
+            method: ast::ConsoleMethod::Parse,
+            args,
+        } = &expr.kind
+        {
+            return self.json_parse(expr.pos, args, Some(target));
+        }
         // Each side of `? :` must fit the target by itself.
         if let ExprKind::Conditional {
             condition,

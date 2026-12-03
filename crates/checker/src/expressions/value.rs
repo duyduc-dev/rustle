@@ -200,6 +200,9 @@ impl Checker {
             ExprKind::Console { method, args } if *method == ast::ConsoleMethod::Stringify => {
                 self.console(expr.pos, *method, args)
             }
+            ExprKind::Console { method, args } if *method == ast::ConsoleMethod::Parse => {
+                self.json_parse(expr.pos, args, wanted)
+            }
             ExprKind::Console { method, .. } => {
                 let name = method.name();
                 self.fail(

@@ -61,3 +61,5 @@ one is fixed.
 
 **Update** (2026-12-03): M88 (`JSON.stringify` through the console copier: `ConsoleMethod::Stringify`, `frontend/expressions/json.rs`, `rt-console` `stringify`) done; also fixed console impls for trait interfaces. Next: `JSON.parse` (typed by the expected type, with errors), regular expressions, `async`.
 
+**Update** (2026-12-03): M89 (`JSON.parse` typed by the wanted type, checked at run time: `checker/expressions/json_parse.rs`, `codegen/console/json.rs`, `rt-console/json.rs`, a thrower with `SyntaxError`/`TypeError`) done. Next: regular expressions, `async`; open: `JSON.parse` of unions/tuples/enums, `instanceof` on interfaces, `abstract`.
+

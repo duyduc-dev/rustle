@@ -369,8 +369,12 @@ fn json_has_rules() {
             "a replacer is not supported: write `null`",
         ),
         (
-            "const s = JSON.parse(\"1\");",
-            "`JSON.parse` is not supported yet",
+            "const s: number = JSON.parse();",
+            "`JSON.parse` takes the text: `JSON.parse(text)`",
+        ),
+        (
+            "const s: number = JSON.parse(\"1\", (k: string, v: number): number => v);",
+            "a reviver is not supported",
         ),
         ("const s = JSON.other(1);", "`JSON.other` is not supported"),
     ] {

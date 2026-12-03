@@ -17,6 +17,7 @@ mod implements;
 mod inference;
 mod inheritance;
 mod json;
+mod json_parse;
 mod modules;
 mod nullable;
 mod number_switch;

@@ -27,12 +27,7 @@ impl Lowerer {
         let name = callee.property.name.as_str();
         match name {
             "stringify" => {}
-            "parse" => {
-                let message = "`JSON.parse` is not supported yet";
-                return Err(self
-                    .error(callee.span, message)
-                    .with_help("the type of what it gives would have to be known"));
-            }
+            "parse" => return self.json_parse_call(callee, arguments),
             _ => {
                 let message = format!("`JSON.{name}` is not supported");
                 return Err(self.error(callee.span, message));
@@ -54,5 +49,25 @@ impl Lowerer {
             method: ConsoleMethod::Stringify,
             args,
         })
+    }
+
+    /// `JSON.parse(text)`
+    fn json_parse_call(
+        &mut self,
+        callee: &js::StaticMemberExpression,
+        arguments: &[js::Argument],
+    ) -> Lowered<ExprKind> {
+        let args = self.arguments(arguments)?;
+        match args.len() {
+            1 => Ok(ExprKind::Console {
+                method: ConsoleMethod::Parse,
+                args,
+            }),
+            2 => Err(self.error(callee.span, "a reviver is not supported")),
+            _ => Err(self.error(
+                callee.span,
+                "`JSON.parse` takes the text: `JSON.parse(text)`",
+            )),
+        }
     }
 }

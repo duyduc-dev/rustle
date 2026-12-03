@@ -14,6 +14,10 @@ pub const CONSOLE: &[(&str, &str)] = &[
         include_str!("../../../../rt-console/src/console/copier.rs"),
     ),
     (
+        "__console/json.rs",
+        include_str!("../../../../rt-console/src/console/json.rs"),
+    ),
+    (
         "__console/call.rs",
         include_str!("../../../../rt-console/src/console/call.rs"),
     ),

@@ -5,7 +5,12 @@ use crate::needs::Need;
 use tsrs_checker::typed::{ConsoleMethod, Expr, ExprKind, Type};
 
 impl Generator {
-    pub(crate) fn console_text(&mut self, method: ConsoleMethod, args: &[Expr]) -> String {
+    pub(crate) fn console_text(
+        &mut self,
+        method: ConsoleMethod,
+        args: &[Expr],
+        ty: &Type,
+    ) -> String {
         self.need(Need::Console);
         match (method, args) {
             // `assert` is told its condition by itself.
@@ -32,6 +37,14 @@ impl Generator {
                     "__console::stringify_indented({value}, {})",
                     self.whole(indent)
                 )
+            }
+            // The host reads the text, and the result is checked against the type
+            // that is wanted. It can fail, as a call of a function that throws can.
+            (ConsoleMethod::Parse, [text]) => {
+                self.json_targets.push(ty.clone());
+                let target = self.type_text(ty);
+                let call = format!("__console::parse::<{target}>({})", self.lent(text));
+                self.escaping(call)
             }
             // The runtime's `Method` has variants of the same names.
             _ => format!(

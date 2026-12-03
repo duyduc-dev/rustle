@@ -14,6 +14,9 @@ impl Checker {
         method: ConsoleMethod,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        if method == ConsoleMethod::Parse {
+            return self.json_parse(pos, args, None);
+        }
         let (required, most) = argument_counts(method);
         let name = format!("console.{}", method.name());
         self.argument_range(pos, &name, args.len(), required, most)?;
@@ -113,6 +116,7 @@ fn argument_counts(method: ConsoleMethod) -> (usize, usize) {
         Dir => (1, 1),
         Time | TimeEnd | Count | CountReset => (0, 1),
         Stringify => (1, 2),
+        Parse => (1, 1),
         GroupEnd | Clear => (0, 0),
     }
 }

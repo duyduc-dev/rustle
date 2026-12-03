@@ -11,6 +11,7 @@
 mod call;
 mod collections;
 mod copier;
+mod json;
 mod method;
 mod objects;
 mod shim;
@@ -20,6 +21,7 @@ use shim::*;
 
 pub use call::*;
 pub use copier::*;
+pub use json::*;
 pub use method::*;
 pub use objects::*;
 pub use values::*;

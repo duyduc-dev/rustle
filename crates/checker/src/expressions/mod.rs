@@ -14,6 +14,7 @@ mod enums;
 mod errors;
 mod fitted;
 mod generics;
+mod json_parse;
 mod list_methods;
 mod literals;
 mod math;

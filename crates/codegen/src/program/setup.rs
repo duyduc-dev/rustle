@@ -27,6 +27,7 @@ impl Generator {
             needs: HashSet::new(),
             literals: HashMap::new(),
             logged_functions: BTreeSet::new(),
+            json_targets: Vec::new(),
             math_helpers: BTreeSet::new(),
             enums: program
                 .enums

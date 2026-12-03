@@ -346,3 +346,18 @@ fn json_stringify_match_js() {
         "tests/run/json_stringify.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn json_parse_match_js() {
+    compare_with_js("tests/run/json_parse.ts", "tests/run/json_parse.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn json_parse_errors_match_js() {
+    compare_with_js(
+        "tests/run/json_parse_errors.ts",
+        "tests/run/json_parse_errors.cases.json",
+    );
+}

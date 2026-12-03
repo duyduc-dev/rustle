@@ -36,6 +36,7 @@ impl Generator {
         for function in self.logged_functions.clone() {
             self.log_impl(&function, "_", &["__console::function()".to_string()]);
         }
+        self.json_impls(program);
         if self.uses_dom {
             let element = ["self.js_value()".to_string()];
             self.log_impl("__web::HTMLElement", "_", &element);

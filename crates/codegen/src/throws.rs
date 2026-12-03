@@ -100,6 +100,11 @@ fn escapes(statements: &[Stmt], throwers: &HashSet<String>) -> bool {
 fn calls_thrower(expr: &Expr, throwers: &HashSet<String>) -> bool {
     let throws = match &expr.kind {
         ExprKind::Call { callee, .. } => throwers.contains(callee),
+        // The text may not be JSON, or not be what was wanted.
+        ExprKind::Console {
+            method: tsrs_checker::typed::ConsoleMethod::Parse,
+            ..
+        } => true,
         ExprKind::New { class, .. } => throwers.contains(&method_key(class, "new")),
         ExprKind::MethodCall { object, method, .. } => {
             matches!(&object.ty, Type::Object(owner) if throwers.contains(&method_key(owner, method)))

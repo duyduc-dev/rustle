@@ -176,3 +176,8 @@ fn class_extends_more() {
 fn json_stringify() {
     check("tests/run/json_stringify.ts");
 }
+
+#[test]
+fn json_parse() {
+    check("tests/run/json_parse.ts");
+}

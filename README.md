@@ -812,7 +812,33 @@ getter is not written, as in JS. Private fields are written, as in JS.
 - The second argument must be `null` (no replacer function or list) and the third a number
   (no text indent); with any other count the call is an error.
 - A value that contains itself stops the program, where JS throws a `TypeError`.
-- `JSON.parse` is not supported yet: what it gives has to have a type.
+
+### `JSON.parse`
+
+```ts
+interface Item { name: string; qty: i32; note?: string; owner: Owner | null; }
+const items: Item[] = JSON.parse(text);          // the type says what to make
+const n = JSON.parse(text) as Config;             // `as` works too
+function load(text: string): Config { return JSON.parse(text); }
+```
+
+In TypeScript `JSON.parse` gives `any`, which fits anything. Rust needs a real type, so tsrs
+needs to be told which: the declared type of the variable, the return type, the parameter, or
+`as T`. Without one it is an error (`const x = JSON.parse(s)`). The host's own `JSON.parse`
+reads the text, and the result is then **checked against the type** and copied into it:
+
+- A text that is not JSON throws a `SyntaxError` with the host's own message, which `try`/`catch`
+  can catch (like `throw`, it stops the program in a program with no `try`).
+- JSON that is not the type throws a `TypeError` that says where:
+  `JSON.parse: expected an `i32`, found 1.5 at $[0].qty`. JavaScript throws nothing here and
+  hands over the wrong thing; tsrs cannot.
+- What can be made: `number`, `i32` (a whole number in range), `string`, `boolean`, arrays,
+  `T | null`, interfaces and object types (with optional `?` properties, which may be left
+  out), and `Record<string, V>`. Properties the type does not have are dropped (JS keeps
+  them), and the key order is the type's, as in `JSON.stringify` of the result.
+- Not yet: classes (JS would give a plain object without the methods, so make an interface),
+  interfaces that something `extends` or `implements`, unions, tuples, `Map`/`Set`, enums and
+  texts such as `"a" | "b"`, `T | undefined`, a reviver function.
 
 ## Inheritance
 

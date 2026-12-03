@@ -125,7 +125,7 @@ impl Generator {
             | ExprKind::Math { .. }
             | ExprKind::NumberOp { .. } => self.arithmetic(expr),
 
-            ExprKind::Console { method, args } => self.console_text(*method, args),
+            ExprKind::Console { method, args } => self.console_text(*method, args, &expr.ty),
             ExprKind::Optional { object, name, body } => self.optional_text(object, name, body),
 
             ExprKind::NewCollection(args) => self.new_collection_text(&expr.ty, args),

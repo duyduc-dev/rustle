@@ -26,6 +26,9 @@ pub enum ConsoleMethod {
     /// is made from a copy of the value, as printing is. It gives a text, and
     /// `console` has no method of this name.
     Stringify,
+    /// `JSON.parse(text)`: what it makes is the type that is wanted where it is
+    /// written, so the checker gives the expression that type.
+    Parse,
 }
 
 impl ConsoleMethod {
@@ -79,6 +82,7 @@ impl ConsoleMethod {
             Assert => "assert",
             Clear => "clear",
             Stringify => "stringify",
+            Parse => "parse",
         }
     }
 }

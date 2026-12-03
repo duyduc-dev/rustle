@@ -40,6 +40,8 @@ pub(crate) struct Generator {
     pub(crate) literals: HashMap<Vec<u16>, usize>,
     /// The Rust types of the functions that may be printed.
     pub(crate) logged_functions: BTreeSet<String>,
+    /// The types that `JSON.parse` is to make.
+    pub(crate) json_targets: Vec<Type>,
     /// The helpers behind `Math` that the file calls.
     pub(crate) math_helpers: BTreeSet<&'static str>,
     /// The enums, by their names in the program.
