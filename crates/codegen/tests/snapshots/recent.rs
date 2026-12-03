@@ -256,3 +256,8 @@ fn generic_aliases() {
 fn generic_unions() {
     check("tests/run/generic_unions.ts");
 }
+
+#[test]
+fn accessor_throws() {
+    check("tests/run/accessor_throws.ts");
+}

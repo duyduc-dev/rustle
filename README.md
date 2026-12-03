@@ -1388,7 +1388,7 @@ fn __throw(error: &str, message: &Str) -> ! { /* panics: see below */ }
   **reaches the JavaScript that called the export, as an exception of the same class
   (`Error`, `RangeError` or `TypeError`) with the same message**, and the program
   goes on as in JS: top-level variables keep their values. Only a `throw` in an
-  arrow function, a getter or at the top of the file, and any `throw` in a program
+  arrow function or at the top of the file, and any `throw` in a program
   with no `try` at all, [stops the program](#when-a-program-stops) instead, with its
   message and the line of the `throw`. **That differs from JavaScript**: the caller
   of the export gets a `WebAssembly.RuntimeError` rather than your `Error` (the
@@ -2989,8 +2989,8 @@ once `rustc` ships a fixed LLVM.
   array and string methods (`keys` of an array, `codePointAt` and so on). For
   imports, see [Programs of more than one
   file](#programs-of-more-than-one-file).
-- A `throw` inside an arrow function or getter is not caught by a
-  `try` in its caller: the program stops, with the line of the `throw` (see
+- A `throw` inside an arrow function is not caught by a
+  `try` in its caller (a getter or setter is: it passes errors on like a method): the program stops, with the line of the `throw` (see
   [`try` and `catch`](#try-and-catch)).
 - Some names cannot be exported (such as `wasm`, `fetch` or `memory`) because
   they would break the JS loader.

@@ -487,3 +487,12 @@ fn generic_unions_match_js() {
         "tests/run/generic_unions.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn accessor_throws_match_js() {
+    compare_with_js(
+        "tests/run/accessor_throws.ts",
+        "tests/run/accessor_throws.cases.json",
+    );
+}

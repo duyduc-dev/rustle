@@ -88,3 +88,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "oka" for M103 (constraints on generic functions and methods).
 - 2026-12-03: said "ok" for M104 (generic type aliases).
 - 2026-12-03: said "ok" for M105 (unions with generic members).
+- 2026-12-03: said "ok" for M106 (errors in arrows and getters; found getters done).

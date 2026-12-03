@@ -96,3 +96,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M104 (generic `type` aliases: `Lowerer::generic_aliases`, expanded in `types/annotations.rs`) done. Open generics: constraints on classes, interfaces and aliases, defaults, unions of generic objects (`Ok<T> | Err`), generic methods in extended or abstract classes.
 
 **Update** (2026-12-03): the author said "ok"; M105 (unions of objects with generic members, `type Result<T> = Ok<T> | Err`: `Generics::normalize`, `unify` arm for `Union` against `Tagged`) done. Open generics: constraints on classes, interfaces and aliases, defaults, a generic member in a union with a non-object, generic methods in extended or abstract classes.
+
+**Update** (2026-12-03): the author said "ok"; M106 turned out smaller: getters and setters already pass errors to `try` (M73 covers them); added `tests/run/accessor_throws.ts` and fixed the README. Arrow functions still stop (a `Result` would have to travel through every callback; BRIEF M106 row). Next: `JSON.parse` of enums, tuples and texts such as `"a" | "b"`.
