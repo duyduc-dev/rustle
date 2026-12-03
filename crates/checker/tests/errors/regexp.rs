@@ -6,8 +6,24 @@ use super::{expect_accepted, expect_error};
 fn what_regular_expressions_cannot_do_yet() {
     for (body, message) in [
         (
-            "const r = /a/; const x = r.exec(\"a\");",
-            "method `exec` is not supported on `RegExp`",
+            "const r = /a/; const x = r.compile();",
+            "method `compile` is not supported on `RegExp`",
+        ),
+        (
+            "const r = /a/g; const x: number = r.exec(\"a\");",
+            "expected `number`, found `string[] | null`",
+        ),
+        (
+            "const r = /a/; const x = r.exec(5);",
+            "expected `string`, found `number`",
+        ),
+        (
+            "const s: string = \"a\"; const x = s.matchAll(/a/);",
+            "`matchAll` needs a regular expression with the `g` flag",
+        ),
+        (
+            "const s: string = \"a\"; const x = s.matchAll(\"a\");",
+            "expected `RegExp`, found `string`",
         ),
         (
             "const r = /a/; const x = r.lastIndex;",

@@ -631,3 +631,12 @@ fn number_value_matches_js() {
 fn unary_plus_matches_js() {
     compare_with_js("tests/run/unary_plus.ts", "tests/run/unary_plus.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn regexp_exec_matches_js() {
+    compare_with_js(
+        "tests/run/regexp_exec.ts",
+        "tests/run/regexp_exec.cases.json",
+    );
+}

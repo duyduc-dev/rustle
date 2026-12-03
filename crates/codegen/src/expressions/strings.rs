@@ -47,6 +47,8 @@ fn regexp_function(method: StringMethod) -> Option<&'static str> {
         StringMethod::ReplaceAllRegExp => "replace_all_regexp",
         StringMethod::SplitRegExp => "split_regexp",
         StringMethod::Match => "match_regexp",
+        StringMethod::Exec => "exec_regexp",
+        StringMethod::MatchAll => "match_all_regexp",
         StringMethod::Search => "search_regexp",
         _ => return None,
     })
@@ -78,7 +80,7 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         CharCodeAt => return "char_code_at",
         LocaleCompare => unreachable!("written as a function"),
         Characters => return "characters",
-        ReplaceRegExp | ReplaceAllRegExp | SplitRegExp | Match | Search => {
+        ReplaceRegExp | ReplaceAllRegExp | SplitRegExp | Match | MatchAll | Exec | Search => {
             unreachable!("written as a function")
         }
     };

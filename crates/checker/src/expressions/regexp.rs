@@ -5,7 +5,7 @@ use crate::type_name::type_name;
 use crate::typed::{self, StringMethod};
 use tsrs_frontend::ast::{self, Access, ExprKind, Nothing, Pos, Type};
 
-const HELP: &str = "a `RegExp` offers `test` so far";
+const HELP: &str = "a `RegExp` offers `test` and `exec` so far";
 
 impl Checker {
     /// `/a/g` and `new RegExp(pattern, flags)`: both texts.
@@ -36,6 +36,19 @@ impl Checker {
         name: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        if name == "exec" {
+            self.argument_range(pos, name, args.len(), 1, 1)?;
+            let text = self.expect(&args[0], &Type::String)?;
+            let matched = Type::Array(Box::new(Type::String), Access::Full);
+            return Some(typed::Expr {
+                ty: Type::Nullable(Box::new(matched), Nothing::Null),
+                kind: typed::ExprKind::StringCall {
+                    object: Box::new(text),
+                    method: StringMethod::Exec,
+                    args: vec![object],
+                },
+            });
+        }
         if name != "test" {
             let message = format!("method `{name}` is not supported on `RegExp`");
             return self.fail_with_help(pos, message, HELP);
@@ -76,6 +89,14 @@ impl Checker {
                     Nothing::Null,
                 ),
             ),
+            "matchAll" => (
+                StringMethod::MatchAll,
+                1,
+                Type::Array(
+                    Box::new(Type::Array(Box::new(Type::String), Access::Full)),
+                    Access::Full,
+                ),
+            ),
             "search" => (StringMethod::Search, 1, Type::I32),
             _ => return None,
         };
@@ -88,22 +109,22 @@ impl Checker {
                 | ExprKind::Global(_)
         );
         // `match` and `search` have nothing but a regular expression to take.
-        if !probe && !matches!(name, "match" | "search") {
+        if !probe && !matches!(name, "match" | "matchAll" | "search") {
             return None;
         }
         let Some(regexp) = self.value(first, None) else {
             return Some(None);
         };
         if regexp.ty != Type::RegExp {
-            if matches!(name, "match" | "search") {
+            if matches!(name, "match" | "matchAll" | "search") {
                 let found = type_name(&regexp.ty);
                 return Some(self.fail(first.pos, format!("expected `RegExp`, found `{found}`")));
             }
             return None;
         }
-        if name == "replaceAll" && lacks_global_flag(first) {
-            let message = "`replaceAll` needs a regular expression with the `g` flag";
-            return Some(self.fail(first.pos, message.to_string()));
+        if matches!(name, "replaceAll" | "matchAll") && lacks_global_flag(first) {
+            let message = format!("`{name}` needs a regular expression with the `g` flag");
+            return Some(self.fail(first.pos, message));
         }
         let _ = object;
         if self

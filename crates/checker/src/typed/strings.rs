@@ -19,6 +19,10 @@ pub enum StringMethod {
     ReplaceAllRegExp,
     SplitRegExp,
     Match,
+    /// `regexp.exec(text)`, written with the text first.
+    Exec,
+    /// `text.matchAll(regexp)`: every match with its groups.
+    MatchAll,
     Search,
     Repeat,
     PadStart,

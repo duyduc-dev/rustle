@@ -109,6 +109,31 @@ pub fn match_regexp(value: &Str, regexp: &RegExp) -> Option<Array<Str>> {
     ))
 }
 
+/// `regexp.exec(text)`: the next match and its groups, or `None`. With `g` or `y`
+/// the regular expression remembers where it stopped (its `lastIndex`), as in JS.
+/// A group that took no part is an empty text here; JS has `undefined` there.
+pub fn exec_regexp(value: &Str, regexp: &RegExp) -> Option<Array<Str>> {
+    let found = call(&regexp.0, "exec", &[str_to_js(value).into()]);
+    if found.is_null() {
+        return None;
+    }
+    Some(groups(found))
+}
+
+/// `text.matchAll(regexp)`: every match with its groups. JS needs the `g` flag, and
+/// stops the program here, as a `TypeError` that nothing catches would.
+pub fn match_all_regexp(value: &Str, regexp: &RegExp) -> Array<Array<Str>> {
+    let found = call(&str_to_js(value), "matchAll", &[(*regexp.0).clone()]);
+    let all = js_sys::Array::from(&found);
+    Array::from_vec(all.iter().map(groups).collect())
+}
+
+/// The texts of a match: the whole match, then each group.
+fn groups(found: JsValue) -> Array<Str> {
+    let found: js_sys::Array = found.unchecked_into();
+    Array::from_vec(found.iter().map(|part| text(&part)).collect())
+}
+
 /// `text.search(regexp)`
 pub fn search_regexp(value: &Str, regexp: &RegExp) -> i32 {
     let at = call(&str_to_js(value), "search", &[(*regexp.0).clone()]);

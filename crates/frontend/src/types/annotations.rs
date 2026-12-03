@@ -99,6 +99,15 @@ impl Lowerer {
             {
                 Ok(Type::Error)
             }
+            // What `exec` and `match` give is a list of texts, as in TS.
+            TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_none()
+                    && ["RegExpExecArray", "RegExpMatchArray"]
+                        .iter()
+                        .any(|name| is_named(reference, name) && !self.has_type(name)) =>
+            {
+                Ok(Type::Array(Box::new(Type::String), Access::Full))
+            }
             TSType::TSTypeReference(reference)
                 if reference.type_arguments.is_none()
                     && is_named(reference, "RegExp")

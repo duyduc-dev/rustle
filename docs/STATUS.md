@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M124 regex `exec` and `matchAll` (`StringMethod::Exec`/`MatchAll`, `exec_regexp`, `match_all_regexp`), and the types `RegExpExecArray`/`RegExpMatchArray` | done |
 | M123 unary `+x`, the same as `Number(x)` | done |
 | M122 `Number`, `String` and `Boolean` as function values (`.map(Number)`, `.filter(Boolean)`) | done |
 | M121 `class E extends Error`: `message`, `name`, `super(message)`, `throw`, `instanceof` and narrowing in `catch` (`TypeDecl::error`, `ExprKind::ErrorFrom`, `Error::from_object`/`downcast`) | done |

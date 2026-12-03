@@ -331,3 +331,8 @@ fn number_value() {
 fn unary_plus() {
     check("tests/run/unary_plus.ts");
 }
+
+#[test]
+fn regexp_exec() {
+    check("tests/run/regexp_exec.ts");
+}

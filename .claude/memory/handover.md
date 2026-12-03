@@ -133,3 +133,5 @@ one is fixed.
 **Update** (2026-12-03): M122 (`Number`/`String`/`Boolean` as function values: `callable_value` in `frontend/src/expressions/named_calls.rs`) done. Next from the probe list: `+s`, `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.
 
 **Update** (2026-12-03): M123 (unary `+x` as `Number(x)`) done. Next from the probe list: `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.
+
+**Update** (2026-12-03): M124 (regex `exec`/`matchAll` as `string[]`/`string[][]`, no `m.index` yet) done. Next from the probe list: labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`; open for regex: `m.index` (needs a match type), `lastIndex`, replacement functions.

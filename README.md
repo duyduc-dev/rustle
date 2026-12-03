@@ -887,14 +887,21 @@ const word = /^[a-z]+\d*$/i;                  // or new RegExp(pattern, "i")
 word.test(text);                              // boolean
 text.replace(/o/g, "0");  text.replaceAll(/a/g, "b");  text.split(/\s*,\s*/);
 text.match(/\d+/g);   // string[] | null      text.search(/b+/);   // i32, -1 if none
+const re = /(\w+)=(\d+)/g;
+let m = re.exec(text);                        // string[] | null: the match, then its groups
+while (m !== null) { use(m[1], m[2]); m = re.exec(text); }
+for (const found of text.matchAll(/\d+/g)) { use(found[0]); }   // string[][]; needs `g`
 ```
 
 The host's own `RegExp` does the work, so flags, groups (`$1`, `$<name>`, `$&`), lookbehind and
 the `g` state (`lastIndex`) are JavaScript's. A `RegExp` is a reference, as in JS: a copy
 shares the same `lastIndex`. Differences: a group that took no part in `match` is `""` here
 (JS: `undefined`); a bad pattern from `new RegExp(text)` stops the program (JS throws a
-`SyntaxError` that `try` could catch). Not yet: `exec`, `matchAll`, `lastIndex`, `source`,
-`flags`, a function as the replacement, printing a `RegExp` and comparing two with `===`.
+`SyntaxError` that `try` could catch). `exec` and `matchAll` give the same lists as `match`, so
+`RegExpExecArray` and `RegExpMatchArray` are `string[]`; `matchAll` is a list, not an iterator,
+and a regular expression without `g` stops the program. Not yet: `m.index`, `m.input`, named
+`m.groups`, `lastIndex`, `source`, `flags`, a function as the replacement, printing a `RegExp`
+and comparing two with `===`.
 
 ### `Date`
 

@@ -106,3 +106,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok" after M120: M121 (`class E extends Error`).
 - 2026-12-03: said "okay" after M121: M122 (`Number` as a function value).
 - 2026-12-03: after M122 the run went on: M123 (unary `+x`).
+- 2026-12-03: the run went on: M124 (regex `exec` and `matchAll`).
