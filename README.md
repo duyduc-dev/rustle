@@ -2190,7 +2190,10 @@ let __1_size = __spread1.size.get().or(__0_size);
   without a check. In Rust it is an `Option` inside an `Option`.
 - `x?: T | null` on a property or parameter is a `T | null | undefined`; on a plain
   object, missing still differs from `undefined` in `console.log`.
-- Not yet: the loose `x == null`, a plain interface property written `x: T | null |
+- `x == null` and `x != null` (also `== undefined`, and with `null` on the left) ask about
+  both, as in JS, and narrow like `===`. `==` against anything else is still an error: it
+  would convert its sides, which tsrs does not.
+- Not yet: a plain interface property written `x: T | null |
   undefined` (write `x?: T | null`), arrays, maps and sets that hold `undefined`.
 - `pop()`, `shift()` and `a[i]` still give the item, and stop where there is none.
 

@@ -1,6 +1,6 @@
 //! Which operator is written, and refusing those not supported.
 
-use crate::ast::{BinaryOp, ExprKind, TypeKind, UnaryOp};
+use crate::ast::{BinaryOp, Expr, ExprKind, TypeKind, UnaryOp};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast as js;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
@@ -100,11 +100,8 @@ impl Lowerer {
             BinaryOperator::ShiftLeft => BinaryOp::ShiftLeft,
             BinaryOperator::ShiftRight => BinaryOp::ShiftRight,
             BinaryOperator::ShiftRightZeroFill => BinaryOp::ShiftRightUnsigned,
-            BinaryOperator::Equality => {
-                return Err(self.error(span, "use `===` instead of `==`"));
-            }
-            BinaryOperator::Inequality => {
-                return Err(self.error(span, "use `!==` instead of `!=`"));
+            BinaryOperator::Equality | BinaryOperator::Inequality => {
+                return self.loose_equality(node);
             }
             other => {
                 return Err(self.error(
@@ -129,5 +126,50 @@ impl Lowerer {
             }
         };
         self.binary(op, &node.left, &node.right)
+    }
+}
+
+impl Lowerer {
+    /// `x == null` and `x != null`, which JS answers for `null` and `undefined`
+    /// alike. Against anything else `==` converts its sides, which tsrs does not.
+    fn loose_equality(&mut self, node: &js::BinaryExpression) -> Lowered<ExprKind> {
+        let equal = node.operator == BinaryOperator::Equality;
+        let left = self.expression(&node.left)?;
+        let right = self.expression(&node.right)?;
+        let nothing = |expr: &Expr| matches!(expr.kind, ExprKind::Null | ExprKind::Undefined);
+        let op = if equal {
+            BinaryOp::Equal
+        } else {
+            BinaryOp::NotEqual
+        };
+        let other = match (nothing(&left), nothing(&right)) {
+            (false, false) => {
+                let message = if equal {
+                    "use `===` instead of `==`"
+                } else {
+                    "use `!==` instead of `!=`"
+                };
+                return Err(self.error(node.span, message));
+            }
+            // Both are written: the checker says that it is always the same.
+            (true, true) => {
+                return Ok(ExprKind::Binary {
+                    op,
+                    left: Box::new(left),
+                    right: Box::new(right),
+                });
+            }
+            (true, false) => right,
+            (false, true) => left,
+        };
+        let either = Expr {
+            pos: other.pos,
+            kind: ExprKind::NullOrUndefined,
+        };
+        Ok(ExprKind::Binary {
+            op,
+            left: Box::new(other),
+            right: Box::new(either),
+        })
     }
 }

@@ -179,7 +179,7 @@ fn bitwise_operators_need_numbers() {
             "b ||= n === 1; b &&= n;",
             "operator `&&` needs `boolean` operands, found `boolean` and `number`",
         ),
-        ("n ??= 1;", "a `number` is never `null`"),
+        ("n ??= 1;", "a `number` is never `null` or `undefined`"),
     ] {
         expect_error(body, message);
     }

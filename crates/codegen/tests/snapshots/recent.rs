@@ -296,3 +296,8 @@ fn optional_nullable() {
 fn generic_type_bounds() {
     check("tests/run/generic_type_bounds.ts");
 }
+
+#[test]
+fn loose_null() {
+    check("tests/run/loose_null.ts");
+}

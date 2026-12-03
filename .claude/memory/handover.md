@@ -118,3 +118,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M115 (constraints on classes and interfaces: `TypeDecl::bounds`, `Checker::bounds_hold`) done. Open: loose `x == null`, a `Both` parameter with a default, arrows that throw, `U extends T`, constraints on aliases, `async` (off until asked).
 
 **Paused** (2026-12-03): after M115 (constraints on classes and interfaces, pushed as f621491) the author said "note it": the autonomous run is paused until they say continue. Next when resumed: arrows that throw (reach the caller's `try`), then loose `x == null`, a `Both` parameter with a default, `U extends T`, constraints on aliases. `async` stays off until they ask.
+
+**Update** (2026-12-03): the author said "continue"; M116 (the loose `x == null` / `!= null`: `frontend/expressions/operator_kinds.rs` `loose_equality`) done. `async` stays off (server phase). Next: see `docs/STATUS.md` "Next candidates" (speed, collections holding `undefined`).

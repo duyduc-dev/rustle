@@ -109,6 +109,8 @@ fn rejects_unsupported_syntax() {
     );
     expect_body_error("if (n == 1) {}", "use `===` instead of `==`");
     expect_body_error("if (n != 1) {}", "use `!==` instead of `!=`");
+    // Only against `null` or `undefined` does `==` mean something JS-specific.
+    expect_body_error("if (n == 1 + 1) {}", "use `===` instead of `==`");
     expect_body_error(
         "n = delete n;",
         "`delete` can only be used as a statement, as in `delete record[key];`",

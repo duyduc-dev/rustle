@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M116 the loose `x == null` / `x != null` | done |
 | M115 constraints on classes and interfaces (`class Shelf<T extends Named>`) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
@@ -189,7 +190,7 @@ a changeable array parameter that it never changes could be treated as
 
 Ideas, roughly by how much a program is likely to want them:
 
-- the loose `x == null` (`T | null | undefined` and `x?: T | null` are done, M113, M114); collections that hold `undefined`;
+- collections that hold `undefined`;
 - keeping the hash of a string, for word counting, which is still 1.8x slower
   than JavaScript;
 - errors that reach the JS caller of an export as exceptions;

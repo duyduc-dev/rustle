@@ -99,3 +99,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "try" for M114 (`x?: T | null`).
 - 2026-12-03: said "ok" for M115 (constraints on classes and interfaces).
 - 2026-12-03: after M115, said "note it": the autonomous run is paused until they say continue.
+- 2026-12-03: after the pause at M115, asked what to do, then said "continue": M116 (the loose `x == null`).

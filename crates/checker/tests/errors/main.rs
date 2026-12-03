@@ -25,6 +25,7 @@ mod inheritance;
 mod instance_of;
 mod json;
 mod json_parse;
+mod loose_null;
 mod modules;
 mod nullable;
 mod number_switch;

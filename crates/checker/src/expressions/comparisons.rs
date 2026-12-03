@@ -105,8 +105,11 @@ impl Checker {
         }
         if may_be.is_none() || written.is_some_and(|written| may_be != Some(written)) {
             let found = type_name(&checked.ty);
-            let word = written.map_or("null", Nothing::word);
-            let message = format!("a `{found}` is never `{word}`");
+            let word = written.map_or_else(
+                || "`null` or `undefined`".to_string(),
+                |written| format!("`{}`", written.word()),
+            );
+            let message = format!("a `{found}` is never {word}");
             return match nothing_of(&checked.ty) {
                 Some(is) => {
                     let help = format!("compare it with `{}`", is.word());

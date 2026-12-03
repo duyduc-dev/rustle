@@ -556,3 +556,9 @@ fn generic_type_bounds_match_js() {
         "tests/run/generic_type_bounds.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn loose_null_matches_js() {
+    compare_with_js("tests/run/loose_null.ts", "tests/run/loose_null.cases.json");
+}
