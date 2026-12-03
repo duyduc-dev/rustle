@@ -261,3 +261,8 @@ fn generic_unions() {
 fn accessor_throws() {
     check("tests/run/accessor_throws.ts");
 }
+
+#[test]
+fn json_parse_closed() {
+    check("tests/run/json_parse_closed.ts");
+}

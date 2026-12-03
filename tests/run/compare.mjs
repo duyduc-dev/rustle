@@ -8,6 +8,9 @@
 //   stops:    the Wasm must stop with an error (where JS would carry on)
 //   throws:   calls where JS throws an error that nothing catches. The Wasm must throw
 //             an error with the same `name` and `message` (not stop), and go on working.
+//   wasm_only: where tsrs is stricter than JS on purpose (a `JSON.parse` that does not
+//             make the declared type): { fn: [[args, expected result], ...] }. Only the
+//             Wasm is run, and it must give exactly that result.
 //   messages: stops whose exact report is checked. `marker` names the source line
 //             ending in `// stop: <marker>`, in `file` if it is not the one
 //             that is built (a path from its folder). `restarts` is set for a
@@ -39,7 +42,7 @@ const name = basename(sourcePath, ".ts");
 const load = (path) => import(pathToFileURL(resolve(path)).href);
 
 const cases = JSON.parse(readFileSync(casesPath, "utf8"));
-const { calls, close = {}, stops = {}, throws = {}, messages = [], overflows = [], libm = [] } = cases;
+const { calls, close = {}, stops = {}, throws = {}, wasm_only: wasmOnly = {}, messages = [], overflows = [], libm = [] } = cases;
 if (process.arch !== "x64") {
   for (const fn of libm) {
     close[fn] = calls[fn];
@@ -211,6 +214,15 @@ for (const [fn, argumentLists] of Object.entries(throws)) {
   }
 }
 
+let wasmOnlyCount = 0;
+for (const [fn, cases] of Object.entries(wasmOnly)) {
+  for (const [args, expected] of cases) {
+    wasmOnlyCount++;
+    const actual = wasm[fn](...decode(args));
+    if (!equal(actual, expected)) failures.push(`${fn}(${show(args)}): Wasm gave ${show(actual)}, expected ${show(expected)}`);
+  }
+}
+
 // These run after the stops, which also shows the module keeps working.
 let callCount = 0;
 for (const [fn, argumentLists] of Object.entries(calls)) {
@@ -281,4 +293,4 @@ if (failures.length > 0) {
 }
 const overflowed = overflowCount ? `, ${overflowCount} overflows recovered` : "";
 const thrown = throwCount ? `, ${throwCount} throw as expected` : "";
-printLog(`${callCount} calls match, ${stopCount} stop as expected${thrown}${overflowed}`);
+printLog(`${callCount} calls match${wasmOnlyCount ? `, ${wasmOnlyCount} as expected of the Wasm alone` : ""}, ${stopCount} stop as expected${thrown}${overflowed}`);

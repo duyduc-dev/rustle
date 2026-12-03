@@ -98,3 +98,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M105 (unions of objects with generic members, `type Result<T> = Ok<T> | Err`: `Generics::normalize`, `unify` arm for `Union` against `Tagged`) done. Open generics: constraints on classes, interfaces and aliases, defaults, a generic member in a union with a non-object, generic methods in extended or abstract classes.
 
 **Update** (2026-12-03): the author said "ok"; M106 turned out smaller: getters and setters already pass errors to `try` (M73 covers them); added `tests/run/accessor_throws.ts` and fixed the README. Arrow functions still stop (a `Result` would have to travel through every callback; BRIEF M106 row). Next: `JSON.parse` of enums, tuples and texts such as `"a" | "b"`.
+
+**Update** (2026-12-03): the author said "ok"; M107 (`JSON.parse` of tuples, enums and text unions: `codegen/console/json_checks.rs`, `rt-console` `check_*`, a `wasm_only` part in `tests/run/compare.mjs`) done. `JSON.parse` now makes everything but classes, `Map`/`Set` and `T | undefined`. Next: see `docs/STATUS.md` "Next candidates" (speed, `T | null | undefined`, `Date` printing); arrows that throw stay as they are.

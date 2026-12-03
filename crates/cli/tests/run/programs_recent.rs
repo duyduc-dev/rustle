@@ -496,3 +496,12 @@ fn accessor_throws_match_js() {
         "tests/run/accessor_throws.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn json_parse_closed_matches_js() {
+    compare_with_js(
+        "tests/run/json_parse_closed.ts",
+        "tests/run/json_parse_closed.cases.json",
+    );
+}

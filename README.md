@@ -909,8 +909,13 @@ reads the text, and the result is then **checked against the type** and copied i
   out), and `Record<string, V>`. Properties the type does not have are dropped (JS keeps
   them), and the key order is the type's, as in `JSON.stringify` of the result.
 - Not yet: classes (JS would give a plain object without the methods, so make an interface),
-  interfaces that something `extends` or `implements`, tuples, `Map`/`Set`, enums and
-  texts such as `"a" | "b"`, `T | undefined`, a reviver function.
+  interfaces that something `extends` or `implements`, `Map`/`Set`, `T | undefined`, a reviver
+  function.
+- **Tuples, enums and texts such as `"a" | "b"`**: a tuple must be an array of exactly that many
+  items (`expected an array of 2 items, found 3 at $.at`); a text union and an enum must be one
+  of their values (`expected "off" or "on", found "maybe" at $.mode`; for a number enum,
+  `expected 0 or 1 or 5, found 2 at $.color`). JS accepts anything here, so tsrs is stricter on
+  purpose, as it is for every other type.
 - **Unions**: objects told apart by `kind` (`type Shape = Circle | Square`) are made by reading
   `kind` first, so an unknown one says `expected `kind` to be "circle" or "square" at $.main.kind`;
   a union of `number`, `string` and `boolean` is told apart by what the value is (`expected a

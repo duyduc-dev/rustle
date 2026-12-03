@@ -43,7 +43,13 @@ impl Generator {
             (ConsoleMethod::Parse, [text]) => {
                 self.json_targets.push(ty.clone());
                 let target = self.type_text(ty);
-                let call = format!("__console::parse::<{target}>({})", self.lent(text));
+                let call = match self.json_check(ty) {
+                    Some(check) => format!(
+                        "__console::parse_checked::<{target}>({}, {check})",
+                        self.lent(text)
+                    ),
+                    None => format!("__console::parse::<{target}>({})", self.lent(text)),
+                };
                 self.escaping(call)
             }
             // The runtime's `Method` has variants of the same names.

@@ -70,12 +70,17 @@ impl Checker {
                 }
                 all
             }
-            Type::Text(_) => cannot(self, "a union of texts yet"),
-            Type::Tuple(_) => cannot(self, "a tuple yet"),
+            Type::Text(_) | Type::Enum(_) => Some(()),
+            Type::Tuple(items) => {
+                let mut all = Some(());
+                for item in items {
+                    all = all.and(self.json_target(pos, item, false, seen));
+                }
+                all
+            }
             Type::Map(..) => cannot(self, "a `Map`: JSON has no such thing"),
             Type::Set(_) => cannot(self, "a `Set`: JSON has no such thing"),
             Type::Function { .. } => cannot(self, "a function"),
-            Type::Enum(_) => cannot(self, "an enum yet"),
             _ => cannot(self, "a value of this type"),
         }
     }

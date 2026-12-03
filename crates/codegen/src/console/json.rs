@@ -122,10 +122,22 @@ impl Generator {
                     other => other,
                 };
                 let text = self.type_text(inner);
-                format!("__console::optional_member::<{text}>(value, {key:?})?.map(Some)")
+                match self.json_check(inner) {
+                    Some(check) => format!(
+                        "__console::optional_member_checked::<{text}>(value, {key:?}, {check})?.map(Some)"
+                    ),
+                    None => {
+                        format!("__console::optional_member::<{text}>(value, {key:?})?.map(Some)")
+                    }
+                }
             } else {
                 let text = self.type_text(&stored);
-                format!("__console::member::<{text}>(value, {key:?})?")
+                match self.json_check(&stored) {
+                    Some(check) => {
+                        format!("__console::member_checked::<{text}>(value, {key:?}, {check})?")
+                    }
+                    None => format!("__console::member::<{text}>(value, {key:?})?"),
+                }
             };
             let variable = format!("__f_{}", rust_name(key));
             self.line(&format!("let {variable} = {read};"));
@@ -177,6 +189,11 @@ fn reach(ty: &Type, program: &Program, names: &mut Vec<String>, unions: &mut Vec
         }
         Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Record(inner, _) => {
             reach(inner, program, names, unions);
+        }
+        Type::Tuple(items) => {
+            for item in items {
+                reach(item, program, names, unions);
+            }
         }
         _ => {}
     }

@@ -6,7 +6,10 @@ fn messages(source: &str) -> Vec<String> {
     errors(source).into_iter().map(|e| e.message).collect()
 }
 
-const DECLARATIONS: &str = "interface P { x: number; } interface Q { x: number; y: number; }\n\
+const DECLARATIONS: &str = "enum Color { Red, Green } enum Name { A = \"a\", B = \"b\" }\n\
+    type Mode = \"on\" | \"off\";\n\
+    interface Cfg { mode: Mode; color: Color; pair: [number, string]; }\n\
+    interface P { x: number; } interface Q { x: number; y: number; }\n\
     interface Base { x: number; } interface Ext extends Base { y: number; }\n\
     class C { x: number = 1; }\n\
     class D { x: number = 1; } class E extends D { y: number = 1; }\n\
@@ -61,8 +64,8 @@ fn what_it_cannot_make() {
             "`JSON.parse` cannot make a value that may be `undefined`: JSON has no `undefined`",
         ),
         (
-            "const x: [number, number] = JSON.parse(s);",
-            "`JSON.parse` cannot make a tuple yet",
+            "const x: [number, () => number] = JSON.parse(s);",
+            "`JSON.parse` cannot make a function",
         ),
         (
             "const x: () => number = JSON.parse(s);",
@@ -84,6 +87,9 @@ fn what_it_can_make() {
          const h: boolean = JSON.parse(s); const i: i32 = JSON.parse(s); \
          const u: (Sh | Sq)[] = JSON.parse(s); const v: number | string = JSON.parse(s); \
          const w: (number | string | boolean | null)[] = JSON.parse(s); const y: Sh | Sq | null = JSON.parse(s); \
+         const t: [number, string] = JSON.parse(s); const m: Mode = JSON.parse(s); \
+         const k: Color = JSON.parse(s); const n: Name[] = JSON.parse(s); \
+         const o: Cfg = JSON.parse(s); const p: [Mode, Color[], P] | null = JSON.parse(s); \
          return JSON.parse(s); }}"
     ));
 }
