@@ -3087,6 +3087,13 @@ build). The work from M72 to M78 changed no row.*
 - Lending the rows (see [Arrays](#arrays)) took `multiplyMatrices` from 91 to 51
   ms. Each of its reads still checks the position and that the array is not being
   changed, which plain JS does not need.
+- **M110**: a read of an item (`get`, `with_item`, `length`) no longer counts itself as a
+  reader of the array (three writes to the array's borrow flag on each read); it only checks
+  that nobody is writing, and stops if somebody is, as before. Measured on the Linux (WSL)
+  machine with `--quick`, whose absolute numbers differ from the table above: `multiplyMatrices`
+  went from 2.8x slower than plain JS to 1.7 to 2x faster, `sumArray` from 2.1x to 3.4x faster,
+  `sieve` from 1.6x to 2.5x faster, `sortNumbers` from 1.2x to 1.8x faster and `moveParticles`
+  from 1.5x slower to level. The rows that read no arrays did not move.
 - `totalArea` takes 32 ms in some runs of Node and 64 ms in others, steadily
   within each: of five runs, three gave 32. The Wasm is the same. The cause has
   not been looked for.

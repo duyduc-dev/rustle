@@ -92,3 +92,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok" for M107 (`JSON.parse` of tuples, enums and text unions).
 - 2026-12-03: said "okay" for M108 (Date text and comparison; `T | null | undefined` put aside).
 - 2026-12-03: said "ok do it" for M109 (printing a Date).
+- 2026-12-03: said "ok" for M110 (speed: array reads).

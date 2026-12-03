@@ -62,14 +62,32 @@ impl<T: Clone> Array<T> {
         Rc::as_ptr(&self.items) as *const u8 as usize
     }
 
+    /// The items for a short read, which runs no code of the program: it only
+    /// looks. An ordinary `borrow()` counts the readers (a write, a check, a write
+    /// again), which in a hot loop costs more than the read itself. This one only
+    /// checks that nobody is writing, and stops if somebody is, as `borrow()` does.
+    ///
+    /// `unsafe` is Rust's "the compiler cannot check this, I did": here that the
+    /// array is not changed while the reference lives. A TS comparison: a `readonly`
+    /// view that you promise yourself nobody writes through meanwhile.
+    ///
+    /// SAFETY (for each caller): the reference is used only for a clone, a length,
+    /// or the closure of `with_item`, which codegen writes only when it is quiet
+    /// (`is_quiet`: no effects, no code of the program or the page). Wasm runs one
+    /// thread, so nothing else can change the array during that.
+    #[inline(always)]
+    fn glance(&self) -> &Vec<T> {
+        unsafe { self.items.try_borrow_unguarded() }.expect("the array is being changed")
+    }
+
     pub fn length(&self) -> i32 {
-        i32::try_from(self.items.borrow().len()).expect("array is too long")
+        i32::try_from(self.glance().len()).expect("array is too long")
     }
 
     /// `a[index]`. Stops where JS would give `undefined`.
     #[track_caller]
     pub fn get(&self, index: impl Index) -> T {
-        let items = self.items.borrow();
+        let items = self.glance();
         items[index.position(items.len())].clone()
     }
 
@@ -79,7 +97,7 @@ impl<T: Clone> Array<T> {
     #[inline]
     #[track_caller]
     pub fn with_item<R>(&self, index: impl Index, f: impl FnOnce(&T) -> R) -> R {
-        let items = self.items.borrow();
+        let items = self.glance();
         f(&items[index.position(items.len())])
     }
 
