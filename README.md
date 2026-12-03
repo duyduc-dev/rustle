@@ -790,6 +790,62 @@ would be ambiguous in Rust. An interface that is a parent or a child works like 
 class implements, with the limits above. Not supported yet: `extends` of a generic interface,
 or on one, and an interface with a `kind` that takes part in `extends`.
 
+## Inheritance
+
+```ts
+class Animal {
+  constructor(public name: string) {}
+  speak(): string { return "..."; }
+  describe(): string { return this.name + " says " + this.speak(); }
+}
+class Dog extends Animal {
+  constructor(name: string, public tricks: number) { super(name); }
+  speak(): string { return "woof"; }
+}
+class Puppy extends Dog {
+  speak(): string { return super.speak() + "!"; }
+}
+
+const pets: Animal[] = [new Animal("a"), new Dog("rex", 2), new Puppy("bit", 1)];
+for (const p of pets) console.log(p.describe());   // a says ... / rex says woof / bit says woof!
+```
+
+A subclass is its base class, as in TypeScript: a `Dog` goes where an `Animal` is wanted, a
+method can be overridden, and `super(...)` and `super.method(...)` work. Rust has no
+inheritance, so tsrs does two things:
+
+- **A class gets a copy of what its base has.** `Dog` is one plain Rust struct with the fields
+  of `Animal` and `Dog`, and the methods of both (a method written again replaces the copy).
+  The constructor of `Dog` starts with the body of the constructor of `Animal`, in place, with
+  its parameters made variables (this is what `super(name)` means). So `this.speak()` inside a
+  copy of `describe` is the `speak` of the class that was made, which is what JavaScript does.
+  `super.speak()` calls the base's method, kept in the copy under a private name.
+- **A class that others extend is also an interface.** `Animal` as a type is the interface of
+  what the class has that anyone may use, a Rust trait (see "Interfaces that classes
+  implement"); `new Animal(...)` makes the class behind it. Every subclass implements it, so a
+  value of type `Animal` can be any of them, and a method call on it picks the right one at run
+  time.
+
+`protected` means `private` here: only the class and what is copied from it can use it. `override`
+is accepted, and checked only in that the class must extend another.
+
+What differs from TypeScript, plainly:
+
+- A method of a class that others extend cannot read a `private` field of another object of
+  that class (`other.secret`): through the type `Animal` there is only the interface. Reading
+  `this.secret` is fine.
+- A subclass method may read a `private` (not `protected`) field of the base: it is a copy,
+  so tsrs does not stop it where `tsc` does.
+- All field initializers, the base's and the subclass's, run before any constructor code. They
+  cannot use `this`, so the order differs from JavaScript's only when an initializer calls a
+  function with a side effect.
+- The base constructor runs inside the subclass's, so it may not use `this` before all the
+  fields of the subclass have a value.
+- A class that others extend cannot have public getters or setters, or methods with default
+  or rest parameters, yet; `console.log` of a value typed as one is refused as for any interface
+  that classes implement. A subclass of a generic class, a generic subclass, a base with
+  `static` members, and `abstract` are errors.
+
 ## Destructuring
 
 ```ts
@@ -1748,7 +1804,8 @@ An interface becomes the same kind of struct, without the functions.
   declares the fields `x` and `y` and starts the constructor with `this.x = x;
   this.y = y;`, as TS does. A default value works (`private w: number = 1`). Node's
   type stripping refuses this syntax, so the tests compare with what `tsc` makes.
-- Not yet: inheritance, `implements`, generics.
+- Not yet: `abstract` classes, `static` members in a class that others extend, and
+  classes that are generic and extend (see Inheritance).
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
 
 ### Methods in interfaces and object literals

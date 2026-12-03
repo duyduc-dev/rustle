@@ -151,9 +151,10 @@ impl Lowerer {
         }
         // A class has its name in the program only now.
         let classes: Vec<&js::Class> = found.types.iter().filter_map(TypeSource::class).collect();
-        for class in classes {
+        for &class in &classes {
             self.declare_statics(class, &mut found)?;
         }
+        self.register_heritage(&classes)?;
         Ok(found)
     }
 
@@ -194,6 +195,7 @@ impl Lowerer {
             self.current = at;
             for source in &file.types {
                 types.extend(self.type_declaration(source)?);
+                types.append(&mut self.extra_types);
             }
             for declared in file.functions {
                 let (name, exported) = (declared.name, declared.exported);

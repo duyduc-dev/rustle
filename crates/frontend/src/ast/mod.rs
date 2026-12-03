@@ -11,6 +11,7 @@ mod operators;
 mod program;
 mod renamed;
 mod retype;
+pub(crate) mod rewrite;
 mod statements;
 mod substitute;
 mod type_name;

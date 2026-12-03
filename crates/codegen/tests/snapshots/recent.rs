@@ -161,3 +161,13 @@ fn implements_more() {
 fn interface_extends() {
     check("tests/run/interface_extends.ts");
 }
+
+#[test]
+fn class_extends() {
+    check("tests/run/class_extends.ts");
+}
+
+#[test]
+fn class_extends_more() {
+    check("tests/run/class_extends_more.ts");
+}

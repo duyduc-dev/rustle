@@ -30,6 +30,9 @@ impl Lowerer {
     pub(crate) fn member(&mut self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
         let span = node.span;
         let property = node.property.name.as_str();
+        if matches!(node.object, js::Expression::Super(_)) {
+            return self.super_member(node);
+        }
         if node.optional && self.substitute(node.object.span()).is_none() {
             return Err(self.error(span, "optional chaining `?.` is not supported"));
         }

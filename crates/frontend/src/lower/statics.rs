@@ -56,7 +56,7 @@ impl Lowerer {
                     (&node.key, true, node.readonly, node.accessibility)
                 }
                 ClassElement::MethodDefinition(node) if node.r#static => {
-                    self.check_member_modifiers(node)?;
+                    self.check_member_modifiers(node, false)?;
                     if node.kind != js::MethodDefinitionKind::Method {
                         let message = "`static` getters and setters are not supported yet";
                         return Err(self.error(node.span, message));
@@ -134,7 +134,7 @@ impl Lowerer {
         } else if !node.decorators.is_empty() {
             Some("decorators are not supported")
         } else if node.accessibility == Some(TSAccessibility::Protected) {
-            Some("`protected` is not supported: there is no inheritance")
+            Some("`protected` is not supported on `static` members")
         } else {
             None
         };

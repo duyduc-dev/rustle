@@ -38,6 +38,34 @@ impl Checker {
         self.apply_operator(pos, op, left?, right?)
     }
 
+    /// If one of two objects is a class that implements the interface the other
+    /// is, makes both the interface.
+    fn as_wider_object(&self, left: typed::Expr, right: typed::Expr) -> (typed::Expr, typed::Expr) {
+        let (Type::Object(a), Type::Object(b)) = (&left.ty, &right.ty) else {
+            return (left, right);
+        };
+        let implements = |class: &String, interface: &String| {
+            class != interface
+                && self
+                    .types
+                    .get(class)
+                    .is_some_and(|info| info.implements.contains(interface))
+        };
+        let up = |value: typed::Expr, target: &Type| typed::Expr {
+            ty: target.clone(),
+            kind: typed::ExprKind::Upcast(Box::new(value)),
+        };
+        if implements(a, b) {
+            let target = right.ty.clone();
+            (up(left, &target), right)
+        } else if implements(b, a) {
+            let target = left.ty.clone();
+            (left, up(right, &target))
+        } else {
+            (left, right)
+        }
+    }
+
     /// The operator applied to two checked values.
     fn apply_operator(
         &mut self,
@@ -58,6 +86,10 @@ impl Checker {
         if matches!(op, Equal | NotEqual) && is_element(&left.ty) && is_element(&right.ty) {
             left = as_element(left);
             right = as_element(right);
+        }
+        // A class and an interface it implements compare as the interface.
+        if matches!(op, Equal | NotEqual) {
+            (left, right) = self.as_wider_object(left, right);
         }
         let (a, b) = (left.ty.clone(), right.ty.clone());
 

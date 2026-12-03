@@ -56,3 +56,6 @@ one is fixed.
 **Update** (2026-12-03): M85 (`implements`: interfaces with methods as Rust traits, `Rc<dyn Trait>`, `Upcast`, `objects/implements.rs`, `codegen/objects/traits.rs`) done. Next: interface `extends` (supertraits; a child interface value must also be its parents), then class `extends` (inheritance), `JSON`, regular expressions, `async`. Open: writes through an interface, optional properties, `instanceof` on interfaces, generic interfaces, errors through interfaces.
 
 **Update** (2026-12-03): M86 (interface `extends`: `lower/inherit.rs`, supertraits, hidden literal structs, setters) done. Next: class `extends` (inheritance: `super`, overriding, `protected`; a base class that others extend would be a trait like an interface), then `JSON`, regular expressions, `async`.
+
+**Update** (2026-12-03): M87 (class `extends`: copies into the subclass, a base class is also an interface `A` with the class `__A` behind it; `types/subclass.rs`, `types/heritage.rs`, `ast/rewrite.rs`) done. Next: `JSON`, regular expressions, `async`; open: `abstract`, generic bases, getters in a base, `instanceof` on interfaces/bases.
+

@@ -86,6 +86,14 @@ impl Lowerer {
                     args: self.spreadable(&node.arguments)?,
                 })
             }
+            // A class that others extend: the class is behind its interface.
+            Some((class, TypeKind::Interface)) if self.bases.contains(&class) => {
+                Ok(ExprKind::New {
+                    class: format!("__{class}"),
+                    type_args: Vec::new(),
+                    args: self.spreadable(&node.arguments)?,
+                })
+            }
             Some((_, TypeKind::Interface)) => Err(self.error(
                 callee.span,
                 format!("`{name}` is an interface: write an object literal `{{ ... }}`"),

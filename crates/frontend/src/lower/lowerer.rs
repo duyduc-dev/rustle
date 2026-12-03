@@ -6,6 +6,7 @@ use crate::ast::Pos;
 use crate::ast::Renamed;
 use crate::ast::Stmt;
 use crate::ast::Type;
+use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
 use crate::diagnostic::Diagnostic;
 use crate::lower::BUILTINS;
@@ -69,6 +70,30 @@ pub(crate) struct Lowerer {
     pub(crate) default_functions: Vec<Function>,
     /// The interfaces and classes of the program.
     pub(crate) types: HashMap<String, TypeKind>,
+    /// The class each class extends, by names in the program.
+    pub(crate) superclass: HashMap<String, String>,
+    /// The classes that others extend. Each is an interface, with a class of the
+    /// same name behind `__`.
+    pub(crate) bases: HashSet<String>,
+    /// The classes lowered so far, with what they get from their base, by their
+    /// name in the program: those that extend them copy from here.
+    pub(crate) lowered_classes: HashMap<String, TypeDecl>,
+    /// Every interface a class implements, written on it or on a base.
+    pub(crate) class_interfaces: HashMap<String, Vec<String>>,
+    /// How many variables the constructor of a class uses, with those it gets
+    /// from its base's constructor.
+    pub(crate) ctor_ids: HashMap<String, usize>,
+    /// Declarations made along with the one being lowered.
+    pub(crate) extra_types: Vec<TypeDecl>,
+    /// The base of the class being lowered, and what it calls through `super`.
+    pub(crate) base_of_current: Option<String>,
+    pub(crate) super_calls: Vec<String>,
+    /// Set until the first statement of a subclass constructor is lowered, which
+    /// is where `super(...)` belongs; and whether it was there.
+    pub(crate) super_first: bool,
+    pub(crate) super_done: bool,
+    /// The number the first variable of the function being lowered gets.
+    pub(crate) first_id: BindingId,
     /// The `static` members, by class and member.
     pub(crate) statics: HashMap<(String, String), Static>,
     /// The class whose members are being lowered, for what is `private`.

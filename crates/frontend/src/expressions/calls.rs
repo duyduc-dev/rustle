@@ -23,6 +23,18 @@ impl Lowerer {
                 args: self.arguments(&node.arguments)?,
             });
         }
+        match &node.callee {
+            Expression::Super(_) => {
+                let message = "`super(...)` can only be the first statement of a constructor";
+                return Err(self.error(node.span, message));
+            }
+            Expression::StaticMemberExpression(member)
+                if matches!(member.object, Expression::Super(_)) =>
+            {
+                return self.super_method(node, member);
+            }
+            _ => {}
+        }
         let query = match &node.callee {
             Expression::StaticMemberExpression(member) if !member.optional => {
                 query_method(member.property.name.as_str()).map(|all| (member, all))

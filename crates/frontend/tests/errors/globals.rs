@@ -284,3 +284,70 @@ fn parents_must_agree() {
         }
     }
 }
+
+#[test]
+fn subclasses_have_rules() {
+    let base = "class A { x: i32 = 1; constructor(y: i32) { this.x = y; } }";
+    for (source, message) in [
+        ("class B extends Missing { }", "cannot find type `Missing`"),
+        (
+            "interface I { x: i32; } class B extends I { x: i32 = 1; }",
+            "`I` is an interface: a class `implements` it",
+        ),
+        (
+            "class G<T> { x: i32 = 1; } class B extends G<number> { }",
+            "extending a generic class is not supported yet",
+        ),
+        (
+            "class A { x: i32 = 1; } class B<T> extends A { y: T; constructor(y: T) { super(); this.y = y; } }",
+            "a generic class cannot extend yet",
+        ),
+        (
+            &format!("{base} class B extends A {{ constructor() {{ this.x = 2; }} }}"),
+            "the constructor of a subclass must start with `super(...)`",
+        ),
+        (
+            &format!(
+                "{base} class B extends A {{ z: i32 = 1; constructor() {{ super(1); super(2); }} }}"
+            ),
+            "`super(...)` can only be the first statement of a constructor",
+        ),
+        (
+            &format!("{base} class B extends A {{ f(): void {{ super(1); }} }}"),
+            "`super(...)` can only be the first statement of a constructor",
+        ),
+        (
+            "class A { x: number = 1; } class B extends A { x: string = \"\"; }",
+            "class `B` incorrectly extends `A`: property `x` is `string`, not `number`",
+        ),
+        (
+            "class A { f(): number { return 1; } } class B extends A { f: number = 1; }",
+            "class `B` incorrectly extends `A`: `f` is a method there",
+        ),
+        (
+            "class A { x: i32 = 1; } class B { f(): i32 { return super.x; } }",
+            "`super` can only be used in a class that extends another",
+        ),
+        (
+            "class A { x: i32 = 1; } class B extends A { f(): i32 { return super.x; } }",
+            "`super.x`: only methods of the base class can be called through `super`",
+        ),
+        (
+            "class A { static n: i32 = 1; } class B extends A { }",
+            "a class with `static` members cannot be extended yet",
+        ),
+        (
+            "class A extends B { } class B extends A { }",
+            "class `A` extends itself",
+        ),
+        (
+            &format!("{base} class B extends A {{ constructor() {{ super(); }} }}"),
+            "`A` expects 1 argument, found 0",
+        ),
+    ] {
+        match tsrs_frontend::parse("t.ts", source) {
+            Ok(_) => panic!("expected an error for: {source}"),
+            Err(error) => assert_eq!(error.message, message, "{source}"),
+        }
+    }
+}

@@ -97,7 +97,7 @@ impl Lowerer {
         self.reassigned.clear();
         self.captured.clear();
         self.assigned_by_closures.clear();
-        self.next_id = 0;
+        self.next_id = self.first_id;
         self.copies.clear();
     }
 }

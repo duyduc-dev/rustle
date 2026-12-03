@@ -43,10 +43,6 @@ fn rejects_unsupported_type_declarations() {
             "export class A {}",
             "classes cannot be exported to JavaScript yet",
         ),
-        (
-            "class B {} class A extends B {}",
-            "inheritance with `extends` is not supported",
-        ),
         ("class A { x = []; }", "field `x` needs a type annotation"),
         (
             "class A { x = foo(); } function foo(): i32 { return 1; }",
@@ -57,8 +53,12 @@ fn rejects_unsupported_type_declarations() {
             "`#` names are not supported: use `private`",
         ),
         (
-            "class A { protected x: i32 = 0; }",
-            "`protected` is not supported: there is no inheritance",
+            "class A { x: i32 = 0; override f(): void {} }",
+            "this member cannot have an `override` modifier: its class does not extend another",
+        ),
+        (
+            "class A { protected static x: i32 = 0; }",
+            "`protected` is not supported on `static` members",
         ),
         (
             "class A { x: i32 = 0; x(): void {} }",
@@ -203,10 +203,6 @@ fn parameter_properties_have_rules() {
             "`x` is already declared in this scope",
         ),
         (
-            "class A { constructor(protected x: i32) {} }",
-            "`protected` is not supported: there is no inheritance",
-        ),
-        (
             "class A { constructor(override x: i32) {} }",
             "`override` is not supported",
         ),
@@ -229,6 +225,8 @@ fn parameter_properties_have_rules() {
 fn parameter_properties_are_accepted() {
     for source in [
         "class A { constructor(private x: i32, public readonly y: string, readonly z: i32 = 3) {} }",
+        "class A { constructor(protected x: i32) {} protected y: i32 = 0; protected f(): void {} }",
+        "class B { x: i32 = 0; } class A extends B { override x: i32 = 1; }",
         "class A { n: i32 = 1; constructor(public x?: i32) {} }",
     ] {
         assert!(tsrs_frontend::parse("t.ts", source).is_ok(), "{source}");

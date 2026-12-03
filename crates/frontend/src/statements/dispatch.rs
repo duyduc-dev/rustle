@@ -4,7 +4,7 @@ use crate::ast::Stmt;
 use crate::ast::StmtKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
-use oxc_ast::ast::Statement;
+use oxc_ast::ast::{self as js, Statement};
 use oxc_span::{GetSpan, Span};
 use std::collections::HashMap;
 
@@ -14,6 +14,14 @@ impl Lowerer {
     pub(crate) fn statement(&mut self, statement: &Statement, out: &mut Vec<Stmt>) -> Lowered<()> {
         let span = statement.span();
         let pos = self.position(span);
+        // Only the first statement of a constructor may be `super(...)`.
+        let first = std::mem::take(&mut self.super_first);
+        if let Statement::ExpressionStatement(node) = statement
+            && let js::Expression::CallExpression(call) = &node.expression
+            && matches!(call.callee, js::Expression::Super(_))
+        {
+            return self.super_call(call, first, out);
+        }
         let kind = match statement {
             Statement::EmptyStatement(_) => return Ok(()),
             Statement::VariableDeclaration(declaration) => {

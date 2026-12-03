@@ -56,6 +56,8 @@ impl Generator {
         match &expr.kind {
             // In a method, `self` already is a reference.
             ExprKind::This if !self.this_is_local => "self".to_string(),
+            // `&x as T` would take `x` as the reference.
+            ExprKind::Upcast(_) => format!("&({})", self.borrowed(expr)),
             _ => format!("&{}", self.borrowed(expr)),
         }
     }

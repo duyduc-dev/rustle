@@ -5,10 +5,12 @@ mod aliases;
 mod annotations;
 mod classes;
 mod collections;
+mod heritage;
 mod objects;
 mod register;
 mod reserved;
 mod signatures;
+mod subclass;
 mod tuples;
 mod unions;
 

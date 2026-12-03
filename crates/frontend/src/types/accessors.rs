@@ -14,7 +14,10 @@ impl Lowerer {
         name: String,
         kind: FunctionKind,
     ) -> Lowered<Method> {
-        let private = node.accessibility == Some(TSAccessibility::Private);
+        let private = matches!(
+            node.accessibility,
+            Some(TSAccessibility::Private | TSAccessibility::Protected)
+        );
         let mut function = self.function(&node.value, name, false, kind)?;
         function.pos = self.position(node.key.span());
         Ok(Method {

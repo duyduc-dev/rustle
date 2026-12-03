@@ -15,6 +15,7 @@ mod generics;
 mod global_narrowing;
 mod implements;
 mod inference;
+mod inheritance;
 mod modules;
 mod nullable;
 mod number_switch;

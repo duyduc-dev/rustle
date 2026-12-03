@@ -19,6 +19,15 @@ use oxc_ast::ast::{self as js, ClassElement, TSAccessibility};
 use oxc_span::GetSpan;
 use std::collections::{HashMap, HashSet};
 
+/// `protected` is `private` here: a class that extends gets a copy of the member,
+/// and nothing else may use it.
+fn hidden(accessibility: Option<TSAccessibility>) -> bool {
+    matches!(
+        accessibility,
+        Some(TSAccessibility::Private | TSAccessibility::Protected)
+    )
+}
+
 impl Lowerer {
     /// The interfaces after `implements`, by their names in the program.
     fn implemented(&self, node: &js::Class) -> Lowered<Vec<String>> {
@@ -51,8 +60,6 @@ impl Lowerer {
     pub(crate) fn class(&mut self, node: &js::Class) -> Lowered<TypeDecl> {
         let unsupported = if !node.decorators.is_empty() {
             Some("decorators are not supported")
-        } else if node.heritage.is_some() {
-            Some("inheritance with `extends` is not supported")
         } else if node.r#abstract {
             Some("abstract classes are not supported")
         } else if node.declare {
@@ -64,7 +71,28 @@ impl Lowerer {
             return Err(self.error(node.span, message));
         }
         let id = node.id.as_ref().expect("checked when registered");
-        let class_name = self.own_name(id.name.as_str());
+        let written = self.own_name(id.name.as_str());
+        let parent = self.superclass.get(&written).cloned();
+        // A class that others extend is an interface; the class is behind it.
+        let class_name = if self.bases.contains(&written) {
+            let name = format!("__{written}");
+            let file = self.files[self.current].name.clone();
+            self.renamed
+                .add_member(name.clone(), id.name.to_string(), file);
+            name
+        } else {
+            written.clone()
+        };
+        if let Some(parent) = &parent
+            && !self.lowered_classes.contains_key(parent)
+        {
+            let base = self.renamed.written(parent);
+            let message = format!("class `{base}` is used before its declaration");
+            return Err(self.error(node.span, message));
+        }
+        self.base_of_current = parent.clone();
+        self.super_calls.clear();
+        let extends = parent.is_some();
 
         // The constructor is found first, because field initializers may not use
         // its parameter names.
@@ -79,7 +107,7 @@ impl Lowerer {
             }
         }
 
-        self.current_class = Some(class_name.clone());
+        self.current_class = Some(written.clone());
         let mut fields = Vec::new();
         let mut methods = Vec::new();
         let mut constructor = None;
@@ -94,25 +122,43 @@ impl Lowerer {
                 ClassElement::PropertyDefinition(property) => {
                     let name = self.member_name(&property.key, &mut names)?;
                     let parameters = constructor_node.map(|method| &*method.value.params);
-                    fields.push(self.class_field(property, name, parameters)?);
+                    fields.push(self.class_field(property, name, parameters, extends)?);
                 }
                 ClassElement::MethodDefinition(method) => match method.kind {
                     js::MethodDefinitionKind::Constructor => {
-                        self.check_member_modifiers(method)?;
-                        constructor = Some(self.function(
+                        self.check_member_modifiers(method, extends)?;
+                        // The variables of the base's constructor, which is part of
+                        // this one, come first.
+                        self.first_id = parent
+                            .as_ref()
+                            .and_then(|parent| self.ctor_ids.get(parent).copied())
+                            .unwrap_or(0);
+                        self.super_first = extends;
+                        self.super_done = false;
+                        let lowered = self.function(
                             &method.value,
                             "constructor".to_string(),
                             false,
                             FunctionKind::Constructor,
-                        )?);
+                        );
+                        self.first_id = 0;
+                        self.super_first = false;
+                        let lowered = lowered?;
+                        if extends && !self.super_done {
+                            let message =
+                                "the constructor of a subclass must start with `super(...)`";
+                            return Err(self.error(method.span, message));
+                        }
+                        self.ctor_ids.insert(class_name.clone(), self.next_id);
+                        constructor = Some(lowered);
                     }
                     js::MethodDefinitionKind::Method => {
-                        self.check_member_modifiers(method)?;
+                        self.check_member_modifiers(method, extends)?;
                         let name = self.member_name(&method.key, &mut names)?;
                         methods.push(self.method(method, name, FunctionKind::Method)?);
                     }
                     js::MethodDefinitionKind::Get | js::MethodDefinitionKind::Set => {
-                        self.check_member_modifiers(method)?;
+                        self.check_member_modifiers(method, extends)?;
                         let accessor = self.accessor(method, &mut names, &mut accessors)?;
                         methods.push(accessor);
                     }
@@ -130,31 +176,47 @@ impl Lowerer {
             self.parameter_properties(params, lowered, &mut fields, &mut names)?;
         }
         self.current_class = None;
-        let implements = self.implemented(node)?;
-        Ok(TypeDecl {
+        let interfaces = self.implemented(node)?;
+        let mut class = TypeDecl {
             type_params: Vec::new(),
             parents: Vec::new(),
-            implements,
+            implements: Vec::new(),
             implementors: Vec::new(),
-            name: class_name,
+            name: class_name.clone(),
             kind: TypeKind::Class,
             tag: None,
             pos: self.position(id.span),
             fields,
             constructor,
             methods,
-        })
+        };
+        let name = id.name.to_string();
+        if let Some(parent) = &parent {
+            self.extend(node, &mut class, parent, &name)?;
+        }
+        self.base_of_current = None;
+        self.ctor_ids.entry(class_name.clone()).or_insert_with(|| 0);
+        let ids = self.ctor_ids[&class_name];
+        self.ctor_ids.insert(written.clone(), ids);
+        self.seal(node, &written, parent.as_deref(), class, interfaces)
     }
 
-    pub(crate) fn check_member_modifiers(&self, method: &js::MethodDefinition) -> Lowered<()> {
+    /// `extends`: whether the class has a base, which `override` needs.
+    pub(crate) fn check_member_modifiers(
+        &self,
+        method: &js::MethodDefinition,
+        extends: bool,
+    ) -> Lowered<()> {
         let unsupported = if method.optional {
             Some("optional methods are not supported")
-        } else if method.r#override {
-            Some("`override` is not supported")
+        } else if method.r#override && !extends {
+            Some(
+                "this member cannot have an `override` modifier: its class does not extend another",
+            )
         } else if !method.decorators.is_empty() {
             Some("decorators are not supported")
-        } else if method.accessibility == Some(TSAccessibility::Protected) {
-            Some("`protected` is not supported: there is no inheritance")
+        } else if method.accessibility == Some(TSAccessibility::Protected) && method.r#static {
+            Some("`protected` is not supported on `static` members")
         } else {
             None
         };
@@ -169,17 +231,18 @@ impl Lowerer {
         property: &js::PropertyDefinition,
         name: String,
         constructor_params: Option<&js::FormalParameters>,
+        extends: bool,
     ) -> Lowered<Field> {
         let unsupported = if property.declare {
             Some("`declare` is not supported")
         } else if property.definite {
             Some("`!` declarations are not supported")
-        } else if property.r#override {
-            Some("`override` is not supported")
+        } else if property.r#override && !extends {
+            Some(
+                "this member cannot have an `override` modifier: its class does not extend another",
+            )
         } else if !property.decorators.is_empty() {
             Some("decorators are not supported")
-        } else if property.accessibility == Some(TSAccessibility::Protected) {
-            Some("`protected` is not supported: there is no inheritance")
         } else {
             None
         };
@@ -242,7 +305,7 @@ impl Lowerer {
             ty,
             pos: self.position(property.key.span()),
             readonly: property.readonly,
-            private: property.accessibility == Some(TSAccessibility::Private),
+            private: hidden(property.accessibility),
             initializer,
         })
     }
@@ -299,7 +362,7 @@ impl Lowerer {
                 ty: param.ty.clone(),
                 pos,
                 readonly: written.readonly,
-                private: written.accessibility == Some(TSAccessibility::Private),
+                private: hidden(written.accessibility),
                 initializer: None,
             });
             let expr = |kind| Expr { pos, kind };

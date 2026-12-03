@@ -319,3 +319,21 @@ fn interface_extends_match_js() {
         "tests/run/interface_extends.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn class_extends_match_js() {
+    compare_with_js(
+        "tests/run/class_extends.ts",
+        "tests/run/class_extends.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn class_extends_more_match_js() {
+    compare_with_js(
+        "tests/run/class_extends_more.ts",
+        "tests/run/class_extends_more.cases.json",
+    );
+}
