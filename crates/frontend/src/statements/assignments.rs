@@ -21,6 +21,9 @@ impl Lowerer {
         let kind = match expression {
             Expression::ParenthesizedExpression(node) => return self.effect(&node.expression),
             Expression::AssignmentExpression(node) => {
+                if let AssignmentTarget::ArrayAssignmentTarget(array) = &node.left {
+                    return self.array_assignment(node, array, pos);
+                }
                 if let Some(kind) = compound(node.operator) {
                     return self.compound_assignment(node, kind);
                 }

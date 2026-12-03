@@ -1,5 +1,6 @@
 //! Statements.
 
+mod array_assignment;
 mod assignments;
 mod compound;
 mod declarations;

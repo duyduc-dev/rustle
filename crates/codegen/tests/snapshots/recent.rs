@@ -336,3 +336,8 @@ fn unary_plus() {
 fn regexp_exec() {
     check("tests/run/regexp_exec.ts");
 }
+
+#[test]
+fn swap_assignment() {
+    check("tests/run/swap_assignment.ts");
+}

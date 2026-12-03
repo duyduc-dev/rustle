@@ -135,3 +135,5 @@ one is fixed.
 **Update** (2026-12-03): M123 (unary `+x` as `Number(x)`) done. Next from the probe list: `exec`/`matchAll`, labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`.
 
 **Update** (2026-12-03): M124 (regex `exec`/`matchAll` as `string[]`/`string[][]`, no `m.index` yet) done. Next from the probe list: labels, comma operator, `keyof`/`Partial`/`satisfies`, `as const` arrays, `[a, b] = [b, a]`; open for regex: `m.index` (needs a match type), `lastIndex`, replacement functions.
+
+**Update** (2026-12-03): M125 (`[a, b] = [b, a]`: `frontend/src/statements/array_assignment.rs`) done; labels were looked at and put after it (loops carry `on_break`/`on_continue` in codegen; labeled jumps need a marker statement at the start of the loop body, a deep search for jumps to it in `has_break`/`labeled_body`, and a rule for `try`). Next from the probe list: `as const` arrays, `satisfies`, `Partial`, `keyof`, then labels and the comma operator.

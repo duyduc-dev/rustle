@@ -640,3 +640,12 @@ fn regexp_exec_matches_js() {
         "tests/run/regexp_exec.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn swap_assignment_matches_js() {
+    compare_with_js(
+        "tests/run/swap_assignment.ts",
+        "tests/run/swap_assignment.cases.json",
+    );
+}

@@ -1071,8 +1071,32 @@ for (word, count) in counts.entries() { ... }
 - A map's pairs can be looped over, as `of map` or `of map.entries()`, and an
   array's positions with their items, as `of items.entries()`. The position is an
   `i32`.
-- Not supported: `...` in an object pattern, nested patterns, patterns at the top
-  level, and assigning to a pattern, as in `[a, b] = [b, a]`.
+- Not supported: `...` in an object pattern, nested patterns, and patterns at the top
+  level.
+
+### Assigning to an array pattern
+
+```ts
+[a, b] = [b, a + b];                 // variables, fields and elements may all be places
+[xs[i], xs[j]] = [xs[j], xs[i]];
+[count, label] = pair(n);            // from a tuple or an array, too
+```
+
+```rust
+{
+    let __item2: f64 = b;
+    let __item3: f64 = a + b;
+    a = __item2;
+    b = __item3;
+}
+```
+
+Everything on the right is worked out first, into variables of tsrs's own, and then each
+place takes its item, so a swap works. With an array written out, as in the first two lines,
+no array is made. From a tuple or an array, each item is read by position, and one that is
+not there stops the program (JS gives `undefined`). A hole (`[, b] = pair`) skips an item.
+Not supported: `...`, defaults and nested patterns inside the pattern, and its value
+(`x = [a, b] = ...`).
 
 ### Destructured parameters
 
