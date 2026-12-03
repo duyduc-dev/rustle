@@ -236,3 +236,8 @@ fn json_parse_unions() {
 fn generic_new() {
     check("tests/run/generic_new.ts");
 }
+
+#[test]
+fn generic_methods() {
+    check("tests/run/generic_methods.ts");
+}

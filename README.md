@@ -729,8 +729,12 @@ hold other copies (`Box<Box<number>>`) and be returned by a generic function
   (`const s: Stack<number> = new Stack()`, `const b: Box<number[]> = new Box([])`). Where nothing
   says (`new Stack()` with no type around it) it is an error that asks for `new Stack<number>()`.
 - Error messages say `Box<number>`, not the made-up name.
-- Not supported yet: constraints (`T extends X`), defaults (`T = number`), generic methods,
-  `static` members of a generic class, a generic type as one member of a union of several
+- A method may have type parameters of its own (`map<U>(f: (x: T) => U): Box<U>`): each call
+  works out `U` from its arguments and asks for a copy of the method (`map__string`) in the
+  class. They cannot be written at the call (`b.map<string>(...)`), cannot be worked out from
+  the type wanted alone, and are not allowed in a class that others extend or in an abstract
+  method.
+- Not supported yet: constraints (`T extends X`), defaults (`T = number`), `static` members of a generic class, a generic type as one member of a union of several
   objects (`Box<number> | Point`; `Box<number> | null` is fine), and a generic type that only
   names another (`type Maybe<T> = T | null`).
 - A class that asks for ever more copies of itself (`class A<T> { next: A<T[]> }`) is an error

@@ -16,6 +16,7 @@ mod errors;
 mod fitted;
 mod generic_new;
 mod generics;
+pub(crate) use generics::{Found, mangled};
 mod json_parse;
 mod list_methods;
 mod literals;

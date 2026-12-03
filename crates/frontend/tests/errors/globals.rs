@@ -174,8 +174,20 @@ fn generic_types_have_rules() {
             "a generic class cannot have `static` members yet",
         ),
         (
-            "class Box<T> { make<U>(value: U): U { return value; } }",
-            "a method cannot have type parameters yet",
+            "class A { f<U>(x: U): U { return x; } } class B extends A {}",
+            "a method of a class that others extend cannot have type parameters yet",
+        ),
+        (
+            "abstract class A { abstract f<U>(x: U): U; }",
+            "an abstract method cannot have type parameters yet",
+        ),
+        (
+            "class A { f<U>(x: U = 1): U { return x; } }",
+            "a generic function cannot have default values yet",
+        ),
+        (
+            "class A { get x<U>(): number { return 1; } }",
+            "An accessor cannot have type parameters.",
         ),
         (
             &format!("{box_class} function f(b: Box): void {{}}"),

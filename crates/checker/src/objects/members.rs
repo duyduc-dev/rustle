@@ -146,6 +146,9 @@ impl Checker {
         method: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        if self.types[owner].generic_methods.contains_key(method) {
+            return self.generic_method_call(pos, object, owner, method, args);
+        }
         let info = &self.types[owner];
         let Some(found) = info.methods.get(method).cloned() else {
             if info.accessors.contains_key(method) {

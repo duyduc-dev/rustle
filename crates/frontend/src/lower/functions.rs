@@ -50,6 +50,12 @@ impl Lowerer {
         // A method sees the type parameters of its class.
         let outer = self.type_params.clone();
         let own = self.type_parameters(node, &name, exported, kind)?;
+        let method_params = if kind == FunctionKind::Method {
+            self.type_params.extend(own.iter().cloned());
+            own.clone()
+        } else {
+            Vec::new()
+        };
         if kind == FunctionKind::Plain {
             self.type_params = own;
         }
@@ -81,10 +87,14 @@ impl Lowerer {
             return_type,
         };
         self.in_class = kind != FunctionKind::Plain;
-        let function = self.finish_function(head, &node.params, body);
+        let mut function = self.finish_function(head, &node.params, body)?;
+        if kind == FunctionKind::Method {
+            // Only a method's own: those of its class are the class's to settle.
+            function.type_params = method_params;
+        }
         self.type_params = outer;
         self.in_class = false;
-        function
+        Ok(function)
     }
 
     /// `<T, U>` after a function's name. Only a plain function may have them, and
@@ -99,8 +109,9 @@ impl Lowerer {
         let Some(declaration) = &node.type_parameters else {
             return Ok(Vec::new());
         };
-        if kind != FunctionKind::Plain {
-            return Err(self.error(declaration.span, "a method cannot have type parameters yet"));
+        if matches!(kind, FunctionKind::Setter | FunctionKind::Constructor) {
+            let message = "a constructor or a setter cannot have type parameters";
+            return Err(self.error(declaration.span, message));
         }
         if exported {
             let message = "a generic function cannot be exported to JavaScript";

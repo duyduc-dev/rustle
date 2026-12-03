@@ -86,3 +86,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M99 (`JSON.parse` of unions: `json_union` in `codegen/console/json.rs`, `kind_index` in `rt-console`) done. Open for `JSON.parse`: unions of texts, enums, tuples. The rest of the list in `docs/STATUS.md` needs design choices (generic constraints and methods, `T | null | undefined`, `Date` printing, `async`).
 
 **Update** (2026-12-03): the author said "ok"; M100 (`new Box(1)` without the types: `checker/expressions/generic_new.rs`, `Generics::declaration`) done. Open generics: methods with their own type parameters, constraints (`T extends X`), defaults, `type Maybe<T> = T | null`. Next: generic methods is the one everyday TS meets most.
+
+**Update** (2026-12-03): the author said "ok"; M101 (generic methods: `checker/objects/generic_methods.rs`, `TypeInfo::generic_methods`) done. Open generics: explicit `b.map<string>(...)`, constraints (`T extends X`), defaults, `type Maybe<T> = T | null`, generic methods in extended or abstract classes.

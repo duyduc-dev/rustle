@@ -35,6 +35,10 @@ pub(crate) struct Checker {
     pub(crate) instances: HashSet<String>,
     /// Copies that a call asked for and that are still to be checked.
     pub(crate) pending: Vec<ast::Function>,
+    /// Copies of generic methods that a call asked for, with their class.
+    pub(crate) pending_methods: Vec<(String, ast::Method)>,
+    /// The copies of generic methods already checked, by class.
+    pub(crate) method_copies: HashMap<String, Vec<crate::typed::Function>>,
     /// The generic classes and interfaces, and the copies made of them.
     pub(crate) generic_types: ast::Generics,
     /// Copies of those made while checking, which are still to be checked.

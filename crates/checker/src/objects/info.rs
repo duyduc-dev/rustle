@@ -12,6 +12,9 @@ pub(crate) struct TypeInfo {
     pub(crate) tag: Option<String>,
     pub(crate) fields: Vec<FieldInfo>,
     pub(crate) methods: HashMap<String, MethodInfo>,
+    /// The methods with type parameters of their own, as written: a call asks for
+    /// a copy for its types.
+    pub(crate) generic_methods: HashMap<String, ast::Method>,
     /// The properties with a getter or a setter, by name.
     pub(crate) accessors: HashMap<String, AccessorInfo>,
     pub(crate) constructor: Signature,
@@ -56,9 +59,16 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                     .methods
                     .iter()
                     .filter(|method| method.accessor.is_none())
+                    .filter(|method| method.function.type_params.is_empty())
                     .map(|method| (method.function.name.clone(), info_of(method)))
                     // What a trait says a value can do are methods as well.
                     .chain(trait_methods(declaration))
+                    .collect(),
+                generic_methods: declaration
+                    .methods
+                    .iter()
+                    .filter(|method| !method.function.type_params.is_empty())
+                    .map(|method| (method.function.name.clone(), method.clone()))
                     .collect(),
                 accessors: accessors_of(declaration),
                 constructor: declaration.constructor.as_ref().map_or_else(

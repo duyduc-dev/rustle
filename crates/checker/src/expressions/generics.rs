@@ -266,7 +266,7 @@ fn literal_as_number(arg: &ast::Expr, ty: Type) -> Type {
 }
 
 /// A type as part of the name of a function: letters, digits and `_`.
-fn mangled(written: &str) -> String {
+pub(crate) fn mangled(written: &str) -> String {
     written
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })

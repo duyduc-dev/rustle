@@ -47,6 +47,14 @@ impl Lowerer {
     ) -> Lowered<()> {
         let mut base = self.lowered_classes[parent].clone();
         let base_written = self.renamed.written(parent).to_string();
+        if base
+            .methods
+            .iter()
+            .any(|m| !m.function.type_params.is_empty())
+        {
+            let message = "a method of a class that others extend cannot have type parameters yet";
+            return Err(self.error(node.span, message));
+        }
         self.renumber(|rewrite| {
             for field in &mut base.fields {
                 if let Some(initializer) = &mut field.initializer {

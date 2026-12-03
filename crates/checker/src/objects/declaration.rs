@@ -17,6 +17,8 @@ impl Checker {
         let methods = declaration
             .methods
             .iter()
+            // A generic method is checked once for each set of types a call gives.
+            .filter(|method| method.function.type_params.is_empty())
             .map(|method| self.function(&method.function))
             .collect();
         self.class = None;

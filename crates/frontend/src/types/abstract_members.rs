@@ -20,7 +20,12 @@ impl Lowerer {
         self.lowering_abstract = true;
         let lowered = self.method(node, name, FunctionKind::Method);
         self.lowering_abstract = false;
-        lowered
+        let lowered = lowered?;
+        if !lowered.function.type_params.is_empty() {
+            let message = "an abstract method cannot have type parameters yet";
+            return Err(self.error(node.span, message));
+        }
+        Ok(lowered)
     }
 
     /// At the end of a class: what it still leaves to its subclasses, and an

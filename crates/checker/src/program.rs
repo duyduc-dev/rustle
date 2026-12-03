@@ -29,6 +29,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         pending: Vec::new(),
         generic_types: program.generic_types.clone(),
         pending_types: Vec::new(),
+        pending_methods: Vec::new(),
+        method_copies: HashMap::new(),
         uses_try: false,
         enums: program
             .enums
@@ -98,10 +100,20 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     loop {
         if let Some(copy) = checker.pending.pop() {
             functions.push(checker.function(&copy));
+        } else if let Some((class, method)) = checker.pending_methods.pop() {
+            checker.class = Some(class.clone());
+            let done = checker.function(&method.function);
+            checker.class = None;
+            checker.method_copies.entry(class).or_default().push(done);
         } else if let Some(declaration) = checker.pending_types.pop() {
             types.push(checker.type_declaration(&declaration));
         } else {
             break;
+        }
+    }
+    for declaration in &mut types {
+        if let Some(copies) = checker.method_copies.remove(&declaration.name) {
+            declaration.methods.extend(copies);
         }
     }
     if let Some((name, pos)) = checker.generic_types.overflowed.clone() {

@@ -5,6 +5,7 @@ mod assign;
 mod construction;
 mod constructor;
 mod declaration;
+mod generic_methods;
 mod implements;
 mod info;
 mod literal;
