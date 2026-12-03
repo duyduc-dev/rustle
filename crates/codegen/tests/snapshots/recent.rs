@@ -201,3 +201,8 @@ fn enums_across_files() {
 fn abstract_classes() {
     check("tests/run/abstract_classes.ts");
 }
+
+#[test]
+fn instance_of() {
+    check("tests/run/instance_of.ts");
+}

@@ -76,3 +76,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok" for M87 to M89 (class `extends`, `JSON.stringify`, `JSON.parse`), then "okay, continue" for M90 (regular expressions) and M91 (`Date`), then to note it and stop.
 - 2026-12-03: said "continue" after the pause; M92 (exported enums).
 - 2026-12-03: said "ok do it" for M93 (`abstract` classes).
+- 2026-12-03: said "ok" for M94 (`instanceof` on interfaces and base classes).

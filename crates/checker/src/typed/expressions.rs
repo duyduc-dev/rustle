@@ -51,6 +51,15 @@ pub enum ExprKind {
         value: Box<Expr>,
         class: String,
     },
+    /// `value instanceof Class`, where `value` is an interface or a base class
+    /// and `class` is a class that is one.
+    IsInstance {
+        value: Box<Expr>,
+        class: String,
+    },
+    /// A value of an interface or base class, after a check has shown that it is
+    /// the class that the whole expression's type names.
+    Downcast(Box<Expr>),
     /// `new WeakRef(value)`
     NewWeak(Box<Expr>),
     /// `/pattern/flags` or `new RegExp(pattern, flags)`

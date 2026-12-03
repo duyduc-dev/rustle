@@ -137,6 +137,8 @@ impl Generator {
             ExprKind::InstanceOf { value, class } => {
                 format!("{}.is({class:?})", self.whole(value))
             }
+            ExprKind::IsInstance { value, class } => self.is_instance_text(value, class),
+            ExprKind::Downcast(value) => self.downcast_text(value, &expr.ty),
             ExprKind::New { class, args } => {
                 let args = self.list(args);
                 let call = format!("{}::new({args})", rust_name(class));

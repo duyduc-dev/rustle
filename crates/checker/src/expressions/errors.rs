@@ -24,6 +24,9 @@ impl Checker {
         value: &ast::Expr,
         class: &str,
     ) -> Option<typed::Expr> {
+        if !matches!(class, "Error" | "RangeError" | "TypeError") {
+            return self.instance_of_class(pos, value, class);
+        }
         let value = self.value(value, None)?;
         if value.ty != Type::Error {
             let found = type_name(&value.ty);
@@ -33,6 +36,55 @@ impl Checker {
         Some(typed::Expr {
             ty: Type::Boolean,
             kind: typed::ExprKind::InstanceOf {
+                value: Box::new(value),
+                class: class.to_string(),
+            },
+        })
+    }
+}
+
+impl Checker {
+    /// `value instanceof Class` for a class of the program: `value` is an
+    /// interface or a base class, which `Class` is.
+    fn instance_of_class(
+        &mut self,
+        pos: Pos,
+        value: &ast::Expr,
+        class: &str,
+    ) -> Option<typed::Expr> {
+        let value = self.value(value, None)?;
+        let subject = match &value.ty {
+            Type::Nullable(inner, _) => &**inner,
+            other => other,
+        };
+        let interface = match subject {
+            Type::Object(name) if self.types.get(name).is_some_and(|info| info.is_trait) => {
+                name.clone()
+            }
+            _ => {
+                let found = type_name(&value.ty);
+                let message = format!(
+                    "`instanceof` needs a value of an interface or a base class, found `{found}`"
+                );
+                return self.fail(pos, message);
+            }
+        };
+        let is_it = interface == class
+            || self
+                .types
+                .get(class)
+                .is_some_and(|info| info.implements.contains(&interface));
+        if !is_it {
+            let written = type_name(&Type::Object(class.to_string()));
+            let message = format!(
+                "a value of `{interface}` can never be a `{written}`: `{written}` does not implement `{interface}`"
+            );
+            return self.fail(pos, message);
+        }
+        self.casts.insert((interface, class.to_string()));
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::IsInstance {
                 value: Box::new(value),
                 class: class.to_string(),
             },

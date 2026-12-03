@@ -54,6 +54,39 @@ impl Checker {
         }
     }
 
+    /// The facts from `x instanceof Class`, where `x` is a variable that holds an
+    /// interface or a base class: when true it is that class. When false nothing
+    /// is known (another class may extend it).
+    pub(crate) fn instance_facts(&self, value: &ast::Expr, class: &str) -> Facts {
+        let Some(id) = self.narrowing_id(value) else {
+            return Facts::default();
+        };
+        if self.assigned_by_closures.contains(&id) {
+            return Facts::default();
+        }
+        let subject = match self.variables.get(&id) {
+            Some(Type::Nullable(inner, _)) => &**inner,
+            Some(other) => other,
+            None => return Facts::default(),
+        };
+        let Type::Object(interface) = subject else {
+            return Facts::default();
+        };
+        let is_it = interface != class
+            && self.types.get(interface).is_some_and(|info| info.is_trait)
+            && self
+                .types
+                .get(class)
+                .is_some_and(|info| info.implements.contains(interface));
+        if !is_it {
+            return Facts::default();
+        }
+        Facts {
+            when_true: Narrowed::from([(id, Kinds::from([Kind::Instance(class.to_string())]))]),
+            when_false: Narrowed::new(),
+        }
+    }
+
     /// What `if (x)` proves. True, `x` is there. False, it is `null` only if
     /// what it may hold otherwise always counts as true: `0` and `""` do not.
     pub(super) fn truthy_facts(&self, id: BindingId) -> Facts {

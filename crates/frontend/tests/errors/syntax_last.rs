@@ -75,11 +75,15 @@ fn errors_are_new_errors() {
         ),
         (
             "try { n = 1; } catch (e) { const x = e instanceof Map; }",
-            "`instanceof` only works with `Error`, `RangeError` or `TypeError`",
+            "`instanceof` only works with a class of the program, `Error`, `RangeError` or `TypeError`",
         ),
     ] {
         expect_body_error(body, expected);
     }
+    assert_eq!(
+        message("interface I { x: i32 } function f(n: i32): void { const x = n instanceof I; }"),
+        "`I` is an interface: `instanceof` needs a class"
+    );
     // The names of the errors are taken.
     assert_eq!(
         message("class Error {} function f(): void { }"),

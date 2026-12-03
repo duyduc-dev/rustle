@@ -44,6 +44,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         literal_variables: HashSet::new(),
         counters: HashSet::new(),
         types: objects::type_infos(&program.types),
+        casts: Default::default(),
         errors: Vec::new(),
         function_name: String::new(),
         return_type: Type::Void,
@@ -126,6 +127,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             initializer,
             uses_dom: program.uses_dom,
             uses_try: checker.uses_try,
+            casts: checker.casts.into_iter().collect(),
         })
     } else {
         let written = checker.generic_types.written().to_vec();

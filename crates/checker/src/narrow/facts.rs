@@ -102,6 +102,7 @@ impl Checker {
                 let facts = self.check_of(id, Kinds::from([tag_kind(*tag)]));
                 if *negated { facts.negated() } else { facts }
             }
+            ExprKind::InstanceOf { value, class } => self.instance_facts(value, class),
             ExprKind::Unary {
                 op: UnaryOp::Not,
                 operand,

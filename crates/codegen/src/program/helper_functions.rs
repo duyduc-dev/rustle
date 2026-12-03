@@ -34,5 +34,6 @@ impl Generator {
             self.out.push_str(text);
         }
         self.enum_name_functions();
+        self.cast_functions();
     }
 }

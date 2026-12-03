@@ -50,6 +50,8 @@ pub(crate) struct Checker {
     pub(crate) types: HashMap<String, objects::TypeInfo>,
     /// Does the program have a `try`? Without one, a thrown error stops it.
     pub(crate) uses_try: bool,
+    /// The checks `instanceof` makes: the interface, and the class asked for.
+    pub(crate) casts: std::collections::BTreeSet<(String, String)>,
     /// The enums, by their names in the program.
     pub(crate) enums: HashMap<String, tsrs_frontend::ast::EnumDecl>,
     pub(crate) errors: Vec<Diagnostic>,

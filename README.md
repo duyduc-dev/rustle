@@ -763,8 +763,17 @@ costs one indirect call, as a virtual call does in other languages.
 - An object literal can be such an interface too (`const n: Named = { name: "x" }`): it makes a
   small struct of its own that implements the trait. Properties can be read and assigned through
   the interface (`shape.name = "x"`); a method cannot be assigned.
-  Optional properties, `...` in the literal, `console.log` of one, generic interfaces and
-  `instanceof` on one are not supported yet.
+  Optional properties, `...` in the literal, `console.log` of one and generic interfaces are
+  not supported yet.
+- **`instanceof`**: `a instanceof Dog`, for a value of an interface or a base class (or
+  that or `null`) and a class that implements or extends it, is true when the object really is
+  a `Dog`, or a class that extends `Dog`, as in JS. In the `if` (and after `&&`, `? :` and an
+  early `return` on the opposite check) a variable is a `Dog`: `a.fetch()` is allowed. As for
+  `null` checks, only variables narrow (copy `list[i]` into one first), and nothing is learned
+  from a false answer. In Rust each trait asked about gets a method that gives the object back
+  as `Rc<dyn Any>`, and `downcast::<Dog>()` (Rust's "is it this struct?") does the asking;
+  each use of the narrowed variable asks again, which costs one comparison. An interface
+  with no class behind it, or a value of a plain class, is an error.
 - An error thrown by a method that is called **through the interface** stops the program
   instead of reaching a `catch` (as in arrow functions).
 - The cycle collector does not follow a reference held as an interface, so a cycle that goes
@@ -1401,7 +1410,7 @@ block that can be left early with a value.
   `try`, are written as before, so they cost nothing.
 - `catch (e)` or `catch`; `e` is an `Error` with `name` and `message`, both
   strings. `e instanceof Error`, `RangeError` and `TypeError` work on it. A
-  destructured `e`, and `instanceof` with anything else, are errors that say so.
+  destructured `e`, and `instanceof` with anything that is not `Error` or a class of the program, are errors that say so.
 - **`finally`** runs on every way out of the `try`: the end of the body or of the
   `catch`, a `return` in either (its value is worked out first, as in JS), and an
   error that nothing catches (which goes on after it). A `return` in the `finally`

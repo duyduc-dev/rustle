@@ -27,6 +27,9 @@ pub struct Program {
     pub uses_dom: bool,
     /// Does it have a `try`? If not, a thrown error stops the program.
     pub uses_try: bool,
+    /// Each interface or base class a value is checked against, with the class
+    /// it is checked for (`instanceof`, and what it narrows to).
+    pub casts: Vec<(String, String)>,
 }
 
 /// An interface or a class. Both become a Rust struct.

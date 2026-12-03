@@ -77,6 +77,10 @@ pub(crate) struct Generator {
     /// The interfaces that classes implement: each is a Rust trait, and a value of
     /// one is an `Rc<dyn Trait>`.
     pub(crate) traits: HashMap<String, TraitInfo>,
+    /// The classes that implement each trait, for the checks `instanceof` makes.
+    pub(crate) implementors: HashMap<String, Vec<String>>,
+    /// The checks `instanceof` makes: the interface, and the class asked for.
+    pub(crate) casts: Vec<(String, String)>,
     /// The arrow function being written as a listener, and the elements it holds
     /// that are held weakly: see `rt-web/src/web/weak.rs`.
     pub(crate) weak_arrow: Option<(usize, Vec<String>)>,

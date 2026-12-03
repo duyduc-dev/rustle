@@ -84,6 +84,13 @@ impl Generator {
                     (declaration.name.clone(), info)
                 })
                 .collect(),
+            implementors: program
+                .types
+                .iter()
+                .filter(|declaration| declaration.is_trait())
+                .map(|declaration| (declaration.name.clone(), declaration.implementors.clone()))
+                .collect(),
+            casts: program.casts.clone(),
             weak_arrow: None,
             closure_preamble: Vec::new(),
             traced_types,

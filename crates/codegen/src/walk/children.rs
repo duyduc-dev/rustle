@@ -48,6 +48,8 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::NewError { message: inner, .. }
         | ExprKind::ErrorPart { error: inner, .. }
         | ExprKind::InstanceOf { value: inner, .. }
+        | ExprKind::IsInstance { value: inner, .. }
+        | ExprKind::Downcast(inner)
         | ExprKind::Unwrap(inner)
         | ExprKind::WidenNullable(inner)
         | ExprKind::Convert(inner)

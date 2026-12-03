@@ -16,6 +16,9 @@ pub(crate) enum Kind {
     Text(String),
     /// An object of this type.
     Object(String),
+    /// A value of an interface or base class that a check has shown to be this
+    /// class (`x instanceof Class`).
+    Instance(String),
     /// Arrays and functions.
     Other,
 }
@@ -76,6 +79,10 @@ pub(crate) fn narrowed_type(declared: &Type, kinds: &Kinds) -> Type {
         if !texts.is_empty() {
             return Type::Text(texts);
         }
+    }
+    // An interface or base class that a check has shown to be one class of it.
+    if let (Type::Object(_), 1, Some(Kind::Instance(to))) = (inner, kinds.len(), kinds.first()) {
+        return Type::Object(to.clone());
     }
     let possible = |ty: &Type| !kinds_of(ty).is_disjoint(kinds);
     let narrowed = match inner {

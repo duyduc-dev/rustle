@@ -391,3 +391,12 @@ fn abstract_classes_match_js() {
         "tests/run/abstract_classes.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn instance_of_matches_js() {
+    compare_with_js(
+        "tests/run/instance_of.ts",
+        "tests/run/instance_of.cases.json",
+    );
+}

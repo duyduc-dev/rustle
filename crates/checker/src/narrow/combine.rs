@@ -35,7 +35,11 @@ pub(crate) fn without(known: &Narrowed, forgotten: &HashSet<BindingId>) -> Narro
 /// The kinds in both sets, where `String` includes every `Text`.
 fn meet(a: &Kinds, b: &Kinds) -> Kinds {
     let allows = |set: &Kinds, kind: &Kind| {
-        set.contains(kind) || (matches!(kind, Kind::Text(_)) && set.contains(&Kind::String))
+        set.contains(kind)
+            || (matches!(kind, Kind::Text(_)) && set.contains(&Kind::String))
+            // A class that a value was shown to be is one kind of its interface.
+            || (matches!(kind, Kind::Instance(_))
+                && set.iter().any(|other| matches!(other, Kind::Object(_))))
     };
     a.iter()
         .chain(b.iter())

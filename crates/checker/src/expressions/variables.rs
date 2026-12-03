@@ -45,6 +45,20 @@ impl Checker {
             return variable;
         }
         let proved_present = matches!(&declared, Type::Nullable(inner, _) if **inner == ty);
+        // A check of `instanceof`: the same object, as the class it was shown to be.
+        let subject = match &declared {
+            Type::Nullable(inner, _) => &**inner,
+            other => other,
+        };
+        if let (Type::Object(interface), Type::Object(class)) = (subject, &ty)
+            && interface != class
+        {
+            self.casts.insert((interface.clone(), class.clone()));
+            return typed::Expr {
+                ty,
+                kind: typed::ExprKind::Downcast(Box::new(variable)),
+            };
+        }
         let variable = Box::new(variable);
         typed::Expr {
             ty,

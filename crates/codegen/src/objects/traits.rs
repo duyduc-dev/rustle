@@ -16,7 +16,7 @@ use crate::expressions::variable;
 use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
-use crate::objects::method_name;
+use crate::objects::{any_method, method_name};
 use crate::throws::method_key;
 use tsrs_checker::typed::{Expr, ExprKind, Type, TypeDecl};
 
@@ -76,6 +76,12 @@ impl Generator {
             for (head, returns) in self.trait_heads(member, ty) {
                 self.line(&format!("{head}{returns};"));
             }
+        }
+        if self.is_downcast_subject(&declaration.name) {
+            self.line(&format!(
+                "fn {}(self: Rc<Self>) -> Rc<dyn std::any::Any>;",
+                any_method(&declaration.name)
+            ));
         }
         self.depth -= 1;
         self.line("}");
@@ -177,6 +183,12 @@ impl Generator {
                 self.depth -= 1;
                 self.line("}");
             }
+        }
+        if self.is_downcast_subject(interface) {
+            self.line(&format!(
+                "fn {}(self: Rc<Self>) -> Rc<dyn std::any::Any> {{ self }}",
+                any_method(interface)
+            ));
         }
         self.depth -= 1;
         self.line("}");

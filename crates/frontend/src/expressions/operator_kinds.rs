@@ -1,11 +1,38 @@
 //! Which operator is written, and refusing those not supported.
 
-use crate::ast::{BinaryOp, ExprKind, UnaryOp};
+use crate::ast::{BinaryOp, ExprKind, TypeKind, UnaryOp};
 use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast as js;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
 
 impl Lowerer {
+    /// The class after `instanceof`: an error class, or a class of the program by
+    /// its name in the program (a class that others extend: its interface).
+    fn instance_class(&self, right: &js::Expression, span: oxc_span::Span) -> Lowered<String> {
+        if let js::Expression::Identifier(id) = right {
+            let written = id.name.as_str();
+            if crate::types::ERRORS.contains(&written) && !self.has_type(written) {
+                return Ok(written.to_string());
+            }
+            if self.find(written).is_none() {
+                match self.named_object(written) {
+                    Some((name, TypeKind::Class)) => return Ok(name.to_string()),
+                    Some((name, TypeKind::Interface)) if self.bases.contains(name) => {
+                        return Ok(name.to_string());
+                    }
+                    Some((_, TypeKind::Interface)) => {
+                        let message =
+                            format!("`{written}` is an interface: `instanceof` needs a class");
+                        return Err(self.error(span, message));
+                    }
+                    None => {}
+                }
+            }
+        }
+        let message = "`instanceof` only works with a class of the program, `Error`, `RangeError` or `TypeError`";
+        Err(self.error(span, message))
+    }
+
     pub(crate) fn unary(&mut self, node: &js::UnaryExpression) -> Lowered<ExprKind> {
         let span = node.span;
         let op = match node.operator {
@@ -43,19 +70,7 @@ impl Lowerer {
             return self.power(node);
         }
         if node.operator == BinaryOperator::Instanceof {
-            let class = match node.right.without_parentheses() {
-                js::Expression::Identifier(id)
-                    if crate::types::ERRORS.contains(&id.name.as_str())
-                        && !self.has_type(id.name.as_str()) =>
-                {
-                    id.name.to_string()
-                }
-                _ => {
-                    let message =
-                        "`instanceof` only works with `Error`, `RangeError` or `TypeError`";
-                    return Err(self.error(span, message));
-                }
-            };
+            let class = self.instance_class(node.right.without_parentheses(), span)?;
             return Ok(ExprKind::InstanceOf {
                 value: Box::new(self.expression(&node.left)?),
                 class,
