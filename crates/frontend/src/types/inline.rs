@@ -45,6 +45,16 @@ impl<'a> Visit<'a> for Finder<'_, '_> {
         }
     }
 
+    fn visit_ts_type_reference(&mut self, it: &js::TSTypeReference<'a>) {
+        walk::walk_ts_type_reference(self, it);
+        if self.error.is_some() || self.phase != Phase::Name {
+            return;
+        }
+        if let Err(error) = self.lowerer.name_derived(it, self.source) {
+            self.error = Some(error);
+        }
+    }
+
     // `type X = { ... }` is a declaration already: only what is inside it counts.
     fn visit_ts_type_alias_declaration(&mut self, it: &js::TSTypeAliasDeclaration<'a>) {
         match &it.type_annotation {

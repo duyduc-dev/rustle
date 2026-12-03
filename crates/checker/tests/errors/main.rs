@@ -51,6 +51,7 @@ mod tuples;
 mod undefined;
 mod unions;
 mod update_expressions;
+mod utility_types;
 mod weak_refs;
 
 use tsrs_checker::check;

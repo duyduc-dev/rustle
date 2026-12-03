@@ -6,6 +6,7 @@ mod aliases;
 mod annotations;
 mod classes;
 mod collections;
+mod derived;
 mod heritage;
 mod inline;
 mod objects;
@@ -18,6 +19,7 @@ mod unions;
 
 pub(crate) use aliases::without_null;
 pub(crate) use annotations::{ERRORS, count, page_type};
+pub(crate) use derived::Derived;
 pub(crate) use objects::*;
 pub(crate) use register::*;
 pub(crate) use reserved::*;

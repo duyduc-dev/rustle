@@ -160,6 +160,9 @@ pub(crate) struct Lowerer {
     /// The inline types not lowered yet, and those that are.
     pub(crate) inline_to_define: Vec<String>,
     pub(crate) inline_types: Vec<TypeDecl>,
+    /// `Partial<T>` and the like, by where they are written, and waiting for members.
+    pub(crate) derived_names: HashMap<String, String>,
+    pub(crate) derived: Vec<crate::types::Derived>,
     /// `type` names not worked out yet.
     pub(crate) pending_aliases: HashSet<String>,
     /// The generic classes and interfaces, by name in the program, with how many

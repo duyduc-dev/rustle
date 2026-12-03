@@ -351,3 +351,8 @@ fn as_const_arrays() {
 fn satisfies() {
     check("tests/run/satisfies.ts");
 }
+
+#[test]
+fn utility_types() {
+    check("tests/run/utility_types.ts");
+}

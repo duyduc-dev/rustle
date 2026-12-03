@@ -138,6 +138,16 @@ impl Lowerer {
                 self.uses_dom.set(true);
                 Ok(page_type(reference).expect("just checked"))
             }
+            // `Partial<User>` and the like: named when the file was walked.
+            TSType::TSTypeReference(reference)
+                if reference.type_arguments.is_some()
+                    && !self.declares(&reference.type_name)
+                    && self.file().inline.contains_key(&reference.span.start) =>
+            {
+                Ok(Type::Object(
+                    self.file().inline[&reference.span.start].clone(),
+                ))
+            }
             TSType::TSTypeReference(reference)
                 if reference.type_arguments.is_some() && self.declares(&reference.type_name) =>
             {

@@ -16,6 +16,7 @@ mod syntax;
 mod syntax_last;
 mod syntax_more;
 mod types;
+mod utility_types;
 
 use tsrs_frontend::parse;
 

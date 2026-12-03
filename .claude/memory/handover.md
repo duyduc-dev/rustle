@@ -141,3 +141,5 @@ one is fixed.
 **Update** (2026-12-03): M126 (`[...] as const` as a deeply `readonly` array: `checker/src/conversions/asserted.rs`) done. Next from the probe list: `satisfies`, `Partial`, `keyof`, then labels and the comma operator; `as const` on objects and `typeof D[number]` stay open.
 
 **Update** (2026-12-03): M127 (`satisfies`: `ExprKind::Satisfies`, `satisfied` in `checker/src/conversions/asserted.rs`) done. Next from the probe list: `Partial`, `keyof`, then labels and the comma operator.
+
+**Update** (2026-12-03): M128 (`Partial`/`Required`/`Readonly`/`Pick`/`Omit`: `frontend/src/types/derived.rs`, named in the walk of `inline.rs`, members after `inherit`) done. Open: `keyof`, a full value where its `Partial` is wanted, classes as bases. Next from the probe list: `keyof`, labels, the comma operator.

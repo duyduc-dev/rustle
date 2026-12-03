@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M128 `Partial`, `Required`, `Readonly`, `Pick`, `Omit` of interfaces (`types/derived.rs`) | done |
 | M127 `value satisfies T` (`ExprKind::Satisfies`) | done |
 | M126 `[...] as const`: a `readonly` list, deeply | done |
 | M125 `[a, b] = [b, a]`: assigning to an array pattern (`statements/array_assignment.rs`) | done |

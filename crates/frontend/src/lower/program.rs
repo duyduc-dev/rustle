@@ -79,6 +79,7 @@ impl Lowerer {
         let (types, mut functions) = self.declared(found)?;
         let mut types = types;
         inherit(&mut types, &files.entry().path)?;
+        self.resolve_derived(&mut types)?;
         let types = with_implementors(types);
         let (generic_types, types): (Vec<TypeDecl>, Vec<TypeDecl>) = types
             .into_iter()

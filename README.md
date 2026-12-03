@@ -865,6 +865,23 @@ pass from one place to the other. Errors show the type as written. Written in an
 it is another type, and inside a generic declaration it cannot name that declaration's type
 parameters yet.
 
+### `Partial`, `Required`, `Readonly`, `Pick` and `Omit`
+
+```ts
+function apply(user: User, changes: Partial<User>): User { ... }
+const summary: Pick<User, "id" | "name"> = { id: 1, name: "ann" };
+const rest: Omit<User, "email"> = { id: 2, name: "bo", admin: false };
+```
+
+Each of these, written on an interface or an object type (an inline one, or another of
+these), becomes an interface of a made-up name (`__Derived1`) with the members it describes:
+`Partial` makes every member optional (`T | undefined`), `Required` takes that away,
+`Readonly` makes them read-only, `Pick` keeps the names listed and `Omit` leaves them out. Errors
+show the type as written (`Partial<User>`). Two written alike in one file are one type.
+Not yet: a class or a generic type as the base, `keyof`, `Record`'s cousins such as `Extract`,
+and a value of the full type where its `Partial` is wanted (`apply(user, user)`): that would
+have to copy the object, so it is an error.
+
 ### Assignments as values
 
 ```ts
