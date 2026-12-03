@@ -4,6 +4,7 @@ mod array_methods;
 mod arrays;
 mod at;
 mod binary;
+mod bounds;
 mod calls;
 mod collections;
 mod comparisons;

@@ -110,8 +110,8 @@ fn tuple_types_have_rules() {
 fn type_parameters_have_rules() {
     for (source, message) in [
         (
-            "function f<T extends number>(a: T): T { return a; }",
-            "a constraint on a type parameter is not supported yet",
+            "function f<T, U extends T>(a: T): T { return a; }",
+            "cannot find type `T`",
         ),
         (
             "function f<T = number>(a: T): T { return a; }",
@@ -155,7 +155,7 @@ fn generic_types_have_rules() {
     for (source, message) in [
         (
             "class Box<T extends number> { value: i32 = 1; }",
-            "a constraint on a type parameter is not supported yet",
+            "a constraint on a type parameter of a class or interface is not supported yet",
         ),
         (
             "interface Pair<A = number> { first: A; }",

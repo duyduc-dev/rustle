@@ -63,6 +63,9 @@ impl Retype<'_> {
     pub(crate) fn function(&mut self, function: &mut Function) {
         self.params(&mut function.params);
         function.return_type = self.of(&function.return_type);
+        for (_, bound) in &mut function.bounds {
+            *bound = self.of(bound);
+        }
         self.stmts(&mut function.body);
     }
 

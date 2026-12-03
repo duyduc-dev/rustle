@@ -24,6 +24,9 @@ pub(crate) enum FunctionKind {
     Constructor,
 }
 
+/// The names in `<T, U>`, and what each `extends`.
+type Parameters = (Vec<String>, Vec<(String, Type)>);
+
 impl Lowerer {
     pub(crate) fn function(
         &mut self,
@@ -49,7 +52,7 @@ impl Lowerer {
 
         // A method sees the type parameters of its class.
         let outer = self.type_params.clone();
-        let own = self.type_parameters(node, &name, exported, kind)?;
+        let (own, bounds) = self.type_parameters(node, &name, exported, kind)?;
         let method_params = if kind == FunctionKind::Method {
             self.type_params.extend(own.iter().cloned());
             own.clone()
@@ -88,6 +91,7 @@ impl Lowerer {
         };
         self.in_class = kind != FunctionKind::Plain;
         let mut function = self.finish_function(head, &node.params, body)?;
+        function.bounds = bounds;
         if kind == FunctionKind::Method {
             // Only a method's own: those of its class are the class's to settle.
             function.type_params = method_params;
@@ -105,9 +109,9 @@ impl Lowerer {
         name: &str,
         exported: bool,
         kind: FunctionKind,
-    ) -> Lowered<Vec<String>> {
+    ) -> Lowered<Parameters> {
         let Some(declaration) = &node.type_parameters else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), Vec::new()));
         };
         if matches!(kind, FunctionKind::Setter | FunctionKind::Constructor) {
             let message = "a constructor or a setter cannot have type parameters";
@@ -117,7 +121,7 @@ impl Lowerer {
             let message = "a generic function cannot be exported to JavaScript";
             return Err(self.error(declaration.span, message));
         }
-        let names = self.parameter_names(declaration)?;
+        let (names, bounds) = self.parameter_bounds(declaration, true)?;
         let has_default = node
             .params
             .items
@@ -131,21 +135,42 @@ impl Lowerer {
             let message = format!("generic function `{name}` cannot have a rest parameter yet");
             return Err(self.error(node.params.span, message));
         }
-        Ok(names)
+        Ok((names, bounds))
     }
 
-    /// The names in `<T, U>` after a function, class or interface. Nothing is
-    /// said about what they stand for.
+    /// The names in `<T, U>` after a class or interface. Nothing is said about what
+    /// they stand for, so a constraint is an error.
     pub(crate) fn parameter_names(
         &self,
         declaration: &js::TSTypeParameterDeclaration,
     ) -> Lowered<Vec<String>> {
+        let (names, bounds) = self.parameter_bounds(declaration, false)?;
+        debug_assert!(bounds.is_empty());
+        Ok(names)
+    }
+
+    /// The names in `<T, U>`, and the type each `extends`, if the caller allows it.
+    pub(crate) fn parameter_bounds(
+        &self,
+        declaration: &js::TSTypeParameterDeclaration,
+        allow_bounds: bool,
+    ) -> Lowered<Parameters> {
         let mut names: Vec<String> = Vec::new();
+        let mut bounds: Vec<(String, Type)> = Vec::new();
         for parameter in &declaration.params {
             let written = parameter.name.name.as_str();
             if let Some(constraint) = &parameter.constraint {
-                let message = "a constraint on a type parameter is not supported yet";
-                return Err(self.error(constraint.span(), message));
+                if !allow_bounds {
+                    let message = "a constraint on a type parameter of a class or interface is \
+                                   not supported yet";
+                    return Err(self.error(constraint.span(), message));
+                }
+                let bound = self.held_type(constraint)?;
+                if bound.has_param() {
+                    let message = "a constraint that names a type parameter is not supported yet";
+                    return Err(self.error(constraint.span(), message));
+                }
+                bounds.push((written.to_string(), bound));
             }
             if let Some(default) = &parameter.default {
                 let message = "a default for a type parameter is not supported";
@@ -163,7 +188,7 @@ impl Lowerer {
             }
             names.push(written.to_string());
         }
-        Ok(names)
+        Ok((names, bounds))
     }
 
     /// One parameter. A destructured one adds to `first` what the function

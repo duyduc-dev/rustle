@@ -80,6 +80,7 @@ impl Lowerer {
         self.default_functions.push(Function {
             name: name.clone(),
             type_params: Vec::new(),
+            bounds: Vec::new(),
             exported: false,
             params: Vec::new(),
             return_type,

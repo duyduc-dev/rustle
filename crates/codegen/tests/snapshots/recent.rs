@@ -241,3 +241,8 @@ fn generic_new() {
 fn generic_methods() {
     check("tests/run/generic_methods.ts");
 }
+
+#[test]
+fn generic_bounds() {
+    check("tests/run/generic_bounds.ts");
+}

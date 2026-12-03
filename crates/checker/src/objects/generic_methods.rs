@@ -78,6 +78,7 @@ impl Checker {
             };
             types.push(ty.clone());
         }
+        self.check_bounds(pos, method, &function.bounds, &found)?;
         let parts: Vec<String> = types.iter().map(|ty| mangled(&type_name(ty))).collect();
         let name = format!("{method}__{}", parts.join("__"));
         if !self.types[owner].methods.contains_key(&name) {

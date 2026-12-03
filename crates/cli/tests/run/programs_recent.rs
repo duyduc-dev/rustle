@@ -460,3 +460,12 @@ fn generic_methods_match_js() {
         "tests/run/generic_methods.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_bounds_match_js() {
+    compare_with_js(
+        "tests/run/generic_bounds.ts",
+        "tests/run/generic_bounds.cases.json",
+    );
+}

@@ -61,6 +61,7 @@ impl Checker {
             };
             types.push(ty.clone());
         }
+        self.check_bounds(expr.pos, callee, &generic.bounds, &found)?;
         let name = self.generic_copy(&generic, &types, &found);
         let call = ast::Expr {
             pos: expr.pos,

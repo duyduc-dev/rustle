@@ -190,6 +190,7 @@ impl Lowerer {
         Function {
             name: INITIALIZER.to_string(),
             type_params: Vec::new(),
+            bounds: Vec::new(),
             exported: false,
             params: Vec::new(),
             return_type: Type::Void,

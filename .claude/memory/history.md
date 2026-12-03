@@ -85,3 +85,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok" for M100 (`new Box(1)` with inferred types).
 - 2026-12-03: said "ok" for M101 (generic methods).
 - 2026-12-03: said "ok" for M102 (explicit type arguments at method calls).
+- 2026-12-03: said "oka" for M103 (constraints on generic functions and methods).

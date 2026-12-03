@@ -132,6 +132,8 @@ pub struct Function {
     /// `<T, U>` of a generic function, which is not checked as it is but once for
     /// each set of types that a call gives them.
     pub type_params: Vec<String>,
+    /// What a type parameter `extends`, for those that say.
+    pub bounds: Vec<(String, Type)>,
     pub exported: bool,
     pub params: Vec<Param>,
     pub return_type: Type,

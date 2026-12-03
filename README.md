@@ -698,8 +698,14 @@ templates or of Rust generics will know the idea; it is called *monomorphization
   So a mistake that only some types make is reported when a call uses them, and a generic
   function that is never called is not checked at all. TypeScript checks the body once;
   where tsrs accepts less than `tsc`, it says so.
-- Not supported: constraints (`T extends X`), defaults (`T = number`), generic methods,
-  classes, interfaces and type aliases (the next step), exporting a generic function to
+- **Constraints**: `function nameOf<T extends Named>(x: T): string { return x.name; }`. Because
+  the body is checked with the real type, it may use whatever `Named` has. What the constraint
+  adds is an early error at the call: `type argument `Other` for `T` of `nameOf` does not satisfy
+  `Named``. A type satisfies an interface by implementing it or by having all its properties and
+  methods, as in TypeScript; `number`, `string` and unions such as `number | string` work too.
+  A constraint cannot name another type parameter (`U extends T`), and on a class or interface
+  it is still an error.
+- Not supported: defaults (`T = number`), exporting a generic function to
   JavaScript (it has no one type), using one as a value (`const g = first`), default
   values and rest parameters in it, and working out `T` from the type the result goes to
   (`const x: string[] = make()`: write `make<string>()`).
@@ -735,7 +741,7 @@ hold other copies (`Box<Box<number>>`) and be returned by a generic function
   is the only way where no argument says them. They cannot be worked out from the type wanted
   alone, and are not allowed in a class that others extend or in an abstract
   method.
-- Not supported yet: constraints (`T extends X`), defaults (`T = number`), `static` members of a generic class, a generic type as one member of a union of several
+- Not supported yet: constraints on a class or interface, defaults (`T = number`), `static` members of a generic class, a generic type as one member of a union of several
   objects (`Box<number> | Point`; `Box<number> | null` is fine), and a generic type that only
   names another (`type Maybe<T> = T | null`).
 - A class that asks for ever more copies of itself (`class A<T> { next: A<T[]> }`) is an error
