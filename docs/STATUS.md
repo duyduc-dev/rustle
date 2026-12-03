@@ -107,6 +107,7 @@ Last updated 2026-12-03.
 | M96 `new Date(year, month, ...)` with two to seven numbers | done |
 | M97 `Date.UTC` and `Date.parse` | done |
 | M98 abstract properties (`abstract x: number;`) | done |
+| M99 `JSON.parse` of unions (objects told apart by `kind`, and `number`/`string`/`boolean` unions) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |
@@ -154,7 +155,7 @@ The author paused the run after M67 and resumed it for M68 (`Record`,
 `Object.keys`, `Object.values`) on 2026-12-02. They asked for TDD: write the
 failing test first.
 
-Next candidates, by how much everyday TypeScript meets them: `JSON.parse` of unions and tuples;
+Next candidates, by how much everyday TypeScript meets them: `JSON.parse` of tuples, enums and texts such as `"a" | "b"`;
 and speed: string
 allocations, arrays across the boundary, DOM-heavy code.
 

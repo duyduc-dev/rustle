@@ -433,3 +433,12 @@ fn abstract_properties_match_js() {
         "tests/run/abstract_properties.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn json_parse_unions_match_js() {
+    compare_with_js(
+        "tests/run/json_parse_unions.ts",
+        "tests/run/json_parse_unions.cases.json",
+    );
+}

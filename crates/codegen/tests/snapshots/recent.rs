@@ -226,3 +226,8 @@ fn date_statics() {
 fn abstract_properties() {
     check("tests/run/abstract_properties.ts");
 }
+
+#[test]
+fn json_parse_unions() {
+    check("tests/run/json_parse_unions.ts");
+}

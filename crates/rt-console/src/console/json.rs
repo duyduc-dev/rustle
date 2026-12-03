@@ -149,6 +149,26 @@ pub fn expect_object(value: &JsValue) -> Result<(), Mismatch> {
     }
 }
 
+/// A value that is none of the types a union holds.
+pub fn expected_one_of(what: &str, value: &JsValue) -> Mismatch {
+    expected(what, value)
+}
+
+/// Which of these `kind` texts an object has, for a union of objects told apart by
+/// it: the position in `tags`.
+pub fn kind_index(object: &JsValue, tags: &[&str]) -> Result<usize, Mismatch> {
+    expect_object(object)?;
+    let value = js_sys::Reflect::get(object, &JsValue::from_str("kind")).unwrap_or_default();
+    if let Some(found) = value.as_string()
+        && let Some(at) = tags.iter().position(|tag| *tag == found)
+    {
+        return Ok(at);
+    }
+    let all: Vec<String> = tags.iter().map(|tag| format!("\"{tag}\"")).collect();
+    let message = format!("expected `kind` to be {}", all.join(" or "));
+    Err(Mismatch::new(message).under(".kind"))
+}
+
 /// The property `key` of an object, as a `T`. It must be there.
 pub fn member<T: FromJson>(object: &JsValue, key: &str) -> Result<T, Mismatch> {
     let value = js_sys::Reflect::get(object, &JsValue::from_str(key)).unwrap_or(JsValue::UNDEFINED);

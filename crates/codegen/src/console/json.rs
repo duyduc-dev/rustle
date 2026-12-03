@@ -5,14 +5,19 @@ use crate::generator::Generator;
 use crate::names::rust_name;
 use crate::needs::Need;
 use crate::types::{is_optional_property, read_type};
+use crate::unions::{members_of, variant};
 use tsrs_checker::typed::{Program, Type, TypeDecl};
 
 impl Generator {
     /// The `impl`s for the types that `JSON.parse` makes, and those inside them.
     pub(crate) fn json_impls(&mut self, program: &Program) {
         let mut names: Vec<String> = Vec::new();
+        let mut unions: Vec<Type> = Vec::new();
         for ty in self.json_targets.clone() {
-            reach(&ty, program, &mut names);
+            reach(&ty, program, &mut names, &mut unions);
+        }
+        for union in &unions {
+            self.json_union(union);
         }
         for name in names {
             let declaration = program
@@ -22,6 +27,72 @@ impl Generator {
                 .expect("a type of the program");
             self.json_object(declaration);
         }
+    }
+
+    /// `impl FromJson for TheEnum`: objects are told apart by their `kind`, other
+    /// values by what they are.
+    fn json_union(&mut self, union: &Type) {
+        let members = members_of(union).expect("a union");
+        let name = self.union_type(&members);
+        self.line("");
+        self.line(&format!("impl __console::FromJson for {name} {{"));
+        self.depth += 1;
+        self.line(
+            "fn from_json(value: &__console::JsValue) -> Result<Self, __console::Mismatch> {",
+        );
+        self.depth += 1;
+        if matches!(union, Type::Tagged(_)) {
+            let tags: Vec<String> = members
+                .iter()
+                .map(|member| {
+                    let Type::Object(object) = member else {
+                        unreachable!("a tagged union holds objects");
+                    };
+                    format!("{:?}", self.tags[object])
+                })
+                .collect();
+            self.line(&format!(
+                "match __console::kind_index(value, &[{}])? {{",
+                tags.join(", ")
+            ));
+            self.depth += 1;
+            for (at, member) in members.iter().enumerate() {
+                let text = self.type_text(member);
+                self.line(&format!(
+                    "{at} => Ok({name}::{}(<{text} as __console::FromJson>::from_json(value)?)),",
+                    variant(member)
+                ));
+            }
+            self.line("_ => unreachable!(),");
+            self.depth -= 1;
+            self.line("}");
+        } else {
+            let mut words = Vec::new();
+            for member in &members {
+                let (test, word) = match member {
+                    Type::Number | Type::I32 => ("value.as_f64().is_some()", "a number"),
+                    Type::String => ("value.is_string()", "a string"),
+                    Type::Boolean => ("value.as_bool().is_some()", "a boolean"),
+                    _ => unreachable!("the checker allows only these"),
+                };
+                let text = self.type_text(member);
+                self.line(&format!("if {test} {{"));
+                self.line(&format!(
+                    "    return Ok({name}::{}(<{text} as __console::FromJson>::from_json(value)?));",
+                    variant(member)
+                ));
+                self.line("}");
+                words.push(word);
+            }
+            self.line(&format!(
+                "Err(__console::expected_one_of({:?}, value))",
+                words.join(" or ")
+            ));
+        }
+        self.depth -= 1;
+        self.line("}");
+        self.depth -= 1;
+        self.line("}");
     }
 
     /// `impl FromJson for Rc<Name>`: the properties are read in the order
@@ -79,8 +150,19 @@ impl Generator {
     }
 }
 
-/// The objects that a value of this type is made of, with those inside them.
-fn reach(ty: &Type, program: &Program, names: &mut Vec<String>) {
+/// The objects that a value of this type is made of, with those inside them, and
+/// the unions on the way.
+fn reach(ty: &Type, program: &Program, names: &mut Vec<String>, unions: &mut Vec<Type>) {
+    if let Some(members) = members_of(ty) {
+        if unions.contains(ty) {
+            return;
+        }
+        unions.push(ty.clone());
+        for member in &members {
+            reach(member, program, names, unions);
+        }
+        return;
+    }
     match ty {
         Type::Object(name) => {
             if names.contains(name) {
@@ -89,12 +171,12 @@ fn reach(ty: &Type, program: &Program, names: &mut Vec<String>) {
             names.push(name.clone());
             if let Some(declaration) = program.types.iter().find(|d| d.name == *name) {
                 for field in &declaration.fields {
-                    reach(&field.ty, program, names);
+                    reach(&field.ty, program, names, unions);
                 }
             }
         }
         Type::Array(inner, _) | Type::Nullable(inner, _) | Type::Record(inner, _) => {
-            reach(inner, program, names);
+            reach(inner, program, names, unions);
         }
         _ => {}
     }

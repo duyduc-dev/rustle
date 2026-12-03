@@ -61,14 +61,6 @@ fn what_it_cannot_make() {
             "`JSON.parse` cannot make a value that may be `undefined`: JSON has no `undefined`",
         ),
         (
-            "const x: (Sh | Sq)[] = JSON.parse(s);",
-            "`JSON.parse` cannot make a union yet",
-        ),
-        (
-            "const x: number | string = JSON.parse(s);",
-            "`JSON.parse` cannot make a union yet",
-        ),
-        (
             "const x: [number, number] = JSON.parse(s);",
             "`JSON.parse` cannot make a tuple yet",
         ),
@@ -90,6 +82,8 @@ fn what_it_can_make() {
          const c: Record<string, P[]> = JSON.parse(s); const d: string | null = JSON.parse(s); \
          const e = JSON.parse(s) as P; const g: readonly number[] = JSON.parse(s); \
          const h: boolean = JSON.parse(s); const i: i32 = JSON.parse(s); \
+         const u: (Sh | Sq)[] = JSON.parse(s); const v: number | string = JSON.parse(s); \
+         const w: (number | string | boolean | null)[] = JSON.parse(s); const y: Sh | Sq | null = JSON.parse(s); \
          return JSON.parse(s); }}"
     ));
 }

@@ -1,0 +1,14 @@
+{
+ "calls": {
+  "one": [["{\"kind\":\"circle\",\"r\":2}"], ["{\"side\":3,\"kind\":\"square\",\"tags\":[\"a\",\"b\"]}"], ["{\"kind\":\"empty\",\"extra\":1}"]],
+  "many": [["[]"], ["[{\"kind\":\"circle\",\"r\":1},{\"kind\":\"empty\"},{\"kind\":\"square\",\"side\":2,\"tags\":[]}]"]],
+  "maybe": [["null"], ["{\"kind\":\"empty\"}"]],
+  "drawing": [
+    ["{\"title\":\"t\",\"main\":{\"kind\":\"circle\",\"r\":1},\"extras\":[{\"kind\":\"empty\"}],\"id\":7}"],
+    ["{\"title\":\"u\",\"main\":{\"kind\":\"empty\"},\"extras\":[],\"id\":\"abc\"}"]
+  ],
+  "mixed": [["5"], ["\"hello\""], ["-0.5"], ["\"\""]],
+  "many3": [["[]"], ["[1,\"a\",true,null,false,2.5,\"\"]"]],
+  "again": [["[]"], ["[{\"kind\":\"circle\",\"r\":1},{\"kind\":\"empty\"}]"]]
+ }
+}

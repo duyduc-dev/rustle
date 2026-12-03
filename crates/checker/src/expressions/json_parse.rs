@@ -61,7 +61,15 @@ impl Checker {
             }
             Type::Record(..) => cannot(self, "a `Record` with fixed keys yet"),
             Type::Object(name) => self.json_object(pos, name, seen),
-            Type::Union(_) | Type::Tagged(_) => cannot(self, "a union yet"),
+            // Only numbers, texts and booleans: objects need a `kind`, and are `Tagged`.
+            Type::Union(_) => Some(()),
+            Type::Tagged(names) => {
+                let mut all = Some(());
+                for name in names {
+                    all = all.and(self.json_object(pos, name, seen));
+                }
+                all
+            }
             Type::Text(_) => cannot(self, "a union of texts yet"),
             Type::Tuple(_) => cannot(self, "a tuple yet"),
             Type::Map(..) => cannot(self, "a `Map`: JSON has no such thing"),
