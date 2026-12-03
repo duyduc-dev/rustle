@@ -547,3 +547,12 @@ fn optional_nullable_match_js() {
         "tests/run/optional_nullable.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_type_bounds_match_js() {
+    compare_with_js(
+        "tests/run/generic_type_bounds.ts",
+        "tests/run/generic_type_bounds.cases.json",
+    );
+}

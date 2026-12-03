@@ -154,10 +154,6 @@ fn generic_types_have_rules() {
     let box_class = "class Box<T> { value: T; constructor(value: T) { this.value = value; } }";
     for (source, message) in [
         (
-            "class Box<T extends number> { value: i32 = 1; }",
-            "a constraint on a type parameter of a class or interface is not supported yet",
-        ),
-        (
             "interface Pair<A = number> { first: A; }",
             "a default for a type parameter is not supported",
         ),

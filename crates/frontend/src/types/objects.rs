@@ -117,15 +117,16 @@ impl Lowerer {
         parameters: Option<&js::TSTypeParameterDeclaration>,
         lower: impl FnOnce(&mut Self) -> Lowered<TypeDecl>,
     ) -> Lowered<TypeDecl> {
-        let names = match parameters {
-            Some(parameters) => self.parameter_names(parameters)?,
-            None => Vec::new(),
+        let (names, bounds) = match parameters {
+            Some(parameters) => self.parameter_bounds(parameters, true)?,
+            None => (Vec::new(), Vec::new()),
         };
         self.type_params = names.clone();
         let declaration = lower(self);
         self.type_params.clear();
         declaration.map(|declaration| TypeDecl {
             type_params: names,
+            bounds,
             ..declaration
         })
     }
@@ -192,6 +193,7 @@ impl Lowerer {
         }
         Ok(TypeDecl {
             type_params: Vec::new(),
+            bounds: Vec::new(),
             parents: Vec::new(),
             implements: Vec::new(),
             implementors: Vec::new(),

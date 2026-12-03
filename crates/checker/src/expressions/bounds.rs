@@ -34,6 +34,39 @@ impl Checker {
         Some(())
     }
 
+    /// `T extends X` on a class or interface: a copy made for some types must
+    /// have types that fit. A copy that does not is not checked further. The
+    /// error is placed at the declaration, because a copy does not remember
+    /// where it was asked for.
+    pub(crate) fn bounds_hold(&mut self, copy: &str) -> bool {
+        let Some((base, args)) = self.generic_types.made_from(copy) else {
+            return true;
+        };
+        let args = args.to_vec();
+        let Some(declaration) = self.generic_types.declaration(base) else {
+            return true;
+        };
+        let (pos, callee) = (declaration.pos, declaration.name.clone());
+        let mut failures = Vec::new();
+        for (name, bound) in declaration.bounds.clone() {
+            let Some(index) = declaration.type_params.iter().position(|p| *p == name) else {
+                continue;
+            };
+            let Some(arg) = args.get(index) else { continue };
+            if !self.satisfies(arg, &bound) {
+                failures.push(format!(
+                    "type argument `{}` for `{name}` of `{callee}` does not satisfy `{}`",
+                    type_name(arg),
+                    type_name(&bound)
+                ));
+            }
+        }
+        for message in &failures {
+            self.fail::<()>(pos, message.clone());
+        }
+        failures.is_empty()
+    }
+
     /// Is `ty` a `bound`? An object is one if it is that interface, implements it,
     /// or has every property and method it has, as in TypeScript.
     fn satisfies(&self, ty: &Type, bound: &Type) -> bool {

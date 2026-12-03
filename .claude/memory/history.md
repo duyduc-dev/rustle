@@ -97,3 +97,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "okay" for M112 (`===` between dates).
 - 2026-12-03: said "ok" to the plan for `T | null | undefined` (M113).
 - 2026-12-03: said "try" for M114 (`x?: T | null`).
+- 2026-12-03: said "ok" for M115 (constraints on classes and interfaces).

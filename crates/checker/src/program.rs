@@ -89,7 +89,14 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
     let mut types: Vec<typed::TypeDecl> = program
         .types
         .iter()
-        .map(|declaration| checker.type_declaration(declaration))
+        .filter_map(|declaration| {
+            // A copy whose types do not fit its constraints is not checked.
+            if checker.bounds_hold(&declaration.name) {
+                Some(checker.type_declaration(declaration))
+            } else {
+                None
+            }
+        })
         .collect();
     let mut functions: Vec<typed::Function> = program
         .functions
@@ -107,7 +114,9 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             checker.class = None;
             checker.method_copies.entry(class).or_default().push(done);
         } else if let Some(declaration) = checker.pending_types.pop() {
-            types.push(checker.type_declaration(&declaration));
+            if checker.bounds_hold(&declaration.name) {
+                types.push(checker.type_declaration(&declaration));
+            }
         } else {
             break;
         }

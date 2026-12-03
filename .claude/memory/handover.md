@@ -114,3 +114,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok" to `docs/PLAN-null-and-undefined.md`; M113 (`T | null | undefined`: `Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`, `collapse`, `IsNullValue`) done. Open: `x?: T | null`, loose `x == null`, a `Both` parameter with a default, arrows that throw, constraints on classes and interfaces, `async` (off until asked).
 
 **Update** (2026-12-03): the author said "try"; M114 (`x?: T | null`) done, a one-line frontend change. Open: loose `x == null`, a `Both` parameter with a default, arrows that throw, constraints on classes and interfaces, `async` (off until asked).
+
+**Update** (2026-12-03): the author said "ok"; M115 (constraints on classes and interfaces: `TypeDecl::bounds`, `Checker::bounds_hold`) done. Open: loose `x == null`, a `Both` parameter with a default, arrows that throw, `U extends T`, constraints on aliases, `async` (off until asked).

@@ -197,6 +197,7 @@ impl Lowerer {
         self.abstract_fields(name, &mut fields);
         Ok(TypeDecl {
             type_params: Vec::new(),
+            bounds: Vec::new(),
             parents: parent.map(str::to_string).into_iter().collect(),
             implements: Vec::new(),
             implementors: Vec::new(),

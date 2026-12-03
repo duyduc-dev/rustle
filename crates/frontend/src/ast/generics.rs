@@ -61,6 +61,13 @@ impl Generics {
         Some((name, args))
     }
 
+    /// Each copy with the generic declaration it is made from and the types.
+    pub fn copies(&self) -> impl Iterator<Item = (&str, &TypeDecl, &[Type])> {
+        self.arguments.iter().filter_map(|(copy, (name, args))| {
+            Some((copy.as_str(), self.declarations.get(name)?, args.as_slice()))
+        })
+    }
+
     /// The name of each copy in the program, and as it is written: `Box<number>`.
     pub fn written(&self) -> &[(String, String)] {
         &self.written
@@ -149,6 +156,7 @@ impl Generics {
             .collect();
         declaration.name = copy.clone();
         declaration.type_params.clear();
+        declaration.bounds.clear();
         Retype(&mut |ty| substituted(ty, &types)).declaration(&mut declaration);
         // Written in source, an argument that is itself a copy shows as such.
         let shown: Vec<Type> = args.iter().map(|arg| self.shown(arg)).collect();

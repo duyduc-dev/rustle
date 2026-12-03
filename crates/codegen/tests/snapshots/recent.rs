@@ -291,3 +291,8 @@ fn nothing_both() {
 fn optional_nullable() {
     check("tests/run/optional_nullable.ts");
 }
+
+#[test]
+fn generic_type_bounds() {
+    check("tests/run/generic_type_bounds.ts");
+}

@@ -74,6 +74,9 @@ pub struct TypeDecl {
     pub methods: Vec<Method>,
     /// `T` and `U` of `class Box<T, U>`. A generic declaration is only copied.
     pub type_params: Vec<String>,
+    /// `T extends X` of `class Box<T extends X>`: each type parameter with a
+    /// constraint, and the type it must be. Checked for each copy.
+    pub bounds: Vec<(String, Type)>,
     /// For an interface: the interfaces it `extends`, as written.
     pub parents: Vec<String>,
     /// Every interface this is: for a class, those it `implements` and what they

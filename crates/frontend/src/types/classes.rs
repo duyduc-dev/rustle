@@ -217,6 +217,7 @@ impl Lowerer {
         let interfaces = self.implemented(node)?;
         let mut class = TypeDecl {
             type_params: Vec::new(),
+            bounds: Vec::new(),
             parents: Vec::new(),
             implements: Vec::new(),
             implementors: Vec::new(),

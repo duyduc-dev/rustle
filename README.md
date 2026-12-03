@@ -703,8 +703,10 @@ templates or of Rust generics will know the idea; it is called *monomorphization
   adds is an early error at the call: `type argument `Other` for `T` of `nameOf` does not satisfy
   `Named``. A type satisfies an interface by implementing it or by having all its properties and
   methods, as in TypeScript; `number`, `string` and unions such as `number | string` work too.
-  A constraint cannot name another type parameter (`U extends T`), and on a class or interface
-  it is still an error.
+  A constraint cannot name another type parameter (`U extends T`). It also works on a class or
+  interface (`class Shelf<T extends Named>`, M115): each copy made for some types is checked,
+  and one that does not fit is an error at the declaration (a copy does not remember where it
+  was asked for) and is not checked further.
 - Not supported: defaults (`T = number`), exporting a generic function to
   JavaScript (it has no one type), using one as a value (`const g = first`), default
   values and rest parameters in it, and working out `T` from the type the result goes to
@@ -745,7 +747,7 @@ hold other copies (`Box<Box<number>>`) and be returned by a generic function
   `type Result<T> = Ok<T> | Err`. `Result<number>` is the union of `Ok<number>` and `Err`, and
   a generic function can take or give one (`unwrap<T>(r: Result<T>, fallback: T): T`; `T` is
   worked out from the `Ok` member).
-- Not supported yet: constraints on a class or interface, defaults (`T = number`), `static`
+- Not supported yet: constraints on an alias, defaults (`T = number`), `static`
   members of a generic class, a generic member in a union with something that has no `kind`
   (`Box<number> | number`; `Box<number> | null` is fine).
 - A generic `type` that only names another type is a name with holes in it:
