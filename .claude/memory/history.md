@@ -73,3 +73,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-02: after M67, said to note it and stop there: the autonomous run is paused until they say continue.
 - 2026-12-02: said "yes try it" to M68 (`Record`, `Object.keys`), then asked for TDD from now on: failing test first, then the code.
 - 2026-12-02: asked for "enum then try" (M70 enums, M71 `try`/`catch`), then to note it and stop after M71.
+- 2026-12-03: said "ok" for M87 to M89 (class `extends`, `JSON.stringify`, `JSON.parse`), then "okay, continue" for M90 (regular expressions) and M91 (`Date`), then to note it and stop.

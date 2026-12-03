@@ -66,3 +66,5 @@ one is fixed.
 **Update** (2026-12-03): M90 (regular expressions on the host `RegExp`: `rt-js/regexp.rs`, `checker/expressions/regexp.rs`, `frontend/expressions/regexp.rs`) done. Next: `async`; open: `exec`, `matchAll`, `lastIndex`, replacement functions, catching a bad pattern.
 
 **Update** (2026-12-03): M91 (`Date` on the host, `rt-js/date.rs`, `checker/expressions/dates.rs`) done. `finally` was already done (stale note above). `async` is NOT started: CLAUDE.md lists it with the server phase. Next candidates: exported enums, `abstract`, `instanceof` on interfaces, `Date` setters, `JSON.parse` of unions.
+
+**Paused** (2026-12-03): after M91 (`Date`, pushed) the author said to note it and stop. The autonomous run is paused until they say continue. Next when resumed: exported enums, then `abstract`, `instanceof` on interfaces, `Date` setters, `JSON.parse` of unions. `async` stays off until they ask (server phase).
