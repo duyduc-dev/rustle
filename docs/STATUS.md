@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M132 `s.codePointAt(i)` (`StringMethod::CodePointAt`) | done |
 | M131 `new Array(n).fill(value)` (`NumberFn::Filled`, `Array::filled`) | done |
 | M130 `toPrecision`, `toExponential` (`rt-core/src/number/exponent.rs`) | done |
 | M129 `n.toString(radix)` (`NumberFn::ToRadix`, `rt-core/src/number/radix.rs`) | done |

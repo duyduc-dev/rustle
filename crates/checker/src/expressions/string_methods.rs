@@ -62,7 +62,7 @@ fn signature(name: &str) -> Option<Signature> {
 
 /// Is this the name of a method of strings?
 pub(crate) fn is_string_method(name: &str) -> bool {
-    matches!(name, "slice" | "at") || signature(name).is_some()
+    matches!(name, "slice" | "at" | "codePointAt") || signature(name).is_some()
 }
 
 impl Checker {

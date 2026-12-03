@@ -151,3 +151,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok" after the pause; M130 (`toPrecision`/`toExponential`: `rt-core/src/number/exponent.rs`) done. Next: `new Array(n).fill(x)`, `codePointAt`, `Object.assign`, `"a" in x` narrowing, `keyof`, labels, the comma operator.
 
 **Update** (2026-12-04): M131 (`new Array(n).fill(value)`: `NumberFn::Filled`, `Array::filled`) done. Next: `codePointAt`, `Object.assign`, `"a" in x` narrowing, `keyof`, labels, the comma operator.
+
+**Update** (2026-12-04): M132 (`s.codePointAt(i)`) done. Next: `Object.assign`, `"a" in x` narrowing, `keyof`, labels, the comma operator.

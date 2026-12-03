@@ -1869,6 +1869,7 @@ uses strings.
 | `replace`, `replaceAll` | `replace`, `replace_all` | text to find, not a regular expression; `$&` and the like work |
 | `repeat`, `padStart`, `padEnd` | `repeat`, `pad_start`, `pad_end` | a result over 2^29 units stops, as JS refuses it |
 | `charCodeAt(i)` | `char_code_at(i)` | `NaN` outside the string |
+| `codePointAt(i)` | `code_point_at(i)` | `number \| undefined`: `undefined` outside the string; a pair of code units is read as one character |
 | `a.localeCompare(b)` | `__locale_compare(&a, &b)` | asks JavaScript; no locale or options |
 
 All give the results JS gives. Rust 1.100.0 follows Unicode 18, newer than the

@@ -38,8 +38,16 @@ fn strings() {
             "`slice` expects at most 2 arguments, found 3",
         ),
         (
-            "s = s.codePointAt(0);",
-            "method `codePointAt` is not supported on `string`",
+            "n = s.codePointAt(0);",
+            "expected `number`, found `number | undefined`",
+        ),
+        (
+            "n = s.codePointAt();",
+            "`codePointAt` expects 1 argument, found 0",
+        ),
+        (
+            "s = s.normalize();",
+            "method `normalize` is not supported on `string`",
         ),
         ("s = s.trim(1);", "`trim` expects 0 arguments, found 1"),
         (

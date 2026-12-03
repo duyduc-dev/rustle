@@ -78,6 +78,7 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         ReplaceAll => return "replace_all",
         Repeat => return "repeat",
         CharCodeAt => return "char_code_at",
+        CodePointAt => return "code_point_at",
         LocaleCompare => unreachable!("written as a function"),
         Characters => return "characters",
         ReplaceRegExp | ReplaceAllRegExp | SplitRegExp | Match | MatchAll | Exec | Search => {

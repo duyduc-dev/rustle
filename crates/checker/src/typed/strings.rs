@@ -28,6 +28,8 @@ pub enum StringMethod {
     PadStart,
     PadEnd,
     CharCodeAt,
+    /// `undefined` (written `None`) where there is no code unit.
+    CodePointAt,
     /// With one argument: the user's own language rules.
     LocaleCompare,
     CharAt,

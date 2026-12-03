@@ -371,3 +371,8 @@ fn number_precision() {
 fn array_fill() {
     check("tests/run/array_fill.ts");
 }
+
+#[test]
+fn code_point_at() {
+    check("tests/run/code_point_at.ts");
+}

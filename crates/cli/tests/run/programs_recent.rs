@@ -697,3 +697,12 @@ fn number_precision_matches_js() {
 fn array_fill_matches_js() {
     compare_with_js("tests/run/array_fill.ts", "tests/run/array_fill.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn code_point_at_matches_js() {
+    compare_with_js(
+        "tests/run/code_point_at.ts",
+        "tests/run/code_point_at.cases.json",
+    );
+}

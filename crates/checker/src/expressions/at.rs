@@ -48,6 +48,25 @@ impl Checker {
         })
     }
 
+    /// `string.codePointAt(index)`: a number, or `undefined` past the end.
+    pub(crate) fn string_code_point_at(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        self.argument_range(pos, "codePointAt", args.len(), 1, 1)?;
+        let index = self.any_number(&args[0])?;
+        Some(typed::Expr {
+            ty: Type::Nullable(Box::new(Type::Number), Nothing::Undefined),
+            kind: typed::ExprKind::StringCall {
+                object: Box::new(object),
+                method: StringMethod::CodePointAt,
+                args: vec![index],
+            },
+        })
+    }
+
     fn at_index(&mut self, pos: Pos, args: &[ast::Expr]) -> Option<typed::Expr> {
         self.argument_range(pos, "at", args.len(), 1, 1)?;
         self.any_number(&args[0])

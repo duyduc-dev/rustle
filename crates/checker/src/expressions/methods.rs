@@ -58,6 +58,7 @@ impl Checker {
             }
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::String, "at") => self.string_at(pos, object, args),
+            (Type::String, "codePointAt") => self.string_code_point_at(pos, object, args),
             (Type::String, name) => self.string_method(pos, object, name, args),
             (Type::Array(element, _), name) => {
                 self.array_member(pos, object, *element, name, args, wanted)

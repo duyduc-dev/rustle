@@ -22,6 +22,28 @@ impl Str {
         Some(Str::one(self.units()[position]))
     }
 
+    /// `s.codePointAt(index)`: a pair of code units that make one character is
+    /// read as that character. `None` stands for the `undefined` of JS.
+    pub fn code_point_at(&self, index: impl Into<f64>) -> Option<f64> {
+        let index = index.into();
+        let at = if index.is_nan() { 0.0 } else { index.trunc() };
+        if at < 0.0 {
+            return None;
+        }
+        let units = self.units();
+        let first = u32::from(*units.get(at as usize)?);
+        if (0xD800..0xDC00).contains(&first)
+            && let Some(&next) = units.get(at as usize + 1)
+            && (0xDC00..0xE000).contains(&next)
+        {
+            let second = u32::from(next);
+            return Some(f64::from(
+                0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00),
+            ));
+        }
+        Some(f64::from(first))
+    }
+
     /// `s.substring(start, end)`: both are kept within the string, and the
     /// smaller one comes first.
     pub fn substring(&self, start: impl Into<f64>, end: impl Into<f64>) -> Str {
