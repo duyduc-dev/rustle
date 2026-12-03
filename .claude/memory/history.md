@@ -78,3 +78,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok do it" for M93 (`abstract` classes).
 - 2026-12-03: said "ok" for M94 (`instanceof` on interfaces and base classes).
 - 2026-12-03: said "ok" for M95 (`Date` setters).
+- 2026-12-03: said "ok" for M96 (`new Date(y, m, d, ...)`).

@@ -82,6 +82,18 @@ impl Checker {
         })
     }
 
+    /// `new Date(year, month, day, hours, minutes, seconds, milliseconds)`.
+    pub(crate) fn new_date_parts(&mut self, parts: &[ast::Expr]) -> Option<typed::Expr> {
+        let mut checked = Vec::new();
+        for part in parts {
+            checked.push(self.expect(part, &Type::Number)?);
+        }
+        Some(typed::Expr {
+            ty: Type::Date,
+            kind: typed::ExprKind::NewDateParts(checked),
+        })
+    }
+
     pub(crate) fn date_method(
         &mut self,
         pos: Pos,

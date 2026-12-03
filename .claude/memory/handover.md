@@ -76,3 +76,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M94 (`instanceof` with the classes of the program, on interfaces and base classes: `Kind::Instance`, `ExprKind::IsInstance`/`Downcast`, `objects/casts.rs`) done. Open: `instanceof` on a union of classes, on a `kind` union, or with a generic class. Next: `Date` setters, `JSON.parse` of unions, abstract properties.
 
 **Update** (2026-12-03): the author said "ok"; M95 (`Date` setters: `DateSet`, `rt-js` `Date::set`) done. `browser::serve_rebuilds_and_reloads_the_page` failed once in a full run (562 s, busy machine) and passed alone: the known flake. Next: `new Date(y, m, d)`, `JSON.parse` of unions, abstract properties.
+
+**Update** (2026-12-03): the author said "ok"; M96 (`new Date(year, month, ...)`: `NewDateParts`, `Date::from_parts`) done. Next: `Date.UTC`/`Date.parse`, `JSON.parse` of unions, abstract properties.

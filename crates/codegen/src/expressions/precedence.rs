@@ -117,6 +117,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::NewError { .. }
         | ExprKind::NewRegExp { .. }
         | ExprKind::NewDate(_)
+        | ExprKind::NewDateParts(_)
         | ExprKind::DateNow
         | ExprKind::DateGet { .. }
         | ExprKind::DateSet { .. }

@@ -73,6 +73,8 @@ pub enum ExprKind {
     DateNow,
     /// A getter of a date: `name` is the method of JavaScript, which gives a
     /// `number`, or a text for `toISOString`.
+    /// `new Date(year, month, ...)`, in the local time zone.
+    NewDateParts(Vec<Expr>),
     /// `date.setHours(h, m)` and the like: changes the date, and gives the new time.
     DateSet {
         date: Box<Expr>,

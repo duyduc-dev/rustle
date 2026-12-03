@@ -147,6 +147,7 @@ impl Checker {
             ExprKind::EnumName { name, index } => self.enum_name(expr.pos, name, index),
             ExprKind::NewError { class, message } => self.new_error(class, message),
             ExprKind::NewDate(arg) => self.new_date(expr.pos, arg.as_deref()),
+            ExprKind::NewDateParts(parts) => self.new_date_parts(parts),
             ExprKind::DateNow => Some(typed::Expr {
                 ty: Type::Number,
                 kind: typed::ExprKind::DateNow,

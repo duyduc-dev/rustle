@@ -156,6 +156,8 @@ pub enum ExprKind {
     },
     /// `new Date()`, `new Date(milliseconds)` or `new Date(text)`.
     NewDate(Option<Box<Expr>>),
+    /// `new Date(year, month, ...)`: two to seven numbers.
+    NewDateParts(Vec<Expr>),
     /// `Date.now()`
     DateNow,
     /// `error instanceof Error` (or `RangeError`, `TypeError`).

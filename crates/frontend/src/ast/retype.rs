@@ -127,7 +127,7 @@ impl Retype<'_> {
             | ExprKind::NewDate(None)
             | ExprKind::EnumMember { .. }
             | ExprKind::Variable { .. } => {}
-            ExprKind::Array(items) => self.exprs(items),
+            ExprKind::Array(items) | ExprKind::NewDateParts(items) => self.exprs(items),
             ExprKind::Template { values, .. } => self.exprs(values),
             ExprKind::Arrow(arrow) => self.arrow(arrow),
             ExprKind::TypeofIs { value, .. } => self.expr(value),

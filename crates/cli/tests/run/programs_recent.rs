@@ -409,3 +409,9 @@ fn date_setters_match_js() {
         "tests/run/date_setters.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn date_parts_match_js() {
+    compare_with_js("tests/run/date_parts.ts", "tests/run/date_parts.cases.json");
+}

@@ -34,6 +34,12 @@ impl Date {
         Date::build(&[JsValue::from_f64(milliseconds)])
     }
 
+    /// `new Date(year, month, ...)`
+    pub fn from_parts(parts: &[f64]) -> Date {
+        let args: Vec<JsValue> = parts.iter().map(|part| JsValue::from_f64(*part)).collect();
+        Date::build(&args)
+    }
+
     pub fn from_text(text: &Str) -> Date {
         Date::build(&[str_to_js(text).into()])
     }

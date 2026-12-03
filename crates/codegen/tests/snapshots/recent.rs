@@ -211,3 +211,8 @@ fn instance_of() {
 fn date_setters() {
     check("tests/run/date_setters.ts");
 }
+
+#[test]
+fn date_parts() {
+    check("tests/run/date_parts.ts");
+}

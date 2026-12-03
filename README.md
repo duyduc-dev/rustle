@@ -842,7 +842,8 @@ shares the same `lastIndex`. Differences: a group that took no part in `match` i
 
 ```ts
 const now = Date.now();                       // number, milliseconds
-const d = new Date(1700000000123);            // or new Date(), new Date("2024-02-29T12:34:56Z")
+const d = new Date(1700000000123);            // or new Date(), new Date("2024-02-29T12:34:56Z"),
+                                              // new Date(2024, 1, 29, 12, 34, 56, 789)
 d.getTime();  d.getFullYear();  d.getUTCMonth();  d.getDay();  d.toISOString();
 d.setUTCDate(d.getUTCDate() + 30);            // rolls over into the next month, as in JS
 ```
@@ -852,9 +853,11 @@ A `Date` is a reference, as in JS. Offered: `getTime`, `valueOf`, `getFullYear`,
 `getDate`, `getDay`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, their `getUTC...`
 forms, `getTimezoneOffset`, `toISOString`, and the setters: `setTime`, `setFullYear(y, m?, d?)`,
 `setMonth(m, d?)`, `setDate`, `setHours(h, m?, s?, ms?)`, `setMinutes`, `setSeconds`,
-`setMilliseconds` and their `setUTC...` forms. A setter changes the date (a reference, so every
+`setMilliseconds` and their `setUTC...` forms. `new Date(year, month, day?, hours?, minutes?,
+seconds?, ms?)` reads the parts in the local time zone, as JS does (a year from 0 to 99 is
+1900 to 1999, and a part out of range rolls over). A setter changes the date (a reference, so every
 name for it sees that) and gives the new time, `NaN` for an invalid date; every argument is a
-`number`. Not yet: `new Date(y, m, d)`,
+`number`. Not yet:
 `toString` and the locale formats, `Date.parse`/`Date.UTC`, printing a `Date`, comparing with `<`.
 An invalid date gives `NaN` from the getters; `toISOString` on it stops the program (JS throws).
 

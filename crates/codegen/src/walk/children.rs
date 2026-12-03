@@ -99,6 +99,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         | ExprKind::New { args: parts, .. }
         | ExprKind::Concat(parts)
         | ExprKind::ArrayLiteral(parts)
+        | ExprKind::NewDateParts(parts)
         | ExprKind::TupleLiteral(parts)
         | ExprKind::Console { args: parts, .. }
         | ExprKind::NewCollection(parts)

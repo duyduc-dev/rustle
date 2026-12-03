@@ -412,8 +412,8 @@ fn dates_have_rules() {
             "`Date` is a class: write `new Date(...)`",
         ),
         (
-            "const d = new Date(1, 2);",
-            "`new Date` takes nothing, milliseconds or a text: `new Date(0)`, `new Date(\"2020-01-31\")`",
+            "const d = new Date(1, 2, 3, 4, 5, 6, 7, 8);",
+            "`new Date` takes nothing, milliseconds, a text, or a year and month with up to five more numbers: `new Date(0)`, `new Date(\"2020-01-31\")`, `new Date(2020, 0, 31)`",
         ),
         (
             "const d = Date.parse(\"2020-01-01\");",

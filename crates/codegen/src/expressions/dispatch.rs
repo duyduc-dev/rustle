@@ -96,6 +96,10 @@ impl Generator {
                     Some(arg) => format!("__js::Date::from_ms({})", self.whole(arg)),
                 }
             }
+            ExprKind::NewDateParts(parts) => {
+                self.need(Need::JsRuntime);
+                format!("__js::Date::from_parts(&[{}])", self.list(parts))
+            }
             ExprKind::DateNow => {
                 self.need(Need::JsRuntime);
                 "__js::Date::now()".to_string()
