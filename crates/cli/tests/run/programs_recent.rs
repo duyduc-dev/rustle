@@ -598,3 +598,12 @@ fn inline_types_match_js() {
         "tests/run/inline_types.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn sort_default_matches_js() {
+    compare_with_js(
+        "tests/run/sort_default.ts",
+        "tests/run/sort_default.cases.json",
+    );
+}

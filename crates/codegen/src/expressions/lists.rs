@@ -13,6 +13,7 @@ impl Generator {
         args: &[Expr],
     ) -> String {
         let flatten = method == ListMethod::At && holds_nullable(&object.ty);
+        let numbers = matches!(&object.ty, Type::Array(item, _) if matches!(**item, Type::Number | Type::I32));
         let object = self.borrowed(object);
         let call = match (method, args) {
             (ListMethod::IndexOf, [item]) => format!("index_of({})", self.lent(item)),
@@ -38,6 +39,14 @@ impl Generator {
                 format!("concat(&[{}])", others.join(", "))
             }
             (ListMethod::Reverse, _) => "reverse()".to_string(),
+            (ListMethod::SortDefault, _) => {
+                self.need(Need::Str);
+                if numbers {
+                    "sort_by_text(|item| Str::from(*item))".to_string()
+                } else {
+                    "sort_by_text(|item| item.clone())".to_string()
+                }
+            }
             (ListMethod::Splice, [start]) => format!("splice_from({})", self.whole(start)),
             (ListMethod::Splice, [start, count, items @ ..]) => {
                 self.need(Need::Array);

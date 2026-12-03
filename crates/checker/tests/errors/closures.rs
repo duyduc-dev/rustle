@@ -49,7 +49,7 @@ fn closures_are_checked() {
             "`m` is a method and can only be called",
         ),
         (
-            "a.sort();",
+            "const cs: C[] = [c]; cs.sort();",
             "`sort` needs a function that compares two items",
         ),
         (

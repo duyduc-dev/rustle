@@ -4,6 +4,7 @@
 //! which JS allows, so this is V8's own sort, ported (see `array_timsort`).
 
 use super::Array;
+use super::Str;
 use super::timsort::timsort;
 
 impl<T: Clone> Array<T> {
@@ -23,6 +24,28 @@ impl<T: Clone> Array<T> {
             items.splice(..end, sorted).collect()
         };
         // Freed after the borrow has ended.
+        drop(old);
+        self.clone()
+    }
+
+    /// `a.sort()`: the items are compared as text, code unit by code unit, so 10
+    /// comes before 9. Each item is turned into text once.
+    pub fn sort_by_text(&self, key: impl Fn(&T) -> Str) -> Array<T> {
+        let keyed: Vec<(Str, T)> = self
+            .items
+            .borrow()
+            .iter()
+            .map(|item| (key(item), item.clone()))
+            .collect();
+        let count = keyed.len();
+        let sorted = timsort(keyed, |a, b| f64::from(a.0.cmp(&b.0) as i32));
+        let old: Vec<T> = {
+            let mut items = self.items.borrow_mut();
+            let end = count.min(items.len());
+            items
+                .splice(..end, sorted.into_iter().map(|(_, item)| item))
+                .collect()
+        };
         drop(old);
         self.clone()
     }

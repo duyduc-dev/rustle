@@ -1883,7 +1883,8 @@ or a change to the page between the brackets reads the item the other way.
 | `find(f)`, `findLast(f)` | `find`, `find_last` | gives an item or `undefined` |
 | `at(i)` | `at` | gives an item or `undefined`; a negative `i` counts from the end |
 | `flat()` | `flat` | one level: an array of arrays into one array |
-| `sort(compare)` | `sort` | the comparison is required |
+| `sort(compare)` | `sort` | |
+| `sort()` | `sort_by_text` | numbers and strings: compared as text, as JS does (`10` before `9`) |
 | `indexOf`, `lastIndexOf`, `includes` | `index_of`, `last_index_of`, `includes` | numbers, booleans, strings, objects and elements, each also `\| null` |
 | `join` | `join` | numbers, booleans and strings, each also `\| null` |
 | `slice`, `concat` | `copy`, `slice`, `concat` | a new array; `concat` takes arrays of the same type, not single items |
@@ -1906,8 +1907,9 @@ let high: Option<f64> = best.find(|n: f64, _: i32| -> bool {
 });
 ```
 
-- Without a comparison, JS sorts numbers as text (`10` before `9`), so `sort`
-  requires one.
+- Without a comparison, JS sorts items as text (`10` before `9`). `sort()` does the same
+  for numbers, `i32`s and strings (each item is turned into text once, and the texts are
+  compared code unit by code unit); for any other item it needs a comparison.
 - A comparison must put the items in one consistent order. One that does not, such
   as `a - b` where there is a `NaN` or two equal infinities, gives some order in
   both, but **not the same order** as JS. Nothing is lost and nothing stops.

@@ -102,3 +102,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: after the pause at M115, asked what to do, then said "continue": M116 (the loose `x == null`).
 - 2026-12-03: said "ok" after M116: M117 (two bugs found by a probe of common snippets) and M118 (`i++` as a value).
 - 2026-12-03: said "yes" to M119 (object types written inline).
+- 2026-12-03: said "ok" after M119: M120 (`sort()` without a comparison).

@@ -71,7 +71,7 @@ pub(crate) fn has_effects(expr: &Expr) -> bool {
             | ExprKind::ArrayCall { .. }
             | ExprKind::CollectionCall { .. }
             | ExprKind::ListCall {
-                method: ListMethod::Reverse | ListMethod::Splice,
+                method: ListMethod::Reverse | ListMethod::Splice | ListMethod::SortDefault,
                 ..
             }
     ) || children(expr).into_iter().any(has_effects)

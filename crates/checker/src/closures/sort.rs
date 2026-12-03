@@ -4,7 +4,7 @@ use crate::closures::Context;
 use crate::expressions::is_numeric;
 use crate::state::Checker;
 use crate::type_name::type_name;
-use crate::typed::{self, ArrayMethod};
+use crate::typed::{self, ArrayMethod, ListMethod};
 use tsrs_frontend::ast::{self, Pos, Type};
 
 impl Checker {
@@ -20,6 +20,16 @@ impl Checker {
         let shape = format!("such as `(a: {item}, b: {item}): number => ...`");
         // Without one, JS compares the items as text: `10` before `9`.
         let [arg] = args else {
+            if args.is_empty() && is_text_sortable(&element) {
+                return Some(typed::Expr {
+                    ty: object.ty.clone(),
+                    kind: typed::ExprKind::ListCall {
+                        object: Box::new(object),
+                        method: ListMethod::SortDefault,
+                        args: Vec::new(),
+                    },
+                });
+            }
             if args.is_empty() {
                 let message = "`sort` needs a function that compares two items";
                 return self.fail_with_help(pos, message, shape);
@@ -53,4 +63,12 @@ impl Checker {
             },
         })
     }
+}
+
+/// Items that JS can turn into text and compare: what `sort()` alone works on.
+fn is_text_sortable(element: &Type) -> bool {
+    matches!(
+        element,
+        Type::Number | Type::I32 | Type::String | Type::Text(_)
+    )
 }

@@ -311,3 +311,8 @@ fn update_expressions() {
 fn inline_types() {
     check("tests/run/inline_types.ts");
 }
+
+#[test]
+fn sort_default() {
+    check("tests/run/sort_default.ts");
+}
