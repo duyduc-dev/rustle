@@ -213,7 +213,7 @@ fn generic_types_have_rules() {
             &format!(
                 "{box_class} class P {{ x: i32 = 1; }} function f(b: Box<number> | P): void {{}}"
             ),
-            "a generic type cannot be a member of a union yet",
+            "class `P` cannot be in a union yet",
         ),
     ] {
         match tsrs_frontend::parse("t.ts", source) {

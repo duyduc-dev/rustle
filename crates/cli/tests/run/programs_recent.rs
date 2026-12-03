@@ -478,3 +478,12 @@ fn generic_aliases_match_js() {
         "tests/run/generic_aliases.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_unions_match_js() {
+    compare_with_js(
+        "tests/run/generic_unions.ts",
+        "tests/run/generic_unions.cases.json",
+    );
+}

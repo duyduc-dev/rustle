@@ -741,15 +741,19 @@ hold other copies (`Box<Box<number>>`) and be returned by a generic function
   is the only way where no argument says them. They cannot be worked out from the type wanted
   alone, and are not allowed in a class that others extend or in an abstract
   method.
-- Not supported yet: constraints on a class or interface, defaults (`T = number`), `static` members of a generic class, a generic type as one member of a union of several
-  objects (`Box<number> | Point`; `Box<number> | null` is fine).
+- A union of objects told apart by `kind` may have generic members:
+  `type Result<T> = Ok<T> | Err`. `Result<number>` is the union of `Ok<number>` and `Err`, and
+  a generic function can take or give one (`unwrap<T>(r: Result<T>, fallback: T): T`; `T` is
+  worked out from the `Ok` member).
+- Not supported yet: constraints on a class or interface, defaults (`T = number`), `static`
+  members of a generic class, a generic member in a union with something that has no `kind`
+  (`Box<number> | number`; `Box<number> | null` is fine).
 - A generic `type` that only names another type is a name with holes in it:
   `type Maybe<T> = T | null`, `type List<T> = T[]`, `type Fn<A, B> = (x: A) => B`,
   `type Boxes<T> = Box<T>[]`. Writing `Maybe<number>` puts `number` in its place at once, so
   nothing is generated for the alias and error messages show the type it stands for
   (`number | null`). An alias may use others, also ones declared later. It takes no
-  constraints, and a union of objects with a hole (`type Result<T> = Ok<T> | Err`) is not
-  supported yet.
+  constraints.
 - A class that asks for ever more copies of itself (`class A<T> { next: A<T[]> }`) is an error
   after 200.
 

@@ -76,6 +76,19 @@ impl Generics {
             {
                 Type::Object(self.copy(&name, &args))
             }
+            // Objects told apart by `kind`, once each has its copy.
+            Type::Union(members) if members.iter().all(|m| matches!(m, Type::Object(_))) => {
+                let mut names: Vec<String> = members
+                    .into_iter()
+                    .filter_map(|member| match member {
+                        Type::Object(name) => Some(name),
+                        _ => None,
+                    })
+                    .collect();
+                names.sort();
+                names.dedup();
+                Type::Tagged(names)
+            }
             other => other,
         })
     }

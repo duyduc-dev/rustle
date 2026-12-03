@@ -251,3 +251,8 @@ fn generic_bounds() {
 fn generic_aliases() {
     check("tests/run/generic_aliases.ts");
 }
+
+#[test]
+fn generic_unions() {
+    check("tests/run/generic_unions.ts");
+}

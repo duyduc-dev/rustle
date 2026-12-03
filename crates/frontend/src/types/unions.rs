@@ -81,6 +81,23 @@ impl Lowerer {
                 self.tagged_union(union.span, members)?
             }
             _ => {
+                let objects = members
+                    .iter()
+                    .all(|member| matches!(member, Type::Object(_) | Type::Applied(..)));
+                if objects {
+                    // Objects told apart by `kind`, some of them generic: it is checked
+                    // as it would be with their own names, and stays a `Union` until
+                    // their copies are known (`Generics::normalize`).
+                    let bases = members
+                        .iter()
+                        .map(|member| match member {
+                            Type::Applied(name, _) => Type::Object(name.clone()),
+                            other => other.clone(),
+                        })
+                        .collect();
+                    self.tagged_union(union.span, bases)?;
+                    return Ok(nullable_if(nothing, Type::Union(members)));
+                }
                 if members
                     .iter()
                     .any(|member| matches!(member, Type::Applied(..)))

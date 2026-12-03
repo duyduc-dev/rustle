@@ -209,6 +209,30 @@ impl Checker {
                 }
                 Some(())
             }
+            // `Ok<T> | Err` against `Err | Ok__number`: each generic member is
+            // matched with the copy of the same declaration.
+            (Type::Union(members), Type::Tagged(names)) => {
+                for member in members {
+                    let Type::Applied(from, _) = member else {
+                        continue;
+                    };
+                    let copy = names.iter().find(|name| {
+                        self.generic_types
+                            .made_from(name)
+                            .is_some_and(|(made, _)| made == from)
+                    });
+                    let Some(copy) = copy else {
+                        let message = format!(
+                            "expected `{}`, found `{}`",
+                            type_name(param),
+                            type_name(arg)
+                        );
+                        return self.fail(pos, message);
+                    };
+                    again(self, member, &Type::Object(copy.clone()))?;
+                }
+                Some(())
+            }
             (Type::Array(p, _), Type::Array(a, _))
             | (Type::Nullable(p, _), Type::Nullable(a, _))
             | (Type::Set(p), Type::Set(a))

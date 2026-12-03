@@ -15,6 +15,7 @@ mod generic_aliases;
 mod generic_bounds;
 mod generic_methods;
 mod generic_types;
+mod generic_unions;
 mod generics;
 mod global_narrowing;
 mod implements;
