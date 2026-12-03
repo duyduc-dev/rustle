@@ -731,8 +731,9 @@ hold other copies (`Box<Box<number>>`) and be returned by a generic function
 - Error messages say `Box<number>`, not the made-up name.
 - A method may have type parameters of its own (`map<U>(f: (x: T) => U): Box<U>`): each call
   works out `U` from its arguments and asks for a copy of the method (`map__string`) in the
-  class. They cannot be written at the call (`b.map<string>(...)`), cannot be worked out from
-  the type wanted alone, and are not allowed in a class that others extend or in an abstract
+  class. The types may be written at the call (`b.map<string>(...)`, `u.make<number>()`), which
+  is the only way where no argument says them. They cannot be worked out from the type wanted
+  alone, and are not allowed in a class that others extend or in an abstract
   method.
 - Not supported yet: constraints (`T extends X`), defaults (`T = number`), `static` members of a generic class, a generic type as one member of a union of several
   objects (`Box<number> | Point`; `Box<number> | null` is fine), and a generic type that only

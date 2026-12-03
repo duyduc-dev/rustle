@@ -35,9 +35,9 @@ impl Util {
         return this;
     }
 
-    // from generic_methods.ts:59
+    // from generic_methods.ts:62
     fn reveal(self: &Rc<Self>, n: f64) -> f64 {
-        // from generic_methods.ts:60
+        // from generic_methods.ts:63
         return self.secret__number(n) + 1.0;
     }
 
@@ -76,8 +76,20 @@ impl Util {
     }
 
     // from generic_methods.ts:56
-    fn secret__number(self: &Rc<Self>, x: f64) -> f64 {
+    fn make__number(self: &Rc<Self>) -> Array<f64> {
         // from generic_methods.ts:57
+        return Array::new();
+    }
+
+    // from generic_methods.ts:56
+    fn make__string(self: &Rc<Self>) -> Array<Str> {
+        // from generic_methods.ts:57
+        return Array::new();
+    }
+
+    // from generic_methods.ts:59
+    fn secret__number(self: &Rc<Self>, x: f64) -> f64 {
+        // from generic_methods.ts:60
         return x;
     }
 }
@@ -252,7 +264,35 @@ impl Box__number {
     }
 }
 
-// from generic_methods.ts:64
+// from generic_methods.ts:67
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "explicit")]
+pub fn __export_explicit(n: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&explicit(n));
+    __stops::leave();
+    __result
+}
+
+// from generic_methods.ts:67
+fn explicit(n: f64) -> Str {
+    // from generic_methods.ts:68
+    let u: Rc<Util> = Util::new();
+    // from generic_methods.ts:69
+    let none: Array<Str> = u.make__string();
+    // from generic_methods.ts:70
+    let nums: Array<f64> = u.make__number();
+    // from generic_methods.ts:71
+    nums.push(n);
+    // from generic_methods.ts:72
+    let b: Rc<Box__string> = Box__number::new(n).map__string(Rc::new(move |x: f64| -> Str {
+        return Str::concat(&[&Str::ascii("e"), &Str::from(x)]);
+    }));
+    // from generic_methods.ts:73
+    return Str::concat(&[&Str::from(none.length()), &b.get(), &Str::from(nums.length()), &Str::from(u.same__number(n))]);
+}
+
+// from generic_methods.ts:76
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "mapped")]
 pub fn __export_mapped(n: f64) -> js_sys::JsString {
@@ -262,23 +302,23 @@ pub fn __export_mapped(n: f64) -> js_sys::JsString {
     __result
 }
 
-// from generic_methods.ts:64
+// from generic_methods.ts:76
 fn mapped(n: f64) -> Str {
-    // from generic_methods.ts:65
+    // from generic_methods.ts:77
     let b: Rc<Box__number> = Box__number::new(n);
-    // from generic_methods.ts:66
+    // from generic_methods.ts:78
     let s: Rc<Box__string> = b.map__string(Rc::new(move |x: f64| -> Str {
         return Str::concat(&[&Str::ascii("n"), &Str::from(x)]);
     }));
-    // from generic_methods.ts:67
+    // from generic_methods.ts:79
     let l: Rc<Box__number> = s.map__number(Rc::new(move |x: Str| -> f64 {
         return f64::from(x.length());
     }));
-    // from generic_methods.ts:68
+    // from generic_methods.ts:80
     return Str::concat(&[&s.get(), &Str::from(l.get())]);
 }
 
-// from generic_methods.ts:71
+// from generic_methods.ts:83
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "pairs")]
 pub fn __export_pairs(n: f64, t: js_sys::JsString) -> js_sys::JsString {
@@ -288,19 +328,19 @@ pub fn __export_pairs(n: f64, t: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from generic_methods.ts:71
+// from generic_methods.ts:83
 fn pairs(n: f64, t: Str) -> Str {
-    // from generic_methods.ts:72
+    // from generic_methods.ts:84
     let b: Rc<Box__number> = Box__number::new(n);
-    // from generic_methods.ts:73
+    // from generic_methods.ts:85
     let p: Tuple<(f64, Str)> = b.pair__string(t.clone());
-    // from generic_methods.ts:74
+    // from generic_methods.ts:86
     let q: Tuple<(f64, bool)> = b.pair__boolean(true);
-    // from generic_methods.ts:75
+    // from generic_methods.ts:87
     return Str::concat(&[&Str::from(p.get_0()), &p.get_1(), &Str::from(q.get_1())]);
 }
 
-// from generic_methods.ts:78
+// from generic_methods.ts:90
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "replaced")]
 pub fn __export_replaced(n: f64) -> js_sys::JsString {
@@ -310,15 +350,15 @@ pub fn __export_replaced(n: f64) -> js_sys::JsString {
     __result
 }
 
-// from generic_methods.ts:78
+// from generic_methods.ts:90
 fn replaced(n: f64) -> Str {
-    // from generic_methods.ts:79
+    // from generic_methods.ts:91
     let b: Rc<Box__number> = Box__number::new(n).replace__string(Str::ascii("x")).replace__number(7.0);
-    // from generic_methods.ts:80
+    // from generic_methods.ts:92
     return Str::from(b.get());
 }
 
-// from generic_methods.ts:83
+// from generic_methods.ts:95
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "lists")]
 pub fn __export_lists(n: f64) -> js_sys::JsString {
@@ -328,31 +368,31 @@ pub fn __export_lists(n: f64) -> js_sys::JsString {
     __result
 }
 
-// from generic_methods.ts:83
+// from generic_methods.ts:95
 fn lists(n: f64) -> Str {
-    // from generic_methods.ts:84
+    // from generic_methods.ts:96
     let l: Rc<List__number> = List__number::new();
-    // from generic_methods.ts:85
+    // from generic_methods.ts:97
     l.add(n);
-    // from generic_methods.ts:86
+    // from generic_methods.ts:98
     l.add(n + 1.0);
-    // from generic_methods.ts:87
+    // from generic_methods.ts:99
     let words: Rc<List__string> = l.mapAll__string(Rc::new(move |x: f64| -> Str {
         return Str::concat(&[&Str::ascii("w"), &Str::from(x)]);
     }));
-    // from generic_methods.ts:88
+    // from generic_methods.ts:100
     let total: f64 = l.fold__number(0.0, Rc::new(move |acc: f64, x: f64| -> f64 {
         return acc + x;
     }));
-    // from generic_methods.ts:89
+    // from generic_methods.ts:101
     let joined: Str = words.fold__string(Str::ascii(""), Rc::new(move |acc: Str, x: Str| -> Str {
         return Str::concat(&[&acc, &x]);
     }));
-    // from generic_methods.ts:90
+    // from generic_methods.ts:102
     return Str::concat(&[&Str::from(total), &joined]);
 }
 
-// from generic_methods.ts:93
+// from generic_methods.ts:105
 // Called from JavaScript: checks and converts the values.
 #[wasm_bindgen(js_name = "util")]
 pub fn __export_util(n: f64, t: js_sys::JsString) -> js_sys::JsString {
@@ -362,22 +402,22 @@ pub fn __export_util(n: f64, t: js_sys::JsString) -> js_sys::JsString {
     __result
 }
 
-// from generic_methods.ts:93
+// from generic_methods.ts:105
 fn util(n: f64, t: Str) -> Str {
-    // from generic_methods.ts:94
+    // from generic_methods.ts:106
     let u: Rc<Util> = Util::new();
-    // from generic_methods.ts:95
+    // from generic_methods.ts:107
     let a: f64 = u.same__number(n);
-    // from generic_methods.ts:96
+    // from generic_methods.ts:108
     let b: Str = u.same__string(t.clone());
-    // from generic_methods.ts:97
+    // from generic_methods.ts:109
     let c: Option<f64> = u.first__number(Array::from_vec(vec![1.0, 2.0, 3.0]));
-    // from generic_methods.ts:98
+    // from generic_methods.ts:110
     let d: Option<Str> = u.first__string(Array::from_vec(vec![Str::ascii("z")]));
-    // from generic_methods.ts:99
+    // from generic_methods.ts:111
     let e: Option<f64> = u.first__number(Array::new());
-    // from generic_methods.ts:100
+    // from generic_methods.ts:112
     let f: Array<Str> = u.twice__string(t.clone());
-    // from generic_methods.ts:101
+    // from generic_methods.ts:113
     return Str::concat(&[&Str::from(a), &b, &Str::from(c.unwrap_or_else(|| -1.0)), &d.clone().unwrap_or_else(|| Str::ascii("")), &(if e.is_none() { Str::ascii("-") } else { Str::ascii("+") }), &Str::from(f.length()), &Str::from(u.calls.get()), &Str::from(u.reveal(n))]);
 }

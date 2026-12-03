@@ -53,12 +53,24 @@ class Util {
   twice<A>(x: A): A[] {
     return [this.same(x), this.same(x)];
   }
+  make<U>(): U[] {
+    return [];
+  }
   private secret<A>(x: A): A {
     return x;
   }
   reveal(n: number): number {
     return this.secret(n) + 1;
   }
+}
+
+export function explicit(n: number): string {
+  const u = new Util();
+  const none = u.make<string>();
+  const nums = u.make<number>();
+  nums.push(n);
+  const b = new Box(n).map<string>((x: number): string => "e" + x);
+  return none.length + b.get() + nums.length + u.same<number>(n);
 }
 
 export function mapped(n: number): string {

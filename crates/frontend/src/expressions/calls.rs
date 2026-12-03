@@ -90,6 +90,15 @@ impl Lowerer {
                 && self
                     .function_named(id.name.as_str())
                     .is_some_and(|name| self.generic_functions.contains(&name)));
+        if node.type_arguments.is_some()
+            && !generic
+            && let Expression::StaticMemberExpression(member) = &node.callee
+            && !member.optional
+            && member.property.name.as_str() != "closest"
+            && !self.is_special_object(&member.object, member.property.name.as_str())
+        {
+            return self.generic_method_call(node, member);
+        }
         if node.type_arguments.is_some() && !generic {
             if let Expression::StaticMemberExpression(member) = &node.callee
                 && member.property.name.as_str() == "closest"

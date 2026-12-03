@@ -29,6 +29,7 @@ fn generic_methods_are_accepted() {
         "const s: Box<string> = b.map((x: number): string => `${x}`); \
          const p = b.pair(t); const q: number = p[0] + p[1].length; \
          const a: string = u.same(t); const c: number | null = u.first([1, 2]); \
+         const w: string[] = u.make<string>(); const v = b.map<string>((x: number): string => t); \
          const d = u.same(u.same(n)); const e: Box<number> = b.again(n); \
          const h = b.map((x: number): number => x).map((y: number): string => `${y}`);",
     ));
@@ -42,6 +43,19 @@ fn generic_methods_are_checked() {
             "expected `string`, found `number`",
         ),
         ("const x = u.make();", "cannot tell the type `U` of `make`"),
+        (
+            "const x = u.same<number, string>(1);",
+            "`same` expects 1 type argument, found 2",
+        ),
+        (
+            "const x = u.same<string>(n);",
+            "expected `string`, found `number`",
+        ),
+        ("const x = u.use<number>();", "`use` has no type parameters"),
+        (
+            "const x = n.toString<number>();",
+            "`toString` has no type parameters",
+        ),
         (
             "const x = u.same(1, 2);",
             "`same` expects 1 argument, found 2",

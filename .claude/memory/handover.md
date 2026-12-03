@@ -88,3 +88,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M100 (`new Box(1)` without the types: `checker/expressions/generic_new.rs`, `Generics::declaration`) done. Open generics: methods with their own type parameters, constraints (`T extends X`), defaults, `type Maybe<T> = T | null`. Next: generic methods is the one everyday TS meets most.
 
 **Update** (2026-12-03): the author said "ok"; M101 (generic methods: `checker/objects/generic_methods.rs`, `TypeInfo::generic_methods`) done. Open generics: explicit `b.map<string>(...)`, constraints (`T extends X`), defaults, `type Maybe<T> = T | null`, generic methods in extended or abstract classes.
+
+**Update** (2026-12-03): the author said "ok"; M102 (types written at a method call, `b.map<string>(...)`: `ExprKind::GenericMethodCall`, `explicit_types`) done. Open generics: constraints (`T extends X`), defaults, `type Maybe<T> = T | null`, generic methods in extended or abstract classes, inferring from the wanted type alone.

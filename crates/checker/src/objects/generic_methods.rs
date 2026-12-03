@@ -12,6 +12,25 @@ use crate::typed;
 use tsrs_frontend::ast::{self, Pos};
 
 impl Checker {
+    /// `object.method<types>(args)`.
+    pub(crate) fn written_method_call(
+        &mut self,
+        pos: Pos,
+        object: &ast::Expr,
+        method: &str,
+        types: &[ast::Type],
+        args: &[ast::Expr],
+        wanted: Option<&ast::Type>,
+    ) -> Option<typed::Expr> {
+        self.explicit_types = Some((pos, types.to_vec()));
+        let call = self.method_call(pos, object, method, args, wanted);
+        // Still there: the method has no type parameters to give them to.
+        if self.explicit_types.take_if(|(at, _)| *at == pos).is_some() && call.is_some() {
+            return self.fail(pos, format!("`{method}` has no type parameters"));
+        }
+        call
+    }
+
     pub(crate) fn generic_method_call(
         &mut self,
         pos: Pos,
@@ -32,8 +51,24 @@ impl Checker {
             }
             return None;
         }
+        let written = self.explicit_types.take_if(|(at, _)| *at == pos);
         let mut found = Found::new();
-        self.infer(method, function, args, &mut found)?;
+        match written {
+            Some((_, types)) if !types.is_empty() => {
+                let wanted = &function.type_params;
+                if types.len() != wanted.len() {
+                    let plural = if wanted.len() == 1 { "" } else { "s" };
+                    let message = format!(
+                        "`{method}` expects {} type argument{plural}, found {}",
+                        wanted.len(),
+                        types.len()
+                    );
+                    return self.fail(pos, message);
+                }
+                found.extend(wanted.iter().cloned().zip(types));
+            }
+            _ => self.infer(method, function, args, &mut found)?,
+        }
         let mut types = Vec::new();
         for name in &function.type_params {
             let Some(ty) = found.get(name) else {

@@ -36,10 +36,6 @@ fn built_in_calls_with_types() {
             "document.querySelector<number>(\"p\");",
             "only `HTMLElement` and `HTMLInputElement` can be asked for",
         ),
-        (
-            "n.toString<number>();",
-            "generic calls are not supported yet",
-        ),
     ] {
         expect_body_error(body, expected);
     }

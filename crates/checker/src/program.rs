@@ -29,6 +29,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         pending: Vec::new(),
         generic_types: program.generic_types.clone(),
         pending_types: Vec::new(),
+        explicit_types: None,
         pending_methods: Vec::new(),
         method_copies: HashMap::new(),
         uses_try: false,

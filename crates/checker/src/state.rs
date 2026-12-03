@@ -35,6 +35,8 @@ pub(crate) struct Checker {
     pub(crate) instances: HashSet<String>,
     /// Copies that a call asked for and that are still to be checked.
     pub(crate) pending: Vec<ast::Function>,
+    /// The types written at a method call (`b.map<string>(...)`) and where.
+    pub(crate) explicit_types: Option<(tsrs_frontend::ast::Pos, Vec<Type>)>,
     /// Copies of generic methods that a call asked for, with their class.
     pub(crate) pending_methods: Vec<(String, ast::Method)>,
     /// The copies of generic methods already checked, by class.

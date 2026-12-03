@@ -223,6 +223,18 @@ impl Retype<'_> {
                 self.expr(object);
                 self.exprs(args);
             }
+            ExprKind::GenericMethodCall {
+                object,
+                type_args,
+                args,
+                ..
+            } => {
+                self.expr(object);
+                for ty in type_args.iter_mut() {
+                    *ty = self.of(ty);
+                }
+                self.exprs(args);
+            }
             ExprKind::GenericCall {
                 type_args, args, ..
             } => {

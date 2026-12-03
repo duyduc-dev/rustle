@@ -182,6 +182,10 @@ fn generic_types_have_rules() {
             "an abstract method cannot have type parameters yet",
         ),
         (
+            "class A { static f<U>(x: U): U { return x; } } function g(): void { A.f<number>(1); }",
+            "`f` is a `static` member: it has no type parameters yet",
+        ),
+        (
             "class A { f<U>(x: U = 1): U { return x; } }",
             "a generic function cannot have default values yet",
         ),

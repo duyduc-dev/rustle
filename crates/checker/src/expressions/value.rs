@@ -88,6 +88,7 @@ impl Checker {
             | ExprKind::Call { .. }
             | ExprKind::GenericCall { .. }
             | ExprKind::Document { .. }
+            | ExprKind::GenericMethodCall { .. }
             | ExprKind::MethodCall { .. } => self.used_call(expr, expected),
             ExprKind::Coalesce { left, right } => self.coalesce(left, right, wanted),
             ExprKind::Present(value) => self.present(value, expected),
@@ -250,6 +251,19 @@ impl Checker {
                 args,
             } => {
                 let call = self.method_call(expr.pos, object, method, args, wanted)?;
+                if call.ty == Type::Void {
+                    return self.fail(expr.pos, format!("`{method}` does not return a value"));
+                }
+                Some(call)
+            }
+            ExprKind::GenericMethodCall {
+                object,
+                method,
+                type_args,
+                args,
+            } => {
+                let call =
+                    self.written_method_call(expr.pos, object, method, type_args, args, wanted)?;
                 if call.ty == Type::Void {
                     return self.fail(expr.pos, format!("`{method}` does not return a value"));
                 }

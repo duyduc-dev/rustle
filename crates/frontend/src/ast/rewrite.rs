@@ -135,7 +135,8 @@ impl Rewrite<'_> {
                 self.expr(object);
                 self.expr(index);
             }
-            ExprKind::MethodCall { object, args, .. } => {
+            ExprKind::MethodCall { object, args, .. }
+            | ExprKind::GenericMethodCall { object, args, .. } => {
                 self.expr(object);
                 self.exprs(args);
             }

@@ -12,6 +12,7 @@ pub(crate) fn is_call(expr: &ast::Expr) -> bool {
         ExprKind::Call { .. }
             | ExprKind::GenericCall { .. }
             | ExprKind::MethodCall { .. }
+            | ExprKind::GenericMethodCall { .. }
             | ExprKind::Apply { .. }
             | ExprKind::Document { .. }
             | ExprKind::Console { .. }

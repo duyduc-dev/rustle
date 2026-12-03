@@ -94,6 +94,7 @@ impl Checker {
                 if let ExprKind::Call { .. }
                 | ExprKind::GenericCall { .. }
                 | ExprKind::MethodCall { .. }
+                | ExprKind::GenericMethodCall { .. }
                 | ExprKind::Apply { .. }
                 | ExprKind::Document { .. }
                 | ExprKind::Console { .. }

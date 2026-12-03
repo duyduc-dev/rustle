@@ -10,6 +10,7 @@ mod conditional;
 mod console;
 mod dispatch;
 mod document;
+mod generic_method_calls;
 mod json;
 mod math;
 mod named_calls;

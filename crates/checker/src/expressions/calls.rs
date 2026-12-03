@@ -24,6 +24,12 @@ impl Checker {
                 method,
                 args,
             } => self.method_call(expr.pos, object, method, args, None),
+            ExprKind::GenericMethodCall {
+                object,
+                method,
+                type_args,
+                args,
+            } => self.written_method_call(expr.pos, object, method, type_args, args, None),
             ExprKind::Console { method, args } => self.console(expr.pos, *method, args),
             ExprKind::Optional {
                 object,

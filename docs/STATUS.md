@@ -110,6 +110,7 @@ Last updated 2026-12-03.
 | M99 `JSON.parse` of unions (objects told apart by `kind`, and `number`/`string`/`boolean` unions) | done |
 | M100 `new Box(1)`: the types of a generic class are worked out from the arguments or the type wanted | done |
 | M101 generic methods (`map<U>(...)`): a copy of the method per set of types a call gives | done |
+| M102 explicit type arguments at method calls (`u.make<string>()`) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |

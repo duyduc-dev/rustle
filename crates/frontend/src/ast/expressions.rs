@@ -223,6 +223,13 @@ pub enum ExprKind {
         type_args: Vec<Type>,
         args: Vec<Expr>,
     },
+    /// `object.method<number>(args)`: a method call with its types written.
+    GenericMethodCall {
+        object: Box<Expr>,
+        method: String,
+        type_args: Vec<Type>,
+        args: Vec<Expr>,
+    },
 }
 
 /// One entry of an object literal.
