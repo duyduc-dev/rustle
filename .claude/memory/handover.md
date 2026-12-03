@@ -108,3 +108,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M110 (speed, array reads without a reader count: `Array::glance` in `rt-core/src/array/mod.rs`, BRIEF row has the measurements) done: `multiplyMatrices` is now faster than JS. Still slower than JS: `manyClosures` (3x), `walkList` and `buildTrees` (about 2x), `sumMixed`, `countWords`. Open: `T | null | undefined`, arrows that throw, `===` between dates.
 
 **Update** (2026-12-03): the author said "ok"; M111 was a measurement only (`manyClosures`: the closure's allocation is the cost, no cheap fix; BRIEF row). The slower-than-JS rows left (`manyClosures`, `walkList`, `buildTrees`, `sumMixed`, `countWords`) are all allocation costs. Timings on this WSL machine vary by 30% between runs: alternate variants and take several runs.
+
+**Update** (2026-12-03): the author said "okay"; M112 (`===` between dates) done; `Date` is as complete as planned (not: `toJSON`, locale options). Open: `T | null | undefined`, arrows that throw, constraints on classes and interfaces, `async` (off until asked).

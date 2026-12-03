@@ -10,6 +10,13 @@ use wasm_bindgen::{JsCast, JsValue};
 #[derive(Clone)]
 pub struct Date(Rc<JsValue>);
 
+/// `a === b` on two dates: the very same date, not one of the same time.
+impl PartialEq for Date {
+    fn eq(&self, other: &Date) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 impl Date {
     fn build(args: &[JsValue]) -> Date {
         let constructor =

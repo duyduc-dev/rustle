@@ -62,8 +62,8 @@ fn what_dates_cannot_do_yet() {
             "expected `string`, found `number`",
         ),
         (
-            "const d = new Date(); const e = new Date(); const x = d === e;",
-            "cannot compare `Date` with `Date`",
+            "const d = new Date(); const x = d === 5;",
+            "cannot compare `Date` with `number`",
         ),
         (
             "const d = new Date(2020, \"1\");",
@@ -114,6 +114,10 @@ fn dates_are_accepted() {
          function g(a: Date, e: Ev, m: Map<string, Date>): string { \
            console.log(a); console.log(\"at\", a, [a], e, m); \
            return JSON.stringify(a) + JSON.stringify(e); }",
+    );
+    expect_accepted(
+        "function f(a: Date, b: Date, list: Date[]): boolean { \
+           return a === b || a !== b || list[0] === a || (a === b) === (b !== a); }",
     );
     expect_accepted(
         "function f(a: Date, b: Date): string { \

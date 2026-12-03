@@ -119,6 +119,7 @@ Last updated 2026-12-03.
 | M108 `Date` as text (`toString`, `toLocale...String`) and compared with `<` | done |
 | M109 printing a `Date` with `console.log` and `JSON.stringify` | done |
 | M110 faster array reads: no reader count on `get`, `with_item`, `length` (`multiplyMatrices` 2.8x slower than JS -> 1.7 to 2x faster) | done |
+| M112 `===` and `!==` between dates (identity) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |

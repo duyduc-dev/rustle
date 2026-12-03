@@ -889,7 +889,9 @@ text is JavaScript's own, also for an invalid date (`"Invalid Date"`). Two dates
 `<`, `<=`, `>` and `>=` by their time (`NaN`, so false, for an invalid one). `console.log(date)`
 prints it as the host does (`2023-11-14T22:13:20.123Z` in Node, `Invalid Date` for an invalid one),
 alone or inside arrays, objects and maps, and `JSON.stringify` gives its ISO text (`null` for an
-invalid date). Not yet: `===` between dates, `toJSON`, the options object of the locale methods.
+invalid date). `===` and `!==` between two dates ask if they are the same date, as in JS (two dates of the
+same time are not equal: compare `getTime()`). Not yet: `toJSON` (JS gives `null` for an invalid
+date, which its type does not say), the options object of the locale methods.
 An invalid date gives `NaN` from the getters; `toISOString` on it stops the program (JS throws).
 
 ### `JSON.parse`

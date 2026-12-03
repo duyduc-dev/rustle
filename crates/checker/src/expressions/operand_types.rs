@@ -19,7 +19,11 @@ impl Checker {
         let both_string = *a == Type::String && *b == Type::String;
         let both_boolean = *a == Type::Boolean && *b == Type::Boolean;
         // Objects and elements compare by identity, as in JS.
-        let same_object = a == b && matches!(a, Type::Object(_) | Type::Element | Type::Input);
+        let same_object = a == b
+            && matches!(
+                a,
+                Type::Object(_) | Type::Element | Type::Input | Type::Date
+            );
         let both_numeric = is_numeric(a) && is_numeric(b);
         let needs = match op {
             And | Or if !both_boolean => Some("`boolean` operands"),

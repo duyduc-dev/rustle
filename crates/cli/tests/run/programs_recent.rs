@@ -520,3 +520,12 @@ fn dates_print_match_js() {
         "tests/run/dates_print.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn dates_identity_match_js() {
+    compare_with_js(
+        "tests/run/dates_identity.ts",
+        "tests/run/dates_identity.cases.json",
+    );
+}

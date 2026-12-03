@@ -276,3 +276,8 @@ fn dates_text() {
 fn dates_print() {
     check("tests/run/dates_print.ts");
 }
+
+#[test]
+fn dates_identity() {
+    check("tests/run/dates_identity.ts");
+}

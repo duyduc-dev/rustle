@@ -89,7 +89,7 @@ impl Generator {
         // Comparing two strings or elements only reads them.
         let (left, right) = if matches!(
             left.ty,
-            Type::String | Type::Text(_) | Type::Element | Type::Input
+            Type::String | Type::Text(_) | Type::Element | Type::Input | Type::Date
         ) {
             (self.comparand(left), self.comparand(right))
         } else {
