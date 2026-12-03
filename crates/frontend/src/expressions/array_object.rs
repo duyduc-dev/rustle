@@ -83,6 +83,59 @@ impl Lowerer {
         })
     }
 
+    /// The length in `new Array(n)` or `Array(n)`, if that is what this is.
+    fn sized_array<'a, 'b>(&self, object: &'b Expression<'a>) -> Option<&'b [js::Argument<'a>]> {
+        let (callee, arguments) = match object {
+            Expression::NewExpression(node) => (&node.callee, &node.arguments),
+            Expression::CallExpression(node) if node.type_arguments.is_none() => {
+                (&node.callee, &node.arguments)
+            }
+            _ => return None,
+        };
+        let Expression::Identifier(id) = callee else {
+            return None;
+        };
+        (id.name == "Array" && self.collection_free("Array")).then_some(&arguments[..])
+    }
+
+    /// Is this `new Array(n)` or `Array(n)`, which `fill` is called on?
+    pub(crate) fn is_sized_array(&self, object: &Expression) -> bool {
+        self.sized_array(object).is_some()
+    }
+
+    /// `new Array(n).fill(value)`: the numbers from 0 to `n`, each made into the
+    /// value. JavaScript shares the one
+    /// value among all places, so only values that cannot tell are taken.
+    pub(crate) fn array_fill(
+        &mut self,
+        node: &js::CallExpression,
+        object: &Expression,
+    ) -> Lowered<ExprKind> {
+        let arguments = self.sized_array(object).expect("the caller checked");
+        match arguments {
+            [length] if !matches!(length, js::Argument::SpreadElement(_)) => {
+                self.fill_with(node, length)
+            }
+            _ => {
+                let message = "`new Array(...)` takes the length only: write `[1, 2]` for items";
+                Err(self.error(object.span(), message))
+            }
+        }
+    }
+
+    fn fill_with(&mut self, node: &js::CallExpression, length: &js::Argument) -> Lowered<ExprKind> {
+        let [value] = &node.arguments[..] else {
+            let message = "`fill` takes one value: a start and an end are not supported";
+            return Err(self.error(node.span, message));
+        };
+        let length = self.expression(length.to_expression())?;
+        let value = self.expression(value.to_expression())?;
+        Ok(ExprKind::NumberOp {
+            func: NumberFn::Filled,
+            args: vec![length, value],
+        })
+    }
+
     /// Does the file give `name` no meaning of its own here?
     fn collection_free(&self, name: &str) -> bool {
         self.find(name).is_none() && !self.has_value(name) && !self.has_type(name)

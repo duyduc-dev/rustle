@@ -48,6 +48,14 @@ impl Lowerer {
                 message: Box::new(message),
             });
         }
+        if name == "Array" && !self.has_type(name) && self.find(name).is_none() {
+            let message = if node.arguments.len() == 1 {
+                "`new Array(n)` makes an array of holes: write `new Array(n).fill(value)`"
+            } else {
+                "`new Array(...)` takes the length only: write `[1, 2]` for items"
+            };
+            return Err(self.error(node.span, message));
+        }
         if name == "Date" && !self.has_type(name) && self.find(name).is_none() {
             return self.new_date(node);
         }

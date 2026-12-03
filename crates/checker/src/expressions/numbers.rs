@@ -23,6 +23,7 @@ impl Checker {
         let (required, most) = match func {
             MaxSafeInteger | MinSafeInteger | Epsilon => (0, 0),
             ParseInt => (1, 2),
+            Filled => (2, 2),
             FromCharCode => (0, usize::MAX),
             _ => (1, 1),
         };
@@ -34,6 +35,9 @@ impl Checker {
             let length = self.expect(&args[0], &Type::Number)?;
             let ty = Type::Array(Box::new(Type::I32), ast::Access::Full);
             return Some(number_op(ty, Range, vec![length]));
+        }
+        if func == Filled {
+            return self.filled_array(&args[0], &args[1]);
         }
         // Every argument is checked before giving up on any of them.
         let checked: Vec<Option<typed::Expr>> = args
@@ -52,6 +56,28 @@ impl Checker {
             _ => Type::Number,
         };
         Some(number_op(ty, func, args))
+    }
+
+    /// `new Array(n).fill(value)`: `n` items that are all the value.
+    fn filled_array(&mut self, length: &ast::Expr, value: &ast::Expr) -> Option<typed::Expr> {
+        let length = self.expect(length, &Type::Number)?;
+        let held = self.value(value, None)?;
+        let item = match held.ty {
+            Type::Number | Type::I32 | Type::Boolean | Type::String => held.ty.clone(),
+            Type::Text(_) => Type::String,
+            ref other => {
+                let found = type_name(other);
+                let message = format!("`fill` cannot take `{found}`");
+                return self.fail_with_help(
+                    value.pos,
+                    message,
+                    "it takes a number, text or a boolean",
+                );
+            }
+        };
+        let held = self.convert(value, held, &item)?;
+        let ty = Type::Array(Box::new(item), ast::Access::Full);
+        Some(number_op(ty, NumberFn::Filled, vec![length, held]))
     }
 
     /// `Number(value)` on text, a boolean or a number.

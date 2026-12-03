@@ -140,6 +140,13 @@ impl Lowerer {
                 self.array_from(node, member.property.name.as_str())
             }
             Expression::StaticMemberExpression(member)
+                if !member.optional
+                    && member.property.name.as_str() == "fill"
+                    && self.is_sized_array(&member.object) =>
+            {
+                self.array_fill(node, &member.object)
+            }
+            Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_console(&member.object) =>
             {
                 self.console_call(member, &node.arguments)

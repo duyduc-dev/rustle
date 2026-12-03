@@ -366,3 +366,8 @@ fn number_radix() {
 fn number_precision() {
     check("tests/run/number_precision.ts");
 }
+
+#[test]
+fn array_fill() {
+    check("tests/run/array_fill.ts");
+}

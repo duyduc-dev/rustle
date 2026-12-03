@@ -14,3 +14,15 @@ impl Array<i32> {
         Array::from_vec((0..length as i32).collect())
     }
 }
+
+impl<T: Clone> Array<T> {
+    /// `new Array(n).fill(value)`. Stops for a length JS refuses.
+    #[track_caller]
+    pub fn filled(length: f64, value: T) -> Array<T> {
+        assert!(
+            length >= 0.0 && length.fract() == 0.0 && length <= f64::from(i32::MAX),
+            "new Array: invalid array length"
+        );
+        Array::from_vec(vec![value; length as usize])
+    }
+}

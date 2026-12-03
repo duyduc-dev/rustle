@@ -1362,6 +1362,19 @@ greet(__default0());  // a call inside the file that leaves the argument out
   accepts it.
 - Not supported: defaults of arrow functions.
 
+## `new Array(n).fill(value)`
+
+```ts
+const counts: number[] = new Array(10).fill(0);
+```
+
+Also `Array(n).fill(value)` and `new Array<number>(n).fill(0)`. The value must be a
+number, a text or a boolean: JavaScript puts the one value in every place, so an object
+or array would be shared, and tsrs would copy it differently. For those, write
+`Array.from({ length: n }, () => ...)`. A length that is not a whole number from 0 up
+stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
+is an error.
+
 ## `Array.from({ length: n }, ...)`
 
 ```ts

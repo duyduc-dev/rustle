@@ -21,6 +21,8 @@ pub enum NumberFn {
     /// `value.toExponential(digits)` and `value.toPrecision(digits)`.
     ToExponential,
     ToPrecision,
+    /// `new Array(n).fill(value)`: the frontend makes it from the length and the value.
+    Filled,
     /// The whole numbers from 0 up to the argument, as a list: the frontend
     /// makes it for `Array.from({ length: n }, ...)`.
     Range,
@@ -85,6 +87,7 @@ impl NumberFn {
             ToRadix => "toString",
             ToExponential => "toExponential",
             ToPrecision => "toPrecision",
+            Filled => "fill",
             Range => "Array.from",
             FromCharCode => "String.fromCharCode",
         }

@@ -56,6 +56,14 @@ impl Generator {
                     self.whole(digits)
                 )
             }
+            (Filled, [length, value]) => {
+                self.need(Need::Array);
+                format!(
+                    "Array::filled({}, {})",
+                    self.whole(length),
+                    self.whole(value)
+                )
+            }
             (IsNaN, [value]) => format!("f64::is_nan({})", self.whole(value)),
             (IsFinite, [value]) => format!("f64::is_finite({})", self.whole(value)),
             (IsInteger, [value]) => {

@@ -691,3 +691,9 @@ fn number_precision_matches_js() {
         "tests/run/number_precision.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_fill_matches_js() {
+    compare_with_js("tests/run/array_fill.ts", "tests/run/array_fill.cases.json");
+}

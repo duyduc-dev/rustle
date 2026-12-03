@@ -114,3 +114,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: the run went on: M129 (`toString(radix)`).
 - 2026-12-03: after M129, said to note it and stop: the autonomous run is paused until they say continue.
 - 2026-12-04: said "ok" after the pause: M130 (`toPrecision`, `toExponential`).
+- 2026-12-04: said "ok": M131 (`new Array(n).fill(value)`).
