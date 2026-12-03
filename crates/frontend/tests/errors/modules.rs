@@ -280,3 +280,47 @@ fn braces_around_a_type_still_run_the_file() {
     assert_eq!(parsed.program.initializer.unwrap().body.len(), 1);
     assert!(parsed.program.unrun.is_none());
 }
+
+/// A library with enums, for the cases below.
+const ENUMS: &str = "export enum Color { Red, Green = 5 }
+export enum Dir { Up = \"UP\", Down = \"DOWN\" }
+enum Hidden { A }";
+
+fn read_enums(main: &str) -> Result<Parsed, String> {
+    read(&[("main.ts", main), ("enums.ts", ENUMS)])
+}
+
+#[test]
+fn takes_an_enum_another_file_exports() {
+    let main = "import { Color, Dir as Way } from \"./enums.ts\";
+import type { Color as Hue } from \"./enums.ts\";
+export function run(c: Color, h: Hue): number {
+  const w: Way = Way.Up;
+  const r: Record<Color, string> = { [Color.Red]: \"r\", [Color.Green]: \"g\" };
+  switch (c) { case Color.Red: return 1; default: return h === Color.Green ? 2 : 3; }
+}";
+    read_enums(main).unwrap();
+}
+
+#[test]
+fn an_enum_import_has_rules() {
+    for (main, message) in [
+        (
+            "import { Hidden } from \"./enums.ts\";",
+            "main.ts:1:10: error: `Hidden` is not exported by \"./enums.ts\"",
+        ),
+        (
+            "import type { Color } from \"./enums.ts\";\nfunction g(): void { const c = Color.Red; }",
+            "main.ts:2:32: error: `Color` was imported with `import type`, so it can only be used as a type",
+        ),
+        (
+            "import { Color } from \"./enums.ts\";\nfunction Color(): void {}",
+            "main.ts:1:10: error: `Color` is declared twice",
+        ),
+    ] {
+        let error = read_enums(main)
+            .err()
+            .unwrap_or_else(|| panic!("no error for {main}"));
+        assert_eq!(error, message, "{main}");
+    }
+}

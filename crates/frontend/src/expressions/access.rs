@@ -36,7 +36,7 @@ impl Lowerer {
         if node.optional && self.substitute(node.object.span()).is_none() {
             return Err(self.error(span, "optional chaining `?.` is not supported"));
         }
-        if let Some(name) = self.enum_object(&node.object) {
+        if let Some(name) = self.enum_value_object(&node.object)? {
             let declared = self.enum_declared(&name).expect("an enum that was found");
             if !declared
                 .members
@@ -82,7 +82,7 @@ impl Lowerer {
             return Err(self.error(node.span, "optional chaining `?.` is not supported"));
         }
         // `Color[value]`: the name of a numeric enum's member.
-        if let Some(name) = self.enum_object(&node.object) {
+        if let Some(name) = self.enum_value_object(&node.object)? {
             let declared = self.enum_declared(&name).expect("an enum that was found");
             if declared.text {
                 let message = "a string enum has no reverse lookup, as in `Dir[value]`";

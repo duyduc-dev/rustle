@@ -373,3 +373,12 @@ fn regexp_match_js() {
 fn dates_match_js() {
     compare_with_js("tests/run/dates.ts", "tests/run/dates.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn enums_across_files_match_js() {
+    compare_with_js(
+        "tests/run/enum_modules.ts",
+        "tests/run/enum_modules.cases.json",
+    );
+}

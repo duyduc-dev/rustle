@@ -134,6 +134,26 @@ impl Lowerer {
             .then(|| program_name.to_string())
     }
 
+    /// Like `enum_object`, for a place that uses the enum's members as values: an
+    /// enum imported with `import type` can only be used as a type.
+    pub(crate) fn enum_value_object(&self, expression: &Expression) -> Lowered<Option<String>> {
+        let Some(name) = self.enum_object(expression) else {
+            return Ok(None);
+        };
+        if let Expression::Identifier(id) = expression {
+            let written = id.name.as_str();
+            if self.file().type_only.contains(written) {
+                let message = format!(
+                    "`{written}` was imported with `import type`, so it can only be used as a type"
+                );
+                return Err(self
+                    .error(id.span, message)
+                    .with_help("remove `type` from its import"));
+            }
+        }
+        Ok(Some(name))
+    }
+
     /// The enum with this program name.
     pub(crate) fn enum_declared(&self, program_name: &str) -> Option<&EnumDecl> {
         self.enums

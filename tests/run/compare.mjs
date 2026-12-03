@@ -28,7 +28,7 @@
 
 import "../../types/tsrs-runtime.mjs";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -52,9 +52,10 @@ function transpiled(path) {
   const out = mkdtempSync(join(tmpdir(), "tsrs-tsc-"));
   execFileSync(
     "npx",
-    ["-p", "typescript", "tsc", "--ignoreConfig", "--target", "es2022", "--module", "es2022", "--outDir", out, resolve(path), resolve(dirname(fileURLToPath(import.meta.url)), "../../types/tsrs.d.ts")],
+    ["-p", "typescript", "tsc", "--ignoreConfig", "--target", "es2022", "--module", "es2022", "--rewriteRelativeImportExtensions", "--outDir", out, resolve(path), resolve(dirname(fileURLToPath(import.meta.url)), "../../types/tsrs.d.ts")],
     { stdio: "inherit" },
   );
+  writeFileSync(join(out, "package.json"), '{"type":"module"}');
   copyFileSync(join(out, `${name}.js`), join(out, `${name}.mjs`));
   return join(out, `${name}.mjs`);
 }

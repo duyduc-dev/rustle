@@ -25,6 +25,10 @@ impl Generator {
             | Type::Input
             | Type::KeyboardEvent
             | Type::SubmitEvent => format!("{}.clone()", rust_name(name)),
+            // A text enum is a `Str`; a numeric one is an `i32`.
+            Type::Enum(of) if self.enums.get(of).is_some_and(|declared| declared.text) => {
+                format!("{}.clone()", rust_name(name))
+            }
             Type::Union(_) | Type::Tagged(_) if !is_copy(ty) => {
                 format!("{}.clone()", rust_name(name))
             }

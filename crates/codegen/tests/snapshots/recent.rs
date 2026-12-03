@@ -191,3 +191,8 @@ fn regexp() {
 fn dates() {
     check("tests/run/dates.ts");
 }
+
+#[test]
+fn enums_across_files() {
+    check("tests/run/enum_modules.ts");
+}

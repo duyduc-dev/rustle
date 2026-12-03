@@ -2792,8 +2792,10 @@ plain number, and Rust sees an `i32` (or a string for a text enum). As in TypeSc
 **Differences from TypeScript.** A plain `number` is not assignable to an enum type here
 (`const c: Color = n` is an error, where `tsc` accepts it for a numeric enum): an enum could
 then hold a value that is no member, and `Color[c]` and `switch` would no longer be complete.
-Make a member with `Color.Green`. Also not yet: `export enum` and importing one (an
-error that says so), computed members (`A = f()`), the enum as an object
+Make a member with `Color.Green`. A file other than the one being built may
+`export enum` and another may `import { Color }` it (or `import type`, which allows the type
+only, as for a class); the file being built cannot export one to JavaScript yet. Also not yet:
+computed members (`A = f()`), the enum as an object
 (`Object.keys(Color)`, `typeof Color`), and `declare enum`.
 
 **As the key of a `Record`.** `Record<Color, string>` has one key for the value of each

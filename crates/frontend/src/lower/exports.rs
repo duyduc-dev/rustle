@@ -30,10 +30,19 @@ impl Lowerer {
                 self.file_mut().exported_types.insert(name);
                 found.types.push(TypeSource::Alias(node));
             }
+            // An enum is a value in JavaScript, so another file may import it
+            // by name; the file being built still cannot export one.
+            js::Declaration::TSEnumDeclaration(node) if !entry => {
+                self.declare_enum(node)?;
+                let name = node.id.name.to_string();
+                let file = self.file_mut();
+                file.exported_values.insert(name.clone());
+                file.exported_types.insert(name);
+            }
             js::Declaration::TSEnumDeclaration(node) => {
                 return Err(self
                     .error(node.span, "an enum cannot be exported to JavaScript yet")
-                    .with_help("remove `export`: other files cannot use it yet"));
+                    .with_help("remove `export`, and export functions that use the enum"));
             }
             js::Declaration::ClassDeclaration(node) if entry => {
                 return Err(self
