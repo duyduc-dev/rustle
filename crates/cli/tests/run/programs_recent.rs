@@ -382,3 +382,12 @@ fn enums_across_files_match_js() {
         "tests/run/enum_modules.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn abstract_classes_match_js() {
+    compare_with_js(
+        "tests/run/abstract_classes.ts",
+        "tests/run/abstract_classes.cases.json",
+    );
+}

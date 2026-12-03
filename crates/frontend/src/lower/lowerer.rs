@@ -28,6 +28,15 @@ pub(crate) struct Binding {
     pub(crate) initialized: bool,
 }
 
+/// A method that an abstract class declares and its subclasses must write.
+#[derive(Clone)]
+pub(crate) struct AbstractMember {
+    /// The class that declares it, by its name in the program.
+    pub(crate) origin: String,
+    /// Its signature, with no body.
+    pub(crate) method: crate::ast::Method,
+}
+
 pub(crate) struct Lowerer {
     /// What each file knows about the names at the top level.
     pub(crate) files: Vec<FileScope>,
@@ -75,6 +84,16 @@ pub(crate) struct Lowerer {
     /// The classes that others extend. Each is an interface, with a class of the
     /// same name behind `__`.
     pub(crate) bases: HashSet<String>,
+    /// The abstract classes, by their names in the program. Each is also in `bases`.
+    pub(crate) abstract_classes: HashSet<String>,
+    /// What an abstract class (or one that extends it) still leaves to its
+    /// subclasses, by the class's name in the program.
+    pub(crate) abstract_members: HashMap<String, Vec<AbstractMember>>,
+    /// Classes that are only copied from and never made: the `__A` behind an
+    /// abstract class `A`.
+    pub(crate) hidden_classes: HashSet<String>,
+    /// Lowering an `abstract` method, which has no body.
+    pub(crate) lowering_abstract: bool,
     /// The classes lowered so far, with what they get from their base, by their
     /// name in the program: those that extend them copy from here.
     pub(crate) lowered_classes: HashMap<String, TypeDecl>,

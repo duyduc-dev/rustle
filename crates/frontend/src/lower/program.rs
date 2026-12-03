@@ -194,7 +194,8 @@ impl Lowerer {
         for (at, file) in found.into_iter().enumerate() {
             self.current = at;
             for source in &file.types {
-                types.extend(self.type_declaration(source)?);
+                let declared = self.type_declaration(source)?;
+                types.extend(declared.filter(|d| !self.hidden_classes.contains(&d.name)));
                 types.append(&mut self.extra_types);
             }
             for declared in file.functions {

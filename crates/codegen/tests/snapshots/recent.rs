@@ -196,3 +196,8 @@ fn dates() {
 fn enums_across_files() {
     check("tests/run/enum_modules.ts");
 }
+
+#[test]
+fn abstract_classes() {
+    check("tests/run/abstract_classes.ts");
+}

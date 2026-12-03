@@ -924,8 +924,16 @@ What differs from TypeScript, plainly:
   fields of the subclass have a value.
 - A class that others extend cannot have public getters or setters, or methods with default
   or rest parameters, yet; `console.log` of a value typed as one is refused as for any interface
-  that classes implement. A subclass of a generic class, a generic subclass, a base with
-  `static` members, and `abstract` are errors.
+  that classes implement. A subclass of a generic class, a generic subclass, and a base with
+  `static` members are errors.
+
+**`abstract` classes.** `abstract class Shape { abstract area(): number; describe(): string {
+return "" + this.area(); } }` is a base that cannot be made (`new Shape()` is an error) and
+whose `abstract` methods every non-abstract subclass must write, with the same types; an
+abstract class may extend another and leave some of them to its own subclasses, as in TS. It is
+an interface in Rust like any base (`trait Shape`), so `Shape[]` and `Shape | null` work; the
+class itself is not written out, because its methods are only ever the copies its subclasses
+get. Not yet: `abstract` properties, getters and setters (errors that say so).
 
 ## Destructuring
 
@@ -1885,7 +1893,7 @@ An interface becomes the same kind of struct, without the functions.
   declares the fields `x` and `y` and starts the constructor with `this.x = x;
   this.y = y;`, as TS does. A default value works (`private w: number = 1`). Node's
   type stripping refuses this syntax, so the tests compare with what `tsc` makes.
-- Not yet: `abstract` classes, `static` members in a class that others extend, and
+- Not yet: `static` members in a class that others extend, and
   classes that are generic and extend (see Inheritance).
 - Some type names are taken, such as `Str`, `Rc` and `u8`.
 

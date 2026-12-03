@@ -10,6 +10,7 @@ use crate::ast::StmtKind;
 use crate::ast::Type;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
+use crate::lower::AbstractMember;
 use crate::lower::FunctionKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
@@ -60,8 +61,6 @@ impl Lowerer {
     pub(crate) fn class(&mut self, node: &js::Class) -> Lowered<TypeDecl> {
         let unsupported = if !node.decorators.is_empty() {
             Some("decorators are not supported")
-        } else if node.r#abstract {
-            Some("abstract classes are not supported")
         } else if node.declare {
             Some("`declare` is not supported")
         } else {
@@ -114,8 +113,37 @@ impl Lowerer {
         let mut names = HashSet::new();
         // The names with a getter or a setter, which may have one of each.
         let mut accessors = HashSet::new();
+        let mut own_abstract: Vec<AbstractMember> = Vec::new();
         for element in &node.body.body {
             match element {
+                ClassElement::PropertyDefinition(property)
+                    if property.r#type
+                        == js::PropertyDefinitionType::TSAbstractPropertyDefinition =>
+                {
+                    return Err(
+                        self.error(property.span, "abstract properties are not supported yet")
+                    );
+                }
+                ClassElement::MethodDefinition(method)
+                    if method.r#type == js::MethodDefinitionType::TSAbstractMethodDefinition =>
+                {
+                    let message = if !node.r#abstract {
+                        Some("abstract methods can only appear within an abstract class")
+                    } else if method.kind != js::MethodDefinitionKind::Method {
+                        Some("abstract getters and setters are not supported yet")
+                    } else {
+                        None
+                    };
+                    if let Some(message) = message {
+                        return Err(self.error(method.span, message));
+                    }
+                    self.check_member_modifiers(method, extends)?;
+                    let name = self.member_name(&method.key, &mut names)?;
+                    own_abstract.push(AbstractMember {
+                        origin: written.clone(),
+                        method: self.abstract_method(method, name)?,
+                    });
+                }
                 // Dealt with apart: see `declare_statics`.
                 ClassElement::PropertyDefinition(property) if property.r#static => {}
                 ClassElement::MethodDefinition(method) if method.r#static => {}
@@ -195,6 +223,14 @@ impl Lowerer {
             self.extend(node, &mut class, parent, &name)?;
         }
         self.base_of_current = None;
+        self.leave_abstract(
+            node,
+            &mut class,
+            parent.as_deref(),
+            own_abstract,
+            &written,
+            &name,
+        )?;
         self.ctor_ids.entry(class_name.clone()).or_insert_with(|| 0);
         let ids = self.ctor_ids[&class_name];
         self.ctor_ids.insert(written.clone(), ids);

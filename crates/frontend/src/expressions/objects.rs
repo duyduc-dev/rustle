@@ -94,6 +94,11 @@ impl Lowerer {
             }
             // A class that others extend: the class is behind its interface.
             Some((class, TypeKind::Interface)) if self.bases.contains(&class) => {
+                if self.abstract_classes.contains(&class) {
+                    let message =
+                        format!("cannot create an instance of the abstract class `{name}`");
+                    return Err(self.error(callee.span, message));
+                }
                 Ok(ExprKind::New {
                     class: format!("__{class}"),
                     type_args: Vec::new(),

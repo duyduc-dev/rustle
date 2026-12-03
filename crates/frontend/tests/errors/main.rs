@@ -1,5 +1,6 @@
 //! Source that must be rejected, with the position and message we report.
 
+mod abstract_classes;
 mod const_functions;
 mod declarations;
 mod enums;

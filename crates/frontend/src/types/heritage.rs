@@ -12,10 +12,16 @@ impl Lowerer {
     pub(crate) fn register_heritage(&mut self, classes: &[&js::Class]) -> Lowered<()> {
         let mut found = Vec::new();
         for class in classes {
+            let id = class.id.as_ref().expect("checked when registered");
+            // An abstract class is always seen through its interface.
+            if class.r#abstract {
+                let own = self.own_name(id.name.as_str());
+                self.abstract_classes.insert(own.clone());
+                self.bases.insert(own);
+            }
             let Some(heritage) = &class.heritage else {
                 continue;
             };
-            let id = class.id.as_ref().expect("checked when registered");
             let child = self.own_name(id.name.as_str());
             if class.type_parameters.is_some() {
                 return Err(self.error(class.span, "a generic class cannot extend yet"));

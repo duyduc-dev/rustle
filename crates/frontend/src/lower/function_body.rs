@@ -22,6 +22,8 @@ pub(crate) enum Body<'a, 'b> {
     Block(&'b js::FunctionBody<'a>),
     /// `=> expression`
     Value(&'b js::Expression<'a>),
+    /// An `abstract` method: only its signature is written.
+    Absent,
 }
 
 impl<'a, 'b> Body<'a, 'b> {
@@ -94,6 +96,7 @@ impl Lowerer {
                     self.statement(statement, statements)?;
                 }
             }
+            Body::Absent => {}
             // `=> expression` returns it, or just does it if nothing is returned.
             Body::Value(expression)
                 if return_type == Some(&Type::Void)

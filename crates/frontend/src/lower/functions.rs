@@ -54,8 +54,12 @@ impl Lowerer {
             self.type_params = own;
         }
         let pos = self.position(node.id.as_ref().map_or(node.span, |id| id.span));
-        let Some(body) = &node.body else {
-            return Err(self.error(node.span, format!("function `{name}` needs a body")));
+        let body = match &node.body {
+            Some(body) => Body::Block(body),
+            None if self.lowering_abstract => Body::Absent,
+            None => {
+                return Err(self.error(node.span, format!("function `{name}` needs a body")));
+            }
         };
         let return_type = match &node.return_type {
             // TS does not allow an annotation on a setter or a constructor.
@@ -77,7 +81,7 @@ impl Lowerer {
             return_type,
         };
         self.in_class = kind != FunctionKind::Plain;
-        let function = self.finish_function(head, &node.params, Body::Block(body));
+        let function = self.finish_function(head, &node.params, body);
         self.type_params = outer;
         self.in_class = false;
         function
