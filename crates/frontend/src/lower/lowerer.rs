@@ -37,6 +37,21 @@ pub(crate) struct AbstractMember {
     pub(crate) method: crate::ast::Method,
 }
 
+/// A property that an abstract class declares and its subclasses must have.
+#[derive(Clone)]
+pub(crate) struct AbstractField {
+    /// The class that declares it, by its name in the program.
+    pub(crate) origin: String,
+    pub(crate) field: crate::ast::Field,
+}
+
+/// What a class declares `abstract`.
+#[derive(Clone, Default)]
+pub(crate) struct AbstractDeclared {
+    pub(crate) methods: Vec<AbstractMember>,
+    pub(crate) fields: Vec<AbstractField>,
+}
+
 pub(crate) struct Lowerer {
     /// What each file knows about the names at the top level.
     pub(crate) files: Vec<FileScope>,
@@ -88,7 +103,7 @@ pub(crate) struct Lowerer {
     pub(crate) abstract_classes: HashSet<String>,
     /// What an abstract class (or one that extends it) still leaves to its
     /// subclasses, by the class's name in the program.
-    pub(crate) abstract_members: HashMap<String, Vec<AbstractMember>>,
+    pub(crate) abstract_members: HashMap<String, AbstractDeclared>,
     /// Classes that are only copied from and never made: the `__A` behind an
     /// abstract class `A`.
     pub(crate) hidden_classes: HashSet<String>,

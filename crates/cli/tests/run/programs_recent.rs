@@ -424,3 +424,12 @@ fn date_statics_match_js() {
         "tests/run/date_statics.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn abstract_properties_match_js() {
+    compare_with_js(
+        "tests/run/abstract_properties.ts",
+        "tests/run/abstract_properties.cases.json",
+    );
+}

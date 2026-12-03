@@ -6,6 +6,26 @@ use tsrs_frontend::parse;
 const SHAPE: &str =
     "abstract class A { abstract f(): number; g(): number { return this.f() + 1; } }";
 
+const PROPS: &str = "abstract class A { abstract x: number; get(): number { return this.x; } }";
+
+#[test]
+fn accepts_abstract_properties() {
+    for source in [
+        format!("{PROPS} class B extends A {{ x: number = 1; }}"),
+        // Given by the constructor.
+        format!(
+            "{PROPS} class B extends A {{ x: number; constructor() {{ super(); this.x = 2; }} }}"
+        ),
+        format!("{PROPS} function h(a: A): number {{ return a.x + a.get(); }}"),
+        format!(
+            "{PROPS} abstract class C extends A {{ abstract readonly y: string; }} \
+             class D extends C {{ x: number = 1; readonly y: string = \"\"; }}"
+        ),
+    ] {
+        parse("t.ts", &source).unwrap_or_else(|e| panic!("{e}\n{source}"));
+    }
+}
+
 #[test]
 fn accepts_abstract_classes() {
     for source in [
@@ -37,8 +57,20 @@ fn rejects_what_abstract_classes_forbid() {
             "class `D` does not implement the abstract member `f` of `A`",
         ),
         (
-            "abstract class A { abstract x: number; }".to_string(),
-            "abstract properties are not supported yet",
+            format!("{PROPS} class B extends A {{ }}"),
+            "class `B` does not implement the abstract member `x` of `A`",
+        ),
+        (
+            format!("{PROPS} class B extends A {{ x: string = \"\"; }}"),
+            "class `B` incorrectly extends `A`: property `x` is `string`, not `number`",
+        ),
+        (
+            format!("{PROPS} function f(): void {{ const a = new A(); }}"),
+            "cannot create an instance of the abstract class `A`",
+        ),
+        (
+            "class A { abstract x: number; }".to_string(),
+            "abstract properties can only appear within an abstract class",
         ),
         (
             "abstract class A { abstract get x(): number; }".to_string(),

@@ -951,7 +951,10 @@ whose `abstract` methods every non-abstract subclass must write, with the same t
 abstract class may extend another and leave some of them to its own subclasses, as in TS. It is
 an interface in Rust like any base (`trait Shape`), so `Shape[]` and `Shape | null` work; the
 class itself is not written out, because its methods are only ever the copies its subclasses
-get. Not yet: `abstract` properties, getters and setters (errors that say so).
+get.
+`abstract x: number;` (and `abstract readonly`) makes every non-abstract subclass declare a field
+`x` of the same type, with a value or in its constructor; `shape.x` then works through the
+interface. Not yet: abstract getters and setters (an error that says so).
 
 ## Destructuring
 

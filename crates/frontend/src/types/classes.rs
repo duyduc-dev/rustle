@@ -10,6 +10,8 @@ use crate::ast::StmtKind;
 use crate::ast::Type;
 use crate::ast::TypeDecl;
 use crate::ast::TypeKind;
+use crate::lower::AbstractDeclared;
+use crate::lower::AbstractField;
 use crate::lower::AbstractMember;
 use crate::lower::FunctionKind;
 use crate::lower::Lowered;
@@ -113,16 +115,24 @@ impl Lowerer {
         let mut names = HashSet::new();
         // The names with a getter or a setter, which may have one of each.
         let mut accessors = HashSet::new();
-        let mut own_abstract: Vec<AbstractMember> = Vec::new();
+        let mut own_abstract = AbstractDeclared::default();
         for element in &node.body.body {
             match element {
                 ClassElement::PropertyDefinition(property)
                     if property.r#type
                         == js::PropertyDefinitionType::TSAbstractPropertyDefinition =>
                 {
-                    return Err(
-                        self.error(property.span, "abstract properties are not supported yet")
-                    );
+                    if !node.r#abstract {
+                        let message =
+                            "abstract properties can only appear within an abstract class";
+                        return Err(self.error(property.span, message));
+                    }
+                    let name = self.member_name(&property.key, &mut names)?;
+                    let field = self.class_field(property, name, None, extends)?;
+                    own_abstract.fields.push(AbstractField {
+                        origin: written.clone(),
+                        field,
+                    });
                 }
                 ClassElement::MethodDefinition(method)
                     if method.r#type == js::MethodDefinitionType::TSAbstractMethodDefinition =>
@@ -139,7 +149,7 @@ impl Lowerer {
                     }
                     self.check_member_modifiers(method, extends)?;
                     let name = self.member_name(&method.key, &mut names)?;
-                    own_abstract.push(AbstractMember {
+                    own_abstract.methods.push(AbstractMember {
                         origin: written.clone(),
                         method: self.abstract_method(method, name)?,
                     });
@@ -228,8 +238,7 @@ impl Lowerer {
             &mut class,
             parent.as_deref(),
             own_abstract,
-            &written,
-            &name,
+            (&written, &name),
         )?;
         self.ctor_ids.entry(class_name.clone()).or_insert_with(|| 0);
         let ids = self.ctor_ids[&class_name];

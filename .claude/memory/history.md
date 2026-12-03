@@ -80,3 +80,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-03: said "ok" for M95 (`Date` setters).
 - 2026-12-03: said "ok" for M96 (`new Date(y, m, d, ...)`).
 - 2026-12-03: said "ok" for M97 (`Date.UTC`, `Date.parse`).
+- 2026-12-03: said "ok" for M98 (abstract properties).

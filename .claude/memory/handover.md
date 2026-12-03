@@ -80,3 +80,5 @@ one is fixed.
 **Update** (2026-12-03): the author said "ok"; M96 (`new Date(year, month, ...)`: `NewDateParts`, `Date::from_parts`) done. Next: `Date.UTC`/`Date.parse`, `JSON.parse` of unions, abstract properties.
 
 **Update** (2026-12-03): the author said "ok"; M97 (`Date.UTC`, `Date.parse`: `DateStatic`) done; `Date` is now complete except `toString`/locale formats, printing and `<` on dates. Next: `JSON.parse` of unions, abstract properties.
+
+**Update** (2026-12-03): the author said "ok"; M98 (abstract properties: `AbstractField`, `types/abstract_members.rs`) done. Open: abstract getters and setters, a getter satisfying an abstract property. Next: `JSON.parse` of unions, then re-check `docs/STATUS.md` "Next candidates".

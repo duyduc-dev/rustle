@@ -221,3 +221,8 @@ fn date_parts() {
 fn date_statics() {
     check("tests/run/date_statics.ts");
 }
+
+#[test]
+fn abstract_properties() {
+    check("tests/run/abstract_properties.ts");
+}

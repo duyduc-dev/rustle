@@ -106,6 +106,7 @@ Last updated 2026-12-03.
 | M95 `Date` setters (`setTime`, `setFullYear` ... `setMilliseconds` and the `setUTC...` forms) | done |
 | M96 `new Date(year, month, ...)` with two to seven numbers | done |
 | M97 `Date.UTC` and `Date.parse` | done |
+| M98 abstract properties (`abstract x: number;`) | done |
 | Benchmarks re-measured after M78 (2026-12-03): nothing moved beyond the spread of the machine; a build into an old `build/<name>/` now clears the runtime folders, which broke on files left by the refactor | done |
 | M78 an error that nothing catches reaches the JS caller of an export as an exception of the same class and message | done |
 | Next: the same for arrow functions (every callback type would carry a `Result`) and getters; a program with no `try` at all still stops | open |
