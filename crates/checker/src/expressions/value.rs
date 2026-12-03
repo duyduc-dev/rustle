@@ -152,6 +152,11 @@ impl Checker {
             ExprKind::EnumMember { name, member } => self.enum_member(name, member),
             ExprKind::EnumName { name, index } => self.enum_name(expr.pos, name, index),
             ExprKind::NewError { class, message } => self.new_error(class, message),
+            ExprKind::Effect {
+                effect,
+                read,
+                before,
+            } => self.effect_value(effect, read, *before),
             ExprKind::NewDate(arg) => self.new_date(expr.pos, arg.as_deref()),
             ExprKind::NewDateParts(parts) => self.new_date_parts(parts),
             ExprKind::DateStatic { name, args } => self.date_static(expr.pos, name, args),

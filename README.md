@@ -136,6 +136,7 @@ fn sumTo(n: f64) -> f64 {
 | `let` / `const` | `let mut` if reassigned, else `let` | Rust variables are immutable by default |
 | `===`, `!==` | `==`, `!=` | |
 | `i++` | `i += 1.0` | Rust has no `++` |
+| `a[i++]`, `x = y = 0` | `{ let __old = i; i += 1.0; __old }` | the same, as a value: see below |
 | `for (...)` | `{ init; while cond { body; update; } }` | Rust has no three-part `for` |
 | `continue` in `for` | `break 'body1` (leave a labeled block) | so the update still runs |
 | `while (true)`, `for (;;)` | `loop` | |
@@ -162,7 +163,7 @@ fn sumTo(n: f64) -> f64 {
   `++`/`--`, `if`/`else`, `switch` on a `kind`, a string or a [number](#switch-on-a-number), `while`, `do ... while`, `for`,
   `for ... of`, `break`, `continue`, `return`, [`throw`](#throw), blocks, calls.
 - Expressions: `+ - * / % **`, `& | ^ ~ << >> >>>`, `< <= > >=`, `=== !==`, `&& || !`, `??`, `? :`,
-  `null`, unary `-`, `typeof x === "..."`, arrow functions, calls to functions
+  `null`, unary `-`, `i++`/`--i`/`x = y` as [values](#assignments-as-values), `typeof x === "..."`, arrow functions, calls to functions
   declared or imported and to function values, `toI32(x)` and
   [`Math`](#math-and--).
 - `console.log` and the other [`console` methods](#console).
@@ -846,6 +847,21 @@ getter is not written, as in JS. Private fields are written, as in JS.
 - The second argument must be `null` (no replacer function or list) and the third a number
   (no text indent); with any other count the call is an error.
 - A value that contains itself stops the program, where JS throws a `TypeError`.
+
+### Assignments as values
+
+```ts
+total += values[i++];            // i is read, then increased
+const id = this.next++;          // the field is read, then increased
+a = b = 7;                       // b is assigned 7, and a gets the value
+while (i++ < 4) { ... }
+```
+
+`i++`, `i--`, `++i`, `--i`, `x = y` and `x += y` work as values on a variable, a global, or a
+field of a variable or of `this`. Each becomes a Rust block that does the assignment and then
+gives the value (`{ let __old = i; i += 1.0; __old }`), so the order is JavaScript's. Not
+supported as values: an element (`a[i]++`, `a[i] = v`) and a field of another expression
+(`f().n++`): the place would be evaluated twice. As statements they all work.
 
 ### Regular expressions
 

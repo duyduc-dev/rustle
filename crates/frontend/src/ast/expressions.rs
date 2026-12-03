@@ -8,6 +8,7 @@ use crate::ast::DomOp;
 use crate::ast::MathFn;
 use crate::ast::NumberFn;
 use crate::ast::Pos;
+use crate::ast::Stmt;
 use crate::ast::Type;
 use crate::ast::TypeTag;
 use crate::ast::UnaryOp;
@@ -187,6 +188,13 @@ pub enum ExprKind {
         /// them, or for a class that is not generic.
         type_args: Vec<Type>,
         args: Vec<Expr>,
+    },
+    /// `i++`, `--i`, `a = b` and the like used as a value: the `effect` is done, and the
+    /// value is what `read` gives before it (`i++`) or after it (the others).
+    Effect {
+        effect: Box<Stmt>,
+        read: Box<Expr>,
+        before: bool,
     },
     /// `object[index]`
     Index {

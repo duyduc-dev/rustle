@@ -24,6 +24,9 @@ impl Lowerer {
             Expression::NumericLiteral(node) => ExprKind::Number(node.value),
             Expression::BooleanLiteral(node) => ExprKind::Boolean(node.value),
             Expression::NullLiteral(_) => ExprKind::Null,
+            Expression::AssignmentExpression(_) | Expression::UpdateExpression(_) => {
+                self.effect_value(expression)?
+            }
             Expression::RegExpLiteral(node) => self.regexp_literal(node),
             Expression::StringLiteral(node) => {
                 ExprKind::String(node.value.encode_utf16().collect())

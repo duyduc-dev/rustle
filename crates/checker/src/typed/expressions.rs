@@ -11,6 +11,7 @@ use crate::typed::ListMethod;
 use crate::typed::MathFn;
 use crate::typed::NumberFn;
 use crate::typed::ObjectPart;
+use crate::typed::Stmt;
 use crate::typed::StringMethod;
 use crate::typed::Type;
 use crate::typed::UnaryOp;
@@ -66,6 +67,13 @@ pub enum ExprKind {
     NewRegExp {
         pattern: Box<Expr>,
         flags: Option<Box<Expr>>,
+    },
+    /// `i++`, `a = b` and the like used as a value: the `effect` is done, and the value
+    /// is what `read` gives, before the effect if `before`, and after it if not.
+    Effect {
+        effect: Box<Stmt>,
+        read: Box<Expr>,
+        before: bool,
     },
     /// `new Date()`, or with milliseconds (a `number`) or a text.
     NewDate(Option<Box<Expr>>),

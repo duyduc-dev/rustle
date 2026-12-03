@@ -7,6 +7,7 @@ mod collections;
 mod conditional;
 mod counters;
 mod dispatch;
+mod effects;
 mod groups;
 mod lent;
 mod lists;

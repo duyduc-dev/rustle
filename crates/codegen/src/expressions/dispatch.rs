@@ -100,6 +100,11 @@ impl Generator {
                     call
                 }
             }
+            ExprKind::Effect {
+                effect,
+                read,
+                before,
+            } => self.effect_text(effect, read, *before),
             ExprKind::NewDate(arg) => {
                 self.uses_date = true;
                 self.need(Need::JsRuntime);

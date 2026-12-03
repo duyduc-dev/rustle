@@ -131,10 +131,6 @@ fn rejects_unsupported_syntax() {
         "for (; n < 1; n ??= 1) {}",
         "`??=` cannot be written in the update of a `for`",
     );
-    expect_body_error(
-        "n = n++;",
-        "assignments, `++` and `--` can only be used as statements",
-    );
     expect_body_error("a: while (true) {}", "labels are not supported");
     expect_body_error(
         "function g(): void {}",

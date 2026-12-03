@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M118 `i++`, `--i`, `a = b` as values (`ExprKind::Effect`) | done |
 | M117 two missing-runtime bugs: a program that only reads `Date.now()` lacked `__rt`, and `Array.from({ length }, fn)` alone lacked `Array` | done |
 | M116 the loose `x == null` / `x != null` | done |
 | M115 constraints on classes and interfaces (`class Shelf<T extends Named>`) | done |

@@ -432,3 +432,20 @@ fn dates_have_rules() {
         expect_body_error(body, message);
     }
 }
+
+#[test]
+fn updates_as_values_have_rules() {
+    use super::expect_body_error;
+    for (body, message) in [
+        (
+            "const a = [1]; let i = 0; const x = a[i]++;",
+            "`++`, `--` and `=` used as a value need a variable, or a field written as `name.field` or `this.field`",
+        ),
+        (
+            "const x = ({ n: 1 }).n++;",
+            "`++`, `--` and `=` used as a value need a variable, or a field written as `name.field` or `this.field`",
+        ),
+    ] {
+        expect_body_error(body, message);
+    }
+}

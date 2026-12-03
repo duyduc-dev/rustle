@@ -90,6 +90,10 @@ impl Rewrite<'_> {
                 self.expr(then_value);
                 self.expr(else_value);
             }
+            ExprKind::Effect { effect, read, .. } => {
+                self.stmt(effect);
+                self.expr(read);
+            }
             ExprKind::Optional {
                 object,
                 id,

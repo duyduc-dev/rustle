@@ -580,3 +580,12 @@ fn needs_runtime_range_match_js() {
         "tests/run/needs_range.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn update_expressions_match_js() {
+    compare_with_js(
+        "tests/run/update_expressions.ts",
+        "tests/run/update_expressions.cases.json",
+    );
+}

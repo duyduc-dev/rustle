@@ -47,6 +47,7 @@ mod truthy;
 mod tuples;
 mod undefined;
 mod unions;
+mod update_expressions;
 mod weak_refs;
 
 use tsrs_checker::check;

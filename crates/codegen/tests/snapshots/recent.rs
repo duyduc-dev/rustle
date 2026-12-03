@@ -301,3 +301,8 @@ fn generic_type_bounds() {
 fn loose_null() {
     check("tests/run/loose_null.ts");
 }
+
+#[test]
+fn update_expressions() {
+    check("tests/run/update_expressions.ts");
+}
