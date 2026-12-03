@@ -8,7 +8,33 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 const HELP: &str = "a `Date` offers `getTime`, `getFullYear`, `getMonth`, `getDate`, `getDay`, \
      `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, their `getUTC...` forms, \
-     `getTimezoneOffset` and `toISOString`";
+     `getTimezoneOffset`, `toISOString`, `setTime`, and `setFullYear`, `setMonth`, `setDate`, \
+     `setHours`, `setMinutes`, `setSeconds`, `setMilliseconds` with their `setUTC...` forms";
+
+/// The setters, by what they set, with the most arguments each takes: `setHours(h, m, s, ms)`.
+const SETTERS: [(&str, usize); 7] = [
+    ("FullYear", 3),
+    ("Month", 2),
+    ("Date", 1),
+    ("Hours", 4),
+    ("Minutes", 3),
+    ("Seconds", 2),
+    ("Milliseconds", 1),
+];
+
+/// How many arguments a setter takes at most, if `name` is one.
+fn setter_arguments(name: &str) -> Option<usize> {
+    if name == "setTime" {
+        return Some(1);
+    }
+    let rest = name
+        .strip_prefix("setUTC")
+        .or_else(|| name.strip_prefix("set"))?;
+    SETTERS
+        .iter()
+        .find(|(part, _)| *part == rest)
+        .map(|(_, most)| *most)
+}
 
 /// Methods that give a `number`, besides the `get` and `getUTC` ones.
 const GETTERS: [&str; 8] = [
@@ -63,6 +89,21 @@ impl Checker {
         name: &str,
         args: &[ast::Expr],
     ) -> Option<typed::Expr> {
+        if let Some(most) = setter_arguments(name) {
+            self.argument_range(pos, name, args.len(), 1, most)?;
+            let mut checked = Vec::new();
+            for arg in args {
+                checked.push(self.expect(arg, &Type::Number)?);
+            }
+            return Some(typed::Expr {
+                ty: Type::Number,
+                kind: typed::ExprKind::DateSet {
+                    date: Box::new(object),
+                    name: name.to_string(),
+                    args: checked,
+                },
+            });
+        }
         let ty = match name {
             "toISOString" => Type::String,
             _ if is_getter(name) => Type::Number,

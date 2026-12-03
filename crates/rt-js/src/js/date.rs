@@ -48,6 +48,13 @@ impl Date {
         call(&self.0, name, &[]).as_f64().unwrap_or(f64::NAN)
     }
 
+    /// A setter, by its name in JavaScript: `setHours` and the like. Gives the new
+    /// time, which is `NaN` for an invalid date.
+    pub fn set(&self, name: &str, args: &[f64]) -> f64 {
+        let args: Vec<JsValue> = args.iter().map(|arg| JsValue::from_f64(*arg)).collect();
+        call(&self.0, name, &args).as_f64().unwrap_or(f64::NAN)
+    }
+
     /// `toISOString()`, which JavaScript refuses for an invalid date.
     pub fn iso_string(&self) -> Str {
         let text = call(&self.0, "toISOString", &[]);

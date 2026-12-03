@@ -400,3 +400,12 @@ fn instance_of_matches_js() {
         "tests/run/instance_of.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn date_setters_match_js() {
+    compare_with_js(
+        "tests/run/date_setters.ts",
+        "tests/run/date_setters.cases.json",
+    );
+}

@@ -73,6 +73,12 @@ pub enum ExprKind {
     DateNow,
     /// A getter of a date: `name` is the method of JavaScript, which gives a
     /// `number`, or a text for `toISOString`.
+    /// `date.setHours(h, m)` and the like: changes the date, and gives the new time.
+    DateSet {
+        date: Box<Expr>,
+        name: String,
+        args: Vec<Expr>,
+    },
     DateGet {
         date: Box<Expr>,
         name: String,

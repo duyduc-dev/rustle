@@ -100,6 +100,10 @@ impl Generator {
                 self.need(Need::JsRuntime);
                 "__js::Date::now()".to_string()
             }
+            ExprKind::DateSet { date, name, args } => {
+                let date = self.borrowed(date);
+                format!("{date}.set({name:?}, &[{}])", self.list(args))
+            }
             ExprKind::DateGet { date, name } => {
                 let date = self.borrowed(date);
                 if name == "toISOString" {

@@ -6,8 +6,28 @@ use super::{expect_accepted, expect_error};
 fn what_dates_cannot_do_yet() {
     for (body, message) in [
         (
-            "const d = new Date(); d.setFullYear(2000);",
-            "method `setFullYear` is not supported on `Date`",
+            "const d = new Date(); const t = d.toString();",
+            "method `toString` is not supported on `Date`",
+        ),
+        (
+            "const d = new Date(); d.setUTCDate();",
+            "`setUTCDate` expects 1 argument, found 0",
+        ),
+        (
+            "const d = new Date(); d.setHours(1, 2, 3, 4, 5);",
+            "`setHours` expects 1 to 4 arguments, found 5",
+        ),
+        (
+            "const d = new Date(); d.setMonth(\"1\");",
+            "expected `number`, found `string`",
+        ),
+        (
+            "const d = new Date(); d.setTime(new Date());",
+            "expected `number`, found `Date`",
+        ),
+        (
+            "const d = new Date(); const s: string = d.setDate(1);",
+            "expected `string`, found `number`",
         ),
         (
             "const d = new Date(); const x = d.year;",
@@ -37,6 +57,7 @@ fn dates_are_accepted() {
         "class E { at: Date; constructor(ms: number) { this.at = new Date(ms); } } \
          function f(d: Date, s: string, i: i32): number { \
            const a = new Date(); const b = new Date(s); const c = new Date(i); \
+           d.setFullYear(2000); d.setUTCMonth(i, 1); d.setHours(1, 2, 3, 4); a.setTime(d.setSeconds(5));
            return Date.now() + d.getTime() + a.getFullYear() + b.getUTCDay() + c.getMonth() \
              + d.toISOString().length; }",
     );

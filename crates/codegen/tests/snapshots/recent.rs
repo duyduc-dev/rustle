@@ -206,3 +206,8 @@ fn abstract_classes() {
 fn instance_of() {
     check("tests/run/instance_of.ts");
 }
+
+#[test]
+fn date_setters() {
+    check("tests/run/date_setters.ts");
+}

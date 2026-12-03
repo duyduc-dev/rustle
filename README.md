@@ -844,12 +844,17 @@ shares the same `lastIndex`. Differences: a group that took no part in `match` i
 const now = Date.now();                       // number, milliseconds
 const d = new Date(1700000000123);            // or new Date(), new Date("2024-02-29T12:34:56Z")
 d.getTime();  d.getFullYear();  d.getUTCMonth();  d.getDay();  d.toISOString();
+d.setUTCDate(d.getUTCDate() + 30);            // rolls over into the next month, as in JS
 ```
 
 The host's own `Date` does the work, so parsing, time zones and calendar rules are JavaScript's.
 A `Date` is a reference, as in JS. Offered: `getTime`, `valueOf`, `getFullYear`, `getMonth`,
 `getDate`, `getDay`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, their `getUTC...`
-forms, `getTimezoneOffset`, `toISOString`. Not yet: setters (`setDate`...), `new Date(y, m, d)`,
+forms, `getTimezoneOffset`, `toISOString`, and the setters: `setTime`, `setFullYear(y, m?, d?)`,
+`setMonth(m, d?)`, `setDate`, `setHours(h, m?, s?, ms?)`, `setMinutes`, `setSeconds`,
+`setMilliseconds` and their `setUTC...` forms. A setter changes the date (a reference, so every
+name for it sees that) and gives the new time, `NaN` for an invalid date; every argument is a
+`number`. Not yet: `new Date(y, m, d)`,
 `toString` and the locale formats, `Date.parse`/`Date.UTC`, printing a `Date`, comparing with `<`.
 An invalid date gives `NaN` from the getters; `toISOString` on it stops the program (JS throws).
 
