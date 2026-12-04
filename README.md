@@ -1400,6 +1400,12 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Patterns inside patterns
+
+`const { at: { x, y }, size: { w: width } } = shape`, `const [[a, b], c] = rows` and the same in a parameter
+(`function area({ size: { w, h } }: Shape)`) take each name from the part it names. A pattern inside a
+pattern cannot have a default value (`{ p: { x } = d }`): give the names defaults instead.
+
 ## Computed keys
 
 `{ [key]: value }` works where a `Record` is wanted: `const counts: Record<string, number> = { [word]: 1 }`.

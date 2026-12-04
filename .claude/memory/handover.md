@@ -225,3 +225,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a sixth probe (50 snippets) found gaps, most common first: a local function that calls itself (nested `function g` or `const g = (...) => ... g(...)`: needs lambda lifting of captured variables, or a cell with a cycle), computed keys `{ [k]: 1 }`, nested destructuring `{ p: { x } }`, number-literal unions `1 | 2 | 3`, `A & B`, `typeof x` types, overloads, `in` on a plain interface. M164 (`toSorted`, `toReversed`) done.
 
 **Update** (2026-12-05): the author said "ok"; M165 (computed keys in a `Record` literal: `Property::computed`, `record_literal`) done. Next from the sixth probe: nested destructuring `{ p: { x } }`, number-literal unions, `A & B`, `typeof x` types, overloads, self-recursive local functions (design needed).
+
+**Update** (2026-12-05): the author said "ok"; M166 (nested destructuring: `bound_names` recursive, `part` in `statements/pattern_parts.rs`) done. Next from the sixth probe: number-literal unions `1 | 2 | 3`, `A & B`, `typeof x` types, overloads, self-recursive local functions (design needed).

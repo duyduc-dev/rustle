@@ -109,7 +109,12 @@ impl Lowerer {
                 };
                 (id, Expr { pos, kind })
             }
-            other => return Err(self.error(other.span(), nested)),
+            // A pattern inside a pattern takes its parts from the value, which is
+            // a chain of reads of the source.
+            BindingPattern::ObjectPattern(object) => {
+                return self.properties_of(object, &value, out);
+            }
+            BindingPattern::ArrayPattern(array) => return self.items_of(array, &value, out),
         };
         let name = id.name.as_str();
         self.mark_initialized(name);

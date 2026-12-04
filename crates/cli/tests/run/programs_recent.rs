@@ -1003,3 +1003,12 @@ fn computed_keys_matches_js() {
         "tests/run/computed_keys.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nested_destructuring_matches_js() {
+    compare_with_js(
+        "tests/run/nested_destructuring.ts",
+        "tests/run/nested_destructuring.cases.json",
+    );
+}

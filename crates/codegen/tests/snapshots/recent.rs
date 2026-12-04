@@ -556,3 +556,8 @@ fn to_sorted() {
 fn computed_keys() {
     check("tests/run/computed_keys.ts");
 }
+
+#[test]
+fn nested_destructuring() {
+    check("tests/run/nested_destructuring.ts");
+}

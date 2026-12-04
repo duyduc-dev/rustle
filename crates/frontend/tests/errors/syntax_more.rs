@@ -111,7 +111,7 @@ fn maps_and_sets_say_what_they_hold() {
 fn only_some_destructuring_is_supported() {
     for (body, message) in [
         (
-            "const [[x]]: number[][] = [];",
+            "const [[x] = []]: number[][] = [];",
             "nested patterns are not supported in a destructuring",
         ),
         (
@@ -119,7 +119,7 @@ fn only_some_destructuring_is_supported() {
             "`...rest` is not supported in an object pattern",
         ),
         (
-            "const { x: { y } }: number = n;",
+            "const { x: { y } = n }: number = n;",
             "nested patterns are not supported in a destructuring",
         ),
         (

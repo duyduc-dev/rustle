@@ -6,38 +6,39 @@ use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, BindingPattern};
 use oxc_span::GetSpan;
 
-/// The names a pattern declares, in order. Patterns that tsrs does not support
-/// declare none, and are rejected where they are lowered.
+/// The names a pattern declares, in order, also those of patterns inside it.
 pub(crate) fn bound_names<'a, 'b>(
     pattern: &'b BindingPattern<'a>,
 ) -> Vec<&'b js::BindingIdentifier<'a>> {
-    /// A name, perhaps with a default.
-    fn named<'a, 'b>(pattern: &'b BindingPattern<'a>) -> Option<&'b js::BindingIdentifier<'a>> {
+    fn collect<'a, 'b>(
+        pattern: &'b BindingPattern<'a>,
+        names: &mut Vec<&'b js::BindingIdentifier<'a>>,
+    ) {
         match pattern {
-            BindingPattern::BindingIdentifier(id) => Some(id),
-            BindingPattern::AssignmentPattern(node) => named(&node.left),
-            _ => None,
+            BindingPattern::BindingIdentifier(id) => names.push(id),
+            // A default only applies to a name; a pattern with one is rejected
+            // where it is lowered.
+            BindingPattern::AssignmentPattern(node) => {
+                if let BindingPattern::BindingIdentifier(id) = &node.left {
+                    names.push(id);
+                }
+            }
+            BindingPattern::ObjectPattern(object) => {
+                for property in &object.properties {
+                    collect(&property.value, names);
+                }
+            }
+            BindingPattern::ArrayPattern(array) => {
+                let rest = array.rest.as_ref().map(|rest| &rest.argument);
+                for element in array.elements.iter().flatten().chain(rest) {
+                    collect(element, names);
+                }
+            }
         }
     }
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => vec![&**id],
-        BindingPattern::ObjectPattern(object) => object
-            .properties
-            .iter()
-            .filter_map(|property| named(&property.value))
-            .collect(),
-        BindingPattern::ArrayPattern(array) => {
-            let rest = array.rest.as_ref().map(|rest| &rest.argument);
-            array
-                .elements
-                .iter()
-                .flatten()
-                .chain(rest)
-                .filter_map(named)
-                .collect()
-        }
-        BindingPattern::AssignmentPattern(_) => Vec::new(),
-    }
+    let mut names = Vec::new();
+    collect(pattern, &mut names);
+    names
 }
 
 impl Lowerer {

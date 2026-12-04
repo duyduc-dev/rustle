@@ -151,3 +151,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M163 (`never`).
 - 2026-12-05: said "ok": a sixth probe; M164 (`toSorted`, `toReversed`).
 - 2026-12-05: said "ok": M165 (computed keys in a Record literal).
+- 2026-12-05: said "ok": M166 (nested destructuring).

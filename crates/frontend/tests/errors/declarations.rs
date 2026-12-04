@@ -127,8 +127,8 @@ fn rejects_unsupported_type_declarations() {
 fn destructured_parameters_have_rules() {
     let plain = "nested patterns are not supported in a destructuring";
     for (source, message) in [
-        ("function f({ a: { b } }: P): void {}", plain),
-        ("function f([[a]]: number[][]): void {}", plain),
+        ("function f({ a: { b } = d }: P): void {}", plain),
+        ("function f([[a] = d]: number[][]): void {}", plain),
         (
             "function f({ a, ...rest }: P): void {}",
             "`...rest` is not supported in an object pattern",
