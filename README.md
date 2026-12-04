@@ -1548,6 +1548,15 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## Object literals with no type written
+
+`const o = { a: 1, b: { c: "x" } }`, `[{ id: 1 }, { id: 2 }]`, `console.log({ n })` and
+`JSON.stringify({ ok: true })` work without a type: the object has the shape of its fields, and objects with the
+same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above). Messages show it as
+`{ a: number; b: { c: string } }`. It is its own type, not a structural one: a literal does not fit a
+parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
+and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
+
 ## Names that only Rust uses
 
 `Result`, `Option`, `Box`, `Cell`, `Field`, `Str`, `Vec`, `Rc` and a few more are names of the generated Rust, not of

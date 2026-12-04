@@ -1,6 +1,7 @@
 //! Type errors that must be reported, and programs that must be accepted.
 
 mod accessors;
+mod anonymous_objects;
 mod array_fill;
 mod assertions;
 mod base_accessors;

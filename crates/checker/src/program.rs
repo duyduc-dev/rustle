@@ -29,6 +29,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         pending: Vec::new(),
         generic_types: program.generic_types.clone(),
         pending_types: Vec::new(),
+        literal_shapes: HashMap::new(),
+        shapes_written: Vec::new(),
         explicit_types: None,
         pending_methods: Vec::new(),
         method_copies: HashMap::new(),
@@ -142,7 +144,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         Ok(typed::Program {
             files: program.files.clone(),
             aliased: program.aliased.clone(),
-            renamed: with_copies(program, checker.generic_types.written()),
+            renamed: with_copies(program, &checker.all_written()),
             union_names: program.union_names.clone(),
             enums: program.enums.clone(),
             types,
@@ -159,7 +161,7 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             casts: checker.casts.into_iter().collect(),
         })
     } else {
-        let written = checker.generic_types.written().to_vec();
+        let written = checker.all_written();
         Err(placed(checker.errors, program, &written))
     }
 }
@@ -190,4 +192,14 @@ fn with_copies(program: &ast::Program, written: &[(String, String)]) -> ast::Ren
         renamed.add_member(made.clone(), as_written.clone(), String::new());
     }
     renamed
+}
+
+impl Checker {
+    /// The made-up names the checker gave, and how each is written: the copies of
+    /// generic types and the shapes of object literals.
+    fn all_written(&self) -> Vec<(String, String)> {
+        let mut all = self.generic_types.written().to_vec();
+        all.extend(self.shapes_written.iter().cloned());
+        all
+    }
 }

@@ -45,6 +45,11 @@ pub(crate) struct Checker {
     pub(crate) generic_types: ast::Generics,
     /// Copies of those made while checking, which are still to be checked.
     pub(crate) pending_types: Vec<ast::TypeDecl>,
+    /// The hidden interface of each shape of an object literal with no type
+    /// written (`objects/anonymous.rs`), by the fields as text.
+    pub(crate) literal_shapes: HashMap<String, String>,
+    /// Each of those and how it is written in a message: `{ a: number }`.
+    pub(crate) shapes_written: Vec<(String, String)>,
     /// The types of the variables at the top of the file.
     pub(crate) globals: HashMap<String, Type>,
     /// The id each top-level variable is narrowed by (see `narrow::is_global_id`).

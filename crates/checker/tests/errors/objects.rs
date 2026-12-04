@@ -28,7 +28,8 @@ fn object_literals_must_be_complete_and_exact() {
     );
     expect_object_error("p = { x: 1, id: n };", "expected `i32`, found `number`");
     expect_object_error("n = { x: 1 };", "expected `number`, found an object");
-    expect_object_error("n = { x: 1 }.x;", "cannot tell what type this object is");
+    // With no type wanted, a literal is its own shape: `.x` is a `number`.
+    expect_object_error("b = { x: 1 }.x;", "expected `Box1`, found `number`");
     expect_object_error(
         "b = { x: 1 };",
         "`Box1` is a class: create it with `new Box1(...)`",

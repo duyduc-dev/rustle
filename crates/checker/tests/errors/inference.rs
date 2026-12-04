@@ -78,8 +78,8 @@ fn some_values_do_not_say_their_type() {
             "cannot tell the element type of an empty array",
         ),
         (
-            "const x = { a: 1 };",
-            "cannot tell what type this object is",
+            "const x = { a: [] };",
+            "cannot tell the element type of an empty array",
         ),
         ("let x = 1; x = s;", "expected `number`, found `string`"),
         (

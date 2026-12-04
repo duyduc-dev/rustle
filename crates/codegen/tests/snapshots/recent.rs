@@ -621,3 +621,8 @@ fn bool_tags() {
 fn rust_names() {
     check("tests/run/rust_names.ts");
 }
+
+#[test]
+fn anonymous_objects() {
+    check("tests/run/anonymous_objects.ts");
+}

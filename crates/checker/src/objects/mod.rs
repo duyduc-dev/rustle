@@ -1,6 +1,7 @@
 //! Interfaces, classes and objects.
 
 mod accessors;
+mod anonymous;
 mod assign;
 mod construction;
 mod constructor;

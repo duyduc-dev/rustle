@@ -49,13 +49,7 @@ impl Checker {
                 let found = type_name(other);
                 return self.fail(pos, format!("expected `{found}`, found an object"));
             }
-            None => {
-                return self.fail_with_help(
-                    pos,
-                    "cannot tell what type this object is",
-                    "give it a type, such as `const point: Point = { ... }`",
-                );
-            }
+            None => return self.anonymous_literal(pos, properties),
         };
         if self.is_trait(&name) && properties.iter().any(|property| property.name == "...") {
             let message = "`...` cannot make an interface that is extended or implemented yet";
