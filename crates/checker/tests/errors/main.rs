@@ -52,6 +52,7 @@ mod structured_clone;
 mod text_narrowing;
 mod texts;
 mod throws;
+mod to_string_method;
 mod truthy;
 mod tuples;
 mod undefined;

@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M148 an object with `toString(): string` is text (`with_to_string`) | done |
 | M147 `class C<T> implements I<T>` (`TypeDecl::implements_applied`, `Generics::apply_links`) | done |
 | M146 `#private` names (`private_names.rs` rewrites the tree after parsing) | done |
 | M145 an interface that is only an index signature is a `Record` (second probe of 42 snippets) | done |

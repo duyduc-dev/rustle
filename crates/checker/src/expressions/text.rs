@@ -78,9 +78,28 @@ pub(crate) fn concat(parts: Vec<typed::Expr>) -> typed::Expr {
 }
 
 impl Checker {
+    /// An object whose class or interface declares `toString(): string` is the
+    /// text that gives, as in JS. Anything else is left as it is.
+    pub(crate) fn with_to_string(&mut self, pos: Pos, expr: typed::Expr) -> Option<typed::Expr> {
+        let Type::Object(name) = &expr.ty else {
+            return Some(expr);
+        };
+        let has_it = self.types.get(name).is_some_and(|info| {
+            info.methods.get("toString").is_some_and(|found| {
+                found.signature.params.is_empty() && found.signature.return_type == Type::String
+            })
+        });
+        if !has_it {
+            return Some(expr);
+        }
+        let owner = name.clone();
+        self.own_method_call(pos, expr, &owner, "toString", &[])
+    }
+
     /// An expression turned into a string.
     pub(crate) fn text(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
+        let checked = self.with_to_string(expr.pos, checked)?;
         let checked = self.enum_as_value(checked);
         if !has_text(&checked.ty) {
             return self.no_text(expr.pos, &checked.ty);
@@ -103,6 +122,7 @@ impl Checker {
     /// member has a text.
     pub(crate) fn in_template(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
+        let checked = self.with_to_string(expr.pos, checked)?;
         let checked = self.enum_as_value(checked);
         if !matches!(checked.ty, Type::Union(_)) && !has_text(&checked.ty) {
             return self.no_text(expr.pos, &checked.ty);

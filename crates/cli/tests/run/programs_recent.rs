@@ -841,3 +841,12 @@ fn generic_implements_matches_js() {
         "tests/run/generic_implements.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn to_string_method_matches_js() {
+    compare_with_js(
+        "tests/run/to_string_method.ts",
+        "tests/run/to_string_method.cases.json",
+    );
+}

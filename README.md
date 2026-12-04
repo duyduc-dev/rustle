@@ -804,6 +804,9 @@ costs one indirect call, as a virtual call does in other languages.
   the interface (`shape.name = "x"`); a method cannot be assigned.
   Optional properties, `...` in the literal, `console.log` of one and an object literal for a
   generic interface are not supported yet.
+- **`toString()`**: an object whose class or interface declares `toString(): string` (no
+  parameters) turns into the text it gives, in `${p}`, `"a" + p` and `String(p)`, as in JS. One
+  without it is still an error, where JS would give `"[object Object]"`.
 - A class may implement a **generic interface**: `class Memory<T> implements Repo<T>`, or
   `class Names implements Repo<string>`. Each copy of the interface (`Repo<number>`) is a trait of
   its own, and each copy of the class is told which ones it implements. A class that has not

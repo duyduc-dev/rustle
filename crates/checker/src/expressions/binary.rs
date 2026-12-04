@@ -123,7 +123,16 @@ impl Checker {
             return self.nullable_comparison(pos, op, left, right);
         }
 
-        // `+` with a string on either side joins text.
+        // `+` with a string on either side joins text, and an object with a
+        // `toString` is text.
+        let (left, right, a, b) = if op == Add && (a == Type::String || b == Type::String) {
+            let left = self.with_to_string(pos, left)?;
+            let right = self.with_to_string(pos, right)?;
+            let (a, b) = (left.ty.clone(), right.ty.clone());
+            (left, right, a, b)
+        } else {
+            (left, right, a, b)
+        };
         if op == Add && (a == Type::String || b == Type::String) {
             for ty in [&a, &b] {
                 if !has_text(ty) {

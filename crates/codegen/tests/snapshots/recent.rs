@@ -456,3 +456,8 @@ fn private_names() {
 fn generic_implements() {
     check("tests/run/generic_implements.ts");
 }
+
+#[test]
+fn to_string_method() {
+    check("tests/run/to_string_method.ts");
+}

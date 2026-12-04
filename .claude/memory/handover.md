@@ -185,3 +185,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M146 (`#private` names: `frontend/src/private_names.rs` rewrites the oxc tree after parsing; names become `_x`) done. Next from the second probe: `class C<T> implements I<T>`, object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.
 
 **Update** (2026-12-04): the author said "ok"; M147 (`class C<T> implements I<T>`: `implements_applied` in `ast/program.rs`, `ast/generics.rs` `apply_links`) done. Next from the second probe: object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.
+
+**Update** (2026-12-04): the author said "ok"; M148 (`toString()` makes an object text: `checker/expressions/text.rs` `with_to_string`) done. Object rest `{ a, ...rest }` needs the checker (types) and was put after. Next from the second probe: `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property, object rest.
