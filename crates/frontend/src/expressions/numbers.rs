@@ -71,13 +71,20 @@ impl Lowerer {
     }
 
     /// `Number.EPSILON` and the like.
-    pub(crate) fn number_constant(&self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
+    pub(crate) fn number_constant(
+        &mut self,
+        node: &js::StaticMemberExpression,
+    ) -> Lowered<ExprKind> {
         let name = node.property.name.as_str();
         let Some(func) = NumberFn::constant(name) else {
-            let message = match NumberFn::function(name) {
-                Some(_) => format!("`Number.{name}` can only be called"),
-                None => format!("`Number.{name}` is not supported"),
-            };
+            // `a.every(Number.isInteger)`: `(value) => Number.isInteger(value)`.
+            if let Some(func) = NumberFn::function(name) {
+                return self.value_arrow(node.span, |_, value| ExprKind::NumberOp {
+                    func,
+                    args: vec![value],
+                });
+            }
+            let message = format!("`Number.{name}` is not supported");
             return Err(self.error(node.span, message).with_help(MEMBERS));
         };
         Ok(ExprKind::NumberOp {

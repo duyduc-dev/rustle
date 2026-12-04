@@ -237,3 +237,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a seventh probe (53 snippets) passed all but a few; M170 (`Array.of`, `void x;`) done. Still rejected: `toSpliced`/`with` (need real list methods), `normalize`, `unknown`, `every(Number.isInteger)`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
 
 **Update** (2026-12-05): the author said "ok"; M171 (`with`, `toSpliced` as real list methods) done. Still rejected from the seventh probe: `normalize`, `unknown`, `every(Number.isInteger)`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
+
+**Update** (2026-12-05): the author said "ok"; M172 (`Math.floor`, `Number.isInteger` as function values: `value_arrow`) done. Still rejected from the seventh probe: `normalize`, `unknown`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.

@@ -586,3 +586,8 @@ fn array_of_void() {
 fn list_with() {
     check("tests/run/list_with.ts");
 }
+
+#[test]
+fn static_values() {
+    check("tests/run/static_values.ts");
+}

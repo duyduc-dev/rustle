@@ -45,10 +45,6 @@ fn only_part_of_number_is_supported() {
             "n = Number.EPSILON();",
             "`Number.EPSILON` is a number, not a function",
         ),
-        (
-            "const f: number = Number.isNaN;",
-            "`Number.isNaN` can only be called",
-        ),
     ] {
         expect_body_error(body, message);
     }
@@ -88,10 +84,6 @@ fn only_part_of_math_is_supported() {
         ),
         ("n = Math.MAX_VALUE;", "`Math.MAX_VALUE` is not supported"),
         ("n = Math.PI();", "`Math.PI` is a number, not a function"),
-        (
-            "const f: number = Math.floor;",
-            "`Math.floor` can only be called",
-        ),
         (
             "const m: number = Math;",
             "`Math` cannot be used as a value",

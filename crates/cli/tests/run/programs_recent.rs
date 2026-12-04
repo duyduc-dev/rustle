@@ -1054,3 +1054,12 @@ fn array_of_void_matches_js() {
 fn list_with_matches_js() {
     compare_with_js("tests/run/list_with.ts", "tests/run/list_with.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn static_values_match_js() {
+    compare_with_js(
+        "tests/run/static_values.ts",
+        "tests/run/static_values.cases.json",
+    );
+}

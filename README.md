@@ -1548,6 +1548,12 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## `Math` and `Number` functions as values
+
+`a.map(Math.floor)`, `a.every(Number.isInteger)` and `a.map(Number.parseFloat)` work: the function is made into
+`(value) => Math.floor(value)`, which takes its types from where it is used. It is for functions of one
+argument; `Math.max` and the like, which take several, are rejected by the count, as in `a.map((x) => Math.max(x))`.
+
 ## `with` and `toSpliced`
 
 `a.with(i, v)` is a copy of `a` with one item replaced, and `a.toSpliced(start, count, ...items)` a copy with

@@ -55,13 +55,17 @@ impl Lowerer {
     }
 
     /// `Math.PI` and the like.
-    pub(crate) fn math_constant(&self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
+    pub(crate) fn math_constant(&mut self, node: &js::StaticMemberExpression) -> Lowered<ExprKind> {
         let name = node.property.name.as_str();
         let Some(func) = MathFn::constant(name) else {
-            let message = match MathFn::function(name) {
-                Some(_) => format!("`Math.{name}` can only be called"),
-                None => format!("`Math.{name}` is not supported"),
-            };
+            // `a.map(Math.floor)`: `(value) => Math.floor(value)`.
+            if let Some(func) = MathFn::function(name) {
+                return self.value_arrow(node.span, |_, value| ExprKind::Math {
+                    func,
+                    args: vec![value],
+                });
+            }
+            let message = format!("`Math.{name}` is not supported");
             return Err(self.error(node.span, message).with_help(FUNCTIONS));
         };
         Ok(ExprKind::Math {

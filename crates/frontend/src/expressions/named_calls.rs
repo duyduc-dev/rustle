@@ -101,21 +101,8 @@ impl Lowerer {
         if own || !matches!(name, "Number" | "String" | "Boolean") {
             return Ok(None);
         }
-        let pos = self.position(span);
-        let id = self.arrow_count;
-        self.arrow_count += 1;
-        self.scopes.push(HashMap::new());
-        let param = self.declare("value", false, span);
-        self.scopes.pop();
-        let param = param?;
-        let value = Expr {
-            pos,
-            kind: ExprKind::Variable {
-                id: param,
-                name: "value".to_string(),
-            },
-        };
-        let body = match name {
+        let name = name.to_string();
+        let arrow = self.value_arrow(span, move |pos, value| match name.as_str() {
             "Number" => ExprKind::NumberOp {
                 func: NumberFn::Convert,
                 args: vec![value],
@@ -134,8 +121,33 @@ impl Lowerer {
                 };
                 not(not(value)).kind
             }
+        })?;
+        Ok(Some(arrow))
+    }
+
+    /// The arrow function `(value) => body`, which takes its type from where it is
+    /// used. `body` is made from the parameter.
+    pub(crate) fn value_arrow(
+        &mut self,
+        span: oxc_span::Span,
+        body: impl FnOnce(crate::ast::Pos, Expr) -> ExprKind,
+    ) -> Lowered<ExprKind> {
+        let pos = self.position(span);
+        let id = self.arrow_count;
+        self.arrow_count += 1;
+        self.scopes.push(HashMap::new());
+        let param = self.declare("value", false, span);
+        self.scopes.pop();
+        let param = param?;
+        let value = Expr {
+            pos,
+            kind: ExprKind::Variable {
+                id: param,
+                name: "value".to_string(),
+            },
         };
-        Ok(Some(ExprKind::Arrow(Box::new(Arrow {
+        let body = body(pos, value);
+        Ok(ExprKind::Arrow(Box::new(Arrow {
             id,
             params: vec![Param {
                 id: param,
@@ -154,7 +166,7 @@ impl Lowerer {
             captures: Vec::new(),
             uses_this: false,
             pos,
-        }))))
+        })))
     }
 
     /// `String(x)` is `` `${x}` ``.

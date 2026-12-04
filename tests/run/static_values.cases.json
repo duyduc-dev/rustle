@@ -1,0 +1,1 @@
+{"calls":{"floors":[[[1.5,-1.5,2]],[[]]],"roots":[[[4,9,2]]],"allWhole":[[[1,2]],[[1,2.5]],[[]]],"finite":[[[1,{"num":"NaN"},{"num":"Infinity"},3]]],"parsed":[[["1.5","x","3"]]],"mixed":[[[-3,2.5,4]]]},"transpile":true}
