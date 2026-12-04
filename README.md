@@ -1557,6 +1557,12 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## An array as text
+
+`a.toString()`, `String(a)`, `` `${a}` `` and `"x" + a` give the items joined with commas, as in JavaScript
+(`[1, 2.5]` is `"1,2.5"`, and a `null` item is empty). The items must be what `join` accepts: numbers, booleans,
+texts (and those or `null`). An array of arrays or of objects is rejected.
+
 ## Names that only Rust uses
 
 `Result`, `Option`, `Box`, `Cell`, `Field`, `Str`, `Vec`, `Rc` and a few more are names of the generated Rust, not of

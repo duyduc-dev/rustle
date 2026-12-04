@@ -3,6 +3,7 @@
 mod accessors;
 mod anonymous_objects;
 mod array_fill;
+mod array_text;
 mod assertions;
 mod base_accessors;
 mod basics;

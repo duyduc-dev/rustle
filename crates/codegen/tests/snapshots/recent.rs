@@ -631,3 +631,8 @@ fn anonymous_objects() {
 fn math_spread() {
     check("tests/run/math_spread.ts");
 }
+
+#[test]
+fn array_text() {
+    check("tests/run/array_text.ts");
+}

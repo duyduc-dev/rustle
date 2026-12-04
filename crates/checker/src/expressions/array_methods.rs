@@ -144,7 +144,8 @@ pub(crate) fn list_method(name: &str) -> Option<ListMethod> {
     Some(match name {
         "indexOf" => ListMethod::IndexOf,
         "includes" => ListMethod::Includes,
-        "join" => ListMethod::Join,
+        // `toString()` is `join()`, which takes no separator.
+        "join" | "toString" => ListMethod::Join,
         "slice" => ListMethod::Slice,
         "concat" => ListMethod::Concat,
         "reverse" => ListMethod::Reverse,

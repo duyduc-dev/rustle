@@ -18,6 +18,7 @@ impl Checker {
     ) -> Option<typed::Expr> {
         let (required, most) = match method {
             ListMethod::IndexOf | ListMethod::Includes => (1, 2),
+            ListMethod::Join if name == "toString" => (0, 0),
             ListMethod::Join => (0, 1),
             ListMethod::Slice => (0, 2),
             ListMethod::Concat => (0, usize::MAX),

@@ -1139,3 +1139,9 @@ fn math_spread_matches_js() {
         "tests/run/math_spread.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_text_matches_js() {
+    compare_with_js("tests/run/array_text.ts", "tests/run/array_text.cases.json");
+}

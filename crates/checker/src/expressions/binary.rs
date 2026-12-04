@@ -143,6 +143,8 @@ impl Checker {
         let (left, right, a, b) = if op == Add && (a == Type::String || b == Type::String) {
             let left = self.with_to_string(pos, left)?;
             let right = self.with_to_string(pos, right)?;
+            let left = self.list_as_text(pos, left)?;
+            let right = self.list_as_text(pos, right)?;
             let (a, b) = (left.ty.clone(), right.ty.clone());
             (left, right, a, b)
         } else {

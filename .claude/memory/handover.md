@@ -257,3 +257,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M178 (object literals with no type written: `checker/src/objects/anonymous.rs`, `__LitN`, `pending_types`) done. Next from the eighth probe: narrowing by assignment (`let x: number | string = 1`), `Math.max(...a, 0)`, `typeof` as a value, `array.toString()`, numeric tags; a literal does not fit an interface parameter (objects are nominal).
 
 **Update** (2026-12-05): the author said "ok"; narrowing by assignment was already working; M179 (`Math.max(...a, 0)`) done. Still rejected from the eighth probe: `typeof` as a value, `array.toString()` / `String(array)` / `${array}`, numeric tags `code: 1 | 2` (accepted as number), `normalize`, `copyWithin`, `unknown`. Next: `array.toString()` and text of arrays, then a ninth probe.
+
+**Update** (2026-12-05): the author said "ok"; M180 (an array as text: `toString()`, `String(a)`, `${a}`, `"x" + a`) done. Still rejected from the eighth probe: `typeof` as a value, `normalize`, `copyWithin`, `unknown`. Next: a ninth probe of everyday TS.

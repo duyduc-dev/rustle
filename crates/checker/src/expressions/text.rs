@@ -101,10 +101,20 @@ impl Checker {
         let checked = self.value(expr, None)?;
         let checked = self.with_to_string(expr.pos, checked)?;
         let checked = self.enum_as_value(checked);
+        let checked = self.list_as_text(expr.pos, checked)?;
         if !has_text(&checked.ty) {
             return self.no_text(expr.pos, &checked.ty);
         }
         Some(as_text(checked))
+    }
+
+    /// An array as text is its items joined with commas, as in JS: `join()`.
+    pub(crate) fn list_as_text(&mut self, pos: Pos, expr: typed::Expr) -> Option<typed::Expr> {
+        let Type::Array(element, _) = &expr.ty else {
+            return Some(expr);
+        };
+        let element = (**element).clone();
+        self.list_call(pos, expr, element, "toString", typed::ListMethod::Join, &[])
     }
 
     pub(crate) fn no_text<T>(&mut self, pos: Pos, ty: &Type) -> Option<T> {
@@ -124,6 +134,7 @@ impl Checker {
         let checked = self.value(expr, None)?;
         let checked = self.with_to_string(expr.pos, checked)?;
         let checked = self.enum_as_value(checked);
+        let checked = self.list_as_text(expr.pos, checked)?;
         if !matches!(checked.ty, Type::Union(_)) && !has_text(&checked.ty) {
             return self.no_text(expr.pos, &checked.ty);
         }

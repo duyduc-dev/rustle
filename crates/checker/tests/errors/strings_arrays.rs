@@ -209,9 +209,6 @@ fn arrays() {
         ("n[0] = 1;", "`number` cannot be indexed"),
         ("b = a === a;", "comparing arrays is not supported yet"),
         ("b = a === i;", "comparing arrays is not supported yet"),
-        ("s = s + a;", "cannot turn `number[]` into text"),
-        ("s += a;", "cannot turn `number[]` into text"),
-        ("s = `${a}`;", "cannot turn `number[]` into text"),
         (
             "n = a + 1;",
             "operator `+` needs numbers, found `number[]` and `number`",
