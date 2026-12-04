@@ -511,3 +511,8 @@ fn function_identity() {
 fn nullish_assign() {
     check("tests/run/nullish_assign.ts");
 }
+
+#[test]
+fn first_key() {
+    check("tests/run/first_key.ts");
+}

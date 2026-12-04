@@ -207,3 +207,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M156 (`===` between functions) done. Next: `??=` as a value (`(out[k] ??= []).push(x)`), `map.keys().next().value`.
 
 **Update** (2026-12-05): the author said "ok"; M157 (`??=` on a record slot and as a value: `frontend/statements/compound.rs` `pure`, `expressions/effects.rs` `nullish_value`) done. Next: `map.keys().next().value`, then a fresh probe.
+
+**Update** (2026-12-05): the author said "ok"; M158 (`map.keys().next().value`: `first_of_view` in `frontend/expressions/access.rs`) done. Open: `Set.values()`/`keys()`. Next: a fresh probe of everyday TS.

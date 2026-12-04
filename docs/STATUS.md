@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M158 `map.keys().next().value` (and `values()`) | done |
 | M157 `??=` on `record[key]` and as a value (`(r[k] ??= []).push(x)`) | done |
 | M156 `===` and `!==` between functions (identity) | done |
 | M155 getters and setters in a base class, and as the properties of an interface | done |

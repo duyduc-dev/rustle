@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `map.keys().next().value`
+
+`map.keys().next().value` and `map.values().next().value` give the first key or value, or
+`undefined` for an empty map (the usual way to drop the oldest entry of an LRU cache). They are written
+as `[...map.keys()].at(0)`, so they copy every key: fine for a small cache, slower than JS for a big one.
+`.next()` on its own, and `.done`, are still not supported, and `Set` has no `values()` yet.
+
 ## `??=` on a slot, and as a value
 
 `record[key] ??= value` assigns only if the slot is `null` or `undefined`, and

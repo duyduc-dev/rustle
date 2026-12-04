@@ -937,3 +937,9 @@ fn nullish_assign_matches_js() {
         "tests/run/nullish_assign.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn first_key_matches_js() {
+    compare_with_js("tests/run/first_key.ts", "tests/run/first_key.cases.json");
+}

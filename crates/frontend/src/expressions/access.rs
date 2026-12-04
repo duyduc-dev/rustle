@@ -66,6 +66,29 @@ impl Lowerer {
         if self.is_math(&node.object) {
             return self.math_constant(node);
         }
+        if property == "value"
+            && let Some(view) = first_of_view(&node.object)
+        {
+            // `m.keys().next().value` is `[...m.keys()].at(0)`: the first one, or
+            // `undefined`. It copies them all, which a loop that stops early would not.
+            let pos = self.position(span);
+            let list = Expr {
+                pos,
+                kind: ExprKind::Array(vec![Expr {
+                    pos,
+                    kind: ExprKind::Spread(Box::new(self.expression(view)?)),
+                }]),
+            };
+            let zero = Expr {
+                pos,
+                kind: ExprKind::Number(0.0),
+            };
+            return Ok(ExprKind::MethodCall {
+                object: Box::new(list),
+                method: "at".to_string(),
+                args: vec![zero],
+            });
+        }
         if let Some(found) = self.static_member(node)? {
             return self.static_value(&found, node);
         }
@@ -98,4 +121,25 @@ impl Lowerer {
             index: Box::new(self.expression(&node.expression)?),
         })
     }
+}
+
+/// For `x.keys().next()` or `x.values().next()`, the `x.keys()` or `x.values()`.
+fn first_of_view<'a, 'b>(object: &'b js::Expression<'a>) -> Option<&'b js::Expression<'a>> {
+    let js::Expression::CallExpression(next) = object else {
+        return None;
+    };
+    let js::Expression::StaticMemberExpression(callee) = &next.callee else {
+        return None;
+    };
+    if callee.property.name != "next" || !next.arguments.is_empty() || callee.optional {
+        return None;
+    }
+    let js::Expression::CallExpression(view) = &callee.object else {
+        return None;
+    };
+    let js::Expression::StaticMemberExpression(name) = &view.callee else {
+        return None;
+    };
+    let is_view = matches!(name.property.name.as_str(), "keys" | "values");
+    (is_view && view.arguments.is_empty() && !name.optional).then_some(&callee.object)
 }
