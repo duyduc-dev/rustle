@@ -175,3 +175,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M141 (call signatures in interfaces: `types/signatures.rs` `sole_call_signature`, resolved in `types/aliases.rs`) done. Next: `bigint`, a real deep copy if needed; probe more everyday TS for gaps.
 
 **Update** (2026-12-04): the author said "ok"; a probe of 42 snippets found two everyday gaps, fixed in M142 (`() => ++c`, `b = 2`). Still rejected by the probe, by how common: `unknown`, `Object.freeze`, `static get`, `split(sep, limit)`, `bigint`, enum reverse lookup `C[n]`, generic defaults `<T = number>`, `toLocaleUpperCase`.
+
+**Update** (2026-12-04): the author said "ok"; M143 (`split(sep, limit)`, `toLocaleUpperCase`/`toLocaleLowerCase`) done. Still rejected by the probe: `unknown`, `Object.freeze`, `static get`, `bigint`, enum reverse lookup `C[n]`, generic defaults.

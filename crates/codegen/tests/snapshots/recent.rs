@@ -431,3 +431,8 @@ fn arrow_effects() {
 fn default_inferred() {
     check("tests/run/default_inferred.ts");
 }
+
+#[test]
+fn split_limit() {
+    check("tests/run/split_limit.ts");
+}

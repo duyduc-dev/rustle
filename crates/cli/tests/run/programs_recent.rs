@@ -796,3 +796,12 @@ fn default_inferred_matches_js() {
         "tests/run/default_inferred.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn split_limit_matches_js() {
+    compare_with_js(
+        "tests/run/split_limit.ts",
+        "tests/run/split_limit.cases.json",
+    );
+}

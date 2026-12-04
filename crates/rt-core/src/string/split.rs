@@ -4,6 +4,23 @@ use super::Array;
 use super::Str;
 
 impl Str {
+    /// `s.split(separator, limit)`
+    pub fn split_limit(&self, separator: &Str, limit: impl Into<f64>) -> Array<Str> {
+        // As JS: the limit is a `uint32`, so a negative one wraps around.
+        let limit = limit.into();
+        let limit = if limit.is_finite() {
+            limit.trunc().rem_euclid(4_294_967_296.0) as usize
+        } else {
+            0
+        };
+        let parts = self.split(separator);
+        if limit < parts.length() as usize {
+            Array::from_vec((0..limit).map(|i| parts.get(i as i32)).collect())
+        } else {
+            parts
+        }
+    }
+
     /// `s.split(separator)`
     pub fn split(&self, separator: &Str) -> Array<Str> {
         // An empty separator gives every code unit by itself.

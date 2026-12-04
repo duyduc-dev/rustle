@@ -9,7 +9,7 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 const METHODS: &str = "strings support `slice`, `substring`, `charAt`, `at`, `indexOf`, \
      `lastIndexOf`, `includes`, `startsWith`, `endsWith`, `split`, `trim`, `trimStart`, \
-     `trimEnd`, `toUpperCase`, `toLowerCase`, `replace`, `replaceAll`, `repeat`, `padStart`, \
+     `trimEnd`, `toUpperCase`, `toLowerCase`, `toLocaleUpperCase`, `toLocaleLowerCase`, `replace`, `replaceAll`, `repeat`, `padStart`, \
      `padEnd`, `charCodeAt`, `localeCompare`, `match` and `search` so far";
 
 /// What an argument must be.
@@ -35,7 +35,7 @@ fn signature(name: &str) -> Option<Signature> {
         "endsWith" => search(Method::EndsWith, Type::Boolean),
         "split" => (
             Method::Split,
-            &[Text][..],
+            &[Text, Number][..],
             1,
             Type::Array(Box::new(Type::String), Access::Full),
         ),
@@ -44,6 +44,9 @@ fn signature(name: &str) -> Option<Signature> {
         "trimEnd" => plain(Method::TrimEnd),
         "toUpperCase" => plain(Method::ToUpperCase),
         "toLowerCase" => plain(Method::ToLowerCase),
+        // Without a locale, as `toUpperCase`.
+        "toLocaleUpperCase" => plain(Method::ToUpperCase),
+        "toLocaleLowerCase" => plain(Method::ToLowerCase),
         "replace" => (Method::Replace, &[Text, Text][..], 2, Type::String),
         "replaceAll" => (Method::ReplaceAll, &[Text, Text][..], 2, Type::String),
         "repeat" => (Method::Repeat, &[Number][..], 1, Type::String),

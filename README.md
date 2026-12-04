@@ -1880,9 +1880,9 @@ uses strings.
 | `charAt(i)`, `substring(a, b)` | `char_at(i)`, `substring(a, b)` | |
 | `at(i)` | `at(i)` | gives a `string \| undefined`; a negative `i` counts from the end |
 | `slice` | `slice` | |
-| `split(separator)` | `split(&separator)` | no limit argument |
+| `split(separator)`, `split(separator, limit)` | `split(&separator)`, `split_limit(&separator, limit)` | the limit wraps around as a `uint32`, as in JS |
 | `trim`, `trimStart`, `trimEnd` | `trim`, `trim_start`, `trim_end` | JS's list of spaces, which differs from Rust's |
-| `toUpperCase`, `toLowerCase` | `to_upper_case`, `to_lower_case` | see below |
+| `toUpperCase`, `toLowerCase`, `toLocaleUpperCase()`, `toLocaleLowerCase()` | `to_upper_case`, `to_lower_case` | see below; the locale forms take no locale, and mean the same |
 | `replace`, `replaceAll` | `replace`, `replace_all` | text to find, not a regular expression; `$&` and the like work |
 | `repeat`, `padStart`, `padEnd` | `repeat`, `pad_start`, `pad_end` | a result over 2^29 units stops, as JS refuses it |
 | `charCodeAt(i)` | `char_code_at(i)` | `NaN` outside the string |

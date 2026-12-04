@@ -59,6 +59,7 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
     use StringMethod::*;
     let (short, long) = match method {
         IndexOf => ("index_of", "index_of_from"),
+        Split => ("split", "split_limit"),
         Includes => ("includes", "includes_from"),
         StartsWith => ("starts_with", "starts_with_at"),
         EndsWith => ("ends_with", "ends_with_at"),
@@ -68,7 +69,6 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         Substring => ("substring_from", "substring"),
         CharAt => return "char_at",
         At => return "at",
-        Split => return "split",
         Trim => return "trim",
         TrimStart => return "trim_start",
         TrimEnd => return "trim_end",
