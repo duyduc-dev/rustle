@@ -11,6 +11,10 @@ impl Generator {
         let (name, holds) = text.split_once('<').expect("a type with arguments");
         let path = format!("{name}::<{holds}");
         match args {
+            // A map or a record made from a list of pairs.
+            [pairs] if matches!(ty, Type::Map(..) | Type::Record(..)) => {
+                format!("{path}::from_pairs({})", self.lent(pairs))
+            }
             // A map: the keys and values in turn.
             [_, ..] if matches!(ty, Type::Map(..)) => {
                 let mut text = format!("{path}::new()");

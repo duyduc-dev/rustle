@@ -41,6 +41,13 @@ impl<V: Clone + 'static> Record<V> {
         }
     }
 
+    /// `Object.fromEntries(pairs)`: a later pair replaces an earlier one.
+    pub fn from_pairs(pairs: &Array<super::Tuple<(Str, V)>>) -> Record<V> {
+        Record {
+            entries: Map::from_pairs(pairs),
+        }
+    }
+
     /// Where the entries are kept, the same for every handle to this record.
     pub fn address(&self) -> usize {
         self.entries.address()

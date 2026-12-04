@@ -83,12 +83,7 @@ impl Checker {
         entries: &ast::Expr,
     ) -> Option<typed::Expr> {
         let ast::ExprKind::Array(entries) = &entries.kind else {
-            let message = "a `Map` starts from an array of `[key, value]` pairs written out";
-            return self.fail_with_help(
-                entries.pos,
-                message,
-                "write `new Map<string, i32>([[\"a\", 1]])`",
-            );
+            return self.map_from_list(entries);
         };
         let mut pairs = Vec::new();
         for entry in entries {
@@ -258,5 +253,39 @@ impl Checker {
             (Method::Values, value.clone())
         };
         call(Type::Array(item, Access::Full), object, method, Vec::new())
+    }
+}
+
+impl Checker {
+    /// `new Map(pairs)`, where `pairs` is a list of `[key, value]` pairs that is
+    /// not written out.
+    fn map_from_list(&mut self, pairs: &ast::Expr) -> Option<typed::Expr> {
+        let list = self.value(pairs, None)?;
+        let types = match &list.ty {
+            Type::Array(pair, _) => match &**pair {
+                Type::Tuple(members) if members.len() == 2 => {
+                    Some((members[0].clone(), members[1].clone()))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some((key, value)) = types else {
+            let message = "a `Map` starts from a list of `[key, value]` pairs";
+            let help = "write `new Map<string, i32>([[\"a\", 1]])`, or give it an array of pairs";
+            return self.fail_with_help(pairs.pos, message, help);
+        };
+        let usable = matches!(
+            key,
+            Type::Number | Type::String | Type::Boolean | Type::Enum(_) | Type::Object(_)
+        );
+        if !usable {
+            let message = format!("`{}` cannot be the key of a `Map`", type_name(&key));
+            return self.fail(pairs.pos, message);
+        }
+        Some(typed::Expr {
+            ty: Type::Map(Box::new(key), Box::new(value)),
+            kind: typed::ExprKind::NewCollection(vec![list]),
+        })
     }
 }

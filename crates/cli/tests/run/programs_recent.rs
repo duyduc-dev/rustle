@@ -964,3 +964,12 @@ fn generic_defaults_matches_js() {
         "tests/run/generic_defaults.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn from_entries_matches_js() {
+    compare_with_js(
+        "tests/run/from_entries.ts",
+        "tests/run/from_entries.cases.json",
+    );
+}

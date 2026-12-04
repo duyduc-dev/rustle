@@ -59,8 +59,8 @@ fn only_part_of_math_is_supported() {
     for (body, message) in [
         ("n = Math.clz32(n);", "`Math.clz32` is not supported"),
         (
-            "const k = Object.fromEntries({});",
-            "`Object.fromEntries` is not supported",
+            "const k = Object.freeze({});",
+            "`Object.freeze` is not supported",
         ),
         (
             "const w: WeakRef<string> | null = null;",

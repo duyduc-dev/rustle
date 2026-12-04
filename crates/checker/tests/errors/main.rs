@@ -17,6 +17,7 @@ mod error_classes;
 mod extends;
 mod fill_isarray;
 mod first_key;
+mod from_entries;
 mod function_identity;
 mod functions;
 mod generic_aliases;

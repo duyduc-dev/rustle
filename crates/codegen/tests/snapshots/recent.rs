@@ -531,3 +531,8 @@ fn set_views() {
 fn generic_defaults() {
     check("tests/run/generic_defaults.ts");
 }
+
+#[test]
+fn from_entries() {
+    check("tests/run/from_entries.ts");
+}

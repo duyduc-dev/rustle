@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `Object.fromEntries` and `new Map(pairs)`
+
+`Object.fromEntries(pairs)` makes a `Record<string, V>` from a list of `[string, V]` pairs, and
+`new Map(pairs)` a `Map` from a list of `[key, value]` pairs that is not written out. A key that comes
+twice keeps the last value, as in JS. The pairs of a callback need their type written
+(`words.map((w): [string, number] => [w, w.length])`): tsrs does not guess a tuple from `[a, b]`.
+
 ## Defaults for type parameters
 
 A class, an interface or a `type` may give its type parameters a default: `class Box<T = number>`,

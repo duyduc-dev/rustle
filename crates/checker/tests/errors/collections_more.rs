@@ -160,7 +160,7 @@ fn a_map_can_start_with_entries() {
         ),
         (
             "const m = new Map<string, i32>(1);",
-            "a `Map` starts from an array of `[key, value]` pairs written out",
+            "a `Map` starts from a list of `[key, value]` pairs",
         ),
         (
             "const m = new Map([]);",

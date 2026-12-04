@@ -34,6 +34,15 @@ impl<K: Key, V: Clone + 'static> Map<K, V> {
     }
 
     /// Where the entries are kept, the same for every handle to this map.
+    /// `new Map(pairs)`: later pairs replace earlier ones with the same key.
+    pub fn from_pairs(pairs: &super::Array<super::Tuple<(K, V)>>) -> Map<K, V> {
+        let map = Map::new();
+        for pair in pairs.iter() {
+            map.set(pair.get_0(), pair.get_1());
+        }
+        map
+    }
+
     pub fn address(&self) -> usize {
         Rc::as_ptr(&self.table) as *const u8 as usize
     }

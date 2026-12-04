@@ -74,10 +74,11 @@ impl Lowerer {
             "keys" => ObjectViewKind::Keys,
             "values" => ObjectViewKind::Values,
             "entries" => ObjectViewKind::Entries,
+            "fromEntries" => ObjectViewKind::FromEntries,
             _ => {
                 let message = format!("`Object.{name}` is not supported");
                 return Err(self.error(callee.span, message).with_help(
-                    "`Object` has `keys`, `values` and `entries`, for a `Record`, and `assign({}, ...)`, so far",
+                    "`Object` has `keys`, `values` and `entries`, for a `Record`, `fromEntries` and `assign({}, ...)`, so far",
                 ));
             }
         };

@@ -68,6 +68,9 @@ impl Checker {
         object: &ast::Expr,
         view: ObjectViewKind,
     ) -> Option<typed::Expr> {
+        if view == ObjectViewKind::FromEntries {
+            return self.entries_to_record(pos, object);
+        }
         let object = self.value(object, None)?;
         if view == ObjectViewKind::InKeys && matches!(object.ty, Type::Array(..)) {
             let keys = Type::Array(Box::new(Type::String), Access::Full);
@@ -80,6 +83,7 @@ impl Checker {
                 ObjectViewKind::Keys => "Object.keys".to_string(),
                 ObjectViewKind::Values => "Object.values".to_string(),
                 ObjectViewKind::Entries => "Object.entries".to_string(),
+                ObjectViewKind::FromEntries => unreachable!("handled above"),
             };
             let message = format!("`{name}` takes a `Record`, found `{found}`");
             return self.fail(pos, message);
@@ -89,6 +93,7 @@ impl Checker {
             ObjectViewKind::Keys | ObjectViewKind::InKeys => {
                 (Method::ObjectKeys, Box::new(Type::String))
             }
+            ObjectViewKind::FromEntries => unreachable!("handled above"),
             ObjectViewKind::Entries => {
                 let message = "`Object.entries` can only be looped over, as in \
                                `for (const [key, value] of Object.entries(r))`";
@@ -101,5 +106,35 @@ impl Checker {
             method,
             Vec::new(),
         ))
+    }
+}
+
+impl Checker {
+    /// `Object.fromEntries(pairs)`: a `Record<string, V>` made from a list of
+    /// `[string, V]` pairs. A key that comes twice keeps the last value.
+    fn entries_to_record(&mut self, pos: Pos, pairs: &ast::Expr) -> Option<typed::Expr> {
+        let pairs = self.value(pairs, None)?;
+        let held = match &pairs.ty {
+            Type::Array(pair, _) => match &**pair {
+                Type::Tuple(members) if members.len() == 2 && members[0] == Type::String => {
+                    Some(members[1].clone())
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some(held) = held else {
+            let found = crate::type_name::type_name(&pairs.ty);
+            let message = format!(
+                "`Object.fromEntries` takes a list of `[string, value]` pairs, found `{found}`"
+            );
+            let help =
+                "write the callback of `map` with its type: `(k): [string, number] => [k, 1]`";
+            return self.fail_with_help(pos, message, help);
+        };
+        Some(typed::Expr {
+            ty: Type::Record(Box::new(held), RecordKey::String),
+            kind: typed::ExprKind::NewCollection(vec![pairs]),
+        })
     }
 }

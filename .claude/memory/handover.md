@@ -215,3 +215,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "continue"; a fifth probe (45 snippets) found: `never` return type, generic defaults, `Object.fromEntries`, spread of a tuple into a call, `bigint`, `unknown`, `as unknown as`, `==` in loose form. M159 (`substr`, `set.values()`/`keys()`) done. Next: `never`, generic defaults, `Object.fromEntries`, spreading a tuple in a call.
 
 **Update** (2026-12-05): the author said "ok"; M160 (generic defaults `<T = number>`: `parameter_defaults` in `lower/functions.rs`, `Lowerer::generic_defaults`, `types/annotations.rs`) done. Next from the fifth probe: `Object.fromEntries`, spreading a tuple into a call, `never`.
+
+**Update** (2026-12-05): the author said "ok"; M161 (`Object.fromEntries`, `new Map(pairs)`: `from_entries` in `checker/expressions/record_literal.rs`, `map_from_list`, `Map::from_pairs`) done. Next from the fifth probe: spreading a tuple into a call, `never`.

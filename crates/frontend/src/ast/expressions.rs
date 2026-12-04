@@ -261,4 +261,6 @@ pub enum ObjectViewKind {
     InKeys,
     Values,
     Entries,
+    /// `Object.fromEntries(pairs)`
+    FromEntries,
 }
