@@ -8,6 +8,7 @@ fn the_properties_can_be_read() {
         "function f(r: RegExp): string {\n\
            const g: boolean = r.global || r.ignoreCase || r.multiline || r.sticky || r.unicode;\n\
            const n: number = r.lastIndex;\n\
+           r.lastIndex = 0;\n\
            return r.source + r.flags + g + n;\n\
          }",
     );
@@ -25,9 +26,10 @@ fn what_is_not_there_or_cannot_change() {
             "`source` of a `RegExp` cannot be assigned: it can only be read",
         ),
         (
-            "r.lastIndex = 0;",
-            "`lastIndex` of a `RegExp` cannot be assigned: it can only be read",
+            "r.lastIndex += 1;",
+            "only `regexp.lastIndex = n` is supported, not `+=` and the like",
         ),
+        ("r.lastIndex = \"0\";", "expected `number`, found `string`"),
         (
             "const s: number = r.source;",
             "expected `number`, found `string`",

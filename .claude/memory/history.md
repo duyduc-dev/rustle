@@ -181,3 +181,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M192 (`Set` algebra).
 - 2026-12-05: said "ok": M193 (`RegExp` properties).
 - 2026-12-05: said "ok": M194 (array `keys`/`values`/`entries` as values).
+- 2026-12-05: said "ok": M195 (`lastIndex` write).

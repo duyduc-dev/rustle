@@ -106,6 +106,8 @@ impl Checker {
             let found = type_name(&object.ty);
             let message = if field == "length" {
                 format!("`length` of a `{found}` cannot be assigned")
+            } else if object.ty == Type::RegExp && field == "lastIndex" {
+                return self.set_last_index(pos, object.clone(), op, value);
             } else if object.ty == Type::RegExp {
                 format!("`{field}` of a `RegExp` cannot be assigned: it can only be read")
             } else {
@@ -161,6 +163,32 @@ impl Checker {
                 object: Box::new(list),
                 method: typed::ListMethod::SetLength,
                 args: vec![length],
+            },
+        };
+        Some(typed::StmtKind::Call(call))
+    }
+}
+
+impl Checker {
+    /// `regexp.lastIndex = n`: where the next `test` or `exec` of a `g` or `y`
+    /// expression starts.
+    fn set_last_index(
+        &mut self,
+        pos: Pos,
+        regexp: typed::Expr,
+        op: ast::AssignOp,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        if op != ast::AssignOp::Set {
+            let message = "only `regexp.lastIndex = n` is supported, not `+=` and the like";
+            return self.fail(pos, message);
+        }
+        let value = self.expect(value, &Type::Number)?;
+        let call = typed::Expr {
+            ty: Type::Void,
+            kind: typed::ExprKind::RegExpSetLastIndex {
+                regexp: Box::new(regexp),
+                value: Box::new(value),
             },
         };
         Some(typed::StmtKind::Call(call))

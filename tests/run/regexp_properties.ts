@@ -26,3 +26,17 @@ export function steps(text: string): string {
   seen.push(r.lastIndex);
   return seen.join(",");
 }
+
+export function reuse(a: string, b: string): string {
+  const r = /o/g;
+  const out: string[] = [];
+  r.test(a);
+  out.push(`${r.lastIndex}`);
+  r.lastIndex = 0;
+  out.push(`${r.test(b)}${r.lastIndex}`);
+  r.lastIndex = 2;
+  out.push(`${r.test(b)}${r.lastIndex}`);
+  r.lastIndex = 99;
+  out.push(`${r.test(b)}${r.lastIndex}`);
+  return out.join("|");
+}

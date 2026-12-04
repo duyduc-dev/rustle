@@ -109,6 +109,11 @@ pub enum ExprKind {
         regexp: Box<Expr>,
         name: String,
     },
+    /// `regexp.lastIndex = value;`, which gives nothing.
+    RegExpSetLastIndex {
+        regexp: Box<Expr>,
+        value: Box<Expr>,
+    },
     RegExpTest {
         regexp: Box<Expr>,
         text: Box<Expr>,

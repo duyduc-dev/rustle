@@ -84,6 +84,15 @@ impl RegExp {
         value.as_bool().unwrap_or(false)
     }
 
+    /// `regexp.lastIndex = value`
+    pub fn set_last_index(&self, value: f64) {
+        let _ = js_sys::Reflect::set(
+            &self.0,
+            &JsValue::from_str("lastIndex"),
+            &JsValue::from_f64(value),
+        );
+    }
+
     /// `regexp.lastIndex`
     pub fn number_property(&self, name: &str) -> f64 {
         let value = js_sys::Reflect::get(&self.0, &JsValue::from_str(name)).unwrap_or_default();

@@ -1,1 +1,1 @@
-{"calls":{"describe":[["a+b",""],["a+b","gimsuy"],["x/y","g"],["","dg"],["\\d{2}","i"]],"literal":[[]],"counts":[["foo boo"],[""]],"steps":[["foo"],["bar"]]}}
+{"calls":{"describe":[["a+b",""],["a+b","gimsuy"],["x/y","g"],["","dg"],["\\d{2}","i"]],"literal":[[]],"counts":[["foo boo"],[""]],"steps":[["foo"],["bar"]],"reuse":[["foo","boo"],["x","oo"]]}}

@@ -937,9 +937,10 @@ shares the same `lastIndex`. Differences: a group that took no part in `match` i
 `SyntaxError` that `try` could catch). `exec` and `matchAll` give the same lists as `match`, so
 `RegExpExecArray` and `RegExpMatchArray` are `string[]`; `matchAll` is a list, not an iterator,
 and a regular expression without `g` stops the program. Not yet: `m.index`, `m.input`, named
-`m.groups`, writing `lastIndex`, printing a `RegExp` and comparing two with `===`.
+`m.groups`, printing a `RegExp` and comparing two with `===`.
 `r.source`, `r.flags`, `r.global`, `ignoreCase`, `multiline`, `sticky`, `unicode`, `dotAll`, `hasIndices` and
-`r.lastIndex` can be read, and are the engine's own answers. A function as the replacement
+`r.lastIndex` can be read, and are the engine's own answers; `r.lastIndex = n` sets where the next
+`test` or `exec` of a `g` or `y` expression starts (`+=` is refused). A function as the replacement
 takes the match only.
 
 ### `Date`

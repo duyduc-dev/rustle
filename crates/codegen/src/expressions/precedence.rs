@@ -126,6 +126,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
         | ExprKind::DateSet { .. }
         | ExprKind::RegExpTest { .. }
         | ExprKind::RegExpProperty { .. }
+        | ExprKind::RegExpSetLastIndex { .. }
         | ExprKind::ErrorPart { .. }
         | ExprKind::InstanceOf { .. }
         | ExprKind::IsInstance { .. }

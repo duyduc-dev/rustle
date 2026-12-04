@@ -100,3 +100,39 @@ fn steps(text: Str) -> Str {
     // from regexp_properties.ts:27
     return seen.join(&Str::ascii(","));
 }
+
+// from regexp_properties.ts:30
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "reuse")]
+pub fn __export_reuse(a: js_sys::JsString, b: js_sys::JsString) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&reuse(__js::argument(a), __js::argument(b)));
+    __stops::leave();
+    __result
+}
+
+// from regexp_properties.ts:30
+fn reuse(a: Str, b: Str) -> Str {
+    // from regexp_properties.ts:31
+    let r: __js::RegExp = __js::RegExp::with_flags(&Str::ascii("o"), &Str::ascii("g"));
+    // from regexp_properties.ts:32
+    let out: Array<Str> = Array::new();
+    // from regexp_properties.ts:33
+    r.test(&a);
+    // from regexp_properties.ts:34
+    out.push(Str::from(r.number_property("lastIndex")));
+    // from regexp_properties.ts:35
+    r.set_last_index(0.0);
+    // from regexp_properties.ts:36
+    out.push(Str::concat(&[&Str::from(r.test(&b)), &Str::from(r.number_property("lastIndex"))]));
+    // from regexp_properties.ts:37
+    r.set_last_index(2.0);
+    // from regexp_properties.ts:38
+    out.push(Str::concat(&[&Str::from(r.test(&b)), &Str::from(r.number_property("lastIndex"))]));
+    // from regexp_properties.ts:39
+    r.set_last_index(99.0);
+    // from regexp_properties.ts:40
+    out.push(Str::concat(&[&Str::from(r.test(&b)), &Str::from(r.number_property("lastIndex"))]));
+    // from regexp_properties.ts:41
+    return out.join(&Str::ascii("|"));
+}

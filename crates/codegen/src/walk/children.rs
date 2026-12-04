@@ -85,6 +85,7 @@ pub(crate) fn children(expr: &Expr) -> Vec<&Expr> {
         ExprKind::Binary { left, right, .. } => vec![left, right],
         ExprKind::RegExpTest { regexp, text } => vec![regexp, text],
         ExprKind::RegExpProperty { regexp, .. } => vec![regexp],
+        ExprKind::RegExpSetLastIndex { regexp, value } => vec![regexp, value],
         ExprKind::Effect { read, .. } => vec![read],
         ExprKind::NewDate(arg) => arg.iter().map(|arg| &**arg).collect(),
         ExprKind::DateGet { date, args, .. } => std::iter::once(&**date).chain(args).collect(),

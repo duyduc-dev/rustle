@@ -180,6 +180,13 @@ impl Generator {
                     _ => format!("{regexp}.flag_property({name:?})"),
                 }
             }
+            ExprKind::RegExpSetLastIndex { regexp, value } => {
+                format!(
+                    "{}.set_last_index({})",
+                    self.borrowed(regexp),
+                    self.whole(value)
+                )
+            }
             ExprKind::RegExpTest { regexp, text } => {
                 format!("{}.test({})", self.borrowed(regexp), self.lent(text))
             }
