@@ -119,7 +119,14 @@ impl Checker {
             },
             ExprKind::Number(_) | ExprKind::Boolean(_) => self.value(value, expected),
             // A list written out that cannot be changed, nor the lists in it.
-            ExprKind::Array(_) => {
+            ExprKind::Array(items) => {
+                // Items of different types are a tuple, as TypeScript reads
+                // `[name, item] as const`.
+                if !matches!(expected, Some(Type::Array(..) | Type::Tuple(_)))
+                    && let Some(tuple) = self.tuple_of_items(items)?
+                {
+                    return self.value(value, Some(&tuple));
+                }
                 let checked = self.value(value, expected)?;
                 let ty = frozen(&checked.ty);
                 Some(retyped(checked, &ty))
@@ -129,6 +136,28 @@ impl Checker {
                 "`as const` is only supported on a text, a number, a boolean or a list written out",
             ),
         }
+    }
+}
+
+impl Checker {
+    /// The tuple type of a list written out whose items do not all have one type.
+    /// `Some(None)` when they do, `None` when an item has an error.
+    fn tuple_of_items(&mut self, items: &[ast::Expr]) -> Option<Option<Type>> {
+        if items.len() < 2
+            || items
+                .iter()
+                .any(|item| matches!(item.kind, ExprKind::Spread(_)))
+        {
+            return Some(None);
+        }
+        let types: Vec<Type> = items
+            .iter()
+            .map(|item| self.value(item, None).map(|checked| checked.ty))
+            .collect::<Option<_>>()?;
+        if types.iter().all(|ty| *ty == types[0]) {
+            return Some(None);
+        }
+        Some(Some(Type::Tuple(types)))
     }
 }
 

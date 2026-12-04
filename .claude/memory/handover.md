@@ -263,3 +263,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a ninth probe (65 snippets) found: default values on arrow parameters `(k = 2) =>` (needs optional parameters in function types), `switch (true)`, `||=`/`&&=` on numbers, `Math.max.apply`, `unknown`/`object` types, `new Array(3).length`, computed number keys in an untyped literal. M181 (regex `replace` with a function: the match only) done. Next: `switch (true)`, arrow defaults.
 
 **Update** (2026-12-05): the author said "ok"; M182 (`switch (true)`: `frontend/src/statements/switch_true.rs`, lowered to an `if` chain) done. Next from the ninth probe: arrow defaults `(k = 2) =>`, `||=`/`&&=` on numbers, `Math.max.apply`, `unknown`.
+
+**Update** (2026-12-05): the author said "ok"; `&&=` on numbers skipped (rare, against the boolean-only `&&`). Six realistic programs found three gaps; M183 (`includes` on enums, `[a, b] as const` as a tuple) done. Open: a default value using an earlier parameter (`b = a`), arrow defaults, `unknown`, `Math.max.apply`.

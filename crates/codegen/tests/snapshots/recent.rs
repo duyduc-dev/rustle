@@ -646,3 +646,13 @@ fn regexp_replace_fn() {
 fn switch_true() {
     check("tests/run/switch_true.ts");
 }
+
+#[test]
+fn enum_includes() {
+    check("tests/run/enum_includes.ts");
+}
+
+#[test]
+fn const_tuple() {
+    check("tests/run/const_tuple.ts");
+}

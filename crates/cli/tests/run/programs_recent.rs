@@ -1163,3 +1163,21 @@ fn switch_true_matches_js() {
         "tests/run/switch_true.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn enum_includes_matches_js() {
+    compare_with_js(
+        "tests/run/enum_includes.ts",
+        "tests/run/enum_includes.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn const_tuple_matches_js() {
+    compare_with_js(
+        "tests/run/const_tuple.ts",
+        "tests/run/const_tuple.cases.json",
+    );
+}

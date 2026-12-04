@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M183 `includes`/`indexOf` on arrays of enum members; `[a, b] as const` with items of different types is a tuple (so `new Map(list.map(x => [k, x] as const))` works) | done |
 | M182 `switch (true)` with a condition in each `case` | done |
 | M181 `replace`/`replaceAll` with a function: `s.replace(/a/g, m => ...)` (the match only; no groups or position) | done |
 | M180 an array as text: `a.toString()`, `String(a)`, `${a}`, `"x" + a` (= `join()`; nested arrays and objects as items are rejected) | done |

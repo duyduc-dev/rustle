@@ -104,7 +104,10 @@ impl Checker {
         );
         let (allowed, help) = match method {
             ListMethod::IndexOf | ListMethod::LastIndexOf | ListMethod::Includes => {
-                let same = matches!(inner, Type::Object(_) | Type::Element | Type::Input);
+                let same = matches!(
+                    inner,
+                    Type::Object(_) | Type::Element | Type::Input | Type::Enum(_)
+                );
                 (
                     plain || same,
                     "use `findIndex` with a function that compares",

@@ -169,3 +169,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M180 (an array as text).
 - 2026-12-05: said "ok": a ninth probe; M181 (regex replace with a function).
 - 2026-12-05: said "ok": M182 (`switch (true)`).
+- 2026-12-05: said "ok": realistic programs; M183 (enum `includes`, `as const` tuples).
