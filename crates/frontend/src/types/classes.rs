@@ -159,6 +159,7 @@ impl Lowerer {
                 // Dealt with apart: see `declare_statics`.
                 ClassElement::PropertyDefinition(property) if property.r#static => {}
                 ClassElement::MethodDefinition(method) if method.r#static => {}
+                ClassElement::StaticBlock(_) => {}
                 ClassElement::PropertyDefinition(property) => {
                     let name = self.member_name(&property.key, &mut names)?;
                     let parameters = constructor_node.map(|method| &*method.value.params);

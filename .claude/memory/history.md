@@ -123,3 +123,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok": M136 (labels).
 - 2026-12-04: said "ok": M137 (comma operator).
 - 2026-12-04: said "ok": M138 (`for ... in` over arrays).
+- 2026-12-04: said "ok": M139 (static blocks).

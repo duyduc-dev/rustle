@@ -167,3 +167,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M137 (comma operator as a statement and in a `for` update: `frontend/src/statements/assignments.rs`) done. Next: `structuredClone`, static blocks, `for ... in` over arrays, `bigint`, call signatures in interfaces.
 
 **Update** (2026-12-04): the author said "ok"; M138 (`for ... in` over an array: `Method::IndexKeys`) done. Next: `structuredClone`, static blocks, `bigint`, call signatures in interfaces.
+
+**Update** (2026-12-04): the author said "ok"; M139 (`static { }` blocks: `lower/statics.rs` `StaticStep`, `lower/initializer.rs`) done. Next: `structuredClone`, `bigint`, call signatures in interfaces.

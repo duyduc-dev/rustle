@@ -20,12 +20,22 @@ pub(crate) struct Static {
     pub(crate) declared: (usize, u32),
 }
 
-/// The `static` fields of a class, in the order written.
-pub(crate) fn static_fields<'a, 'b>(
+/// What runs when the class is set up: a `static` field gets its value, a
+/// `static { ... }` block runs.
+pub(crate) enum StaticStep<'a, 'b> {
+    Field(&'b js::PropertyDefinition<'a>),
+    Block(&'b js::StaticBlock<'a>),
+}
+
+/// The `static` fields and blocks of a class, in the order written.
+pub(crate) fn static_steps<'a, 'b>(
     class: &'b js::Class<'a>,
-) -> impl Iterator<Item = &'b js::PropertyDefinition<'a>> {
+) -> impl Iterator<Item = StaticStep<'a, 'b>> {
     class.body.body.iter().filter_map(|element| match element {
-        ClassElement::PropertyDefinition(property) if property.r#static => Some(&**property),
+        ClassElement::PropertyDefinition(property) if property.r#static => {
+            Some(StaticStep::Field(property))
+        }
+        ClassElement::StaticBlock(block) => Some(StaticStep::Block(block)),
         _ => None,
     })
 }
@@ -45,7 +55,8 @@ impl Lowerer {
         let mut names = HashSet::new();
         for element in &class.body.body {
             let is_static = matches!(element, ClassElement::PropertyDefinition(node) if node.r#static)
-                || matches!(element, ClassElement::MethodDefinition(node) if node.r#static);
+                || matches!(element, ClassElement::MethodDefinition(node) if node.r#static)
+                || matches!(element, ClassElement::StaticBlock(_));
             if is_static && class.type_parameters.is_some() {
                 let message = "a generic class cannot have `static` members yet";
                 return Err(self.error(element.span(), message));

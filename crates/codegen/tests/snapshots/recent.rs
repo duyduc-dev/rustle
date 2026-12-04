@@ -406,3 +406,8 @@ fn comma() {
 fn for_in_array() {
     check("tests/run/for_in_array.ts");
 }
+
+#[test]
+fn static_blocks() {
+    check("tests/run/static_blocks.ts");
+}

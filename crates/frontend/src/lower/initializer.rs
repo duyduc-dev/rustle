@@ -4,7 +4,7 @@
 use crate::ast::{
     Annotation, AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind,
 };
-use crate::lower::{Initial, Initials, Lowered, Lowerer, static_fields};
+use crate::lower::{Initial, Initials, Lowered, Lowerer, StaticStep, static_steps};
 use oxc_ast::ast::{self as js, BindingPattern, PropertyKey};
 use oxc_span::GetSpan;
 use std::collections::HashMap;
@@ -18,6 +18,8 @@ enum One<'a, 'b> {
     Declared(&'b js::VariableDeclarator<'a>),
     /// A `static` field, with its class.
     Static(&'b js::Class<'a>, &'b js::PropertyDefinition<'a>),
+    /// A `static { ... }` block, with its class.
+    Block(&'b js::Class<'a>, &'b js::StaticBlock<'a>),
 }
 
 /// The variable, its type, its first value and where that is written.
@@ -55,8 +57,11 @@ impl Lowerer {
         for &(file, initial) in declarations {
             let each: Vec<One> = match initial {
                 Initial::Variables(node) => node.declarations.iter().map(One::Declared).collect(),
-                Initial::Statics(class) => static_fields(class)
-                    .map(|field| One::Static(class, field))
+                Initial::Statics(class) => static_steps(class)
+                    .map(|step| match step {
+                        StaticStep::Field(field) => One::Static(class, field),
+                        StaticStep::Block(block) => One::Block(class, block),
+                    })
                     .collect(),
             };
             for one in each {
@@ -65,6 +70,16 @@ impl Lowerer {
                 let given = match one {
                     One::Declared(node) => self.declared_value(node)?,
                     One::Static(class, field) => self.static_first_value(class, field)?,
+                    One::Block(class, block) => {
+                        let place = (file, block.span.start);
+                        let stmt = self.static_block(class, block)?;
+                        initials.places.push(place);
+                        if self.initializer_calls {
+                            initials.calling.push(place);
+                        }
+                        body.push(stmt);
+                        continue;
+                    }
                 };
                 let place = (file, given.start);
                 initials.places.push(place);
@@ -124,6 +139,22 @@ impl Lowerer {
             ty,
             value,
             start: declarator.span.start,
+        })
+    }
+
+    /// `static { ... }`, as a block among the statements of the initializer.
+    fn static_block(&mut self, class: &js::Class, block: &js::StaticBlock) -> Lowered<Stmt> {
+        let written = class.id.as_ref().expect("checked when registered").name;
+        self.current_class = Some(self.own_name(written.as_str()));
+        self.in_static = true;
+        self.scopes.push(HashMap::new());
+        let body = self.statements(&block.body);
+        self.scopes.pop();
+        self.in_static = false;
+        self.current_class = None;
+        Ok(Stmt {
+            pos: self.position(block.span),
+            kind: StmtKind::Block(body?),
         })
     }
 

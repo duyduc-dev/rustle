@@ -751,3 +751,12 @@ fn for_in_array_matches_js() {
         "tests/run/for_in_array.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn static_blocks_match_js() {
+    compare_with_js(
+        "tests/run/static_blocks.ts",
+        "tests/run/static_blocks.cases.json",
+    );
+}

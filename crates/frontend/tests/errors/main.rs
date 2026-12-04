@@ -16,6 +16,7 @@ mod names;
 mod object_assign;
 mod page;
 mod reporting;
+mod static_blocks;
 mod statics;
 mod syntax;
 mod syntax_last;

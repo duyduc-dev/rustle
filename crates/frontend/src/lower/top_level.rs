@@ -1,7 +1,7 @@
 //! What a file declares: its functions and types, found before any of them is
 //! lowered, so that code can use one declared later.
 
-use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS, static_fields};
+use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS, static_steps};
 use crate::types::TypeSource;
 use oxc_ast::ast::{self as js, Statement};
 use oxc_span::{GetSpan, Span};
@@ -46,7 +46,7 @@ impl<'a, 'b> TopLevel<'a, 'b> {
     pub(crate) fn class(&mut self, node: &'b js::Class<'a>) {
         self.types.push(TypeSource::Class(node));
         // Their values are given where the class is written.
-        if static_fields(node).next().is_some() {
+        if static_steps(node).next().is_some() {
             self.globals.push(Initial::Statics(node));
         }
     }

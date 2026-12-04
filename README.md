@@ -2200,6 +2200,9 @@ The checker, which knows the type of `size`, decides which.
 - As with a method, `this.value` cannot be used in a constructor before every
   field has a value.
 - Not yet: `static` getters and setters.
+- `static { ... }` blocks run once, in the order written among the `static` fields, and may
+  use the fields above them (`Table.squares.push(...)`) and declare local variables. `this`
+  and `return` cannot be used in one, as in TS.
 
 ### `static` members
 
