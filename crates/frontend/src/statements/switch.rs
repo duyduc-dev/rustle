@@ -14,6 +14,9 @@ impl Lowerer {
     /// `switch (value.kind) { case "a": ... }`, or `switch (value)` where the
     /// value is a string or a number.
     pub(crate) fn switch(&mut self, node: &js::SwitchStatement) -> Lowered<StmtKind> {
+        if Self::is_switch_true(node) {
+            return self.switch_true(node);
+        }
         let (subject, on_kind) = match node.discriminant.without_parentheses() {
             object @ Expression::Identifier(_) => (Some(object), None),
             Expression::StaticMemberExpression(member)

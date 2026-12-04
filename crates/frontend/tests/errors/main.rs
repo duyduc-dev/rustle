@@ -30,6 +30,7 @@ mod reporting;
 mod static_accessors;
 mod static_blocks;
 mod statics;
+mod switch_true;
 mod syntax;
 mod syntax_last;
 mod syntax_more;

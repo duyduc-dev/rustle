@@ -261,3 +261,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M180 (an array as text: `toString()`, `String(a)`, `${a}`, `"x" + a`) done. Still rejected from the eighth probe: `typeof` as a value, `normalize`, `copyWithin`, `unknown`. Next: a ninth probe of everyday TS.
 
 **Update** (2026-12-05): the author said "ok"; a ninth probe (65 snippets) found: default values on arrow parameters `(k = 2) =>` (needs optional parameters in function types), `switch (true)`, `||=`/`&&=` on numbers, `Math.max.apply`, `unknown`/`object` types, `new Array(3).length`, computed number keys in an untyped literal. M181 (regex `replace` with a function: the match only) done. Next: `switch (true)`, arrow defaults.
+
+**Update** (2026-12-05): the author said "ok"; M182 (`switch (true)`: `frontend/src/statements/switch_true.rs`, lowered to an `if` chain) done. Next from the ninth probe: arrow defaults `(k = 2) =>`, `||=`/`&&=` on numbers, `Math.max.apply`, `unknown`.

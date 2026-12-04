@@ -1154,3 +1154,12 @@ fn regexp_replace_fn_matches_js() {
         "tests/run/regexp_replace_fn.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn switch_true_matches_js() {
+    compare_with_js(
+        "tests/run/switch_true.ts",
+        "tests/run/switch_true.cases.json",
+    );
+}

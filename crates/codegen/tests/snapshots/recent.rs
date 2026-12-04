@@ -641,3 +641,8 @@ fn array_text() {
 fn regexp_replace_fn() {
     check("tests/run/regexp_replace_fn.ts");
 }
+
+#[test]
+fn switch_true() {
+    check("tests/run/switch_true.ts");
+}

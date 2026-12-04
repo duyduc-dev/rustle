@@ -1557,6 +1557,13 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## `switch (true)`
+
+`switch (true) { case n > 90: return "A"; case n > 80: return "B"; default: return "C"; }` runs the first `case`
+whose condition holds, as in JavaScript. It becomes an `if` / `else if` chain, so each `case` must end by leaving the
+`switch` (`break`, `return`, `continue`, `throw`; the last one may just stop), and two cases cannot share a body (join
+their conditions with `||`). A `break` anywhere but at the end of a `case` is an error.
+
 ## `replace` with a function
 
 `s.replace(/a/g, (m) => m.toUpperCase())` and `replaceAll` call the function with each match, as text, and use
