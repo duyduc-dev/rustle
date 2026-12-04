@@ -15,6 +15,9 @@ fn a_map_goes_through_its_pairs() {
         "function f(m: Map<string, number>): string { return [...m][0][0] + [...m][0][1]; }",
     );
     assert_eq!(found.len(), 0, "{found:?}");
+    // A set's entries are `[item, item]` pairs.
     let found = errors("function f(s: Set<number>): number { return s.entries().length; }");
+    assert_eq!(found.len(), 0, "{found:?}");
+    let found = errors("function f(s: Set<number>): number { return s.pairs().length; }");
     assert_eq!(found.len(), 1);
 }

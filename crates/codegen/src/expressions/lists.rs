@@ -99,6 +99,11 @@ impl Generator {
             }
             (ListMethod::At, [index]) => format!("at({})", self.whole(index)),
             (ListMethod::Lookup, [index]) => format!("lookup({})", self.whole(index)),
+            (ListMethod::Keys, _) => "keys_list()".to_string(),
+            (ListMethod::Entries, _) => {
+                self.need(Need::Tuple);
+                "entries_list()".to_string()
+            }
             (ListMethod::SetLength, [length]) => format!("set_length({})", self.whole(length)),
             (
                 ListMethod::IndexOf

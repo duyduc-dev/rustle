@@ -20,7 +20,9 @@ impl Checker {
             ListMethod::IndexOf | ListMethod::Includes => (1, 2),
             ListMethod::Join if name == "toString" => (0, 0),
             ListMethod::Join => (0, 1),
+            ListMethod::Slice if name == "values" => (0, 0),
             ListMethod::Slice => (0, 2),
+            ListMethod::Keys | ListMethod::Entries => (0, 0),
             ListMethod::Concat => (0, usize::MAX),
             ListMethod::Reverse | ListMethod::SortDefault => (0, 0),
             ListMethod::Splice | ListMethod::ToSpliced => (1, usize::MAX),
@@ -70,6 +72,11 @@ impl Checker {
             }
             ListMethod::Includes => Type::Boolean,
             ListMethod::Join => Type::String,
+            ListMethod::Keys => Type::Array(Box::new(Type::I32), Access::Full),
+            ListMethod::Entries => Type::Array(
+                Box::new(Type::Tuple(vec![Type::I32, element.clone()])),
+                Access::Full,
+            ),
             ListMethod::Slice | ListMethod::Concat | ListMethod::ToSpliced | ListMethod::With => {
                 changeable(&object.ty)
             }

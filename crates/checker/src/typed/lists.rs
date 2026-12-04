@@ -26,4 +26,8 @@ pub enum ListMethod {
     Lookup,
     /// `list.length = n`: cuts the list short.
     SetLength,
+    /// `a.keys()`: the indexes, as a list.
+    Keys,
+    /// `a.entries()`: a list of `[index, item]` pairs.
+    Entries,
 }

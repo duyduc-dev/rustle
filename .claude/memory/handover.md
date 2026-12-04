@@ -285,3 +285,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M192 (`Set` union, intersection, difference and friends) done. Next from the survey: `Math.asinh` family, `RegExp.source`/`flags`, `a.keys()`/`values()`/`entries()` outside a loop.
 
 **Update** (2026-12-05): the author said "ok"; M193 (`RegExp.source`/`flags`/flag properties/`lastIndex` read) done. Open: writing `lastIndex`. Next from the survey: `a.keys()`/`values()`/`entries()` outside a loop, `Math.asinh` family, `String.raw`, `Map.groupBy`, `globalThis`.
+
+**Update** (2026-12-05): the author said "ok"; M194 (`keys`/`values`/`entries` of arrays as lists, `set.entries()`) done. Next from the survey: `Math.asinh` family, `String.raw`, `Map.groupBy`, `globalThis`; writing `RegExp.lastIndex`.

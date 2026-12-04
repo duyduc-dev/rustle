@@ -122,6 +122,15 @@ impl<T: Key> Set<T> {
         !self.iter().any(|item| other.has(&item))
     }
 
+    /// `set.entries()` as a list of `[item, item]` pairs.
+    pub fn entries_list(&self) -> Array<super::Tuple<(T, T)>> {
+        let pairs = self
+            .iter()
+            .map(|item| super::Tuple::<(T, T)>::new(item.clone(), item))
+            .collect();
+        Array::from_vec(pairs)
+    }
+
     /// `for (const item of set)`
     pub fn iter(&self) -> impl Iterator<Item = T> + use<T> {
         self.members.entries().map(|(item, ())| item)

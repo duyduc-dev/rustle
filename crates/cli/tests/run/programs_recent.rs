@@ -1271,3 +1271,12 @@ fn regexp_properties_match_js() {
         "tests/run/regexp_properties.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_views_match_js() {
+    compare_with_js(
+        "tests/run/array_views.ts",
+        "tests/run/array_views.cases.json",
+    );
+}

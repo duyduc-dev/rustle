@@ -1473,7 +1473,7 @@ has a default. Functions cannot have defaults: their types come from the argumen
 `s.substr(start, length)` is as in JS: a negative start counts from the end, and the second number is
 a length, not an end. `set.values()` and `set.keys()` are the items of the set, in the order they were
 added; like `map.keys()` they can be looped over, spread and given to `Array.from`, and
-`set.values().next().value` is the first one. `set.entries()` is not supported.
+`set.values().next().value` is the first one. `set.entries()` is a list of `[item, item]` pairs.
 
 ## `map.keys().next().value`
 
@@ -2272,6 +2272,7 @@ or a change to the page between the brackets reads the item the other way.
 | `reduceRight`, `flatMap` | `reduce_right`, `flat_map` | `flatMap`'s function must return an array |
 | `Array.from(items)` | the same as `[...items]` | an array, a set, a string, or a map's `keys()` or `values()`; no mapping function |
 | `for (const [i, item] of a.entries())` | `for (i, item) in a.entries()` | |
+| `a.keys()`, `a.values()`, `a.entries()` as values | `keys_list()`, `copy()`, `entries_list()` | lists, not iterators: `[...a.keys()]`, `Array.from(a.entries())`; `keys` is `i32[]`, `entries` is `[i32, T][]` |
 | `find(f)`, `findLast(f)` | `find`, `find_last` | gives an item or `undefined` |
 | `at(i)` | `at` | gives an item or `undefined`; a negative `i` counts from the end |
 | `flat()` | `flat` | one level: an array of arrays into one array |

@@ -31,6 +31,20 @@ impl<T: Clone> Array<T> {
         numbered.map(|(index, item)| (index as i32, item))
     }
 
+    /// `a.entries()` as a list of `[index, item]` pairs.
+    pub fn entries_list(&self) -> Array<super::Tuple<(i32, T)>> {
+        let pairs = self
+            .entries()
+            .map(|(index, item)| super::Tuple::<(i32, T)>::new(index, item))
+            .collect();
+        Array::from_vec(pairs)
+    }
+
+    /// `a.keys()` as a list of the indexes.
+    pub fn keys_list(&self) -> Array<i32> {
+        Array::from_vec((0..self.length()).collect())
+    }
+
     /// `for (const item of a)`
     pub fn iter(&self) -> ArrayIter<T> {
         ArrayIter {

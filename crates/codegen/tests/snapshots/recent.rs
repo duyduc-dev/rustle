@@ -711,3 +711,8 @@ fn set_algebra() {
 fn regexp_properties() {
     check("tests/run/regexp_properties.ts");
 }
+
+#[test]
+fn array_views() {
+    check("tests/run/array_views.ts");
+}

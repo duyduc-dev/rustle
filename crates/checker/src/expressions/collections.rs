@@ -219,6 +219,15 @@ impl Checker {
                     Type::Array(Box::new(pair), Access::Full),
                 )
             }
+            // A set's entries are its items, each twice.
+            ("entries", None) => {
+                let pair = Type::Tuple(vec![key.clone(), key]);
+                (
+                    Method::Entries,
+                    vec![],
+                    Type::Array(Box::new(pair), Access::Full),
+                )
+            }
             ("keys" | "values", Some(_)) => {
                 let message = format!("`{name}` can only be looped over");
                 let help = format!("write `for (const item of map.{name}())`");

@@ -155,6 +155,10 @@ pub(crate) fn list_method(name: &str) -> Option<ListMethod> {
         "splice" => ListMethod::Splice,
         "toSpliced" => ListMethod::ToSpliced,
         "with" => ListMethod::With,
+        // `values()` is a copy, as `slice()` is.
+        "values" => ListMethod::Slice,
+        "keys" => ListMethod::Keys,
+        "entries" => ListMethod::Entries,
         _ => return None,
     })
 }
