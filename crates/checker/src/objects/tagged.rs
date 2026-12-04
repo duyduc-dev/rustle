@@ -26,6 +26,38 @@ impl Checker {
             .cloned()
     }
 
+    /// The only member that has the property `name` always: what `"name" in x`
+    /// tells. `Err(true)` if one has it only as an optional property, `Err(false)`
+    /// if none has it or several do.
+    pub(crate) fn member_with_field(
+        &self,
+        members: &[String],
+        name: &str,
+    ) -> Result<String, (bool, bool)> {
+        let mut owners = Vec::new();
+        let mut optional = false;
+        for member in members {
+            if let Some(field) = self.types[member].fields.iter().find(|f| f.name == name) {
+                if matches!(
+                    field.ty,
+                    Type::Nullable(
+                        _,
+                        tsrs_frontend::ast::Nothing::Undefined | tsrs_frontend::ast::Nothing::Both
+                    )
+                ) {
+                    optional = true;
+                } else {
+                    owners.push(member.clone());
+                }
+            }
+        }
+        match owners.as_slice() {
+            [only] => Ok(only.clone()),
+            [] => Err((optional, false)),
+            _ => Err((false, true)),
+        }
+    }
+
     /// A property read from a union of objects, which every member must have,
     /// with the same type.
     pub(crate) fn shared_field(

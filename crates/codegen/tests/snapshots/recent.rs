@@ -381,3 +381,8 @@ fn code_point_at() {
 fn object_assign() {
     check("tests/run/object_assign.ts");
 }
+
+#[test]
+fn in_narrowing() {
+    check("tests/run/in_narrowing.ts");
+}

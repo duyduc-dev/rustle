@@ -2621,7 +2621,13 @@ fn area(shape: Shape) -> f64 {
 | a checked variable | `shape.as_Circle()`, which lends the object |
 | a property every member has | a method on the `enum`: `shape.get_name()` |
 | `switch (shape.kind)` | `match shape` |
+| `"radius" in shape` | `matches!(shape, Shape::Circle(_))`, for a union whose members have no `kind` |
 
+- Members with no `kind` at all can be told apart by `"radius" in shape`, which needs a
+  property that exactly one member has and does not make optional (an optional one may be
+  missing and still be the member, so `in` proves nothing). A literal is the member whose
+  properties it writes. `JSON.parse` cannot make such a union, and a union cannot mix members with
+  and without a `kind`.
 - Each member is an interface or object type with its own `kind: "..."`. Classes
   cannot be members yet.
 - An object literal for a union needs its `kind` written as a string.

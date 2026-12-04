@@ -23,6 +23,7 @@ mod generic_unions;
 mod generics;
 mod global_narrowing;
 mod implements;
+mod in_narrowing;
 mod inference;
 mod inheritance;
 mod inline_types;

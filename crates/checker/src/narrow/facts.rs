@@ -105,6 +105,10 @@ impl Checker {
                 if *negated { facts.negated() } else { facts }
             }
             ExprKind::InstanceOf { value, class } => self.instance_facts(value, class),
+            ExprKind::In { key, object } => match &key.kind {
+                ExprKind::String(units) => self.in_facts(object, &String::from_utf16_lossy(units)),
+                _ => Facts::default(),
+            },
             ExprKind::Unary {
                 op: UnaryOp::Not,
                 operand,

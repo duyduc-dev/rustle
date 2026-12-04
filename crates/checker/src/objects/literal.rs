@@ -121,6 +121,45 @@ impl Checker {
         })
     }
 
+    /// Which member of a union with no `kind` an object literal is: the one whose
+    /// properties are the ones written (each required one given, none unknown).
+    fn untagged_member(
+        &mut self,
+        pos: Pos,
+        properties: &[Property],
+        members: &[String],
+        union: &str,
+    ) -> Option<String> {
+        let fits: Vec<&String> = members
+            .iter()
+            .filter(|member| {
+                let fields = &self.types[*member].fields;
+                properties
+                    .iter()
+                    .all(|property| fields.iter().any(|field| field.name == property.name))
+                    && fields.iter().all(|field| {
+                        field.ty.is_undefinable()
+                            || properties
+                                .iter()
+                                .any(|property| property.name == field.name)
+                    })
+            })
+            .collect();
+        match fits.as_slice() {
+            [only] => Some((*only).clone()),
+            [] => self.fail_with_help(
+                pos,
+                format!("this object is none of `{union}`"),
+                "write all the properties of one of them, and no others",
+            ),
+            _ => self.fail_with_help(
+                pos,
+                format!("this object could be more than one of `{union}`"),
+                "give a property that only one of them has",
+            ),
+        }
+    }
+
     /// Which member of a union an object literal is, going by its `kind`.
     pub(crate) fn literal_member(
         &mut self,
@@ -129,6 +168,9 @@ impl Checker {
         members: &[String],
     ) -> Option<String> {
         let union = members.join(" | ");
+        if members.iter().all(|member| self.tag_of(member).is_none()) {
+            return self.untagged_member(pos, properties, members, &union);
+        }
         let kind = properties.iter().find(|property| property.name == "kind");
         let Some(kind) = kind else {
             let example = self

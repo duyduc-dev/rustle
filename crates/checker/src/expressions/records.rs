@@ -217,6 +217,9 @@ impl Checker {
             let help = "work out the key first: `const found: string = ...;`";
             return self.fail_with_help(pos, "`in` has a call on both sides", help);
         }
+        if let Some(found) = self.union_in(pos, key, object) {
+            return found;
+        }
         let key = self.record_key_to_find(key);
         let object = self.value(object, None)?;
         if !matches!(object.ty, Type::Record(..)) {

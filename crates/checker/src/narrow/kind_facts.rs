@@ -54,6 +54,26 @@ impl Checker {
         }
     }
 
+    /// The facts from `"name" in object`, for a union of objects: when true it is
+    /// the one member that has the property.
+    pub(crate) fn in_facts(&self, object: &ast::Expr, name: &str) -> Facts {
+        let Some(id) = self.narrowing_id(object) else {
+            return Facts::default();
+        };
+        let declared = match self.variables.get(&id) {
+            Some(Type::Nullable(inner, _)) => &**inner,
+            Some(other) => other,
+            None => return Facts::default(),
+        };
+        let Type::Tagged(members) = declared else {
+            return Facts::default();
+        };
+        match self.member_with_field(members, name) {
+            Ok(member) => self.check_of(id, Kinds::from([Kind::Object(member)])),
+            Err(_) => Facts::default(),
+        }
+    }
+
     /// The facts from `x instanceof Class`, where `x` is a variable that holds an
     /// interface or a base class: when true it is that class. When false nothing
     /// is known (another class may extend it).

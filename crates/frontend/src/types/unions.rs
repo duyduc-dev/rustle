@@ -154,12 +154,21 @@ impl Lowerer {
     pub(crate) fn tagged_union(&self, span: Span, members: Vec<Type>) -> Lowered<Type> {
         let mut names = Vec::new();
         let mut taken: HashMap<&str, &str> = HashMap::new();
+        // Objects with no `kind` at all are told apart by `"name" in value`.
+        let untagged = members.iter().all(|member| match member {
+            Type::Object(name) => !self.tags.contains_key(name),
+            _ => false,
+        });
         for member in &members {
             let Type::Object(name) = member else {
                 unreachable!("the caller passes objects");
             };
             if self.types.get(name) == Some(&TypeKind::Class) {
                 return Err(self.error(span, format!("class `{name}` cannot be in a union yet")));
+            }
+            if untagged {
+                names.push(name.clone());
+                continue;
             }
             let Some(tag) = self.tags.get(name) else {
                 return Err(self

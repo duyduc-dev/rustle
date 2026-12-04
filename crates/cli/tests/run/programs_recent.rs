@@ -715,3 +715,12 @@ fn object_assign_matches_js() {
         "tests/run/object_assign.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn in_narrowing_matches_js() {
+    compare_with_js(
+        "tests/run/in_narrowing.ts",
+        "tests/run/in_narrowing.cases.json",
+    );
+}

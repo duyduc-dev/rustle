@@ -63,6 +63,10 @@ impl Checker {
             Type::Object(name) => self.json_object(pos, name, seen),
             // Only numbers, texts and booleans: objects need a `kind`, and are `Tagged`.
             Type::Union(_) => Some(()),
+            Type::Tagged(names) if names.iter().all(|name| self.tag_of(name).is_none()) => cannot(
+                self,
+                "a union of objects with no `kind`: JSON cannot tell them apart",
+            ),
             Type::Tagged(names) => {
                 let mut all = Some(());
                 for name in names {

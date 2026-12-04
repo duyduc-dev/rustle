@@ -54,6 +54,61 @@ impl Checker {
         }))
     }
 
+    /// `"name" in object` where `object` is a union of objects: which member has
+    /// the property. `None` if it is something else, to be checked as a `Record`.
+    pub(crate) fn union_in(
+        &mut self,
+        pos: Pos,
+        key: &ast::Expr,
+        object: &ast::Expr,
+    ) -> Option<Option<typed::Expr>> {
+        let whole = self.raw(object, None)?;
+        let Type::Tagged(members) = without_null(&whole.ty).clone() else {
+            return None;
+        };
+        let ExprKind::String(units) = &key.kind else {
+            let message = "write the property name as a text: `\"a\" in x`";
+            return Some(self.fail(key.pos, message));
+        };
+        let name = String::from_utf16_lossy(units);
+        // It must be known not to be `null` here.
+        if let ExprKind::Variable { id, name: written } = &object.kind {
+            let current = self.read(*id, written).ty;
+            if matches!(current, Type::Nullable(..)) {
+                return Some(self.may_be_null(object, &current));
+            }
+        } else if matches!(whole.ty, Type::Nullable(..)) {
+            return Some(self.may_be_null(object, &whole.ty));
+        }
+        let union = type_name(&without_null(&whole.ty).clone());
+        let member = match self.member_with_field(&members, &name) {
+            Ok(member) => member,
+            Err((true, _)) => {
+                let message = format!("`{name}` is optional in `{union}`: `in` cannot tell");
+                return Some(self.fail(pos, message));
+            }
+            Err((_, true)) => {
+                let message = format!(
+                    "`{name}` is a property of more than one member of `{union}`: use one that \
+                     only one has"
+                );
+                return Some(self.fail(pos, message));
+            }
+            Err(_) => {
+                let message = format!("no member of `{union}` has a property `{name}`");
+                return Some(self.fail(pos, message));
+            }
+        };
+        Some(Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::IsType {
+                value: Box::new(whole),
+                member: Type::Object(member),
+                negated: false,
+            },
+        }))
+    }
+
     /// `value === null` and `value === undefined`, or `!==`.
     pub(crate) fn null_comparison(
         &mut self,
