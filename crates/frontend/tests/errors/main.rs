@@ -18,6 +18,7 @@ mod modules;
 mod names;
 mod object_assign;
 mod page;
+mod private_names;
 mod reporting;
 mod static_accessors;
 mod static_blocks;

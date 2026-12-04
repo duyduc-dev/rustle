@@ -181,3 +181,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M144 (`static get`/`static set`: `lower/statics.rs`, `expressions/statics.rs`) done. Still rejected by the probe: `unknown`, `Object.freeze`, `bigint`, enum reverse lookup `C[n]`, generic defaults.
 
 **Update** (2026-12-04): the author said "ok"; a second probe found gaps; M145 (index signature interface = `Record`) done. Next from that probe, by how common: `#private` names, `class C<T> implements I<T>`, object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.
+
+**Update** (2026-12-04): the author said "ok"; M146 (`#private` names: `frontend/src/private_names.rs` rewrites the oxc tree after parsing; names become `_x`) done. Next from the second probe: `class C<T> implements I<T>`, object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.

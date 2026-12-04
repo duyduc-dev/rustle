@@ -2109,6 +2109,11 @@ An interface becomes the same kind of struct, without the functions.
   in the body (not inside `if` or a loop) before `this` is used for anything
   else.
 - `private` and `readonly` are enforced.
+- A `#name` member (field, method, `static`, getter or setter) is a `private` one, and `this.#name`
+  is read and written as such. The file is changed before anything else is done with it: `#count`
+  becomes `private _count`, so a class may have `#count` and `get count()`. The one thing that
+  differs is a class with both `#x` and `_x` (an error: declared twice). `#x in object` is not
+  supported.
 - **Cycles are freed between calls.** Objects that refer to each other (a tree
   whose nodes point to their parent) cannot be freed by their reference counts, so
   each type that can refer to itself is registered with a [cycle

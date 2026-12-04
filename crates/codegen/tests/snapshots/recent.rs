@@ -446,3 +446,8 @@ fn static_accessors() {
 fn index_signature() {
     check("tests/run/index_signature.ts");
 }
+
+#[test]
+fn private_names() {
+    check("tests/run/private_names.ts");
+}

@@ -76,7 +76,9 @@ pub(crate) fn parse_script<'a>(
         let offset = error.labels.iter().next().map_or(0, |label| label.offset());
         return Err(positions.diagnostic(offset as usize, error.message.to_string()));
     }
-    Ok((positions, parsed.program))
+    let mut program = parsed.program;
+    crate::private_names::rewrite(allocator, &mut program);
+    Ok((positions, program))
 }
 
 /// Joins the files into one program.

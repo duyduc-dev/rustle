@@ -823,3 +823,12 @@ fn index_signature_matches_js() {
         "tests/run/index_signature.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn private_names_match_js() {
+    compare_with_js(
+        "tests/run/private_names.ts",
+        "tests/run/private_names.cases.json",
+    );
+}

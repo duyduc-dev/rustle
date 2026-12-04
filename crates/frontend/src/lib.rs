@@ -6,6 +6,7 @@ mod expressions;
 mod lower;
 mod modules;
 mod parse;
+mod private_names;
 mod scope;
 mod statements;
 mod types;

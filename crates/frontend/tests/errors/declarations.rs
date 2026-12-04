@@ -61,8 +61,8 @@ fn rejects_unsupported_type_declarations() {
             "field `x` needs a type annotation",
         ),
         (
-            "class A { #x: i32 = 0; }",
-            "`#` names are not supported: use `private`",
+            "class A { #x: i32 = 0; #x: i32 = 1; }",
+            "`_x` is declared twice",
         ),
         (
             "class A { x: i32 = 0; override f(): void {} }",
