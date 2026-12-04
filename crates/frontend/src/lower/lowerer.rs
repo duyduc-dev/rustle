@@ -68,6 +68,8 @@ pub(crate) struct Lowerer {
     pub(crate) function_names: HashSet<String>,
     /// Those of them that have type parameters.
     pub(crate) generic_functions: HashSet<String>,
+    /// Functions that write `x is T` as their result.
+    pub(crate) guard_functions: HashSet<String>,
     /// The type parameters of the function being lowered, such as `T`.
     pub(crate) type_params: Vec<String>,
     /// The functions declared as a `const`.

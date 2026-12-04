@@ -43,6 +43,10 @@ fn rejects_unsupported_closure_syntax() {
         "`h` is used before its declaration",
     );
     expect_body_error(
+        "const g = (x: number): asserts x is number => {};",
+        "`asserts x is T` functions are not supported",
+    );
+    expect_body_error(
         "while (true) { let g: () => void = (): void => { break; }; }",
         "`break` is only allowed inside a loop",
     );

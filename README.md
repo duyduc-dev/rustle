@@ -1548,6 +1548,15 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## Type predicates
+
+A function may say `x is T` as its result: `function present(x: number | null): x is number`, or an arrow
+function `(x): x is number => x !== null`. It returns a `boolean`, and `a.filter(present)` or
+`a.filter((x): x is number => ...)` then gives `number[]` when the items are `number | null`. That is
+all a predicate does: it does not narrow `x` in an `if (present(x))` (only checks written out do), and
+`filter` takes the items out of `T | null` only: for other unions the items keep their type. `asserts x is T`
+is not supported.
+
 ## An `enum` inside a function
 
 `enum Color { Red, Green }` may be written in a function body. It is a type of the whole file, as if it were

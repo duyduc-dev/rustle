@@ -245,3 +245,5 @@ one is fixed.
 **Update** (2026-12-05): the M169 leak is fixed for local functions that are only called (`Arrow::weak_self`, `find_weak_locals`); used as a value they still leak. Still rejected from the seventh probe: `normalize`, `unknown`, a local `enum`, `copyWithin`.
 
 **Update** (2026-12-05): the author said "ok"; M173 (`enum` inside a function, `declare_enum` called from `statements/dispatch.rs`) done. Still rejected from the seventh probe: `normalize`, `unknown`, `copyWithin`.
+
+**Update** (2026-12-05): the author said "ok"; an eighth probe (60 snippets) found: type predicates (done, M174), boolean literal tags `{ ok: true } | { ok: false }`, untyped nested object literals `{ a: 1, b: { c: 2 } }`, narrowing by assignment (`let x: number | string = 1`), `Math.max(...a, 0)`, `typeof` as a value, `array.toString()`. Still open from the seventh: `normalize`, `unknown`, `copyWithin`. Next: boolean literal tags, nested object literals.

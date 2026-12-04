@@ -601,3 +601,8 @@ fn local_leak() {
 fn local_enum() {
     check("tests/run/local_enum.ts");
 }
+
+#[test]
+fn type_predicates() {
+    check("tests/run/type_predicates.ts");
+}

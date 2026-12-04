@@ -1094,3 +1094,12 @@ fn local_functions_are_freed() {
 fn local_enum_matches_js() {
     compare_with_js("tests/run/local_enum.ts", "tests/run/local_enum.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn type_predicates_match_js() {
+    compare_with_js(
+        "tests/run/type_predicates.ts",
+        "tests/run/type_predicates.cases.json",
+    );
+}

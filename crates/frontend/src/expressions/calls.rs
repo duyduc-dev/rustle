@@ -199,6 +199,26 @@ impl Lowerer {
                 let object = Box::new(self.expression(&member.object)?);
                 // A list may be spread into the rest parameter of a method.
                 let args = self.spreadable(&node.arguments)?;
+                // `a.filter((x): x is T => ...)` leaves the items that are `T`: the
+                // same `filter`, then the items made `T` (they were `T | null`).
+                if method == "filter" && self.is_guard(node.arguments.first()) {
+                    let pos = self.position(member.span);
+                    let filtered = Expr {
+                        pos,
+                        kind: ExprKind::MethodCall {
+                            object,
+                            method: "filter".to_string(),
+                            args,
+                        },
+                    };
+                    let present = self
+                        .value_arrow(member.span, |_, value| ExprKind::Present(Box::new(value)))?;
+                    return Ok(ExprKind::MethodCall {
+                        object: Box::new(filtered),
+                        method: "map".to_string(),
+                        args: vec![Expr { pos, kind: present }],
+                    });
+                }
                 // `a.toSorted(f)` is `a.slice().sort(f)`, and `a.toReversed()` is
                 // `a.slice().reverse()`: a copy that is then changed.
                 if let Some(changing) = match method {
@@ -232,6 +252,29 @@ impl Lowerer {
                 callee: Box::new(self.expression(callee)?),
                 args: self.arguments(&node.arguments)?,
             }),
+        }
+    }
+}
+
+impl Lowerer {
+    /// Is this a function that says `x is T`: an arrow function that writes it, or
+    /// the name of a function that does?
+    fn is_guard(&self, argument: Option<&js::Argument>) -> bool {
+        match argument {
+            Some(js::Argument::ArrowFunctionExpression(arrow)) => {
+                arrow.return_type.as_ref().is_some_and(|annotation| {
+                    matches!(annotation.type_annotation, js::TSType::TSTypePredicate(_))
+                })
+            }
+            Some(js::Argument::Identifier(id)) => {
+                self.find(id.name.as_str()).is_none()
+                    && self
+                        .file()
+                        .values
+                        .get(id.name.as_str())
+                        .is_some_and(|program_name| self.guard_functions.contains(program_name))
+            }
+            _ => false,
         }
     }
 }

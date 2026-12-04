@@ -112,6 +112,19 @@ impl Lowerer {
                 .with_help(
                     "a function type, an arrow function or an interface cannot return `never` yet",
                 )),
+            // `x is T` is a `boolean` that also says what `x` is.
+            TSType::TSTypePredicate(predicate) => {
+                if predicate.asserts {
+                    return Err(self.error(
+                        predicate.span,
+                        "`asserts x is T` functions are not supported",
+                    ));
+                }
+                if let Some(annotation) = &predicate.type_annotation {
+                    self.value_type(&annotation.type_annotation)?;
+                }
+                Ok(Type::Boolean)
+            }
             other => self.value_type(other),
         }
     }

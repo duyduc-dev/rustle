@@ -128,7 +128,15 @@ impl Lowerer {
         };
         let name = self.declare_named(id, Written::Function(function), exported, found)?;
         if function.type_parameters.is_some() {
-            self.generic_functions.insert(name);
+            self.generic_functions.insert(name.clone());
+        }
+        if let Some(annotation) = &function.return_type
+            && matches!(
+                annotation.type_annotation,
+                oxc_ast::ast::TSType::TSTypePredicate(_)
+            )
+        {
+            self.guard_functions.insert(name);
         }
         Ok(())
     }
