@@ -71,6 +71,31 @@ pub(crate) const RESERVED_TYPES: &[&str] = &[
     "wasm_bindgen",
 ];
 
+/// Names of `RESERVED_TYPES` that only Rust uses: TypeScript has no type of that name,
+/// so a file may declare one. It is called something else in the generated Rust
+/// (as when two files declare the same name), which is taken up front.
+pub(crate) const RUST_ONLY_TYPES: &[&str] = &[
+    "ArrayIter",
+    "Box",
+    "Captured",
+    "Cell",
+    "Chained",
+    "Field",
+    "Global",
+    "GlobalVariable",
+    "Index",
+    "JsCast",
+    "JsValue",
+    "Option",
+    "Rc",
+    "RefCell",
+    "Result",
+    "Str",
+    "Thrown",
+    "Vec",
+    "WeakElement",
+];
+
 /// Names that already mean a type.
 pub(crate) const BUILT_IN_TYPES: &[&str] = &[
     "Array",

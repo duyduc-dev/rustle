@@ -5,6 +5,7 @@ use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::BUILT_IN_TYPES;
 use crate::types::RESERVED_TYPES;
+use crate::types::RUST_ONLY_TYPES;
 use crate::types::is_signature_alias;
 use crate::types::kind_tag;
 use oxc_ast::ast::{self as js, TSType};
@@ -67,12 +68,26 @@ impl Lowerer {
         } else {
             RESERVED_TYPES
         };
-        if reserved.contains(&name) {
+        if reserved.contains(&name) && !RUST_ONLY_TYPES.contains(&name) {
             return Err(self
                 .error(id.span, format!("`{name}` is a reserved type name"))
                 .with_help("the generated Rust already uses this name: pick another"));
         }
         let parameters = source.type_parameters();
+        // A Rust-only name is given up for a type that is written out in Rust: the
+        // type is called something else there, as after a clash between two files.
+        // A declaration that is not written out (a generic one, or a name for another
+        // type) keeps the name it was written with.
+        if reserved.as_ptr() == RESERVED_TYPES.as_ptr()
+            && RUST_ONLY_TYPES.contains(&name)
+            && self.file().own.get(name).is_none_or(|own| own == name)
+        {
+            // Also when a function of this name has it: that one is not a type.
+            let file = self.files[self.current].name.clone();
+            let renamed = self.renamed.add(name, self.current + 1, &file);
+            self.taken.insert(renamed.clone());
+            self.file_mut().own.insert(name.to_string(), renamed);
+        }
         let program_name = self.claim(name);
         if let Some(parameters) = parameters {
             self.generic_types

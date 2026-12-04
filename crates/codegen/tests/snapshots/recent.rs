@@ -616,3 +616,8 @@ fn tag_names() {
 fn bool_tags() {
     check("tests/run/bool_tags.ts");
 }
+
+#[test]
+fn rust_names() {
+    check("tests/run/rust_names.ts");
+}

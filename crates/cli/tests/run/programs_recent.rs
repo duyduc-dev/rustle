@@ -1115,3 +1115,9 @@ fn tag_names_match_js() {
 fn bool_tags_match_js() {
     compare_with_js("tests/run/bool_tags.ts", "tests/run/bool_tags.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn rust_names_match_js() {
+    compare_with_js("tests/run/rust_names.ts", "tests/run/rust_names.cases.json");
+}

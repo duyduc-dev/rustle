@@ -4,6 +4,7 @@ use crate::ast::Type;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::RESERVED_TYPES;
+use crate::types::RUST_ONLY_TYPES;
 use crate::types::TypeSource;
 use crate::types::{is_signature_alias, sole_call_signature, sole_index_signature};
 
@@ -70,6 +71,7 @@ impl Lowerer {
                     Ok(ty) => {
                         if matches!(without_null(&ty), Type::Tagged(_))
                             && RESERVED_TYPES.contains(&written)
+                            && !RUST_ONLY_TYPES.contains(&written)
                         {
                             let message = format!("`{written}` is a reserved type name");
                             let help = "the generated Rust already uses this name: pick another";

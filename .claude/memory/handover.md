@@ -251,3 +251,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M175 (the tag of an object union may be `kind`, `type`, `tag`, `status` or `variant`: `TAG_NAMES`, `TypeDecl::tag_field`, `union_field`) done. Next: boolean tags (`{ ok: true; v: number } | { ok: false; e: string }`), nested untyped object literals, narrowing by assignment.
 
 **Update** (2026-12-05): the author said "ok"; M176 (boolean tags `{ ok: true } | { ok: false }`: `TypeDecl::tag_boolean`, `tag_value`, `flag_index`) done. `Result` is a reserved type name (a user cannot declare `type Result`). Next from the eighth probe: nested untyped object literals `{ a: 1, b: { c: 2 } }`, narrowing by assignment, `Math.max(...a, 0)`, numeric tags.
+
+**Update** (2026-12-05): the author said "ok"; M177 (`type Result`, `class Box`, `interface Cell`... allowed: `RUST_ONLY_TYPES`, renamed through `claim`) done. Next from the eighth probe: nested untyped object literals `{ a: 1, b: { c: 2 } }`, narrowing by assignment, `Math.max(...a, 0)`, numeric tags.

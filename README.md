@@ -1548,6 +1548,14 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## Names that only Rust uses
+
+`Result`, `Option`, `Box`, `Cell`, `Field`, `Str`, `Vec`, `Rc` and a few more are names of the generated Rust, not of
+TypeScript, so a file may declare a type of that name (`type Result = Ok | Err`, `class Box`). It is called
+something else in the generated Rust, as when two files declare the same name, and messages show the name
+you wrote. The names of TypeScript's own types (`Array`, `Map`, `Set`, `Record`, `Error`, `HTMLElement`, ...) and
+of Rust's primitive types (`u8`, `bool`) are still reserved.
+
 ## Type predicates
 
 A function may say `x is T` as its result: `function present(x: number | null): x is number`, or an arrow

@@ -94,8 +94,8 @@ fn rejects_unsupported_object_unions() {
             "the `kind` of an object type is one literal, written in place",
         ),
         (
-            "interface D { kind: \"d\"; } type Result = C | D;",
-            "`Result` is a reserved type name",
+            "interface D { kind: \"d\"; } type NumberOrString = C | D;",
+            "`NumberOrString` is a reserved type name",
         ),
     ];
     for (source, expected) in cases {

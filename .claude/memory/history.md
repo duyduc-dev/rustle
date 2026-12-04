@@ -163,3 +163,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": an eighth probe; M174 (type predicates).
 - 2026-12-05: said "ok": M175 (other names for the tag of a union).
 - 2026-12-05: said "ok": M176 (boolean tags).
+- 2026-12-05: said "ok": M177 (names that only Rust uses).
