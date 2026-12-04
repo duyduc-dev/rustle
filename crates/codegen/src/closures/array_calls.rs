@@ -13,6 +13,7 @@ impl Generator {
         callback: &Expr,
         index: Option<&Type>,
         initial: Option<&Expr>,
+        with_array: bool,
     ) -> String {
         // A map or a set passes two values, and no index.
         if method == ArrayMethod::EachEntry {
@@ -46,7 +47,9 @@ impl Generator {
             _ => None,
         };
         let closure = match (&callback.kind, &direct) {
-            (ExprKind::Arrow(arrow), _) => self.inline_arrow(arrow, names.len(), indexed),
+            (ExprKind::Arrow(arrow), _) => {
+                self.inline_arrow(arrow, names.len(), indexed, with_array)
+            }
             (_, direct) => {
                 let mut taken = Vec::new();
                 let mut passed = Vec::new();
@@ -77,6 +80,20 @@ impl Generator {
         let flatten = finds && matches!(params[0], Type::Nullable(..));
         let suffix = if flatten { ".flatten()" } else { "" };
         let held = direct.is_none() && !matches!(callback.kind, ExprKind::Arrow(_));
+        // The callback asks for the array, which is named for it to take.
+        if with_array {
+            let object = self.expression(object);
+            let initial = match initial {
+                Some(initial) => format!(", {}", self.expression(initial)),
+                None => String::new(),
+            };
+            let indented = |text: String| text.replace('\n', "\n    ");
+            return format!(
+                "{{\n    let __array = {};\n    __array.{name}({closure}{}){suffix}\n}}",
+                indented(object),
+                indented(initial)
+            );
+        }
         if !held {
             let object = self.borrowed(object);
             let call = match initial {
@@ -107,8 +124,25 @@ impl Generator {
 
     /// An arrow function handed straight to an array method. It only lives during
     /// the call, so it can borrow what it uses.
-    pub(crate) fn inline_arrow(&mut self, arrow: &Arrow, fixed: usize, indexed: bool) -> String {
+    pub(crate) fn inline_arrow(
+        &mut self,
+        arrow: &Arrow,
+        fixed: usize,
+        indexed: bool,
+        with_array: bool,
+    ) -> String {
         let mut params = self.arrow_parameters(arrow);
+        if with_array {
+            // The runtime passes no array: the closure takes it from `__array`.
+            let array = &arrow.params[fixed + 1];
+            params.pop();
+            let ty = self.type_text(&array.ty);
+            let mutable = if array.mutable { "mut " } else { "" };
+            self.closure_preamble.push(format!(
+                "let {mutable}{}: {ty} = __array.clone();",
+                rust_name(&array.name)
+            ));
+        }
         let mut converted = None;
         match arrow.params.get(fixed) {
             None if indexed => params.push("_: i32".to_string()),

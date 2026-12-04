@@ -15,8 +15,10 @@ pub(crate) fn context_of(
     wanted: Option<&Type>,
 ) -> Context {
     let item = element.clone();
-    // As for a variable, a position that writes no type is a `number`.
-    let mut params = vec![item, Type::Number];
+    // As for a variable, a position that writes no type is a `number`. The
+    // array itself comes last.
+    let whole = Type::Array(Box::new(element.clone()), Access::Full);
+    let mut params = vec![item, Type::Number, whole];
     let wanted_array = match wanted.map(without_null) {
         Some(Type::Array(item, _)) => Some(item),
         _ => None,

@@ -5,6 +5,7 @@ mod array_fill;
 mod assertions;
 mod basics;
 mod callable_values;
+mod callback_array;
 mod callbacks;
 mod closures;
 mod collections;

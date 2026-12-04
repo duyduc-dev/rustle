@@ -75,12 +75,14 @@ impl Generator {
                 callback,
                 index,
                 initial,
+                with_array,
             } => self.array_call(
                 object,
                 *method,
                 callback,
                 index.as_ref(),
                 initial.as_deref(),
+                *with_array,
             ),
             _ => unreachable!("every other kind is written by `expression`"),
         }

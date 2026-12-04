@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## The array in a callback
+
+`map`, `filter`, `forEach`, `reduce`, `some`, `every`, `find...` and `flatMap` may ask for the
+array itself after the index: `xs.filter((x, i, arr) => arr.indexOf(x) === i)` keeps the first
+of each value. It must be an arrow function (a named function with that parameter is an error).
+The array is the same one, not a copy.
+
 ## `reduce` without a first value
 
 `items.reduce((a, b) => a + b)` starts with the first item as the total and goes on from the

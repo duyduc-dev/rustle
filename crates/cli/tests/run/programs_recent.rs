@@ -877,3 +877,12 @@ fn reduce_first_matches_js() {
         "tests/run/reduce_first.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn callback_array_matches_js() {
+    compare_with_js(
+        "tests/run/callback_array.ts",
+        "tests/run/callback_array.cases.json",
+    );
+}

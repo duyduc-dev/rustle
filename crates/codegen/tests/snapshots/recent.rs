@@ -476,3 +476,8 @@ fn number_locale() {
 fn reduce_first() {
     check("tests/run/reduce_first.ts");
 }
+
+#[test]
+fn callback_array() {
+    check("tests/run/callback_array.ts");
+}

@@ -66,11 +66,12 @@ impl Checker {
         };
         // `reduce` passes the running total before the item.
         let fixed = if reduce { 2 } else { 1 };
-        if params.len() != fixed && params.len() != fixed + 1 {
+        let with_array = params.len() == fixed + 2;
+        if params.len() < fixed || params.len() > fixed + 2 {
             let shape = if reduce {
-                "(total, item) or (total, item, index)"
+                "(total, item), (total, item, index) or (total, item, index, array)"
             } else {
-                "(item) or (item, index)"
+                "(item), (item, index) or (item, index, array)"
             };
             return self.fail(
                 callback_ast.pos,
@@ -100,6 +101,25 @@ impl Checker {
                 ),
             );
         }
+        if with_array {
+            let whole_array =
+                matches!(&params[fixed + 1], Type::Array(inner, _) if **inner == element);
+            if !whole_array {
+                return self.fail(
+                    callback_ast.pos,
+                    format!(
+                        "the last parameter of the callback of `{name}` is the array, not `{}`",
+                        type_name(&params[fixed + 1])
+                    ),
+                );
+            }
+            if !matches!(callback.kind, typed::ExprKind::Arrow(_)) {
+                return self.fail(
+                    callback_ast.pos,
+                    "to use the array in a callback, write the callback as an arrow function",
+                );
+            }
+        }
         let returns = *returns;
         let (needs, ty) = callback_result(method, &element, &params[0], &returns);
         if let Some(needs) = needs {
@@ -121,6 +141,7 @@ impl Checker {
                 callback: Box::new(callback),
                 index,
                 initial,
+                with_array,
             },
         })
     }

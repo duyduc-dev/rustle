@@ -69,7 +69,7 @@ fn closures_are_checked() {
         ),
         (
             "a.map((): i32 => 1);",
-            "the callback of `map` should take (item) or (item, index)",
+            "the callback of `map` should take (item), (item, index) or (item, index, array)",
         ),
         (
             "a.map((x: i32): void => {});",

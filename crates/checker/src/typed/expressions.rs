@@ -194,6 +194,8 @@ pub enum ExprKind {
         index: Option<Type>,
         /// The starting value of `reduce`.
         initial: Option<Box<Expr>>,
+        /// The callback asks for the array itself, after the index.
+        with_array: bool,
     },
     /// Something done to the page. For all but the `document` operations, the
     /// first argument is the element.

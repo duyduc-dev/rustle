@@ -136,3 +136,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok": M149 (`fill` with a range, `Array.isArray`).
 - 2026-12-04: said "ok": M150 (`toLocaleString` on numbers).
 - 2026-12-04: said "ok": a third probe; M151 (`reduce` without a first value); object rest left out on purpose.
+- 2026-12-04: said "ok": M152 (`(x, i, arr)` callbacks).

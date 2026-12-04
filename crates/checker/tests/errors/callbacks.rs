@@ -22,8 +22,8 @@ fn what_nothing_says_must_be_written() {
             "cannot tell the type of this parameter: nothing here says it",
         ),
         (
-            "a.forEach((x, i, all) => {});",
-            "cannot tell the type of `all`: nothing here says it",
+            "a.forEach((x, i, all, more) => {});",
+            "cannot tell the type of `more`: nothing here says it",
         ),
         (
             "const g = (v: i32) => { if (v > 0) return null; return v; };",

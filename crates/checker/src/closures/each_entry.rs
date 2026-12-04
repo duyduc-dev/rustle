@@ -43,6 +43,7 @@ impl Checker {
                 callback: Box::new(callback),
                 index: None,
                 initial: None,
+                with_array: false,
             },
         })
     }
