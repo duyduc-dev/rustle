@@ -155,3 +155,5 @@ one is fixed.
 **Update** (2026-12-04): M132 (`s.codePointAt(i)`) done. Next: `Object.assign`, `"a" in x` narrowing, `keyof`, labels, the comma operator.
 
 **Update** (2026-12-04): M133 (`Object.assign({}, a, b)` as a spread literal: `frontend/src/expressions/object_global.rs`) done. Next: `"a" in x` narrowing, `keyof`, labels, the comma operator, `structuredClone`, static blocks.
+
+**Paused** (2026-12-04): after M133 (`Object.assign({}, a, b)`, pushed) the author said "note it": the autonomous run is paused until they say continue. Next when resumed: `"a" in x` narrowing, then `keyof`, labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.
