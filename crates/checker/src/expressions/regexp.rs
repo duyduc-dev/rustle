@@ -134,8 +134,22 @@ impl Checker {
             return Some(None);
         }
         let mut checked = vec![regexp];
+        let mut method = method;
         if count == 2 {
-            let Some(with) = self.expect(&args[1], &Type::String) else {
+            // A function is given the match and gives what takes its place.
+            let wanted = if matches!(args[1].kind, ExprKind::Arrow(_)) {
+                method = match method {
+                    StringMethod::ReplaceRegExp => StringMethod::ReplaceRegExpWith,
+                    _ => StringMethod::ReplaceAllRegExpWith,
+                };
+                Type::Function {
+                    params: vec![Type::String],
+                    returns: Box::new(Type::String),
+                }
+            } else {
+                Type::String
+            };
+            let Some(with) = self.expect(&args[1], &wanted) else {
                 return Some(None);
             };
             checked.push(with);

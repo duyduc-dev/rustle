@@ -1557,6 +1557,12 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## `replace` with a function
+
+`s.replace(/a/g, (m) => m.toUpperCase())` and `replaceAll` call the function with each match, as text, and use
+what it returns. JavaScript also passes the groups and the position; here only the match is given, and the function
+must be written with its one parameter (`(m) => ...`, or `(_m) => ...` if unused).
+
 ## An array as text
 
 `a.toString()`, `String(a)`, `` `${a}` `` and `"x" + a` give the items joined with commas, as in JavaScript

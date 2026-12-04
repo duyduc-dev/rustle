@@ -167,3 +167,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M178 (object literals with no type).
 - 2026-12-05: said "ok": M179 (`Math.max(...a, 0)`).
 - 2026-12-05: said "ok": M180 (an array as text).
+- 2026-12-05: said "ok": a ninth probe; M181 (regex replace with a function).

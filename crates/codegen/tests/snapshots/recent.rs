@@ -636,3 +636,8 @@ fn math_spread() {
 fn array_text() {
     check("tests/run/array_text.ts");
 }
+
+#[test]
+fn regexp_replace_fn() {
+    check("tests/run/regexp_replace_fn.ts");
+}

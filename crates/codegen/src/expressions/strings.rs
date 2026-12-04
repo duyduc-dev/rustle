@@ -45,6 +45,8 @@ fn regexp_function(method: StringMethod) -> Option<&'static str> {
     Some(match method {
         StringMethod::ReplaceRegExp => "replace_regexp",
         StringMethod::ReplaceAllRegExp => "replace_all_regexp",
+        StringMethod::ReplaceRegExpWith => "replace_regexp_with",
+        StringMethod::ReplaceAllRegExpWith => "replace_all_regexp_with",
         StringMethod::SplitRegExp => "split_regexp",
         StringMethod::Match => "match_regexp",
         StringMethod::Exec => "exec_regexp",
@@ -82,7 +84,8 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         CodePointAt => return "code_point_at",
         LocaleCompare => unreachable!("written as a function"),
         Characters => return "characters",
-        ReplaceRegExp | ReplaceAllRegExp | SplitRegExp | Match | MatchAll | Exec | Search => {
+        ReplaceRegExp | ReplaceAllRegExp | ReplaceRegExpWith | ReplaceAllRegExpWith
+        | SplitRegExp | Match | MatchAll | Exec | Search => {
             unreachable!("written as a function")
         }
     };

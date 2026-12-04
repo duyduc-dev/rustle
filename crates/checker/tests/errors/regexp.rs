@@ -6,6 +6,14 @@ use super::{expect_accepted, expect_error};
 fn what_regular_expressions_cannot_do_yet() {
     for (body, message) in [
         (
+            "const s: string = \"a\"; const x = s.replace(/a/g, (m) => 1);",
+            "expected `string`, found `number`",
+        ),
+        (
+            "const s: string = \"a\"; const x = s.replace(/a/g, (m: number) => \"\");",
+            "expected `(string) => string`, found `(number) => string`",
+        ),
+        (
             "const r = /a/; const x = r.compile();",
             "method `compile` is not supported on `RegExp`",
         ),
@@ -30,7 +38,7 @@ fn what_regular_expressions_cannot_do_yet() {
             "property `lastIndex` does not exist on `RegExp`",
         ),
         (
-            "const s: string = \"a\"; const x = s.replace(/a/, (m: string): string => m);",
+            "const s: string = \"a\"; const g = (m: string): string => m; const x = s.replace(/a/, g);",
             "expected `string`, found `(string) => string`",
         ),
         (

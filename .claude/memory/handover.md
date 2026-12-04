@@ -259,3 +259,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; narrowing by assignment was already working; M179 (`Math.max(...a, 0)`) done. Still rejected from the eighth probe: `typeof` as a value, `array.toString()` / `String(array)` / `${array}`, numeric tags `code: 1 | 2` (accepted as number), `normalize`, `copyWithin`, `unknown`. Next: `array.toString()` and text of arrays, then a ninth probe.
 
 **Update** (2026-12-05): the author said "ok"; M180 (an array as text: `toString()`, `String(a)`, `${a}`, `"x" + a`) done. Still rejected from the eighth probe: `typeof` as a value, `normalize`, `copyWithin`, `unknown`. Next: a ninth probe of everyday TS.
+
+**Update** (2026-12-05): the author said "ok"; a ninth probe (65 snippets) found: default values on arrow parameters `(k = 2) =>` (needs optional parameters in function types), `switch (true)`, `||=`/`&&=` on numbers, `Math.max.apply`, `unknown`/`object` types, `new Array(3).length`, computed number keys in an untyped literal. M181 (regex `replace` with a function: the match only) done. Next: `switch (true)`, arrow defaults.

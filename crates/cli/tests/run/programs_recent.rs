@@ -1145,3 +1145,12 @@ fn math_spread_matches_js() {
 fn array_text_matches_js() {
     compare_with_js("tests/run/array_text.ts", "tests/run/array_text.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn regexp_replace_fn_matches_js() {
+    compare_with_js(
+        "tests/run/regexp_replace_fn.ts",
+        "tests/run/regexp_replace_fn.cases.json",
+    );
+}

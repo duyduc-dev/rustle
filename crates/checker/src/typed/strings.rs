@@ -17,6 +17,9 @@ pub enum StringMethod {
     /// The same, `split`, `match` and `search`, with a regular expression.
     ReplaceRegExp,
     ReplaceAllRegExp,
+    /// The same with a function that is given the match and gives its replacement.
+    ReplaceRegExpWith,
+    ReplaceAllRegExpWith,
     SplitRegExp,
     Match,
     /// `regexp.exec(text)`, written with the text first.

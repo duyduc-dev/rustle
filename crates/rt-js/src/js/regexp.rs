@@ -4,6 +4,7 @@
 use super::strings::{str_from_js, str_to_js};
 use crate::__rt::{Array, Str};
 use std::rc::Rc;
+use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 
 #[derive(Clone)]
@@ -81,6 +82,41 @@ impl RegExp {
 pub fn replace_regexp(value: &Str, regexp: &RegExp, with: &Str) -> Str {
     let args = [(*regexp.0).clone(), str_to_js(with).into()];
     text(&call(&str_to_js(value), "replace", &args))
+}
+
+/// `text.replace(regexp, f)`. (JS also passes the groups and the position to
+/// `f`; only the match is given here.)
+pub fn replace_regexp_with<F: Fn(Str) -> Str + ?Sized + 'static>(
+    value: &Str,
+    regexp: &RegExp,
+    with: &Rc<F>,
+) -> Str {
+    replaced_with("replace", value, regexp, with)
+}
+
+/// `text.replaceAll(regexp, f)`
+pub fn replace_all_regexp_with<F: Fn(Str) -> Str + ?Sized + 'static>(
+    value: &Str,
+    regexp: &RegExp,
+    with: &Rc<F>,
+) -> Str {
+    replaced_with("replaceAll", value, regexp, with)
+}
+
+fn replaced_with<F: Fn(Str) -> Str + ?Sized + 'static>(
+    name: &str,
+    value: &Str,
+    regexp: &RegExp,
+    with: &Rc<F>,
+) -> Str {
+    // A `Closure` is a Rust closure that JavaScript can call. It must not
+    // borrow, so it holds its own handle (`Rc`) to the function.
+    let with = Rc::clone(with);
+    let closure = Closure::<dyn Fn(js_sys::JsString) -> js_sys::JsString>::new(move |found| {
+        str_to_js(&(*with)(str_from_js(found)))
+    });
+    let args = [(*regexp.0).clone(), closure.as_ref().clone()];
+    text(&call(&str_to_js(value), name, &args))
 }
 
 /// `text.replaceAll(regexp, with)`
