@@ -666,3 +666,8 @@ fn nullable_text() {
 fn generic_arrows() {
     check("tests/run/generic_arrows.ts");
 }
+
+#[test]
+fn this_type() {
+    check("tests/run/this_type.ts");
+}

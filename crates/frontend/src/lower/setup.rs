@@ -47,6 +47,7 @@ impl Lowerer {
             first_id: 0,
             statics: HashMap::new(),
             current_class: None,
+            this_methods: HashSet::new(),
             in_static: false,
             in_literal_method: false,
             in_class: false,

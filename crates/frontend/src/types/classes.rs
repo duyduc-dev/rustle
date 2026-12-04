@@ -214,6 +214,18 @@ impl Lowerer {
                     js::MethodDefinitionKind::Method => {
                         self.check_member_modifiers(method, extends)?;
                         let name = self.member_name(&method.key, &mut names)?;
+                        if matches!(
+                            method
+                                .value
+                                .return_type
+                                .as_ref()
+                                .map(|r| &r.type_annotation),
+                            Some(js::TSType::TSThisType(_))
+                        ) {
+                            // Under both names: a class that others extend has a second.
+                            self.this_methods.insert((class_name.clone(), name.clone()));
+                            self.this_methods.insert((written.clone(), name.clone()));
+                        }
                         methods.push(self.method(method, name, FunctionKind::Method)?);
                     }
                     js::MethodDefinitionKind::Get | js::MethodDefinitionKind::Set => {

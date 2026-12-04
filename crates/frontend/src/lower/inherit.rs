@@ -1,6 +1,6 @@
 //! `extends`: an interface has the members of its parents, and is each of them.
 
-use crate::ast::{Field, TypeDecl, type_name};
+use crate::ast::{Field, Type, TypeDecl, type_name};
 use crate::diagnostic::Diagnostic;
 use crate::lower::Lowered;
 use std::collections::HashMap;
@@ -99,8 +99,14 @@ fn visit(
         }
     }
     for field in std::mem::take(&mut types[at].fields) {
-        match fields.iter().find(|have| have.name == field.name) {
-            Some(have) if have.ty != field.ty => {
+        match fields.iter().position(|have| have.name == field.name) {
+            // A method may give back the interface itself where its parent gives
+            // the parent: what a method returning `this` does.
+            Some(at_field) if gives_self(&fields[at_field].ty, &field.ty, &name) => {
+                fields[at_field] = field;
+            }
+            Some(have) if fields[have].ty != field.ty => {
+                let have = &fields[have];
                 let message = format!(
                     "interface `{name}` extends `{}`, but `{}` is `{}` there and `{}` here",
                     owner[&field.name],
@@ -121,4 +127,25 @@ fn visit(
     owners[at] = owner;
     state[at] = Visit::Done;
     Ok(())
+}
+
+/// Is `now` the method `before` with the interface `name` as what it gives back?
+fn gives_self(before: &Type, now: &Type, name: &str) -> bool {
+    match (before, now) {
+        (
+            Type::Function {
+                params: a,
+                returns: before,
+            },
+            Type::Function {
+                params: b,
+                returns: now,
+            },
+        ) => {
+            a == b
+                && matches!((&**before, &**now), (Type::Object(parent), Type::Object(own))
+                    if own == name && parent != own)
+        }
+        _ => false,
+    }
 }

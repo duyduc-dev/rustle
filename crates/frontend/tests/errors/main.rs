@@ -36,6 +36,7 @@ mod syntax;
 mod syntax_last;
 mod syntax_more;
 mod tag_names;
+mod this_type;
 mod types;
 mod utility_types;
 

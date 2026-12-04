@@ -1557,6 +1557,12 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## `this` as a return type
+
+`add(part: string): this { ...; return this; }` lets calls chain: `new Builder().add("a").add("b").build()`. It works in
+generic classes, and a class that extends the one with the method gets itself back (`new Derived().bump().double()`).
+`this` is only allowed as the return type of a method, not for a parameter or a property.
+
 ## Generic arrow functions
 
 `const first = <T>(items: T[]): T => items[0];` at the top level is a generic function, as if written `function first<T>(...)`: copied for each

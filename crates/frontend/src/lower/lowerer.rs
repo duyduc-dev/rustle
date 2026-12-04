@@ -114,6 +114,9 @@ pub(crate) struct Lowerer {
     /// The classes lowered so far, with what they get from their base, by their
     /// name in the program: those that extend them copy from here.
     pub(crate) lowered_classes: HashMap<String, TypeDecl>,
+    /// The methods written `(): this`, by class and name: a class that inherits one
+    /// gets itself back from it.
+    pub(crate) this_methods: HashSet<(String, String)>,
     /// Every interface a class implements, written on it or on a base.
     pub(crate) class_interfaces: HashMap<String, Vec<String>>,
     /// How many variables the constructor of a class uses, with those it gets

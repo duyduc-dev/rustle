@@ -58,7 +58,14 @@ impl Checker {
                     return Some(problem);
                 };
                 let signature = &method.signature;
-                if signature.params != *params || signature.return_type != **returns {
+                // A method may give back a class that has the interface it is to give.
+                let covariant = matches!(
+                    (&signature.return_type, &**returns),
+                    (Type::Object(a), Type::Object(b))
+                        if a != b && self.types.get(a).is_some_and(|info| info.implements.contains(b))
+                );
+                if signature.params != *params || (signature.return_type != **returns && !covariant)
+                {
                     let had = Type::Function {
                         params: signature.params.clone(),
                         returns: Box::new(signature.return_type.clone()),

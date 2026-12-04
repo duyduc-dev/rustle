@@ -118,6 +118,25 @@ impl Lowerer {
             .filter(|inherited| !own.iter().any(|m| key(m) == key(inherited)))
             .cloned()
             .collect();
+        // A method that returns `this` returns the subclass, for the one that has it.
+        let this_type = if self.type_params.is_empty() {
+            Type::Object(written.to_string())
+        } else {
+            let params = self.type_params.iter().cloned().map(Type::Param).collect();
+            Type::Applied(written.to_string(), params)
+        };
+        for method in &mut methods {
+            let name = method.function.name.clone();
+            if self
+                .this_methods
+                .contains(&(parent.to_string(), name.clone()))
+            {
+                method.function.return_type = this_type.clone();
+                self.this_methods
+                    .insert((declaration.name.clone(), name.clone()));
+                self.this_methods.insert((written.to_string(), name));
+            }
+        }
         // What the new methods reach through `super`: the base's own, kept under
         // another name.
         let mut called = std::mem::take(&mut self.super_calls);

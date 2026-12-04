@@ -125,6 +125,19 @@ impl Lowerer {
                 }
                 Ok(Type::Boolean)
             }
+            // `this`: the class the method is written in. (A subclass that inherits the
+            // method gets the class's own type back, not its own.)
+            TSType::TSThisType(node) => {
+                let Some(class) = &self.current_class else {
+                    let message = "`this` as a type can only be the return type of a method";
+                    return Err(self.error(node.span, message));
+                };
+                if self.type_params.is_empty() {
+                    return Ok(Type::Object(class.clone()));
+                }
+                let params = self.type_params.iter().cloned().map(Type::Param).collect();
+                Ok(Type::Applied(class.clone(), params))
+            }
             other => self.value_type(other),
         }
     }

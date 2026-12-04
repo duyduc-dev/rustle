@@ -1199,3 +1199,9 @@ fn generic_arrows_match_js() {
         "tests/run/generic_arrows.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn this_type_matches_js() {
+    compare_with_js("tests/run/this_type.ts", "tests/run/this_type.cases.json");
+}

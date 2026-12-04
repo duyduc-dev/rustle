@@ -172,3 +172,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": realistic programs; M183 (enum `includes`, `as const` tuples).
 - 2026-12-05: said "ok": a default using an earlier parameter declined; M184 (nullable values as text).
 - 2026-12-05: said "ok": M185 (generic arrow functions).
+- 2026-12-05: said "ok": `unknown` declined; M186 (`this` return type).
