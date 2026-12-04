@@ -33,6 +33,9 @@ impl Lowerer {
                     ),
                 );
             }
+            Expression::SequenceExpression(_) => {
+                "the comma operator gives no value yet: write the parts as statements"
+            }
             _ => "this expression is not supported",
         };
         self.error(span, message)

@@ -3,6 +3,7 @@
 mod abstract_classes;
 mod array_assignment;
 mod array_fill;
+mod comma;
 mod const_functions;
 mod declarations;
 mod enums;

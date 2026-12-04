@@ -163,3 +163,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M135 (`keyof T`: `frontend/src/types/keys.rs`, names recorded in `register_type`) done. Open: `keyof` of derived/generic types, `T[keyof T]`, `keyof typeof x`. Next: labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.
 
 **Update** (2026-12-04): the author said "ok"; M136 (labels: `label` field on `Loop`/`ForOf` in `ast` and `typed`, `BreakTo`/`ContinueTo`, `Generator::named`, `checker/statements/returns.rs` `leaves`) done. Next: the comma operator, `structuredClone`, static blocks, `for ... in` over arrays, `bigint`, call signatures in interfaces.
+
+**Update** (2026-12-04): the author said "ok"; M137 (comma operator as a statement and in a `for` update: `frontend/src/statements/assignments.rs`) done. Next: `structuredClone`, static blocks, `for ... in` over arrays, `bigint`, call signatures in interfaces.

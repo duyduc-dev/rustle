@@ -125,8 +125,13 @@ impl Lowerer {
             Expression::CallExpression(_) | Expression::NewExpression(_) => {
                 StmtKind::Call(self.expression(expression)?)
             }
-            Expression::SequenceExpression(_) => {
-                return Err(self.error(span, "the comma operator is not supported"));
+            // `a++, b--;` is the same as the two statements, one after the other.
+            Expression::SequenceExpression(node) => {
+                let mut parts = Vec::new();
+                for part in &node.expressions {
+                    parts.push(self.effect(part)?);
+                }
+                StmtKind::Block(parts)
             }
             _ => {
                 return Err(

@@ -736,3 +736,9 @@ fn keyof_matches_js() {
 fn labels_match_js() {
     compare_with_js("tests/run/labels.ts", "tests/run/labels.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn comma_matches_js() {
+    compare_with_js("tests/run/comma.ts", "tests/run/comma.cases.json");
+}

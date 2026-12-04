@@ -506,6 +506,8 @@ fn add() -> i32 {
 | `a &= b`, `<<=` and so on, `a \|\|= b`, `a &&= b` | `a = a & b` | variables and their fields only |
 | `a ??= b` | `if a.is_none() { a = ... }` | variables and their fields only |
 
+- The comma operator works as a statement (`a++, b--;`) and in the update of a `for`
+  (`i++, j--`); as a value, `(a, b)`, it is an error that says so.
 - A label names a loop only (`for`, `while`, `do ... while`, `for ... of`, `for ... in`), as in
   `outer: for (...)`; `break outer` and `continue outer` may be written from loops inside it and
   from a `switch` inside it. Not supported: a label on a block, the same label twice around each

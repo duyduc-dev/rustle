@@ -396,3 +396,8 @@ fn keyof() {
 fn labels() {
     check("tests/run/labels.ts");
 }
+
+#[test]
+fn comma() {
+    check("tests/run/comma.ts");
+}
