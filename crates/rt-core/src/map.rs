@@ -78,6 +78,18 @@ impl<K: Key, V: Clone + 'static> Map<K, V> {
         Walk::new(&self.table)
     }
 
+    /// `map.entries()` as a list of `[key, value]` pairs, in order.
+    pub fn entries_list(&self) -> super::Array<super::Tuple<(K, V)>>
+    where
+        K: Clone,
+    {
+        let pairs = self
+            .entries()
+            .map(|(key, value)| super::Tuple::<(K, V)>::new(key, value))
+            .collect();
+        super::Array::from_vec(pairs)
+    }
+
     /// `map.forEach(f)`
     pub fn for_each<R>(&self, f: impl Fn(V, K) -> R) {
         for (key, value) in self.entries() {

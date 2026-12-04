@@ -21,7 +21,8 @@ impl Checker {
     ) -> Option<typed::Expr> {
         use NumberFn::*;
         let (required, most) = match func {
-            MaxSafeInteger | MinSafeInteger | Epsilon => (0, 0),
+            MaxSafeInteger | MinSafeInteger | Epsilon | NotANumber | PositiveInfinity
+            | NegativeInfinity => (0, 0),
             ParseInt => (1, 2),
             Filled => (2, 2),
             FromCharCode => (0, usize::MAX),

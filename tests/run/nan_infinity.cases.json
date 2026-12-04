@@ -1,0 +1,1 @@
+{"calls":{"limit":[[5],[-1]],"floor":[[{"num":"NaN"}],[3]],"missing":[[1],[4]],"constants":[[0],[1],[2]],"smallest":[[[]],[[3,1,2]]],"compared":[[1],[{"num":"Infinity"}],[{"num":"NaN"}]]}}

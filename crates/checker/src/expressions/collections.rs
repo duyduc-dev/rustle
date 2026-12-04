@@ -8,7 +8,7 @@ use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 const MAP_METHODS: &str = "a `Map` supports `get`, `set`, `has`, `delete`, `clear`, \
-     `forEach`, `keys`, `values` and `size`";
+     `forEach`, `keys`, `values`, `entries` and `size`";
 const SET_METHODS: &str = "a `Set` supports `add`, `has`, `delete`, `clear`, `forEach` and `size`";
 
 fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -> typed::Expr {
@@ -202,6 +202,14 @@ impl Checker {
                     other => Type::Nullable(Box::new(other.clone()), Nothing::Undefined),
                 };
                 (Method::Get, vec![key], ty)
+            }
+            ("entries", Some(value)) => {
+                let pair = Type::Tuple(vec![key, value.clone()]);
+                (
+                    Method::Entries,
+                    vec![],
+                    Type::Array(Box::new(pair), Access::Full),
+                )
             }
             ("keys" | "values", Some(_)) => {
                 let message = format!("`{name}` can only be looped over");

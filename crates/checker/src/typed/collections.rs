@@ -12,6 +12,8 @@ pub enum CollectionMethod {
     /// `keys()` and `values()` are only looped over.
     Keys,
     Values,
+    /// `map.entries()`: a list of `[key, value]` pairs.
+    Entries,
     /// `Object.keys` and `Object.values` of a `Record`.
     ObjectKeys,
     /// `for (const i in array)`: the indexes, as text.

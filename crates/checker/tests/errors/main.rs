@@ -35,6 +35,7 @@ mod json;
 mod json_parse;
 mod keyof;
 mod loose_null;
+mod map_entries;
 mod modules;
 mod nullable;
 mod number_locale;

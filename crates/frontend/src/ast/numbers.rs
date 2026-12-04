@@ -14,6 +14,9 @@ pub enum NumberFn {
     MaxSafeInteger,
     MinSafeInteger,
     Epsilon,
+    NotANumber,
+    PositiveInfinity,
+    NegativeInfinity,
     /// `value.toFixed(digits)`, which only the checker produces.
     ToFixed,
     /// `n.toLocaleString(locale?)`, formatted by the host.
@@ -67,6 +70,9 @@ impl NumberFn {
             "MAX_SAFE_INTEGER" => MaxSafeInteger,
             "MIN_SAFE_INTEGER" => MinSafeInteger,
             "EPSILON" => Epsilon,
+            "NaN" => NotANumber,
+            "POSITIVE_INFINITY" => PositiveInfinity,
+            "NEGATIVE_INFINITY" => NegativeInfinity,
             _ => return None,
         })
     }
@@ -85,6 +91,9 @@ impl NumberFn {
             MaxSafeInteger => "Number.MAX_SAFE_INTEGER",
             MinSafeInteger => "Number.MIN_SAFE_INTEGER",
             Epsilon => "Number.EPSILON",
+            NotANumber => "NaN",
+            PositiveInfinity => "Number.POSITIVE_INFINITY",
+            NegativeInfinity => "Number.NEGATIVE_INFINITY",
             ToFixed => "toFixed",
             ToLocale => "toLocaleString",
             ToRadix => "toString",

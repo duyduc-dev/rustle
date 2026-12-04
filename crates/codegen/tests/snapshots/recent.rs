@@ -481,3 +481,13 @@ fn reduce_first() {
 fn callback_array() {
     check("tests/run/callback_array.ts");
 }
+
+#[test]
+fn nan_infinity() {
+    check("tests/run/nan_infinity.ts");
+}
+
+#[test]
+fn map_pairs() {
+    check("tests/run/map_pairs.ts");
+}

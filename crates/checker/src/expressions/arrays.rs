@@ -13,7 +13,20 @@ use tsrs_frontend::ast::{self, ExprKind, Pos, Type};
 impl Checker {
     /// The list a `for ... of` walks.
     pub(crate) fn iterable(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
-        self.value(expr, None)
+        let found = self.value(expr, None)?;
+        // A map goes through its `[key, value]` pairs, as in JS.
+        if let Type::Map(key, value) = found.ty.clone() {
+            let pair = Type::Tuple(vec![*key, *value]);
+            return Some(typed::Expr {
+                ty: Type::Array(Box::new(pair), tsrs_frontend::ast::Access::Full),
+                kind: typed::ExprKind::CollectionCall {
+                    object: Box::new(found),
+                    method: crate::typed::CollectionMethod::Entries,
+                    args: Vec::new(),
+                },
+            });
+        }
+        Some(found)
     }
 
     /// An index into a string or an array.

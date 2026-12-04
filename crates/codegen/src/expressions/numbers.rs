@@ -95,6 +95,9 @@ impl Generator {
             (MaxSafeInteger, _) => "9007199254740991.0".to_string(),
             (MinSafeInteger, _) => "-9007199254740991.0".to_string(),
             (Epsilon, _) => "f64::EPSILON".to_string(),
+            (NotANumber, _) => "f64::NAN".to_string(),
+            (PositiveInfinity, _) => "f64::INFINITY".to_string(),
+            (NegativeInfinity, _) => "f64::NEG_INFINITY".to_string(),
             _ => unreachable!("the checker counts the arguments"),
         }
     }

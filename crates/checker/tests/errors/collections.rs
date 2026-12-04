@@ -32,8 +32,8 @@ fn maps_and_sets_are_checked() {
             "`keys` can only be looped over",
         ),
         (
-            "for (const x of m) {}",
-            "a `Map` cannot be looped over directly",
+            "for (const x of m) { const n: i32 = x; }",
+            "expected `i32`, found `[string, i32]`",
         ),
         (
             "const x: Set<i32> = new Map();",

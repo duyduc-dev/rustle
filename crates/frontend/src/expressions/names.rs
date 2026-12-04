@@ -1,6 +1,6 @@
 //! A name used as a value, and `this`.
 
-use crate::ast::{Expr, ExprKind};
+use crate::ast::{Expr, ExprKind, NumberFn};
 use crate::lower::{BUILTINS, DOCUMENT_HELP, Lowered, Lowerer};
 use oxc_ast::ast::{self as js, Expression};
 use oxc_span::Span;
@@ -17,6 +17,18 @@ impl Lowerer {
             return Ok(ExprKind::Undefined);
         }
         let name = node.name.as_str();
+        // `NaN` and `Infinity` are names of the language, unless the program
+        // declares its own.
+        if matches!(name, "NaN" | "Infinity") && self.find(name).is_none() {
+            let func = match name {
+                "NaN" => NumberFn::NotANumber,
+                _ => NumberFn::PositiveInfinity,
+            };
+            return Ok(ExprKind::NumberOp {
+                func,
+                args: Vec::new(),
+            });
+        }
         if self.is_document(expression) {
             return Err(self
                 .error(span, "`document` cannot be used as a value")

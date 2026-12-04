@@ -1,6 +1,7 @@
 //! Maps and sets, which the runtime's `Map` and `Set` provide.
 
 use crate::generator::Generator;
+use crate::needs::Need;
 use tsrs_checker::typed::{CollectionMethod, Expr, Type};
 
 impl Generator {
@@ -51,6 +52,11 @@ impl Generator {
             (Method::Clear, _) => "clear()".to_string(),
             (Method::Keys, _) => "keys()".to_string(),
             (Method::Values, _) => "values()".to_string(),
+            (Method::Entries, _) => {
+                self.need(Need::Tuple);
+                self.need(Need::Array);
+                "entries_list()".to_string()
+            }
             (Method::IndexKeys, _) => "index_keys()".to_string(),
             (Method::ObjectKeys, _) => "object_keys()".to_string(),
             (Method::ObjectValues, _) => "object_values()".to_string(),

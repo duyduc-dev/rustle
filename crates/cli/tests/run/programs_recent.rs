@@ -886,3 +886,18 @@ fn callback_array_matches_js() {
         "tests/run/callback_array.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nan_infinity_matches_js() {
+    compare_with_js(
+        "tests/run/nan_infinity.ts",
+        "tests/run/nan_infinity.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn map_pairs_matches_js() {
+    compare_with_js("tests/run/map_pairs.ts", "tests/run/map_pairs.cases.json");
+}

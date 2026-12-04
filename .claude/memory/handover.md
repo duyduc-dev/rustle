@@ -197,3 +197,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; a third probe (45 snippets) found gaps; M151 (`reduce` with no first value: `reduce_first`) done. Still rejected, by how common: the third callback parameter `(x, i, arr)`, generic defaults `<T = number>`, `unknown`, `delete` as a value.
 
 **Update** (2026-12-04): the author said "ok"; M152 (the array as the last parameter of an array callback: `with_array` on `ArrayCall`) done. Still rejected from the probe: generic defaults `<T = number>`, `unknown`, `delete` as a value.
+
+**Update** (2026-12-04): the author said "ok"; a fourth probe passed 40 of 45 snippets; M153 (`NaN`/`Infinity`, a map as `[key, value]` pairs: `CollectionMethod::Entries`) done. Still rejected: generic defaults `<T = number>`, `unknown`, `delete` as a value, `Array(n)` without `new`, `substr`.

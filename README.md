@@ -1400,6 +1400,18 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `NaN` and `Infinity`
+
+`NaN`, `Infinity` and `-Infinity` are numbers, and so are `Number.NaN`,
+`Number.POSITIVE_INFINITY` and `Number.NEGATIVE_INFINITY`. As in JS, `n === NaN` is always false:
+use `Number.isNaN(n)`. A program that declares its own `NaN` or `Infinity` uses that.
+
+## A map as pairs
+
+`map.entries()`, `[...map]`, `Array.from(map)` and `for (const pair of map)` give the entries as
+`[key, value]` pairs in the order they were added (a tuple, see [tuples](#tuples)). They are a
+copy: changing the array does not change the map.
+
 ## The array in a callback
 
 `map`, `filter`, `forEach`, `reduce`, `some`, `every`, `find...` and `flatMap` may ask for the
