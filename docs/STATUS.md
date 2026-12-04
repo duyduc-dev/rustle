@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M145 an interface that is only an index signature is a `Record` (second probe of 42 snippets) | done |
 | M144 `static get` and `static set` (`Static::getter`, `Static::setter`) | done |
 | M143 `split(sep, limit)`, `toLocaleUpperCase`, `toLocaleLowerCase` | done |
 | M142 `() => ++c` gives the value; `b = 2` needs no type (found by a probe of 42 snippets) | done |

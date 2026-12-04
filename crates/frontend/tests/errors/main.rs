@@ -11,6 +11,7 @@ mod default_inferred;
 mod enums;
 mod error_classes;
 mod globals;
+mod index_signature;
 mod keyof;
 mod labels;
 mod modules;

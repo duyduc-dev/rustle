@@ -2205,6 +2205,9 @@ The checker, which knows the type of `size`, decides which.
   them, and `Class.name = x` calls the setter. A name with only a getter cannot be assigned, one
   with only a setter cannot be read, and `+=` and the like on one is an error (write
   `Class.name = Class.name + 1`).
+- An interface that is only an index signature, `interface Counts { [word: string]: number }`
+  (or a `number` key), is `Record<string, number>` under another name, with the same rules
+  (a read gives `V | undefined`). With other members it is an error.
 - An arrow function whose body is an assignment or `++`/`--` gives its value, as in JS:
   `() => ++count` returns the new count. Where nothing is wanted (a `void` callback such as
   `forEach(x => total += x)`), it only does the assignment.

@@ -814,3 +814,12 @@ fn static_accessors_match_js() {
         "tests/run/static_accessors.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn index_signature_matches_js() {
+    compare_with_js(
+        "tests/run/index_signature.ts",
+        "tests/run/index_signature.cases.json",
+    );
+}

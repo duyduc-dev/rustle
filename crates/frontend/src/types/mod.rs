@@ -25,4 +25,4 @@ pub(crate) use keys::KeyNames;
 pub(crate) use objects::*;
 pub(crate) use register::*;
 pub(crate) use reserved::*;
-pub(crate) use signatures::sole_call_signature;
+pub(crate) use signatures::{is_signature_alias, sole_call_signature, sole_index_signature};

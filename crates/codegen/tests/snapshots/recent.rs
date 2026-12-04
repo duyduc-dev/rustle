@@ -441,3 +441,8 @@ fn split_limit() {
 fn static_accessors() {
     check("tests/run/static_accessors.ts");
 }
+
+#[test]
+fn index_signature() {
+    check("tests/run/index_signature.ts");
+}

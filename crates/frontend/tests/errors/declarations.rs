@@ -30,8 +30,8 @@ fn rejects_unsupported_type_declarations() {
             "`f` is declared twice",
         ),
         (
-            "interface A { [key: string]: i32; }",
-            "interfaces can only declare properties and methods so far",
+            "interface A { [key: string]: i32; x: i32; }",
+            "an interface with an index signature can have nothing else yet",
         ),
         ("interface A { x; }", "property `x` needs a type annotation"),
         ("interface A { x: i32; x: i32; }", "`x` is declared twice"),

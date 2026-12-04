@@ -5,7 +5,7 @@ use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::RESERVED_TYPES;
 use crate::types::TypeSource;
-use crate::types::sole_call_signature;
+use crate::types::{is_signature_alias, sole_call_signature, sole_index_signature};
 
 pub(crate) fn without_null(ty: &Type) -> &Type {
     match ty {
@@ -28,7 +28,7 @@ impl Lowerer {
                         node.type_parameters.as_deref(),
                         Some(&node.type_annotation),
                     ),
-                    TypeSource::Interface(node) if sole_call_signature(node).is_some() => {
+                    TypeSource::Interface(node) if is_signature_alias(node) => {
                         (&node.id, node.type_parameters.as_deref(), None)
                     }
                     _ => continue,
@@ -51,8 +51,11 @@ impl Lowerer {
                 let lowered = match (source, annotation) {
                     (_, Some(annotation)) => self.value_type(annotation),
                     (TypeSource::Interface(node), None) => {
-                        let call = sole_call_signature(node).expect("checked above");
-                        self.call_signature_type(call)
+                        match (sole_call_signature(node), sole_index_signature(node)) {
+                            (Some(call), _) => self.call_signature_type(call),
+                            (None, Some(index)) => self.index_signature_type(index),
+                            (None, None) => unreachable!("checked above"),
+                        }
                     }
                     _ => unreachable!("an interface comes here only with a call signature"),
                 };

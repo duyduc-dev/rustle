@@ -1,9 +1,10 @@
 //! Function types and the return types of functions.
 
-use crate::ast::Type;
+use crate::ast::{RecordKey, Type};
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, TSType};
+use oxc_span::GetSpan;
 
 /// `interface F { (a: A): R }`: an interface that is only a call signature, which is
 /// the same as the function type `(a: A) => R`.
@@ -18,7 +19,37 @@ pub(crate) fn sole_call_signature<'a, 'b>(
     }
 }
 
+/// `interface D { [key: string]: V }`: an interface that is only an index signature,
+/// which is the same as `Record<string, V>`.
+pub(crate) fn sole_index_signature<'a, 'b>(
+    node: &'b js::TSInterfaceDeclaration<'a>,
+) -> Option<&'b js::TSIndexSignature<'a>> {
+    match &node.body.body[..] {
+        [js::TSSignature::TSIndexSignature(index)] if node.extends.is_empty() => Some(index),
+        _ => None,
+    }
+}
+
+/// Is this interface only another way to write a function type or a `Record`?
+pub(crate) fn is_signature_alias(node: &js::TSInterfaceDeclaration) -> bool {
+    sole_call_signature(node).is_some() || sole_index_signature(node).is_some()
+}
+
 impl Lowerer {
+    /// The `Record` that an interface with only an index signature stands for.
+    pub(crate) fn index_signature_type(&self, index: &js::TSIndexSignature) -> Lowered<Type> {
+        let key = match &index.parameter.type_annotation.type_annotation {
+            TSType::TSStringKeyword(_) => RecordKey::String,
+            TSType::TSNumberKeyword(_) => RecordKey::Number,
+            other => {
+                let message = "an index signature takes a `string` or a `number` key";
+                return Err(self.error(other.span(), message));
+            }
+        };
+        let value = self.held_type(&index.type_annotation.type_annotation)?;
+        Ok(Type::Record(Box::new(value), key))
+    }
+
     /// The function type that an interface with only a call signature stands for.
     pub(crate) fn call_signature_type(
         &self,

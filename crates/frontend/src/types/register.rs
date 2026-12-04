@@ -5,8 +5,8 @@ use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::BUILT_IN_TYPES;
 use crate::types::RESERVED_TYPES;
+use crate::types::is_signature_alias;
 use crate::types::kind_tag;
-use crate::types::sole_call_signature;
 use oxc_ast::ast::{self as js, TSType};
 
 /// A type declaration as `oxc` parsed it.
@@ -57,7 +57,7 @@ impl Lowerer {
         // it names a union of objects, which is checked once that is known.
         let only_names = match source {
             TypeSource::Alias(node) => !matches!(node.type_annotation, TSType::TSTypeLiteral(_)),
-            TypeSource::Interface(node) => sole_call_signature(node).is_some(),
+            TypeSource::Interface(node) => is_signature_alias(node),
             TypeSource::Class(_) => false,
         };
         // A generic declaration is never written out: only its copies are, and
@@ -97,7 +97,7 @@ impl Lowerer {
                     return Ok(());
                 }
             },
-            TypeSource::Interface(node) if sole_call_signature(node).is_some() => {
+            TypeSource::Interface(node) if is_signature_alias(node) => {
                 self.pending_aliases.insert(program_name);
                 return Ok(());
             }
