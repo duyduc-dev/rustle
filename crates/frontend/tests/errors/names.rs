@@ -7,7 +7,7 @@ use tsrs_frontend::parse;
 #[test]
 fn rejects_bad_names() {
     expect_body_error("n = missing;", "cannot find name `missing`");
-    expect_body_error("n = NaN;", "cannot find name `NaN`");
+    expect_body_error("n = Missing;", "cannot find name `Missing`");
     expect_body_error("missing();", "cannot find function `missing`");
     // A Rust function that exists but was not declared in this file.
     expect_body_error("drop(n);", "cannot find function `drop`");
