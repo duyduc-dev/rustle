@@ -56,6 +56,7 @@ impl Checker {
             (Type::Number | Type::I32 | Type::Boolean, name) => {
                 self.plain_method(pos, object, name, args)
             }
+            (Type::Record(..), "hasOwnProperty") => self.record_has_own(pos, object, args),
             (Type::String, "slice") => self.slice(pos, object, args),
             (Type::String, "at") => self.string_at(pos, object, args),
             (Type::String, "codePointAt") => self.string_code_point_at(pos, object, args),

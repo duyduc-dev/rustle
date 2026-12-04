@@ -5,7 +5,7 @@ use crate::lower::{Lowered, Lowerer};
 use oxc_ast::ast::{self as js, Expression};
 
 const MEMBERS: &str = "`Number` has `parseInt`, `parseFloat`, `isNaN`, `isFinite`, `isInteger`, \
-     `isSafeInteger`, `MAX_SAFE_INTEGER`, `MIN_SAFE_INTEGER` and `EPSILON` so far";
+     `isSafeInteger`, `MAX_SAFE_INTEGER`, `MIN_SAFE_INTEGER`, `MAX_VALUE`, `MIN_VALUE` and `EPSILON` so far";
 
 impl Lowerer {
     /// Is this JavaScript's `Number`, not something of the same name that the file

@@ -66,7 +66,7 @@ fn signature(name: &str) -> Option<Signature> {
 
 /// Is this the name of a method of strings?
 pub(crate) fn is_string_method(name: &str) -> bool {
-    matches!(name, "slice" | "at" | "codePointAt") || signature(name).is_some()
+    matches!(name, "slice" | "at" | "codePointAt" | "concat") || signature(name).is_some()
 }
 
 impl Checker {
@@ -79,6 +79,18 @@ impl Checker {
     ) -> Option<typed::Expr> {
         if let Some(result) = self.string_regexp_call(pos, &object, name, args) {
             return result;
+        }
+        // `a.concat(b, c)` is `a + b + c`, with texts only.
+        if name == "concat" {
+            let mut parts = vec![object];
+            let checked: Vec<Option<typed::Expr>> = args
+                .iter()
+                .map(|arg| self.expect(arg, &Type::String))
+                .collect();
+            for part in checked {
+                parts.push(part?);
+            }
+            return Some(crate::expressions::concat(parts));
         }
         let Some((method, takes, required, ty)) = signature(name) else {
             let message = format!("method `{name}` is not supported on `string`");

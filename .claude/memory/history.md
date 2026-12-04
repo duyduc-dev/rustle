@@ -173,3 +173,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a default using an earlier parameter declined; M184 (nullable values as text).
 - 2026-12-05: said "ok": M185 (generic arrow functions).
 - 2026-12-05: said "ok": `unknown` declined; M186 (`this` return type).
+- 2026-12-05: said "ok": a survey of 205 built-in calls; M187 (`fround`, `clz32`, `imul`, `MAX_VALUE`, `hasOwn`, `concat`).

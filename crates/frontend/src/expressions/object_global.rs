@@ -71,6 +71,20 @@ impl Lowerer {
         if name == "assign" {
             return self.object_assign(callee, arguments);
         }
+        // `Object.hasOwn(record, key)` is `key in record`.
+        if name == "hasOwn" {
+            let [object, key] = arguments else {
+                let message = "`Object.hasOwn` takes two arguments: the record and the key";
+                return Err(self.error(callee.span, message));
+            };
+            let (Some(object), Some(key)) = (object.as_expression(), key.as_expression()) else {
+                return Err(self.error(callee.span, "`...` is not supported here"));
+            };
+            return Ok(ExprKind::In {
+                key: Box::new(self.expression(key)?),
+                object: Box::new(self.expression(object)?),
+            });
+        }
         let view = match name {
             "keys" => ObjectViewKind::Keys,
             "values" => ObjectViewKind::Values,
@@ -79,7 +93,7 @@ impl Lowerer {
             _ => {
                 let message = format!("`Object.{name}` is not supported");
                 return Err(self.error(callee.span, message).with_help(
-                    "`Object` has `keys`, `values` and `entries`, for a `Record`, `fromEntries` and `assign({}, ...)`, so far",
+                    "`Object` has `keys`, `values` and `entries`, for a `Record`, `fromEntries`, `hasOwn` and `assign({}, ...)`, so far",
                 ));
             }
         };

@@ -26,7 +26,7 @@ impl Checker {
         let wanted = match func {
             // Any number of values, but at least one.
             Min | Max => None,
-            Pow | Power | Atan2 | Hypot => Some(2),
+            Pow | Power | Atan2 | Hypot | Imul => Some(2),
             Random | DateNow | PerformanceNow | Pi | E | Ln2 | Ln10 | Log2e | Log10e | Sqrt2
             | Sqrt1Half => Some(0),
             _ => Some(1),

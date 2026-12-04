@@ -37,8 +37,8 @@ fn console_can_only_be_called() {
 fn only_part_of_number_is_supported() {
     for (body, message) in [
         (
-            "n = Number.MAX_VALUE;",
-            "`Number.MAX_VALUE` is not supported",
+            "n = Number.MAX_INTEGER;",
+            "`Number.MAX_INTEGER` is not supported",
         ),
         ("n = Number.isEven(n);", "`Number.isEven` is not supported"),
         (
@@ -53,10 +53,14 @@ fn only_part_of_number_is_supported() {
 #[test]
 fn only_part_of_math_is_supported() {
     for (body, message) in [
-        ("n = Math.clz32(n);", "`Math.clz32` is not supported"),
+        ("n = Math.asinh(n);", "`Math.asinh` is not supported"),
         (
             "const k = Object.freeze({});",
             "`Object.freeze` is not supported",
+        ),
+        (
+            "const k = Object.hasOwn({});",
+            "`Object.hasOwn` takes two arguments: the record and the key",
         ),
         (
             "const w: WeakRef<string> | null = null;",

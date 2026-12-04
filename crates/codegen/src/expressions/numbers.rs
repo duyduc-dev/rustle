@@ -95,6 +95,9 @@ impl Generator {
             (MaxSafeInteger, _) => "9007199254740991.0".to_string(),
             (MinSafeInteger, _) => "-9007199254740991.0".to_string(),
             (Epsilon, _) => "f64::EPSILON".to_string(),
+            (MaxValue, _) => "f64::MAX".to_string(),
+            // The smallest number above zero: JavaScript's `5e-324`.
+            (MinValue, _) => "f64::from_bits(1)".to_string(),
             (NotANumber, _) => "f64::NAN".to_string(),
             (PositiveInfinity, _) => "f64::INFINITY".to_string(),
             (NegativeInfinity, _) => "f64::NEG_INFINITY".to_string(),

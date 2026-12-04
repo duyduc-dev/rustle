@@ -230,6 +230,18 @@ impl Checker {
         Some(call(Type::Boolean, object, Method::Has, vec![key?]))
     }
 
+    /// `record.hasOwnProperty(key)`, which for a `Record` is `key in record`.
+    pub(crate) fn record_has_own(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        self.argument_range(pos, "hasOwnProperty", args.len(), 1, 1)?;
+        let key = self.record_key_to_find(&args[0])?;
+        Some(call(Type::Boolean, object, Method::Has, vec![key]))
+    }
+
     /// `delete record[key];`
     pub(crate) fn record_delete(
         &mut self,

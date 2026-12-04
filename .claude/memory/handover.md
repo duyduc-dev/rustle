@@ -271,3 +271,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; `cause`/`stack` skipped (they need `unknown`). M185 (generic arrow functions in a top-level const) done. Open: arrow defaults, `unknown`/`any`, `asserts`, generic arrows inside functions.
 
 **Update** (2026-12-05): the author said "ok"; `unknown` declined (the `catch (e: unknown)` use already works). A probe of eight larger programs found `this` return types, generic methods in interfaces (Visitor<R>), recursive `type Json`, generators. M186 (`this` return type) done. Open: generic interface methods, recursive aliases, generators, arrow defaults, `asserts`.
+
+**Update** (2026-12-05): the author said "ok"; generic interface methods left (they conflict with `dyn Trait`). A survey of 205 built-in calls (`scratchpad/api`, regenerate by listing calls in a loop) found 44 rejected; M187 did the cheap ones. Next from that survey: `Object.entries(r)` as a value, `a.length = 0`, `encodeURIComponent`/`decodeURIComponent`, `SyntaxError` and the other error classes, `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.

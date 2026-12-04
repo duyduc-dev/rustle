@@ -671,3 +671,13 @@ fn generic_arrows() {
 fn this_type() {
     check("tests/run/this_type.ts");
 }
+
+#[test]
+fn math_more() {
+    check("tests/run/math_more.ts");
+}
+
+#[test]
+fn record_own() {
+    check("tests/run/record_own.ts");
+}

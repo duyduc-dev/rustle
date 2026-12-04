@@ -1205,3 +1205,15 @@ fn generic_arrows_match_js() {
 fn this_type_matches_js() {
     compare_with_js("tests/run/this_type.ts", "tests/run/this_type.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn math_more_matches_js() {
+    compare_with_js("tests/run/math_more.ts", "tests/run/math_more.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn record_own_matches_js() {
+    compare_with_js("tests/run/record_own.ts", "tests/run/record_own.cases.json");
+}

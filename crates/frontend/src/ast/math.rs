@@ -55,6 +55,9 @@ pub enum MathFn {
     Log1p,
     Expm1,
     Hypot,
+    Fround,
+    Clz32,
+    Imul,
 }
 
 impl MathFn {
@@ -91,6 +94,9 @@ impl MathFn {
             "log1p" => Log1p,
             "expm1" => Expm1,
             "hypot" => Hypot,
+            "fround" => Fround,
+            "clz32" => Clz32,
+            "imul" => Imul,
             _ => return None,
         })
     }
@@ -154,6 +160,9 @@ impl MathFn {
             Log1p => "Math.log1p",
             Expm1 => "Math.expm1",
             Hypot => "Math.hypot",
+            Fround => "Math.fround",
+            Clz32 => "Math.clz32",
+            Imul => "Math.imul",
         }
     }
 }

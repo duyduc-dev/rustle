@@ -63,6 +63,18 @@ impl Generator {
             Log1p => self.v8(&call, "log1p"),
             Expm1 => self.v8(&call, "expm1"),
             Hypot => self.v8(&call, "hypot"),
+            // Through a single-precision number and back.
+            Fround => format!("(({list}) as f32 as f64)"),
+            // JavaScript turns a number into 32 bits by dropping the fraction and
+            // wrapping around; `NaN` and the infinities give 0.
+            Clz32 => format!(
+                "((({list}).trunc().rem_euclid(4294967296.0) as u32).leading_zeros() as f64)"
+            ),
+            Imul => format!(
+                "{{ let __to = |v: f64| v.trunc().rem_euclid(4294967296.0) as u32 as i32; \
+                 __to({}).wrapping_mul(__to({})) as f64 }}",
+                values[0], values[1]
+            ),
             Floor => call("f64::floor"),
             Ceil => call("f64::ceil"),
             Trunc => call("f64::trunc"),
