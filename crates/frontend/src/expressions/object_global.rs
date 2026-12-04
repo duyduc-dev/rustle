@@ -55,6 +55,7 @@ impl Lowerer {
                     pos,
                     kind: ExprKind::Spread(Box::new(value)),
                 },
+                computed: None,
             });
         }
         Ok(ExprKind::Object(properties))

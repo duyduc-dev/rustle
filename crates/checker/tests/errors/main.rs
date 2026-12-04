@@ -11,6 +11,7 @@ mod callbacks;
 mod closures;
 mod collections;
 mod collections_more;
+mod computed_keys;
 mod dates;
 mod enums;
 mod error_classes;

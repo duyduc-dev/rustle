@@ -994,3 +994,12 @@ fn never_fn_matches_js() {
 fn to_sorted_matches_js() {
     compare_with_js("tests/run/to_sorted.ts", "tests/run/to_sorted.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn computed_keys_matches_js() {
+    compare_with_js(
+        "tests/run/computed_keys.ts",
+        "tests/run/computed_keys.cases.json",
+    );
+}

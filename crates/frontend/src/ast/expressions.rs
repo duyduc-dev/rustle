@@ -251,6 +251,9 @@ pub struct Property {
     pub name: String,
     pub pos: Pos,
     pub value: Expr,
+    /// For `[key]: value`: the key, worked out when the literal runs. Only a
+    /// `Record` literal may have one; the name is then empty.
+    pub computed: Option<Expr>,
 }
 
 /// What `Object.keys`, `Object.values` and `Object.entries` give.

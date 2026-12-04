@@ -22,6 +22,12 @@ impl Checker {
         properties: &[Property],
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
+        if !matches!(expected, Some(Type::Record(..)))
+            && let Some(property) = properties.iter().find(|p| p.computed.is_some())
+        {
+            let message = "a computed key `[key]` is only supported where a `Record` is wanted";
+            return self.fail(property.pos, message);
+        }
         let name = match expected {
             Some(Type::Record(value, kind)) => {
                 return self.record_literal(pos, properties, value, kind);

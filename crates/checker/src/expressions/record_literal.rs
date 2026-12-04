@@ -17,6 +17,11 @@ impl Checker {
         let ty = Type::Record(Box::new(held.clone()), kind.clone());
         // A record of fixed keys has exactly those, as in TS.
         if let Some(keys) = self.fixed_keys(kind) {
+            if let Some(property) = properties.iter().find(|p| p.computed.is_some()) {
+                let message =
+                    "a computed key `[key]` needs a `Record` whose keys are any text or number";
+                return self.fail(property.pos, message);
+            }
             let written = |key: &str| properties.iter().any(|p| p.name == key);
             let shown = crate::type_name::type_name(&ty);
             if let Some(missing) = keys.iter().find(|key| !written(key)) {
@@ -37,6 +42,17 @@ impl Checker {
         };
         let mut failed = false;
         for property in properties {
+            if let Some(key) = &property.computed {
+                let key = self.record_key(key, kind);
+                let value = self.expect(&property.value, held);
+                match (key, value) {
+                    (Some(key), Some(value)) => {
+                        record = call(ty.clone(), record, Method::Set, vec![key, value]);
+                    }
+                    _ => failed = true,
+                }
+                continue;
+            }
             if property.name == "..." {
                 return self.fail(property.pos, "`...` is not supported in a `Record` literal");
             }

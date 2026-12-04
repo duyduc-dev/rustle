@@ -47,10 +47,6 @@ fn rejects_unsupported_enums() {
             "a string enum has no reverse lookup, as in `Dir[value]`",
         ),
         ("declare enum A { X }", "`declare` is not supported"),
-        (
-            "enum A { X } function f(): void { const r: Record<A, string> = { [7]: \"x\" }; }",
-            "property names must be plain names",
-        ),
     ];
     for (source, expected) in cases {
         assert_eq!(message(source), expected, "{source}");

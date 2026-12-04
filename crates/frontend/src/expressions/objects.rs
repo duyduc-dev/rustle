@@ -167,6 +167,7 @@ impl Lowerer {
                         // No property can be written with this name.
                         name: "...".to_string(),
                         pos,
+                        computed: None,
                         value: Expr {
                             pos,
                             kind: ExprKind::Spread(Box::new(value)),
@@ -182,6 +183,7 @@ impl Lowerer {
                 ));
             }
             // A quoted name is only useful for a `Record`: no field has one.
+            let mut computed = None;
             let (name, key_span) = match &property.key {
                 js::PropertyKey::StaticIdentifier(key) => (key.name.to_string(), key.span),
                 // `{ 1: "a" }`: JavaScript keeps the name as the text of the number.
@@ -203,10 +205,17 @@ impl Lowerer {
                 js::PropertyKey::StaticStringLiteral(key) => {
                     (key.value.as_str().unwrap_or("").to_string(), key.span)
                 }
+                // `[key]: ...`: worked out when the literal runs.
+                key if key.as_expression().is_some() => {
+                    let expression = key.as_expression().expect("just checked");
+                    computed = Some(self.expression(expression)?);
+                    (String::new(), property.span)
+                }
                 _ => return Err(self.error(property.span, "property names must be plain names")),
             };
             properties.push(Property {
                 name,
+                computed,
                 pos: self.position(key_span),
                 // In the shorthand `{ x }` the value is the variable `x`.
                 value: match &property.value {

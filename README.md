@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Computed keys
+
+`{ [key]: value }` works where a `Record` is wanted: `const counts: Record<string, number> = { [word]: 1 }`.
+The key is a text (or a number, for `Record<number, V>`) worked out when the literal runs, and a key that
+comes twice keeps the last value, as in JS. It cannot be used in an object of an interface or class, or in a
+`Record` whose keys are a list of texts (`"a" | "b"`): tsrs cannot check which keys it makes.
+
 ## `toSorted` and `toReversed`
 
 `a.toSorted(compare)` and `a.toReversed()` give a changed copy and leave `a` alone: they are written as

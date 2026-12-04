@@ -551,3 +551,8 @@ fn never_fn() {
 fn to_sorted() {
     check("tests/run/to_sorted.ts");
 }
+
+#[test]
+fn computed_keys() {
+    check("tests/run/computed_keys.ts");
+}
