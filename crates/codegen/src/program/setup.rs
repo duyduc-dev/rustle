@@ -51,6 +51,12 @@ impl Generator {
                     Some((declaration.name.clone(), declaration.tag.clone()?))
                 })
                 .collect(),
+            tag_fields: program
+                .types
+                .iter()
+                .filter(|declaration| declaration.tag.is_some())
+                .map(|declaration| (declaration.name.clone(), declaration.tag_field.clone()))
+                .collect(),
             field_types: program
                 .types
                 .iter()

@@ -90,7 +90,8 @@ impl Generator {
             self.need(Need::Str);
             let tag: Vec<u16> = tag.encode_utf16().collect();
             let tag = self.string_literal(&tag);
-            entries.push((format!("__console::field(\"kind\", {tag})"), None));
+            let field = &declaration.tag_field;
+            entries.push((format!("__console::field({field:?}, {tag})"), None));
         }
         for field in &declaration.fields {
             let name = &field.name;

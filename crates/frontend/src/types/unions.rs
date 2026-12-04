@@ -178,6 +178,13 @@ impl Lowerer {
                     )
                     .with_help("add a property such as `kind: \"circle\";` to each member"));
             };
+            let field = self.tag_fields.get(name).map(String::as_str);
+            let first = names.first().and_then(|first| self.tag_fields.get(first));
+            if first.is_some_and(|first| Some(first.as_str()) != field) {
+                let message = "the members of a union must tell themselves apart by the same \
+                               property";
+                return Err(self.error(span, message));
+            }
             if let Some(other) = taken.insert(tag, name) {
                 return Err(self.error(
                     span,

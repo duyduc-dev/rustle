@@ -59,6 +59,7 @@ impl Lowerer {
             switch_depth: 0,
             switch_count: 0,
             tags: HashMap::new(),
+            tag_fields: HashMap::new(),
             inline_shapes: HashMap::new(),
             inline_to_define: Vec::new(),
             inline_types: Vec::new(),

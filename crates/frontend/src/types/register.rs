@@ -121,7 +121,8 @@ impl Lowerer {
         };
         self.record_keys(&program_name, keys);
         // Needed before any union is looked at.
-        if let Some(tag) = members.and_then(|members| members.iter().find_map(kind_tag)) {
+        if let Some((field, tag)) = members.and_then(|members| members.iter().find_map(kind_tag)) {
+            self.tag_fields.insert(program_name.clone(), field);
             self.tags.insert(program_name, tag);
         }
         Ok(())

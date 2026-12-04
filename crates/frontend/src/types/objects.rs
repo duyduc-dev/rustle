@@ -25,8 +25,12 @@ pub(crate) fn literal_string(ty: &TSType) -> Option<String> {
     string.value.as_str().map(str::to_string)
 }
 
-/// The tag, if this member of an object type is `kind: "..."`.
-pub(crate) fn kind_tag(member: &TSSignature) -> Option<String> {
+/// The names that may hold the tag of an object type, as `kind` does.
+pub(crate) const TAG_NAMES: [&str; 5] = ["kind", "type", "tag", "status", "variant"];
+
+/// The property and the tag, if this member of an object type is `kind: "..."` or
+/// the same with another of `TAG_NAMES`.
+pub(crate) fn kind_tag(member: &TSSignature) -> Option<(String, String)> {
     let TSSignature::TSPropertySignature(property) = member else {
         return None;
     };
@@ -34,10 +38,11 @@ pub(crate) fn kind_tag(member: &TSSignature) -> Option<String> {
         return None;
     };
     let annotation = property.type_annotation.as_ref()?;
-    if key.name.as_str() != "kind" {
+    if !TAG_NAMES.contains(&key.name.as_str()) || property.optional {
         return None;
     }
-    literal_string(&annotation.type_annotation)
+    let tag = literal_string(&annotation.type_annotation)?;
+    Some((key.name.to_string(), tag))
 }
 
 impl Lowerer {
@@ -173,7 +178,12 @@ impl Lowerer {
                     format!("property `{field_name}` needs a type annotation"),
                 ));
             };
-            if field_name == "kind" && literal_string(&annotation.type_annotation).is_some() {
+            if self
+                .tag_fields
+                .get(name)
+                .is_some_and(|tag_field| *tag_field == field_name)
+                && literal_string(&annotation.type_annotation).is_some()
+            {
                 // Recorded when the type was registered.
                 continue;
             }
@@ -217,6 +227,11 @@ impl Lowerer {
             name: name.to_string(),
             kind: TypeKind::Interface,
             tag: self.tags.get(name).cloned(),
+            tag_field: self
+                .tag_fields
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| "kind".to_string()),
             pos: self.position(span),
             fields,
             constructor: None,

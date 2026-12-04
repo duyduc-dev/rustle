@@ -15,22 +15,24 @@ impl Lowerer {
     /// value is a string or a number.
     pub(crate) fn switch(&mut self, node: &js::SwitchStatement) -> Lowered<StmtKind> {
         let (subject, on_kind) = match node.discriminant.without_parentheses() {
-            object @ Expression::Identifier(_) => (Some(object), false),
+            object @ Expression::Identifier(_) => (Some(object), None),
             Expression::StaticMemberExpression(member)
-                if !member.optional && member.property.name.as_str() == "kind" =>
+                if !member.optional
+                    && crate::types::TAG_NAMES.contains(&member.property.name.as_str()) =>
             {
+                let field = Some(member.property.name.to_string());
                 match member.object.without_parentheses() {
-                    object @ Expression::Identifier(_) => (Some(object), true),
-                    _ => (None, true),
+                    object @ Expression::Identifier(_) => (Some(object), field),
+                    _ => (None, field),
                 }
             }
-            _ => (None, false),
+            _ => (None, None),
         };
         let Some(subject) = subject else {
             return Err(self
                 .error(
                     node.discriminant.span(),
-                    "`switch` is only supported on a variable, or the `kind` of one",
+                    "`switch` is only supported on a variable, or the `kind` (or `type`, `tag`, ...) of one",
                 )
                 .with_help("copy the value into a `const` first, or use `if`"));
         };

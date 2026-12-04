@@ -1103,3 +1103,9 @@ fn type_predicates_match_js() {
         "tests/run/type_predicates.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn tag_names_match_js() {
+    compare_with_js("tests/run/tag_names.ts", "tests/run/tag_names.cases.json");
+}

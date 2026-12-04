@@ -67,6 +67,8 @@ pub(crate) struct Generator {
     pub(crate) type_names: HashSet<String>,
     /// The `kind` of each object type that has one.
     pub(crate) tags: HashMap<String, String>,
+    /// The property that holds the tag of each of those types.
+    pub(crate) tag_fields: HashMap<String, String>,
     /// The type of each field, by object type and field name.
     pub(crate) field_types: HashMap<(String, String), Type>,
     /// Object types whose `kind` is read.

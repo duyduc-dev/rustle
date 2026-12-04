@@ -56,10 +56,12 @@ impl Checker {
         let object = self.value(object, None)?;
         match &object.ty {
             Type::Nullable(..) => self.may_be_null(object_ast, &object.ty),
-            Type::Object(owner) if property == "kind" && self.tag_of(owner).is_some() => {
+            Type::Object(owner)
+                if self.tag_of(owner).is_some() && self.types[owner].tag_field == property =>
+            {
                 Some(kind_of(object))
             }
-            Type::Tagged(_) if property == "kind" => Some(kind_of(object)),
+            Type::Tagged(members) if self.union_field(members) == property => Some(kind_of(object)),
             Type::Tagged(members) => {
                 let members = members.clone();
                 self.shared_field(pos, object_ast, object, &members, property)

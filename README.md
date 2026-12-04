@@ -2794,6 +2794,13 @@ that.
 
 ## Object unions and `switch`
 
+The property that tells the members apart is called `kind` below, but may also be called `type`, `tag`,
+`status` or `variant` (`{ type: "add"; by: number } | { type: "reset" }`, `x.status === "ok"`, `switch (a.type)`).
+All the members of one union use the same name, and an interface may have only one tag: a second
+single-literal property of those names is an ordinary text field. A property of another name with one literal
+type (`ok: true`, `mode: "fast"`) is an ordinary field too, which does not tell members apart. A property named
+`type` with a type such as `string` or `"a" | "b"` is an ordinary field as well.
+
 ```ts
 interface Circle {
   kind: "circle";

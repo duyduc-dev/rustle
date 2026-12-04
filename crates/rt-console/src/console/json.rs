@@ -289,17 +289,17 @@ pub fn expected_one_of(what: &str, value: &JsValue) -> Mismatch {
 
 /// Which of these `kind` texts an object has, for a union of objects told apart by
 /// it: the position in `tags`.
-pub fn kind_index(object: &JsValue, tags: &[&str]) -> Result<usize, Mismatch> {
+pub fn kind_index(object: &JsValue, field: &str, tags: &[&str]) -> Result<usize, Mismatch> {
     expect_object(object)?;
-    let value = js_sys::Reflect::get(object, &JsValue::from_str("kind")).unwrap_or_default();
+    let value = js_sys::Reflect::get(object, &JsValue::from_str(field)).unwrap_or_default();
     if let Some(found) = value.as_string()
         && let Some(at) = tags.iter().position(|tag| *tag == found)
     {
         return Ok(at);
     }
     let all: Vec<String> = tags.iter().map(|tag| format!("\"{tag}\"")).collect();
-    let message = format!("expected `kind` to be {}", all.join(" or "));
-    Err(Mismatch::new(message).under(".kind"))
+    let message = format!("expected `{field}` to be {}", all.join(" or "));
+    Err(Mismatch::new(message).under(&format!(".{field}")))
 }
 
 /// The same as `member`, with a check made on the value first.
@@ -389,10 +389,11 @@ pub fn parse_checked<T: FromJson>(text: &Str, check: &Check) -> Result<T, Error>
 }
 
 /// Is the `kind` of this object the text `tag`?
-pub fn expect_kind(object: &JsValue, tag: &str) -> Result<(), Mismatch> {
-    let value = js_sys::Reflect::get(object, &JsValue::from_str("kind")).unwrap_or_default();
+pub fn expect_kind(object: &JsValue, field: &str, tag: &str) -> Result<(), Mismatch> {
+    let value = js_sys::Reflect::get(object, &JsValue::from_str(field)).unwrap_or_default();
     match value.as_string() {
         Some(found) if found == tag => Ok(()),
-        _ => Err(Mismatch::new(format!("expected `kind` to be \"{tag}\"")).under(".kind")),
+        _ => Err(Mismatch::new(format!("expected `{field}` to be \"{tag}\""))
+            .under(&format!(".{field}"))),
     }
 }

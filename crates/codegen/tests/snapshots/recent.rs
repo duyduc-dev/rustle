@@ -606,3 +606,8 @@ fn local_enum() {
 fn type_predicates() {
     check("tests/run/type_predicates.ts");
 }
+
+#[test]
+fn tag_names() {
+    check("tests/run/tag_names.ts");
+}

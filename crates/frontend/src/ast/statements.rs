@@ -105,8 +105,9 @@ pub enum StmtKind {
         /// Different for every `switch` in the file.
         id: usize,
         subject: Box<Expr>,
-        /// Is it the `kind` of the subject that is switched on?
-        on_kind: bool,
+        /// The property of the subject that is switched on (`kind`, `type`, ...),
+        /// or `None` for the subject itself.
+        on_kind: Option<String>,
         cases: Vec<Case>,
     },
     Break,

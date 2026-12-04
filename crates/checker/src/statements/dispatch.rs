@@ -87,8 +87,8 @@ impl Checker {
                 on_kind,
                 cases,
             } => {
-                if *on_kind {
-                    self.switch(pos, *id, subject, cases)?
+                if let Some(field) = on_kind {
+                    self.switch(pos, *id, subject, field, cases)?
                 } else {
                     self.text_switch(pos, *id, subject, cases)?
                 }

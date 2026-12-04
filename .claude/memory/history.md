@@ -161,3 +161,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": the leak of local functions (weak self-reference).
 - 2026-12-05: said "ok": M173 (local `enum`).
 - 2026-12-05: said "ok": an eighth probe; M174 (type predicates).
+- 2026-12-05: said "ok": M175 (other names for the tag of a union).

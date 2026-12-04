@@ -20,10 +20,10 @@ pub(crate) fn describe(expr: &ast::Expr) -> String {
 }
 
 /// How an error message refers to the `kind` of an expression.
-pub(crate) fn describe_kind(object: &ast::Expr) -> String {
+pub(crate) fn describe_kind(object: &ast::Expr, field: &str) -> String {
     match &object.kind {
-        ExprKind::Variable { name, .. } => format!("`{name}.kind`"),
-        _ => "this `kind`".to_string(),
+        ExprKind::Variable { name, .. } => format!("`{name}.{field}`"),
+        _ => format!("this `{field}`"),
     }
 }
 

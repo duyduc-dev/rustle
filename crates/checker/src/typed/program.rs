@@ -38,6 +38,8 @@ pub struct TypeDecl {
     pub name: String,
     /// The value of its `kind` property, if it has a literal one.
     pub tag: Option<String>,
+    /// The property that holds it: `kind`, or `type`, `tag`, `status`, `variant`.
+    pub tag_field: String,
     /// Source line of the name.
     pub line: usize,
     pub fields: Vec<Field>,

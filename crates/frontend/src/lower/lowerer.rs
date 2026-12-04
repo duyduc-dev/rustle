@@ -158,6 +158,8 @@ pub(crate) struct Lowerer {
     pub(crate) switch_count: usize,
     /// The `kind` of each object type that declares one.
     pub(crate) tags: HashMap<String, String>,
+    /// For each of those, the property that holds the tag.
+    pub(crate) tag_fields: HashMap<String, String>,
     /// The object types written inline, by their text without spaces, and the
     /// name each has in the program.
     pub(crate) inline_shapes: HashMap<String, String>,

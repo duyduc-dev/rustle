@@ -66,6 +66,7 @@ mod set_views;
 mod strings_arrays;
 mod strings_arrays_more;
 mod structured_clone;
+mod tag_names;
 mod text_narrowing;
 mod texts;
 mod throws;

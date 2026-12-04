@@ -18,6 +18,14 @@ impl Checker {
         self.types[name].tag.as_deref()
     }
 
+    /// The property that tells the members of a union apart (`kind`, `type`, ...):
+    /// that of the first.
+    pub(crate) fn union_field(&self, members: &[String]) -> &str {
+        members
+            .first()
+            .map_or("kind", |first| self.types[first].tag_field.as_str())
+    }
+
     /// Which of these types has this `kind`.
     pub(crate) fn member_with_tag(&self, members: &[String], tag: &str) -> Option<String> {
         members

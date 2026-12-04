@@ -61,6 +61,7 @@ impl Checker {
         }
         let fields = self.types[&name].fields.clone();
         let tag = self.types[&name].tag.clone();
+        let tag_field = self.types[&name].tag_field.clone();
         let mut given = HashSet::new();
         let mut tag_given = false;
         // Check every property before giving up on any of them.
@@ -68,16 +69,19 @@ impl Checker {
         for property in properties {
             let property_name = &property.name;
             // The `kind` is part of the type, so it is not stored.
-            if property_name == "kind"
+            if *property_name == tag_field
                 && let Some(tag) = &tag
             {
                 if tag_given {
-                    self.fail::<()>(property.pos, "property `kind` is given twice");
+                    self.fail::<()>(
+                        property.pos,
+                        format!("property `{tag_field}` is given twice"),
+                    );
                     checked.push(None);
                 } else if literal_text(&property.value).as_ref() != Some(tag) {
                     self.fail::<()>(
                         property.value.pos,
-                        format!("the `kind` of a `{name}` is always \"{tag}\""),
+                        format!("the `{tag_field}` of a `{name}` is always \"{tag}\""),
                     );
                     checked.push(None);
                 }
@@ -177,7 +181,8 @@ impl Checker {
         if members.iter().all(|member| self.tag_of(member).is_none()) {
             return self.untagged_member(pos, properties, members, &union);
         }
-        let kind = properties.iter().find(|property| property.name == "kind");
+        let field = self.union_field(members).to_string();
+        let kind = properties.iter().find(|property| property.name == field);
         let Some(kind) = kind else {
             let example = self
                 .tag_of(&members[0])
@@ -185,8 +190,8 @@ impl Checker {
                 .to_string();
             return self.fail_with_help(
                 pos,
-                format!("this object needs a `kind` to say which of `{union}` it is"),
-                format!("add one, such as `kind: \"{example}\"`"),
+                format!("this object needs a `{field}` to say which of `{union}` it is"),
+                format!("add one, such as `{field}: \"{example}\"`"),
             );
         };
         let found = literal_text(&kind.value).and_then(|text| self.member_with_tag(members, &text));
@@ -200,7 +205,10 @@ impl Checker {
                     .collect();
                 self.fail(
                     kind.value.pos,
-                    format!("the `kind` here must be written as {}", tags.join(" or ")),
+                    format!(
+                        "the `{field}` here must be written as {}",
+                        tags.join(" or ")
+                    ),
                 )
             }
         }

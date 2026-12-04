@@ -254,6 +254,7 @@ impl Lowerer {
             name: class_name.clone(),
             kind: TypeKind::Class,
             tag: None,
+            tag_field: "kind".to_string(),
             pos: self.position(id.span),
             fields,
             constructor,

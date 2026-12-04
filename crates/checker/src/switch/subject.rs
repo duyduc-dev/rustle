@@ -14,6 +14,8 @@ pub(crate) struct Subject<'a> {
     pub(crate) all: Vec<String>,
     /// The members it can still be here.
     pub(crate) possible: BTreeSet<String>,
+    /// The property switched on: `kind`, `type`, ...
+    pub(crate) field: String,
 }
 
 impl Checker {
@@ -21,6 +23,7 @@ impl Checker {
         &mut self,
         pos: Pos,
         subject: &'a ast::Expr,
+        field: &str,
     ) -> Option<Subject<'a>> {
         let ExprKind::Variable { id: variable, name } = &subject.kind else {
             return self.fail(
@@ -48,12 +51,19 @@ impl Checker {
                     format!("`{name}` is always a `{owner}`, so there is nothing to `switch` on")
                 }
                 other => format!(
-                    "`switch` needs a union of types with a `kind`, found `{}`",
+                    "`switch` needs a union of types with a `{field}`, found `{}`",
                     type_name(other)
                 ),
             };
             return self.fail(pos, message);
         };
+        if self.union_field(all) != field {
+            let message = format!(
+                "`{name}` is told apart by `{}`, not `{field}`",
+                self.union_field(all)
+            );
+            return self.fail(pos, message);
+        }
         // What it can still be here.
         let possible = match &current.ty {
             Type::Tagged(members) => members.iter().cloned().collect(),
@@ -66,6 +76,7 @@ impl Checker {
             all: all.clone(),
             declared,
             possible,
+            field: field.to_string(),
         })
     }
 }

@@ -14,6 +14,7 @@ impl Checker {
         cases: &[ast::Case],
     ) -> Vec<Vec<String>> {
         let name = subject.name;
+        let field = &subject.field;
         let mut listed = BTreeSet::new();
         let mut members_of_cases = Vec::new();
         for case in cases {
@@ -22,13 +23,13 @@ impl Checker {
                 let tag = match label {
                     Label::Text(tag) => tag,
                     Label::Number(number) => {
-                        let message = format!("`{name}.kind` is never {number}");
+                        let message = format!("`{name}.{field}` is never {number}");
                         self.fail::<()>(*tag_pos, message);
                         continue;
                     }
                 };
                 let Some(member) = self.member_with_tag(&subject.all, tag) else {
-                    self.fail::<()>(*tag_pos, format!("`{name}.kind` is never \"{tag}\""));
+                    self.fail::<()>(*tag_pos, format!("`{name}.{field}` is never \"{tag}\""));
                     continue;
                 };
                 if !listed.insert(member.clone()) {

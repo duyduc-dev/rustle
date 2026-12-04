@@ -73,14 +73,15 @@ impl Checker {
         if matches!(object.ty, Type::Nullable(..)) {
             return self.may_be_null(object_ast, &object.ty);
         }
-        if field == "kind" {
-            let tagged = match &object.ty {
-                Type::Object(owner) => self.tag_of(owner).is_some(),
-                other => matches!(other, Type::Tagged(_)),
-            };
-            if tagged {
-                return self.fail(pos, "`kind` cannot be changed");
+        let tagged = match &object.ty {
+            Type::Object(owner) => {
+                self.tag_of(owner).is_some() && self.types[owner].tag_field == field
             }
+            Type::Tagged(members) => self.union_field(members) == field,
+            _ => false,
+        };
+        if tagged {
+            return self.fail(pos, format!("`{field}` cannot be changed"));
         }
         if matches!(object.ty, Type::Element | Type::Input) {
             return self.element_assignment_to(pos, object, field, op, value);

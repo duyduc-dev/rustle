@@ -25,6 +25,7 @@ impl Checker {
         typed::TypeDecl {
             name: declaration.name.clone(),
             tag: declaration.tag.clone(),
+            tag_field: declaration.tag_field.clone(),
             line: declaration.pos.line,
             fields: declaration
                 .fields

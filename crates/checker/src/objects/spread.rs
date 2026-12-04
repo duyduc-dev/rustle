@@ -18,6 +18,7 @@ impl Checker {
         let target = Type::Object(name.to_string());
         let fields = self.types[name].fields.clone();
         let tag = self.types[name].tag.clone();
+        let tag_field = self.types[name].tag_field.clone();
         let mut parts = Vec::new();
         let mut written: Vec<&str> = Vec::new();
         let mut failed = false;
@@ -39,12 +40,13 @@ impl Checker {
                         self.spread_source(source, &target).map(ObjectPart::Spread)
                     }
                 }
-                _ if property.name == "kind" && tag.is_some() => {
+                _ if property.name == tag_field && tag.is_some() => {
                     if literal_text(&property.value) == tag {
                         continue;
                     }
                     let expected = tag.clone().unwrap_or_default();
-                    let message = format!("the `kind` of a `{name}` is always \"{expected}\"");
+                    let message =
+                        format!("the `{tag_field}` of a `{name}` is always \"{expected}\"");
                     self.fail(property.value.pos, message)
                 }
                 _ => {

@@ -22,13 +22,14 @@ impl Checker {
         pos: Pos,
         op: BinaryOp,
         object: &ast::Expr,
+        field: &str,
         tag: &str,
     ) -> Option<Option<typed::Expr>> {
         let Some(whole) = self.raw(object, None) else {
             return Some(None);
         };
         let members = match without_null(&whole.ty) {
-            Type::Tagged(members) => members.clone(),
+            Type::Tagged(members) if self.union_field(members) == field => members.clone(),
             _ => return None,
         };
         // It must be known not to be `null` here.
@@ -41,7 +42,7 @@ impl Checker {
             return Some(self.may_be_null(object, &whole.ty));
         }
         let Some(member) = self.member_with_tag(&members, tag) else {
-            let message = format!("{} is never \"{tag}\"", describe_kind(object));
+            let message = format!("{} is never \"{tag}\"", describe_kind(object, field));
             return Some(self.fail(pos, message));
         };
         Some(Some(typed::Expr {

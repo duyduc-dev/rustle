@@ -21,11 +21,13 @@ pub(crate) struct Facts {
 pub(crate) fn kind_test<'a>(
     left: &'a ast::Expr,
     right: &'a ast::Expr,
-) -> Option<(&'a ast::Expr, String)> {
+) -> Option<(&'a ast::Expr, &'a str, String)> {
     let test = |member: &'a ast::Expr, text: &ast::Expr| match (&member.kind, &text.kind) {
-        (ExprKind::Member { object, property }, ExprKind::String(units)) if property == "kind" => {
-            Some((&**object, String::from_utf16(units).ok()?))
-        }
+        (ExprKind::Member { object, property }, ExprKind::String(units)) => Some((
+            &**object,
+            property.as_str(),
+            String::from_utf16(units).ok()?,
+        )),
         _ => None,
     };
     test(left, right).or_else(|| test(right, left))
@@ -84,7 +86,7 @@ impl Checker {
                         self.text_facts(id, &text)
                     }
                     None => match kind_test(left, right) {
-                        Some((object, tag)) => self.kind_facts(object, &tag),
+                        Some((object, field, tag)) => self.kind_facts(object, field, &tag),
                         None => return Facts::default(),
                     },
                 };

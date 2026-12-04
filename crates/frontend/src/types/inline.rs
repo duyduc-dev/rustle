@@ -116,7 +116,8 @@ impl Lowerer {
                 let name = format!("__Obj{}", self.inline_shapes.len() + 1);
                 self.taken.insert(name.clone());
                 self.types.insert(name.clone(), TypeKind::Interface);
-                if let Some(tag) = literal.members.iter().find_map(kind_tag) {
+                if let Some((field, tag)) = literal.members.iter().find_map(kind_tag) {
+                    self.tag_fields.insert(name.clone(), field);
                     self.tags.insert(name.clone(), tag);
                 }
                 let written = text.split_whitespace().collect::<Vec<_>>().join(" ");

@@ -84,7 +84,11 @@ impl Checker {
             Type::String => Some(None),
             Type::Nullable(..) => self.may_be_null(subject, ty),
             Type::Tagged(_) => {
-                let message = format!("to `switch` on a union, write `switch ({name}.kind)`");
+                let field = self.union_field(match ty {
+                    Type::Tagged(members) => members,
+                    _ => unreachable!(),
+                });
+                let message = format!("to `switch` on a union, write `switch ({name}.{field})`");
                 self.fail(pos, message)
             }
             other => {

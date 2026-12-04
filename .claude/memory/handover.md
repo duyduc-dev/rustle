@@ -247,3 +247,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M173 (`enum` inside a function, `declare_enum` called from `statements/dispatch.rs`) done. Still rejected from the seventh probe: `normalize`, `unknown`, `copyWithin`.
 
 **Update** (2026-12-05): the author said "ok"; an eighth probe (60 snippets) found: type predicates (done, M174), boolean literal tags `{ ok: true } | { ok: false }`, untyped nested object literals `{ a: 1, b: { c: 2 } }`, narrowing by assignment (`let x: number | string = 1`), `Math.max(...a, 0)`, `typeof` as a value, `array.toString()`. Still open from the seventh: `normalize`, `unknown`, `copyWithin`. Next: boolean literal tags, nested object literals.
+
+**Update** (2026-12-05): the author said "ok"; M175 (the tag of an object union may be `kind`, `type`, `tag`, `status` or `variant`: `TAG_NAMES`, `TypeDecl::tag_field`, `union_field`) done. Next: boolean tags (`{ ok: true; v: number } | { ok: false; e: string }`), nested untyped object literals, narrowing by assignment.

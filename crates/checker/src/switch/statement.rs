@@ -11,9 +11,10 @@ impl Checker {
         pos: Pos,
         id: usize,
         subject: &ast::Expr,
+        field: &str,
         cases: &[ast::Case],
     ) -> Option<typed::StmtKind> {
-        let subject = self.switch_subject(pos, subject)?;
+        let subject = self.switch_subject(pos, subject, field)?;
         let members = self.case_members(&subject, cases);
         let listed: BTreeSet<String> = members.iter().flatten().cloned().collect();
         let remaining: BTreeSet<String> = subject.possible.difference(&listed).cloned().collect();

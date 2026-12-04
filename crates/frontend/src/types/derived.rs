@@ -308,6 +308,7 @@ impl Lowerer {
                 name: derived.name.clone(),
                 kind: TypeKind::Interface,
                 tag: None,
+                tag_field: "kind".to_string(),
                 type_params: Vec::new(),
                 bounds: Vec::new(),
                 parents: Vec::new(),

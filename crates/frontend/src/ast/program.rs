@@ -67,6 +67,9 @@ pub struct TypeDecl {
     /// every object of this type and tells the members of a union apart. It is
     /// not one of the `fields`.
     pub tag: Option<String>,
+    /// The name of the property that holds the tag: `kind` or another of
+    /// `TAG_NAMES`. Only meaningful when there is a `tag`.
+    pub tag_field: String,
     pub pos: Pos,
     pub fields: Vec<Field>,
     /// Only classes have one, and it is optional.

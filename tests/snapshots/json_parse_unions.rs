@@ -401,7 +401,7 @@ impl __console::Log for Shape {
 
 impl __console::FromJson for Shape {
     fn from_json(value: &__console::JsValue) -> Result<Self, __console::Mismatch> {
-        match __console::kind_index(value, &["circle", "empty", "square"])? {
+        match __console::kind_index(value, "kind", &["circle", "empty", "square"])? {
             0 => Ok(Shape::Circle(<Rc<Circle> as __console::FromJson>::from_json(value)?)),
             1 => Ok(Shape::Empty(<Rc<Empty> as __console::FromJson>::from_json(value)?)),
             2 => Ok(Shape::Square(<Rc<Square> as __console::FromJson>::from_json(value)?)),
@@ -440,7 +440,7 @@ impl __console::FromJson for NumberOrStringOrBoolean {
 impl __console::FromJson for Rc<Circle> {
     fn from_json(value: &__console::JsValue) -> Result<Self, __console::Mismatch> {
         __console::expect_object(value)?;
-        __console::expect_kind(value, "circle")?;
+        __console::expect_kind(value, "kind", "circle")?;
         let __f_r = __console::member::<f64>(value, "r")?;
         Ok(Rc::new(Circle { r: Cell::new(__f_r) }))
     }
@@ -449,7 +449,7 @@ impl __console::FromJson for Rc<Circle> {
 impl __console::FromJson for Rc<Empty> {
     fn from_json(value: &__console::JsValue) -> Result<Self, __console::Mismatch> {
         __console::expect_object(value)?;
-        __console::expect_kind(value, "empty")?;
+        __console::expect_kind(value, "kind", "empty")?;
         Ok(Rc::new(Empty {  }))
     }
 }
@@ -457,7 +457,7 @@ impl __console::FromJson for Rc<Empty> {
 impl __console::FromJson for Rc<Square> {
     fn from_json(value: &__console::JsValue) -> Result<Self, __console::Mismatch> {
         __console::expect_object(value)?;
-        __console::expect_kind(value, "square")?;
+        __console::expect_kind(value, "kind", "square")?;
         let __f_side = __console::member::<f64>(value, "side")?;
         let __f_tags = __console::member::<Array<Str>>(value, "tags")?;
         Ok(Rc::new(Square { side: Cell::new(__f_side), tags: Field::new(__f_tags) }))

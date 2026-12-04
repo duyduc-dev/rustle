@@ -51,8 +51,15 @@ impl Generator {
                     format!("{:?}", self.tags[object])
                 })
                 .collect();
+            let field = members
+                .iter()
+                .find_map(|member| match member {
+                    Type::Object(object) => self.tag_fields.get(object),
+                    _ => None,
+                })
+                .map_or("kind", String::as_str);
             self.line(&format!(
-                "match __console::kind_index(value, &[{}])? {{",
+                "match __console::kind_index(value, {field:?}, &[{}])? {{",
                 tags.join(", ")
             ));
             self.depth += 1;
@@ -109,7 +116,10 @@ impl Generator {
         self.depth += 1;
         self.line("__console::expect_object(value)?;");
         if let Some(tag) = &declaration.tag {
-            self.line(&format!("__console::expect_kind(value, {tag:?})?;"));
+            let field = &declaration.tag_field;
+            self.line(&format!(
+                "__console::expect_kind(value, {field:?}, {tag:?})?;"
+            ));
         }
         let mut entries = Vec::new();
         for field in &declaration.fields {
