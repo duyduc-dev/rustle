@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M176 boolean tags: `{ ok: true } \| { ok: false }` | done |
 | M175 `type`, `tag`, `status`, `variant` as the tag of an object union, not only `kind` | done |
 | M174 type predicates `x is T` (`filter` gives `T[]` for `T \| null` items) | done |
 | M173 `enum` inside a function | done |

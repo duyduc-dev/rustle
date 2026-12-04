@@ -69,6 +69,8 @@ pub(crate) struct Generator {
     pub(crate) tags: HashMap<String, String>,
     /// The property that holds the tag of each of those types.
     pub(crate) tag_fields: HashMap<String, String>,
+    /// The types whose tag is a boolean.
+    pub(crate) tag_booleans: HashSet<String>,
     /// The type of each field, by object type and field name.
     pub(crate) field_types: HashMap<(String, String), Type>,
     /// Object types whose `kind` is read.

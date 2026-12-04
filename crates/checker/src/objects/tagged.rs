@@ -26,6 +26,32 @@ impl Checker {
             .map_or("kind", |first| self.types[first].tag_field.as_str())
     }
 
+    /// Is the tag of this union a boolean?
+    pub(crate) fn union_flag(&self, members: &[String]) -> bool {
+        members
+            .first()
+            .is_some_and(|first| self.types[first].tag_boolean)
+    }
+
+    /// The tag of an object, read: its text, or whether it is `true`.
+    pub(crate) fn tag_value(&self, object: typed::Expr, boolean: bool) -> typed::Expr {
+        let text = kind_of(object);
+        if !boolean {
+            return text;
+        }
+        typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::Binary {
+                op: tsrs_frontend::ast::BinaryOp::Equal,
+                left: Box::new(text),
+                right: Box::new(typed::Expr {
+                    ty: Type::String,
+                    kind: typed::ExprKind::String("true".encode_utf16().collect()),
+                }),
+            },
+        }
+    }
+
     /// Which of these types has this `kind`.
     pub(crate) fn member_with_tag(&self, members: &[String], tag: &str) -> Option<String> {
         members

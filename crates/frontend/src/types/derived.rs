@@ -309,6 +309,7 @@ impl Lowerer {
                 kind: TypeKind::Interface,
                 tag: None,
                 tag_field: "kind".to_string(),
+                tag_boolean: false,
                 type_params: Vec::new(),
                 bounds: Vec::new(),
                 parents: Vec::new(),

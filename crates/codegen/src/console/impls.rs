@@ -87,9 +87,14 @@ impl Generator {
         let mut entries = Vec::new();
         // `kind` is not stored in the struct.
         if let Some(tag) = &declaration.tag {
-            self.need(Need::Str);
-            let tag: Vec<u16> = tag.encode_utf16().collect();
-            let tag = self.string_literal(&tag);
+            // `ok: true` is printed as a boolean, not as the text "true".
+            let tag = if declaration.tag_boolean {
+                tag.clone()
+            } else {
+                self.need(Need::Str);
+                let tag: Vec<u16> = tag.encode_utf16().collect();
+                self.string_literal(&tag)
+            };
             let field = &declaration.tag_field;
             entries.push((format!("__console::field({field:?}, {tag})"), None));
         }

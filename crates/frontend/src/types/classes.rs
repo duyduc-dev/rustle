@@ -255,6 +255,7 @@ impl Lowerer {
             kind: TypeKind::Class,
             tag: None,
             tag_field: "kind".to_string(),
+            tag_boolean: false,
             pos: self.position(id.span),
             fields,
             constructor,

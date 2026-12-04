@@ -11,6 +11,7 @@ pub(crate) struct TypeInfo {
     pub(crate) kind: TypeKind,
     pub(crate) tag: Option<String>,
     pub(crate) tag_field: String,
+    pub(crate) tag_boolean: bool,
     pub(crate) fields: Vec<FieldInfo>,
     pub(crate) methods: HashMap<String, MethodInfo>,
     /// The methods with type parameters of their own, as written: a call asks for
@@ -49,6 +50,7 @@ pub(crate) fn type_infos(declarations: &[ast::TypeDecl]) -> HashMap<String, Type
                 kind: declaration.kind,
                 tag: declaration.tag.clone(),
                 tag_field: declaration.tag_field.clone(),
+                tag_boolean: declaration.tag_boolean,
                 fields: declaration
                     .fields
                     .iter()

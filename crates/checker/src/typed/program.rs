@@ -40,6 +40,8 @@ pub struct TypeDecl {
     pub tag: Option<String>,
     /// The property that holds it: `kind`, or `type`, `tag`, `status`, `variant`.
     pub tag_field: String,
+    /// The tag is a boolean, written `ok: true`: `tag` is "true" or "false".
+    pub tag_boolean: bool,
     /// Source line of the name.
     pub line: usize,
     pub fields: Vec<Field>,

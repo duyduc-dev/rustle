@@ -19,8 +19,8 @@ impl Checker {
     ) -> Option<typed::Expr> {
         use BinaryOp::*;
         if matches!(op, Equal | NotEqual)
-            && let Some((object, field, tag)) = kind_test(left, right)
-            && let Some(result) = self.kind_comparison(pos, op, object, field, &tag)
+            && let Some((object, field, tag, boolean)) = kind_test(left, right)
+            && let Some(result) = self.kind_comparison(pos, op, object, (field, boolean), &tag)
         {
             return result;
         }

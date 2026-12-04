@@ -611,3 +611,8 @@ fn type_predicates() {
 fn tag_names() {
     check("tests/run/tag_names.ts");
 }
+
+#[test]
+fn bool_tags() {
+    check("tests/run/bool_tags.ts");
+}

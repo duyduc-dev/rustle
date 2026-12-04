@@ -1,6 +1,5 @@
 //! Object literals with `...`.
 
-use crate::objects::literal_text;
 use crate::state::Checker;
 use crate::typed;
 use crate::typed::ObjectPart;
@@ -19,6 +18,7 @@ impl Checker {
         let fields = self.types[name].fields.clone();
         let tag = self.types[name].tag.clone();
         let tag_field = self.types[name].tag_field.clone();
+        let tag_boolean = self.types[name].tag_boolean;
         let mut parts = Vec::new();
         let mut written: Vec<&str> = Vec::new();
         let mut failed = false;
@@ -41,7 +41,7 @@ impl Checker {
                     }
                 }
                 _ if property.name == tag_field && tag.is_some() => {
-                    if literal_text(&property.value) == tag {
+                    if super::literal::tag_literal(&property.value, tag_boolean) == tag {
                         continue;
                     }
                     let expected = tag.clone().unwrap_or_default();

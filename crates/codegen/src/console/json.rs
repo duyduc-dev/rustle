@@ -48,9 +48,16 @@ impl Generator {
                     let Type::Object(object) = member else {
                         unreachable!("a tagged union holds objects");
                     };
-                    format!("{:?}", self.tags[object])
+                    // `true` and `false` are written as they are.
+                    match self.tag_booleans.contains(object) {
+                        true => self.tags[object].clone(),
+                        false => format!("{:?}", self.tags[object]),
+                    }
                 })
                 .collect();
+            let boolean = members.iter().any(|member| {
+                matches!(member, Type::Object(object) if self.tag_booleans.contains(object))
+            });
             let field = members
                 .iter()
                 .find_map(|member| match member {
@@ -58,8 +65,9 @@ impl Generator {
                     _ => None,
                 })
                 .map_or("kind", String::as_str);
+            let index = if boolean { "flag_index" } else { "kind_index" };
             self.line(&format!(
-                "match __console::kind_index(value, {field:?}, &[{}])? {{",
+                "match __console::{index}(value, {field:?}, &[{}])? {{",
                 tags.join(", ")
             ));
             self.depth += 1;
@@ -117,9 +125,15 @@ impl Generator {
         self.line("__console::expect_object(value)?;");
         if let Some(tag) = &declaration.tag {
             let field = &declaration.tag_field;
-            self.line(&format!(
-                "__console::expect_kind(value, {field:?}, {tag:?})?;"
-            ));
+            if declaration.tag_boolean {
+                self.line(&format!(
+                    "__console::expect_flag(value, {field:?}, {tag})?;"
+                ));
+            } else {
+                self.line(&format!(
+                    "__console::expect_kind(value, {field:?}, {tag:?})?;"
+                ));
+            }
         }
         let mut entries = Vec::new();
         for field in &declaration.fields {

@@ -185,6 +185,12 @@ impl Lowerer {
                                property";
                 return Err(self.error(span, message));
             }
+            let first = names.first().map(|first| self.tag_booleans.contains(first));
+            if first.is_some_and(|first| first != self.tag_booleans.contains(name)) {
+                let message = "the members of a union cannot tell themselves apart by a text in \
+                               one and a boolean in another";
+                return Err(self.error(span, message));
+            }
             if let Some(other) = taken.insert(tag, name) {
                 return Err(self.error(
                     span,

@@ -21,13 +21,18 @@ pub(crate) struct Facts {
 pub(crate) fn kind_test<'a>(
     left: &'a ast::Expr,
     right: &'a ast::Expr,
-) -> Option<(&'a ast::Expr, &'a str, String)> {
+) -> Option<(&'a ast::Expr, &'a str, String, bool)> {
     let test = |member: &'a ast::Expr, text: &ast::Expr| match (&member.kind, &text.kind) {
         (ExprKind::Member { object, property }, ExprKind::String(units)) => Some((
             &**object,
             property.as_str(),
             String::from_utf16(units).ok()?,
+            false,
         )),
+        // `x.ok === true`: the tag "true" of a boolean.
+        (ExprKind::Member { object, property }, ExprKind::Boolean(flag)) => {
+            Some((&**object, property.as_str(), flag.to_string(), true))
+        }
         _ => None,
     };
     test(left, right).or_else(|| test(right, left))
@@ -86,7 +91,9 @@ impl Checker {
                         self.text_facts(id, &text)
                     }
                     None => match kind_test(left, right) {
-                        Some((object, field, tag)) => self.kind_facts(object, field, &tag),
+                        Some((object, field, tag, boolean)) => {
+                            self.kind_facts(object, field, &tag, boolean)
+                        }
                         None => return Facts::default(),
                     },
                 };
@@ -115,6 +122,10 @@ impl Checker {
                 op: UnaryOp::Not,
                 operand,
             } => self.facts(operand).negated(),
+            // `if (x.ok)`, where `ok` is a boolean tag.
+            ExprKind::Member { object, property } => {
+                self.kind_facts(object, property, "true", true)
+            }
             ExprKind::Variable { .. } | ExprKind::Global(_) => match self.narrowing_id(condition) {
                 Some(id) => self.truthy_facts(id),
                 None => Facts::default(),

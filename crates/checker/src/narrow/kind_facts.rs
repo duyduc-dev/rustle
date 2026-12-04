@@ -36,7 +36,13 @@ impl Checker {
     }
 
     /// The facts from `object.kind === tag`.
-    pub(crate) fn kind_facts(&self, object: &ast::Expr, field: &str, tag: &str) -> Facts {
+    pub(crate) fn kind_facts(
+        &self,
+        object: &ast::Expr,
+        field: &str,
+        tag: &str,
+        boolean: bool,
+    ) -> Facts {
         let Some(id) = self.narrowing_id(object) else {
             return Facts::default();
         };
@@ -48,7 +54,7 @@ impl Checker {
         let Type::Tagged(members) = declared else {
             return Facts::default();
         };
-        if self.union_field(members) != field {
+        if self.union_field(members) != field || self.union_flag(members) != boolean {
             return Facts::default();
         }
         match self.member_with_tag(members, tag) {

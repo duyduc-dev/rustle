@@ -11,6 +11,17 @@ use tsrs_frontend::ast::{self, ExprKind, Pos, Property, Type, TypeKind};
 pub(crate) fn literal_text(expr: &ast::Expr) -> Option<String> {
     match &expr.kind {
         ExprKind::String(units) => String::from_utf16(units).ok(),
+        // The tag of `ok: true`, which is the text "true" in the type.
+        ExprKind::Boolean(flag) => Some(flag.to_string()),
+        _ => None,
+    }
+}
+
+/// The tag a literal gives: a text where the tag is a text, a boolean where it is
+/// a boolean (`ok: "true"` is not `ok: true`).
+pub(crate) fn tag_literal(expr: &ast::Expr, boolean: bool) -> Option<String> {
+    match (&expr.kind, boolean) {
+        (ExprKind::String(_), false) | (ExprKind::Boolean(_), true) => literal_text(expr),
         _ => None,
     }
 }
@@ -62,6 +73,7 @@ impl Checker {
         let fields = self.types[&name].fields.clone();
         let tag = self.types[&name].tag.clone();
         let tag_field = self.types[&name].tag_field.clone();
+        let tag_boolean = self.types[&name].tag_boolean;
         let mut given = HashSet::new();
         let mut tag_given = false;
         // Check every property before giving up on any of them.
@@ -78,7 +90,7 @@ impl Checker {
                         format!("property `{tag_field}` is given twice"),
                     );
                     checked.push(None);
-                } else if literal_text(&property.value).as_ref() != Some(tag) {
+                } else if tag_literal(&property.value, tag_boolean).as_ref() != Some(tag) {
                     self.fail::<()>(
                         property.value.pos,
                         format!("the `{tag_field}` of a `{name}` is always \"{tag}\""),
@@ -194,14 +206,22 @@ impl Checker {
                 format!("add one, such as `{field}: \"{example}\"`"),
             );
         };
-        let found = literal_text(&kind.value).and_then(|text| self.member_with_tag(members, &text));
+        let boolean = self.union_flag(members);
+        let found =
+            tag_literal(&kind.value, boolean).and_then(|text| self.member_with_tag(members, &text));
         match found {
             Some(member) => Some(member),
             None => {
                 let tags: Vec<String> = members
                     .iter()
                     .filter_map(|member| self.tag_of(member))
-                    .map(|tag| format!("\"{tag}\""))
+                    .map(|tag| {
+                        if boolean {
+                            tag.to_string()
+                        } else {
+                            format!("\"{tag}\"")
+                        }
+                    })
                     .collect();
                 self.fail(
                     kind.value.pos,

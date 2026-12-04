@@ -388,6 +388,33 @@ pub fn parse_checked<T: FromJson>(text: &Str, check: &Check) -> Result<T, Error>
     }
 }
 
+/// Which of these flags (`ok: true`) this object has, for a union of objects told
+/// apart by a boolean: the position in `flags`.
+pub fn flag_index(object: &JsValue, field: &str, flags: &[bool]) -> Result<usize, Mismatch> {
+    expect_object(object)?;
+    let value = js_sys::Reflect::get(object, &JsValue::from_str(field)).unwrap_or_default();
+    if let Some(found) = value.as_bool()
+        && let Some(at) = flags.iter().position(|flag| *flag == found)
+    {
+        return Ok(at);
+    }
+    let all: Vec<String> = flags.iter().map(|flag| flag.to_string()).collect();
+    let message = format!("expected `{field}` to be {}", all.join(" or "));
+    Err(Mismatch::new(message).under(&format!(".{field}")))
+}
+
+/// Is the flag `field` of this object `expected`?
+pub fn expect_flag(object: &JsValue, field: &str, expected: bool) -> Result<(), Mismatch> {
+    let value = js_sys::Reflect::get(object, &JsValue::from_str(field)).unwrap_or_default();
+    match value.as_bool() {
+        Some(found) if found == expected => Ok(()),
+        _ => Err(
+            Mismatch::new(format!("expected `{field}` to be {expected}"))
+                .under(&format!(".{field}")),
+        ),
+    }
+}
+
 /// Is the `kind` of this object the text `tag`?
 pub fn expect_kind(object: &JsValue, field: &str, tag: &str) -> Result<(), Mismatch> {
     let value = js_sys::Reflect::get(object, &JsValue::from_str(field)).unwrap_or_default();

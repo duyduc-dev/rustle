@@ -28,9 +28,23 @@ pub(crate) fn literal_string(ty: &TSType) -> Option<String> {
 /// The names that may hold the tag of an object type, as `kind` does.
 pub(crate) const TAG_NAMES: [&str; 5] = ["kind", "type", "tag", "status", "variant"];
 
-/// The property and the tag, if this member of an object type is `kind: "..."` or
-/// the same with another of `TAG_NAMES`.
-pub(crate) fn kind_tag(member: &TSSignature) -> Option<(String, String)> {
+/// More names, for a tag that is `true` or `false`.
+const FLAG_NAMES: [&str; 3] = ["ok", "success", "done"];
+
+/// The tag a type such as `"circle"`, `true` or `false` gives, and whether it is a
+/// boolean.
+pub(crate) fn literal_tag(ty: &TSType) -> Option<(String, bool)> {
+    if let TSType::TSLiteralType(literal) = ty
+        && let js::TSLiteral::BooleanLiteral(flag) = &literal.literal
+    {
+        return Some((flag.value.to_string(), true));
+    }
+    literal_string(ty).map(|text| (text, false))
+}
+
+/// The property, the tag and whether it is a boolean, if this member of an object
+/// type is `kind: "..."` or the same with another of `TAG_NAMES`, or `ok: true`.
+pub(crate) fn kind_tag(member: &TSSignature) -> Option<(String, String, bool)> {
     let TSSignature::TSPropertySignature(property) = member else {
         return None;
     };
@@ -38,11 +52,13 @@ pub(crate) fn kind_tag(member: &TSSignature) -> Option<(String, String)> {
         return None;
     };
     let annotation = property.type_annotation.as_ref()?;
-    if !TAG_NAMES.contains(&key.name.as_str()) || property.optional {
+    if property.optional {
         return None;
     }
-    let tag = literal_string(&annotation.type_annotation)?;
-    Some((key.name.to_string(), tag))
+    let (tag, boolean) = literal_tag(&annotation.type_annotation)?;
+    let name = key.name.as_str();
+    let allowed = TAG_NAMES.contains(&name) || (boolean && FLAG_NAMES.contains(&name));
+    allowed.then(|| (name.to_string(), tag, boolean))
 }
 
 impl Lowerer {
@@ -182,7 +198,7 @@ impl Lowerer {
                 .tag_fields
                 .get(name)
                 .is_some_and(|tag_field| *tag_field == field_name)
-                && literal_string(&annotation.type_annotation).is_some()
+                && literal_tag(&annotation.type_annotation).is_some()
             {
                 // Recorded when the type was registered.
                 continue;
@@ -232,6 +248,7 @@ impl Lowerer {
                 .get(name)
                 .cloned()
                 .unwrap_or_else(|| "kind".to_string()),
+            tag_boolean: self.tag_booleans.contains(name),
             pos: self.position(span),
             fields,
             constructor: None,

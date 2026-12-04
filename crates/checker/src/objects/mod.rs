@@ -16,5 +16,3 @@ mod tagged;
 pub(crate) use accessors::*;
 pub(crate) use construction::*;
 pub(crate) use info::*;
-pub(crate) use literal::literal_text;
-pub(crate) use tagged::*;

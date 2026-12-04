@@ -2796,6 +2796,9 @@ that.
 
 The property that tells the members apart is called `kind` below, but may also be called `type`, `tag`,
 `status` or `variant` (`{ type: "add"; by: number } | { type: "reset" }`, `x.status === "ok"`, `switch (a.type)`).
+A boolean works too: `{ ok: true; value: number } | { ok: false; reason: string }`, with `ok`, `success` or `done`
+(or one of the names above). Then `r.ok` is a `boolean`, `if (r.ok)`, `r.ok === false` and `!r.ok` check which it is, and a
+literal needs `ok: true` written out. `console.log`, `JSON.stringify` and `JSON.parse` treat it as the boolean it is.
 All the members of one union use the same name, and an interface may have only one tag: a second
 single-literal property of those names is an ordinary text field. A property of another name with one literal
 type (`ok: true`, `mode: "fast"`) is an ordinary field too, which does not tell members apart. A property named

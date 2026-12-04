@@ -51,6 +51,12 @@ impl Generator {
                     Some((declaration.name.clone(), declaration.tag.clone()?))
                 })
                 .collect(),
+            tag_booleans: program
+                .types
+                .iter()
+                .filter(|declaration| declaration.tag_boolean)
+                .map(|declaration| declaration.name.clone())
+                .collect(),
             tag_fields: program
                 .types
                 .iter()

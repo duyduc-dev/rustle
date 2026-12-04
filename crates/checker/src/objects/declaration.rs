@@ -26,6 +26,7 @@ impl Checker {
             name: declaration.name.clone(),
             tag: declaration.tag.clone(),
             tag_field: declaration.tag_field.clone(),
+            tag_boolean: declaration.tag_boolean,
             line: declaration.pos.line,
             fields: declaration
                 .fields

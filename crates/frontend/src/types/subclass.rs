@@ -242,6 +242,7 @@ impl Lowerer {
             kind: TypeKind::Interface,
             tag: None,
             tag_field: "kind".to_string(),
+            tag_boolean: false,
             pos: class.pos,
             fields,
             constructor: None,

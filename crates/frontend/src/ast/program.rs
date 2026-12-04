@@ -70,6 +70,9 @@ pub struct TypeDecl {
     /// The name of the property that holds the tag: `kind` or another of
     /// `TAG_NAMES`. Only meaningful when there is a `tag`.
     pub tag_field: String,
+    /// The tag is `true` or `false` (written `ok: true`), not a text: its `tag` is
+    /// "true" or "false".
+    pub tag_boolean: bool,
     pub pos: Pos,
     pub fields: Vec<Field>,
     /// Only classes have one, and it is optional.

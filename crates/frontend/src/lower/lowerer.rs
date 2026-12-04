@@ -160,6 +160,8 @@ pub(crate) struct Lowerer {
     pub(crate) tags: HashMap<String, String>,
     /// For each of those, the property that holds the tag.
     pub(crate) tag_fields: HashMap<String, String>,
+    /// The types whose tag is `true` or `false`.
+    pub(crate) tag_booleans: HashSet<String>,
     /// The object types written inline, by their text without spaces, and the
     /// name each has in the program.
     pub(crate) inline_shapes: HashMap<String, String>,

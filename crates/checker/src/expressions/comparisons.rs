@@ -22,14 +22,18 @@ impl Checker {
         pos: Pos,
         op: BinaryOp,
         object: &ast::Expr,
-        field: &str,
+        (field, boolean): (&str, bool),
         tag: &str,
     ) -> Option<Option<typed::Expr>> {
         let Some(whole) = self.raw(object, None) else {
             return Some(None);
         };
         let members = match without_null(&whole.ty) {
-            Type::Tagged(members) if self.union_field(members) == field => members.clone(),
+            Type::Tagged(members)
+                if self.union_field(members) == field && self.union_flag(members) == boolean =>
+            {
+                members.clone()
+            }
             _ => return None,
         };
         // It must be known not to be `null` here.

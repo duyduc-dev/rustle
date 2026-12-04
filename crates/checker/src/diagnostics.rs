@@ -56,8 +56,16 @@ impl Checker {
         needed: Option<&Type>,
     ) -> Option<T> {
         // A union of objects is told apart by `kind`.
+        // `x.kind === "circle"`, or `x.ok` where the tag is a boolean.
         let kind = match needed {
-            Some(Type::Object(member)) => self.tag_of(member).map(str::to_string),
+            Some(Type::Object(member)) => self.tag_of(member).map(|tag| {
+                let field = &self.types[member].tag_field;
+                if self.types[member].tag_boolean {
+                    format!("{field} === {tag}")
+                } else {
+                    format!("{field} === \"{tag}\"")
+                }
+            }),
             _ => None,
         };
         let objects = matches!(&expr.kind, ExprKind::Variable { id, .. }
@@ -73,7 +81,7 @@ impl Checker {
             .unwrap_or_else(|| match (&expr.kind, tag) {
                 (ExprKind::Variable { name, .. }, _) if objects => match kind {
                     Some(kind) => {
-                        format!("check which it is first: `if ({name}.kind === \"{kind}\")`")
+                        format!("check which it is first: `if ({name}.{kind})`")
                     }
                     None => "check which it is first, with its `kind`".to_string(),
                 },
