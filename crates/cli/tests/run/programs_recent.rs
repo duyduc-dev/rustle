@@ -1088,3 +1088,9 @@ fn local_functions_are_freed() {
         );
     }
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn local_enum_matches_js() {
+    compare_with_js("tests/run/local_enum.ts", "tests/run/local_enum.cases.json");
+}

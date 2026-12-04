@@ -596,3 +596,8 @@ fn static_values() {
 fn local_leak() {
     check("tests/run/local_leak.ts");
 }
+
+#[test]
+fn local_enum() {
+    check("tests/run/local_enum.ts");
+}

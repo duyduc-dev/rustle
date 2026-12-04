@@ -77,6 +77,12 @@ impl Lowerer {
             Statement::ThrowStatement(node) => self.throw(node)?,
             Statement::TryStatement(node) => self.try_statement(node)?,
             Statement::FunctionDeclaration(node) => return self.nested_function(node, out),
+            // Declared like one at the top level: its name is then a type for the
+            // whole file, which `tsc` would not allow to be used outside the block.
+            Statement::TSEnumDeclaration(node) => {
+                self.declare_enum(node)?;
+                return Ok(());
+            }
             other => {
                 let message = match other {
                     Statement::ClassDeclaration(_) => "classes are not supported yet",

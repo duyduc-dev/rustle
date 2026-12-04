@@ -47,6 +47,14 @@ fn rejects_unsupported_enums() {
             "a string enum has no reverse lookup, as in `Dir[value]`",
         ),
         ("declare enum A { X }", "`declare` is not supported"),
+        (
+            "enum A { X } function f(): void { enum A { Y } }",
+            "type `A` is declared twice",
+        ),
+        (
+            "function f(): void { enum A { X } } function g(): void { enum A { Y } }",
+            "type `A` is declared twice",
+        ),
     ];
     for (source, expected) in cases {
         assert_eq!(message(source), expected, "{source}");

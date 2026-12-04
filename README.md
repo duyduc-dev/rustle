@@ -1548,6 +1548,12 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## An `enum` inside a function
+
+`enum Color { Red, Green }` may be written in a function body. It is a type of the whole file, as if it were
+at the top level (it has no variables to capture), so two functions cannot each declare an enum of the same
+name: that is an error, "type `Color` is declared twice".
+
 ## `Math` and `Number` functions as values
 
 `a.map(Math.floor)`, `a.every(Number.isInteger)` and `a.map(Number.parseFloat)` work: the function is made into

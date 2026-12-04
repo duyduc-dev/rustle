@@ -159,3 +159,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M171 (`with`, `toSpliced`).
 - 2026-12-05: said "ok": M172 (`Math`/`Number` functions as values).
 - 2026-12-05: said "ok": the leak of local functions (weak self-reference).
+- 2026-12-05: said "ok": M173 (local `enum`).
