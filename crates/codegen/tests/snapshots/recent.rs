@@ -716,3 +716,8 @@ fn regexp_properties() {
 fn array_views() {
     check("tests/run/array_views.ts");
 }
+
+#[test]
+fn or_assign() {
+    check("tests/run/or_assign.ts");
+}

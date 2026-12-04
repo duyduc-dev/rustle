@@ -8,7 +8,7 @@ use crate::ast::StmtKind;
 use crate::lower::BAD_TARGET;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
-use crate::statements::compound::compound;
+use crate::statements::compound::{Compound, compound, or_is_nullish};
 use oxc_ast::ast::{AssignmentTarget, Expression, SimpleAssignmentTarget};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::{AssignmentOperator, UnaryOperator, UpdateOperator};
@@ -25,6 +25,11 @@ impl Lowerer {
                     return self.array_assignment(node, array, pos);
                 }
                 if let Some(kind) = compound(node.operator) {
+                    // `x ||= []` assigns only where `x` is empty: see `or_is_nullish`.
+                    let kind = match kind {
+                        Compound::With(_) if or_is_nullish(node) => Compound::IfNull,
+                        other => other,
+                    };
                     return self.compound_assignment(node, kind);
                 }
                 let op = match node.operator {

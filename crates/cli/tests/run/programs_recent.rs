@@ -1280,3 +1280,9 @@ fn array_views_match_js() {
         "tests/run/array_views.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn or_assign_matches_js() {
+    compare_with_js("tests/run/or_assign.ts", "tests/run/or_assign.cases.json");
+}

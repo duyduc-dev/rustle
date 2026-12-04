@@ -76,6 +76,20 @@ impl Lowerer {
                     kind: self.index(member)?,
                 }
             }
+            AssignmentTarget::ComputedMemberExpression(_)
+                if matches!(
+                    node.operator,
+                    AssignmentOperator::LogicalOr | AssignmentOperator::LogicalAnd
+                ) =>
+            {
+                let operator = node.operator.as_str();
+                let message = format!(
+                    "`{operator}` on an element works only with a list, an object or a `new` object on the right"
+                );
+                return Err(self
+                    .error(node.left.span(), message)
+                    .with_help("those are never falsy; for other values use `??=` or an `if`"));
+            }
             _ => {
                 let operator = node.operator.as_str();
                 let message = format!("`{operator}` works on a variable or its field only");
@@ -161,6 +175,25 @@ impl Lowerer {
 
 /// An expression that does nothing when it is read again: a name, a literal, `this`,
 /// or a field of one.
+/// `target ||= value` where `value` is a list, an object, a new object or a function:
+/// it is never falsy, so `target` is replaced exactly when it is `null` or
+/// `undefined`, as `??=` does. (`||=` with a number or text would also replace `0` or
+/// `""`, so it stays as it was.)
+pub(crate) fn or_is_nullish(node: &js::AssignmentExpression) -> bool {
+    node.operator == AssignmentOperator::LogicalOr && never_falsy(&node.right)
+}
+
+fn never_falsy(expression: &Expression) -> bool {
+    match expression {
+        Expression::ArrayExpression(_)
+        | Expression::ObjectExpression(_)
+        | Expression::NewExpression(_)
+        | Expression::ArrowFunctionExpression(_) => true,
+        Expression::ParenthesizedExpression(inner) => never_falsy(&inner.expression),
+        _ => false,
+    }
+}
+
 fn pure(expression: &Expression) -> bool {
     match expression {
         Expression::Identifier(_)
@@ -172,6 +205,8 @@ fn pure(expression: &Expression) -> bool {
             !member.optional && pure(&member.object) && pure(&member.expression)
         }
         Expression::ParenthesizedExpression(inner) => pure(&inner.expression),
+        // `${a.length}`: the same text each time it is made.
+        Expression::TemplateLiteral(template) => template.expressions.iter().all(pure),
         _ => false,
     }
 }

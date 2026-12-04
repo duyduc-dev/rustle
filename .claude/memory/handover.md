@@ -289,3 +289,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M194 (`keys`/`values`/`entries` of arrays as lists, `set.entries()`) done. Next from the survey: `Math.asinh` family, `String.raw`, `Map.groupBy`, `globalThis`; writing `RegExp.lastIndex`.
 
 **Update** (2026-12-05): the author said "ok"; M195 (`regexp.lastIndex = n`) done. Next from the survey: `Math.asinh` family, `String.raw`, `Map.groupBy`, `globalThis`; then a fresh probe of everyday TS.
+
+**Update** (2026-12-05): the author said "ok"; a tenth probe (scratchpad `p10`) found `(m[k] ||= []).push(x)`; M196 (`||=` with a list/object/new as `??=`) done. Still rejected from it, by how common: `as const` on objects and `Object.freeze`, overloads, property narrowing after `??=`. Next: `as const` objects.

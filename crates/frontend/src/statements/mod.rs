@@ -14,4 +14,5 @@ mod switch;
 mod switch_true;
 mod throw;
 
+pub(crate) use compound::or_is_nullish;
 pub(crate) use destructure::bound_names;

@@ -1489,7 +1489,12 @@ as `[...map.keys()].at(0)`, so they copy every key: fine for a small cache, slow
 `(groups[key] ??= []).push(item)` is the usual way to group. The target and the key are read twice,
 so each must be a name, a literal, `this` or a field or index of those (`item.type`, `w[0]`): a call
 such as `k.trim()` is an error, so that nothing runs twice. `(x ??= value)` is the target
-afterwards, which is never `null`.
+afterwards, which is never `null`. A template of such parts (`${w.length}`) can be the key too.
+
+`||=` with a list, an object, a `new` object or a function on the right means the same, because those
+are never falsy: `(groups[key] ||= []).push(item)` and `this.items ||= new Map<string, i32>()`.
+With a number, text or boolean on the right it stays refused (`0` and `""` are falsy, so it would
+not be `??=`).
 
 ## Comparing functions
 

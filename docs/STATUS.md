@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M196 `x ||= []` (a list, object or `new` on the right) as `??=`, also as a value; a template-literal key may be repeated | done |
 | M195 `regexp.lastIndex = n` | done |
 | M194 `a.keys()`, `a.values()`, `a.entries()` on arrays and `set.entries()` as values (lists) | done |
 | M193 `RegExp` `source`, `flags`, `global` and the other flag properties, `lastIndex` (read only) | done |

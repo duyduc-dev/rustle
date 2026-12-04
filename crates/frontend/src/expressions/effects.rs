@@ -19,7 +19,8 @@ impl Lowerer {
         let effect = self.effect(expression)?;
         // `target ??= value` is the target afterwards, which is never `null`.
         if let Expression::AssignmentExpression(node) = strip(expression)
-            && node.operator == AssignmentOperator::LogicalNullish
+            && (node.operator == AssignmentOperator::LogicalNullish
+                || crate::statements::or_is_nullish(node))
         {
             return self.nullish_value(node, effect);
         }

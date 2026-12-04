@@ -25,6 +25,7 @@ mod nested_functions;
 mod never_fn;
 mod nullish_assign;
 mod object_assign;
+mod or_assign;
 mod page;
 mod private_names;
 mod reporting;
