@@ -626,3 +626,8 @@ fn rust_names() {
 fn anonymous_objects() {
     check("tests/run/anonymous_objects.ts");
 }
+
+#[test]
+fn math_spread() {
+    check("tests/run/math_spread.ts");
+}

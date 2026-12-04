@@ -48,6 +48,22 @@ impl Checker {
         {
             return self.extreme_of_list(func, only);
         }
+        // `Math.max(...a, 0)` is the largest of the list `[...a, 0]`.
+        if matches!(func, Min | Max)
+            && args
+                .iter()
+                .any(|arg| matches!(arg.kind, ast::ExprKind::Spread(_)))
+        {
+            let list = ast::Expr {
+                pos,
+                kind: ast::ExprKind::Array(args.to_vec()),
+            };
+            let spread = ast::Expr {
+                pos,
+                kind: ast::ExprKind::Spread(Box::new(list)),
+            };
+            return self.extreme_of_list(func, &spread);
+        }
         if matches!(func, Abs | Min | Max) {
             return self.math_keeping_i32(func, args, expected);
         }

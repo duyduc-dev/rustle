@@ -165,3 +165,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M176 (boolean tags).
 - 2026-12-05: said "ok": M177 (names that only Rust uses).
 - 2026-12-05: said "ok": M178 (object literals with no type).
+- 2026-12-05: said "ok": M179 (`Math.max(...a, 0)`).

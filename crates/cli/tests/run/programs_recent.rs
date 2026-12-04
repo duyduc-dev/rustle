@@ -1130,3 +1130,12 @@ fn anonymous_objects_match_js() {
         "tests/run/anonymous_objects.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn math_spread_matches_js() {
+    compare_with_js(
+        "tests/run/math_spread.ts",
+        "tests/run/math_spread.cases.json",
+    );
+}

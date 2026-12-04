@@ -255,3 +255,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M177 (`type Result`, `class Box`, `interface Cell`... allowed: `RUST_ONLY_TYPES`, renamed through `claim`) done. Next from the eighth probe: nested untyped object literals `{ a: 1, b: { c: 2 } }`, narrowing by assignment, `Math.max(...a, 0)`, numeric tags.
 
 **Update** (2026-12-05): the author said "ok"; M178 (object literals with no type written: `checker/src/objects/anonymous.rs`, `__LitN`, `pending_types`) done. Next from the eighth probe: narrowing by assignment (`let x: number | string = 1`), `Math.max(...a, 0)`, `typeof` as a value, `array.toString()`, numeric tags; a literal does not fit an interface parameter (objects are nominal).
+
+**Update** (2026-12-05): the author said "ok"; narrowing by assignment was already working; M179 (`Math.max(...a, 0)`) done. Still rejected from the eighth probe: `typeof` as a value, `array.toString()` / `String(array)` / `${array}`, numeric tags `code: 1 | 2` (accepted as number), `normalize`, `copyWithin`, `unknown`. Next: `array.toString()` and text of arrays, then a ninth probe.

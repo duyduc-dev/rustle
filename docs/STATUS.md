@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M179 `Math.max(...a, 0)`: a spread among other arguments (narrowing by assignment was already done) | done |
 | M178 object literals with no type written | done |
 | M177 `Result`, `Box`, `Cell` ... may be declared: renamed in the generated Rust | done |
 | M176 boolean tags: `{ ok: true } \| { ok: false }` | done |

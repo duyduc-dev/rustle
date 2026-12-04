@@ -37,6 +37,10 @@ fn math_checks_its_values() {
         "n = Math.max(...[b]);",
         "`...` in `Math.max` needs a list of numbers",
     );
+    expect_error(
+        "n = Math.max(...[n], \"x\");",
+        "expected `number`, found `string`",
+    );
     expect_error("n = Math.min();", "`Math.min` needs at least 1 argument");
     expect_error("n = b ** 2;", "expected `number`, found `boolean`");
     // These give a `number`, even for `i32` values.
