@@ -928,3 +928,12 @@ fn function_identity_matches_js() {
         "tests/run/function_identity.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nullish_assign_matches_js() {
+    compare_with_js(
+        "tests/run/nullish_assign.ts",
+        "tests/run/nullish_assign.cases.json",
+    );
+}

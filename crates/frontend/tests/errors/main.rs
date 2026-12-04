@@ -18,6 +18,7 @@ mod keyof;
 mod labels;
 mod modules;
 mod names;
+mod nullish_assign;
 mod object_assign;
 mod page;
 mod private_names;

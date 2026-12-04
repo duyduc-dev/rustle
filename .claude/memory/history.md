@@ -141,3 +141,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": larger realistic programs tried; M154 (generic `Map` keys).
 - 2026-12-05: said "ok": M155 (accessors in base classes and interfaces).
 - 2026-12-05: said "ok": M156 (comparing functions).
+- 2026-12-05: said "ok": M157 (`??=` on a slot and as a value).

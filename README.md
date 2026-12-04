@@ -1400,6 +1400,14 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `??=` on a slot, and as a value
+
+`record[key] ??= value` assigns only if the slot is `null` or `undefined`, and
+`(groups[key] ??= []).push(item)` is the usual way to group. The target and the key are read twice,
+so each must be a name, a literal, `this` or a field or index of those (`item.type`, `w[0]`): a call
+such as `k.trim()` is an error, so that nothing runs twice. `(x ??= value)` is the target
+afterwards, which is never `null`.
+
 ## Comparing functions
 
 `===` and `!==` between two functions are true only for the very same one, as in JS: a listener is

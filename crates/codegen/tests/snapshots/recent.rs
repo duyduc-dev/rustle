@@ -506,3 +506,8 @@ fn base_accessors() {
 fn function_identity() {
     check("tests/run/function_identity.ts");
 }
+
+#[test]
+fn nullish_assign() {
+    check("tests/run/nullish_assign.ts");
+}

@@ -41,6 +41,7 @@ mod loose_null;
 mod map_entries;
 mod modules;
 mod nullable;
+mod nullish_assign;
 mod number_locale;
 mod number_switch;
 mod object_unions;

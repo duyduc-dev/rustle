@@ -205,3 +205,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M155 (getters/setters in a base class and as interface properties: `base_interface` in `types/subclass.rs`, `difference` in `checker/objects/implements.rs`, `trait_bodies`) done. Next: `===` between functions, `??=` as a value, `map.keys().next().value`.
 
 **Update** (2026-12-05): the author said "ok"; M156 (`===` between functions) done. Next: `??=` as a value (`(out[k] ??= []).push(x)`), `map.keys().next().value`.
+
+**Update** (2026-12-05): the author said "ok"; M157 (`??=` on a record slot and as a value: `frontend/statements/compound.rs` `pure`, `expressions/effects.rs` `nullish_value`) done. Next: `map.keys().next().value`, then a fresh probe.

@@ -64,6 +64,18 @@ impl Lowerer {
                     kind: self.member(member)?,
                 }
             }
+            // `record[key] ??= value`: both are read again, so they must do nothing.
+            AssignmentTarget::ComputedMemberExpression(member)
+                if matches!(kind, Compound::IfNull)
+                    && !member.optional
+                    && pure(&member.object)
+                    && pure(&member.expression) =>
+            {
+                Expr {
+                    pos,
+                    kind: self.index(member)?,
+                }
+            }
             _ => {
                 let operator = node.operator.as_str();
                 let message = format!("`{operator}` works on a variable or its field only");
@@ -98,7 +110,13 @@ impl Lowerer {
             AssignmentTarget::StaticMemberExpression(member) => {
                 self.member_assignment(member, AssignOp::Set, |_| Ok(value))?
             }
-            _ => unreachable!("only these two get this far"),
+            AssignmentTarget::ComputedMemberExpression(member) => StmtKind::AssignElement {
+                object: self.expression(&member.object)?,
+                index: self.expression(&member.expression)?,
+                op: AssignOp::Set,
+                value,
+            },
+            _ => unreachable!("only these get this far"),
         };
         let assign = Stmt { pos, kind: assign };
         if !matches!(kind, Compound::IfNull) {
@@ -112,7 +130,11 @@ impl Lowerer {
                 pos,
                 kind: self.member(member)?,
             },
-            _ => unreachable!("only these two get this far"),
+            AssignmentTarget::ComputedMemberExpression(member) => Expr {
+                pos,
+                kind: self.index(member)?,
+            },
+            _ => unreachable!("only these get this far"),
         };
         let null = Expr {
             pos,
@@ -134,5 +156,22 @@ impl Lowerer {
                 else_body: None,
             },
         })
+    }
+}
+
+/// An expression that does nothing when it is read again: a name, a literal, `this`,
+/// or a field of one.
+fn pure(expression: &Expression) -> bool {
+    match expression {
+        Expression::Identifier(_)
+        | Expression::ThisExpression(_)
+        | Expression::NumericLiteral(_)
+        | Expression::StringLiteral(_) => true,
+        Expression::StaticMemberExpression(member) => !member.optional && pure(&member.object),
+        Expression::ComputedMemberExpression(member) => {
+            !member.optional && pure(&member.object) && pure(&member.expression)
+        }
+        Expression::ParenthesizedExpression(inner) => pure(&inner.expression),
+        _ => false,
     }
 }

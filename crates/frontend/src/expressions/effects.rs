@@ -1,9 +1,10 @@
 //! `i++`, `--i`, `a = b` and the like used as a value.
 
-use crate::ast::{Expr, ExprKind, StmtKind};
+use crate::ast::{Expr, ExprKind, Stmt, StmtKind};
 use crate::lower::{Lowered, Lowerer};
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{self as js, AssignmentTarget, Expression};
 use oxc_span::GetSpan;
+use oxc_syntax::operator::AssignmentOperator;
 
 const HELP: &str = "`++`, `--` and `=` used as a value need a variable, or a field written as \
      `name.field` or `this.field`";
@@ -16,6 +17,12 @@ impl Lowerer {
         let span = expression.span();
         let before = matches!(expression, Expression::UpdateExpression(node) if !node.prefix);
         let effect = self.effect(expression)?;
+        // `target ??= value` is the target afterwards, which is never `null`.
+        if let Expression::AssignmentExpression(node) = strip(expression)
+            && node.operator == AssignmentOperator::LogicalNullish
+        {
+            return self.nullish_value(node, effect);
+        }
         let pos = effect.pos;
         let read = match &effect.kind {
             StmtKind::Assign { id, name, .. } => {
@@ -42,6 +49,53 @@ impl Lowerer {
             effect: Box::new(effect),
             read: Box::new(Expr { pos, kind: read }),
             before,
+        })
+    }
+}
+
+/// Without the parentheses around it.
+fn strip<'a, 'b>(expression: &'b Expression<'a>) -> &'b Expression<'a> {
+    match expression {
+        Expression::ParenthesizedExpression(inner) => strip(&inner.expression),
+        other => other,
+    }
+}
+
+impl Lowerer {
+    /// `(target ??= value)`: the `if` that assigns, then the target read as
+    /// present.
+    fn nullish_value(
+        &mut self,
+        node: &js::AssignmentExpression,
+        effect: Stmt,
+    ) -> Lowered<ExprKind> {
+        let pos = effect.pos;
+        let place = match &node.left {
+            AssignmentTarget::AssignmentTargetIdentifier(target) => {
+                self.name_read(target.name.as_str(), target.span)?
+            }
+            AssignmentTarget::StaticMemberExpression(member) => Expr {
+                pos,
+                kind: self.member(member)?,
+            },
+            AssignmentTarget::ComputedMemberExpression(member) => Expr {
+                pos,
+                kind: self.index(member)?,
+            },
+            _ => return Err(self.error(node.span, HELP)),
+        };
+        if let ExprKind::Variable { id, .. } = &place.kind {
+            // As for any assignment seen from inside an expression.
+            self.assigned_by_closures.insert(*id);
+        }
+        let read = Expr {
+            pos,
+            kind: ExprKind::Present(Box::new(place)),
+        };
+        Ok(ExprKind::Effect {
+            effect: Box::new(effect),
+            read: Box::new(read),
+            before: false,
         })
     }
 }
