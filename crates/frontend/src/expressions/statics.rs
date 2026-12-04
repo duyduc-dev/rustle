@@ -47,6 +47,15 @@ impl Lowerer {
         Ok(Some(found.clone()))
     }
 
+    /// `Class.member` as written.
+    fn shown(&self, node: &js::StaticMemberExpression, member: &str) -> String {
+        let class = match &node.object {
+            Expression::Identifier(id) => id.name.as_str(),
+            _ => "",
+        };
+        format!("{class}.{member}")
+    }
+
     /// The value of a static field, or a static method used as a value.
     pub(crate) fn static_value(
         &mut self,
@@ -54,6 +63,20 @@ impl Lowerer {
         node: &js::StaticMemberExpression,
     ) -> Lowered<ExprKind> {
         let name = found.program_name.as_str();
+        if let Some(getter) = &found.getter {
+            return Ok(ExprKind::Call {
+                callee: getter.clone(),
+                args: Vec::new(),
+            });
+        }
+        if found.setter.is_some() {
+            let member = node.property.name.as_str();
+            let message = format!(
+                "`{}` has only a setter, so it cannot be read",
+                self.shown(node, member)
+            );
+            return Err(self.error(node.span, message));
+        }
         if !found.field {
             return Ok(ExprKind::FunctionValue(name.to_string()));
         }
@@ -76,7 +99,8 @@ impl Lowerer {
         node: &js::CallExpression,
         callee: &js::StaticMemberExpression,
     ) -> Lowered<ExprKind> {
-        if !found.field {
+        let accessor = found.getter.is_some() || found.setter.is_some();
+        if !found.field && !accessor {
             return Ok(ExprKind::Call {
                 callee: found.program_name.clone(),
                 args: self.spreadable(&node.arguments)?,
@@ -99,6 +123,35 @@ impl Lowerer {
         value: Expr,
     ) -> Lowered<StmtKind> {
         let name = found.program_name.clone();
+        if found.getter.is_some() || found.setter.is_some() {
+            let shown = self.shown(node, node.property.name.as_str());
+            let Some(setter) = &found.setter else {
+                let message = format!("`{shown}` has only a getter, so it cannot be assigned");
+                return Err(self.error(node.span, message));
+            };
+            if op != AssignOp::Set {
+                let symbol = match op {
+                    AssignOp::Add => "+",
+                    AssignOp::Subtract => "-",
+                    AssignOp::Multiply => "*",
+                    AssignOp::Divide => "/",
+                    _ => "%",
+                };
+                let message = format!(
+                    "`{symbol}=` on a static getter and setter is not supported yet: \
+                     write `{shown} = {shown} {symbol} ...`"
+                );
+                return Err(self.error(node.span, message));
+            }
+            let pos = self.position(node.span);
+            return Ok(StmtKind::Call(Expr {
+                pos,
+                kind: ExprKind::Call {
+                    callee: setter.clone(),
+                    args: vec![value],
+                },
+            }));
+        }
         if !found.field {
             let message = format!("cannot assign to `{name}`: it is a method");
             return Err(self.error(node.span, message));

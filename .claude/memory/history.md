@@ -128,3 +128,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok": M141 (call signatures in interfaces).
 - 2026-12-04: said "ok": M142 (a probe of everyday snippets; `() => ++c`, `b = 2`).
 - 2026-12-04: said "ok": M143 (`split` limit, locale case methods).
+- 2026-12-04: said "ok": M144 (static getters and setters).

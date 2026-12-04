@@ -2201,7 +2201,10 @@ The checker, which knows the type of `size`, decides which.
   before the dot must be a variable or `this`.
 - As with a method, `this.value` cannot be used in a constructor before every
   field has a value.
-- Not yet: `static` getters and setters.
+- `static get name()` and `static set name(v)` work like the ones of objects: `Class.name` calls
+  them, and `Class.name = x` calls the setter. A name with only a getter cannot be assigned, one
+  with only a setter cannot be read, and `+=` and the like on one is an error (write
+  `Class.name = Class.name + 1`).
 - An arrow function whose body is an assignment or `++`/`--` gives its value, as in JS:
   `() => ++count` returns the new count. Where nothing is wanted (a `void` callback such as
   `forEach(x => total += x)`), it only does the assignment.

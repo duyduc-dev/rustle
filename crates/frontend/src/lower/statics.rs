@@ -4,7 +4,7 @@
 
 use crate::ast::Function;
 use crate::lower::{Declared, FunctionKind, GlobalName, Lowered, Lowerer, TopLevel, Written};
-use oxc_ast::ast::{self as js, ClassElement, TSAccessibility};
+use oxc_ast::ast::{self as js, ClassElement, PropertyKey, TSAccessibility};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
 
@@ -14,6 +14,10 @@ pub(crate) struct Static {
     /// What the variable or function is called in the program.
     pub(crate) program_name: String,
     pub(crate) field: bool,
+    /// For `static get name()` and `static set name(v)`: the functions that
+    /// read and write it. Such a member is no field and no method.
+    pub(crate) getter: Option<String>,
+    pub(crate) setter: Option<String>,
     pub(crate) readonly: bool,
     pub(crate) private: bool,
     /// The file of its class, and where the class starts in it.
@@ -68,15 +72,41 @@ impl Lowerer {
                 }
                 ClassElement::MethodDefinition(node) if node.r#static => {
                     self.check_member_modifiers(node, false)?;
-                    if node.kind != js::MethodDefinitionKind::Method {
-                        let message = "`static` getters and setters are not supported yet";
+                    if node.kind == js::MethodDefinitionKind::Constructor {
+                        let message = "a constructor cannot be `static`";
                         return Err(self.error(node.span, message));
                     }
                     (&node.key, false, false, node.accessibility)
                 }
                 _ => continue,
             };
-            let member = self.member_name(key, &mut names)?;
+            let accessor = match element {
+                ClassElement::MethodDefinition(node)
+                    if node.kind != js::MethodDefinitionKind::Method =>
+                {
+                    Some(node.kind == js::MethodDefinitionKind::Get)
+                }
+                _ => None,
+            };
+            // The second of a getter and a setter of one name is not a repeat.
+            let member = match (accessor, key) {
+                (Some(is_getter), PropertyKey::StaticIdentifier(id))
+                    if self
+                        .statics
+                        .get(&(class_name.clone(), id.name.to_string()))
+                        .is_some_and(|known| {
+                            (known.getter.is_some() || known.setter.is_some())
+                                && if is_getter {
+                                    known.getter.is_none()
+                                } else {
+                                    known.setter.is_none()
+                                }
+                        }) =>
+                {
+                    id.name.to_string()
+                }
+                _ => self.member_name(key, &mut names)?,
+            };
             let program_name = self.static_name(&class_name, written.as_str(), &member);
             if field {
                 let global = GlobalName {
@@ -94,9 +124,30 @@ impl Lowerer {
                     exported: false,
                 });
             }
+            if let Some(is_getter) = accessor {
+                let key = (class_name.clone(), member.clone());
+                let mut entry = self.statics.get(&key).cloned().unwrap_or(Static {
+                    program_name: program_name.clone(),
+                    field: false,
+                    getter: None,
+                    setter: None,
+                    readonly: false,
+                    private: accessibility == Some(TSAccessibility::Private),
+                    declared,
+                });
+                if is_getter {
+                    entry.getter = Some(program_name);
+                } else {
+                    entry.setter = Some(program_name);
+                }
+                self.statics.insert(key, entry);
+                continue;
+            }
             let entry = Static {
                 program_name,
                 field,
+                getter: None,
+                setter: None,
                 readonly,
                 private: accessibility == Some(TSAccessibility::Private),
                 declared,
@@ -114,7 +165,12 @@ impl Lowerer {
     ) -> Lowered<Function> {
         self.current_class = Some(class);
         self.in_static = true;
-        let function = self.function(&node.value, name, false, FunctionKind::Plain);
+        let kind = if node.kind == js::MethodDefinitionKind::Set {
+            FunctionKind::Setter
+        } else {
+            FunctionKind::Plain
+        };
+        let function = self.function(&node.value, name, false, kind);
         self.in_static = false;
         self.current_class = None;
         let mut function = function?;

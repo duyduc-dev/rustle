@@ -41,10 +41,6 @@ fn static_members_have_rules() {
             "field `D.d` needs an initial value",
         ),
         (
-            "class D { static get d(): i32 { return 1; } }",
-            "`static` getters and setters are not supported yet",
-        ),
-        (
             "class D { static d = 1; static d(): void {} }",
             "`d` is declared twice",
         ),

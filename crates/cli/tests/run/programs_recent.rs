@@ -805,3 +805,12 @@ fn split_limit_matches_js() {
         "tests/run/split_limit.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn static_accessors_match_js() {
+    compare_with_js(
+        "tests/run/static_accessors.ts",
+        "tests/run/static_accessors.cases.json",
+    );
+}

@@ -178,10 +178,6 @@ fn getters_and_setters_have_rules() {
             "`a` is declared twice",
         ),
         (
-            "class D { static get a(): i32 { return 1; } }",
-            "`static` getters and setters are not supported yet",
-        ),
-        (
             "class D { get a() { return 1; } }",
             "function `a` needs a return type annotation",
         ),

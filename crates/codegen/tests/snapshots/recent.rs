@@ -436,3 +436,8 @@ fn default_inferred() {
 fn split_limit() {
     check("tests/run/split_limit.ts");
 }
+
+#[test]
+fn static_accessors() {
+    check("tests/run/static_accessors.ts");
+}
