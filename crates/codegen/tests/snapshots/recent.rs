@@ -686,3 +686,8 @@ fn record_own() {
 fn object_entries() {
     check("tests/run/object_entries.ts");
 }
+
+#[test]
+fn array_length_set() {
+    check("tests/run/array_length_set.ts");
+}

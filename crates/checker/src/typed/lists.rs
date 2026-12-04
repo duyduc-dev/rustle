@@ -24,4 +24,6 @@ pub enum ListMethod {
     At,
     /// `list[index]` where `undefined` is expected: `undefined` past the end.
     Lookup,
+    /// `list.length = n`: cuts the list short.
+    SetLength,
 }

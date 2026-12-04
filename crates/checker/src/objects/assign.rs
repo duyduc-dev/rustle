@@ -6,7 +6,7 @@ use crate::state::Checker;
 use crate::state::Place;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{self, AssignOp, ExprKind, Pos, Type};
+use tsrs_frontend::ast::{self, Access, AssignOp, ExprKind, Pos, Type};
 
 impl Checker {
     pub(crate) fn field_assignment(
@@ -98,6 +98,10 @@ impl Checker {
             let message = format!("`{field}` of a `{union}` cannot be assigned");
             return self.needs_narrowing(pos, object_ast, message, None);
         }
+        // `list.length = n` cuts a list short.
+        if let (Type::Array(_, access), "length") = (&object.ty, field) {
+            return self.set_length(pos, object.clone(), *access, op, value);
+        }
         let Type::Object(owner) = object.ty.clone() else {
             let found = type_name(&object.ty);
             let message = if field == "length" {
@@ -127,5 +131,36 @@ impl Checker {
             op,
             value,
         })
+    }
+}
+
+impl Checker {
+    /// `list.length = n`. Making a list longer would leave holes, which tsrs has no
+    /// value for, so that stops the program where JavaScript carries on.
+    fn set_length(
+        &mut self,
+        pos: Pos,
+        list: typed::Expr,
+        access: Access,
+        op: ast::AssignOp,
+        value: &ast::Expr,
+    ) -> Option<typed::StmtKind> {
+        if access != Access::Full {
+            return self.fail(pos, "the length of a `readonly` array cannot be changed");
+        }
+        if op != ast::AssignOp::Set {
+            let message = "only `list.length = n` is supported, not `+=` and the like";
+            return self.fail(pos, message);
+        }
+        let length = self.any_number(value)?;
+        let call = typed::Expr {
+            ty: Type::Void,
+            kind: typed::ExprKind::ListCall {
+                object: Box::new(list),
+                method: typed::ListMethod::SetLength,
+                args: vec![length],
+            },
+        };
+        Some(typed::StmtKind::Call(call))
     }
 }

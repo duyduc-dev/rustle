@@ -109,6 +109,18 @@ impl<T: Clone> Array<T> {
         items[position] = value;
     }
 
+    /// `a.length = n`. Stops where JS would make the array longer (it would hold
+    /// holes) or where `n` is not a valid length.
+    #[track_caller]
+    pub fn set_length(&self, length: impl Into<f64>) {
+        let length: f64 = length.into();
+        let mut items = self.items.borrow_mut();
+        if length.fract() != 0.0 || length < 0.0 || length > items.len() as f64 {
+            panic!("a.length = {length}: an array can only be made shorter");
+        }
+        items.truncate(length as usize);
+    }
+
     /// `a.push(value)`, which returns the new length.
     pub fn push(&self, value: T) -> i32 {
         self.items.borrow_mut().push(value);

@@ -1226,3 +1226,12 @@ fn object_entries_match_js() {
         "tests/run/object_entries.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_length_set_matches_js() {
+    compare_with_js(
+        "tests/run/array_length_set.ts",
+        "tests/run/array_length_set.cases.json",
+    );
+}

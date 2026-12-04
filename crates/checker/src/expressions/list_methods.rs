@@ -28,7 +28,9 @@ impl Checker {
             ListMethod::Fill => (1, 3),
             ListMethod::LastIndexOf => (1, 2),
             ListMethod::Flat => (0, 0),
-            ListMethod::At | ListMethod::Lookup => unreachable!("checked by itself"),
+            ListMethod::At | ListMethod::Lookup | ListMethod::SetLength => {
+                unreachable!("checked by itself")
+            }
         };
         self.argument_range(pos, name, args.len(), required, most)?;
         self.items_allow(pos, name, method, &element)?;
@@ -63,7 +65,9 @@ impl Checker {
             ListMethod::IndexOf | ListMethod::LastIndexOf => Type::I32,
             // `items_allow` has made sure that the items are arrays.
             ListMethod::Flat => changeable(&element),
-            ListMethod::At | ListMethod::Lookup => unreachable!("checked by itself"),
+            ListMethod::At | ListMethod::Lookup | ListMethod::SetLength => {
+                unreachable!("checked by itself")
+            }
             ListMethod::Includes => Type::Boolean,
             ListMethod::Join => Type::String,
             ListMethod::Slice | ListMethod::Concat | ListMethod::ToSpliced | ListMethod::With => {

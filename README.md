@@ -1556,6 +1556,11 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## `a.length = n`
+
+`a.length = 0` empties an array and `a.length = n` cuts it to `n` items, for every handle to it. Making an array
+longer would leave holes, which tsrs cannot hold, so that stops the program where JavaScript carries on.
+
 ## `this` as a return type
 
 `add(part: string): this { ...; return this; }` lets calls chain: `new Builder().add("a").add("b").build()`. It works in
