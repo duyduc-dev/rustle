@@ -172,6 +172,9 @@ pub(crate) struct Lowerer {
     /// The generic classes and interfaces, by name in the program, with how many
     /// type parameters each has.
     pub(crate) generic_types: HashMap<String, usize>,
+    /// For a generic class, interface or `type` with defaults (`<T = number>`):
+    /// the default of each type parameter, if it has one.
+    pub(crate) generic_defaults: HashMap<String, Vec<Option<Type>>>,
     /// The generic `type` names that only name another type: their type
     /// parameters and what they stand for, with those in it.
     pub(crate) generic_aliases: HashMap<String, (Vec<String>, Type)>,

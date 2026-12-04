@@ -1400,6 +1400,14 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Defaults for type parameters
+
+A class, an interface or a `type` may give its type parameters a default: `class Box<T = number>`,
+`interface Pair<A = string, B = number>`, `type Maybe<T = string> = T | null`. Written without types
+(`const b: Box`) or with fewer (`Pair<boolean>`), the rest are the defaults. A default is a built-in type
+(`number`, `string`, `boolean`, `i32`, arrays of them), and none that is required may follow one that
+has a default. Functions cannot have defaults: their types come from the arguments.
+
 ## `substr`, and `set.values()`
 
 `s.substr(start, length)` is as in JS: a negative start counts from the end, and the second number is

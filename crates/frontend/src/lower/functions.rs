@@ -122,7 +122,7 @@ impl Lowerer {
             let message = "a generic function cannot be exported to JavaScript";
             return Err(self.error(declaration.span, message));
         }
-        let (names, bounds) = self.parameter_bounds(declaration, true)?;
+        let (names, bounds) = self.parameter_bounds(declaration, true, false)?;
         let has_default = node
             .params
             .items
@@ -145,7 +145,7 @@ impl Lowerer {
         &self,
         declaration: &js::TSTypeParameterDeclaration,
     ) -> Lowered<Vec<String>> {
-        let (names, bounds) = self.parameter_bounds(declaration, false)?;
+        let (names, bounds) = self.parameter_bounds(declaration, false, true)?;
         debug_assert!(bounds.is_empty());
         Ok(names)
     }
@@ -155,6 +155,7 @@ impl Lowerer {
         &self,
         declaration: &js::TSTypeParameterDeclaration,
         allow_bounds: bool,
+        allow_defaults: bool,
     ) -> Lowered<Parameters> {
         let mut names: Vec<String> = Vec::new();
         let mut bounds: Vec<(String, Type)> = Vec::new();
@@ -173,8 +174,10 @@ impl Lowerer {
                 }
                 bounds.push((written.to_string(), bound));
             }
-            if let Some(default) = &parameter.default {
-                let message = "a default for a type parameter is not supported";
+            if let Some(default) = &parameter.default
+                && !allow_defaults
+            {
+                let message = "a default for a type parameter is only supported on a class, an interface or a type";
                 return Err(self.error(default.span(), message));
             }
             if names.iter().any(|seen| seen == written) {
@@ -302,5 +305,29 @@ impl Lowerer {
             default: None,
             rest: true,
         })
+    }
+}
+
+impl Lowerer {
+    /// The default of each type parameter in `<A, B = number>`, if it has one. A
+    /// default is a built-in type, and one that has a default is not followed by
+    /// one that has none.
+    pub(crate) fn parameter_defaults(
+        &self,
+        declaration: &js::TSTypeParameterDeclaration,
+    ) -> Lowered<Vec<Option<Type>>> {
+        let mut defaults = Vec::new();
+        for parameter in &declaration.params {
+            let found = match &parameter.default {
+                Some(default) => Some(self.held_type(default)?),
+                None => None,
+            };
+            if found.is_none() && defaults.iter().any(Option::is_some) {
+                let message = "a required type parameter cannot follow one with a default";
+                return Err(self.error(parameter.span, message));
+            }
+            defaults.push(found);
+        }
+        Ok(defaults)
     }
 }

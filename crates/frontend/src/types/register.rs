@@ -77,6 +77,10 @@ impl Lowerer {
         if let Some(parameters) = parameters {
             self.generic_types
                 .insert(program_name.clone(), parameters.params.len());
+            let defaults = self.parameter_defaults(parameters)?;
+            if defaults.iter().any(Option::is_some) {
+                self.generic_defaults.insert(program_name.clone(), defaults);
+            }
         }
         if kind == TypeKind::Class && self.function_names.contains(&program_name) {
             return Err(self.error(id.span, format!("`{name}` is declared twice")));

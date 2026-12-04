@@ -213,3 +213,5 @@ one is fixed.
 **Paused** (2026-12-05): after M158 (`map.keys().next().value`, pushed) the author said "note it": the autonomous run is paused until they say continue. Next when resumed: a fresh probe of everyday TS; known gaps: `Set.values()`/`keys()`, generic defaults `<T = number>`, `unknown`, `delete` as a value, `substr`, `Array(n)` without `new`. `async` stays off until they ask.
 
 **Update** (2026-12-05): the author said "continue"; a fifth probe (45 snippets) found: `never` return type, generic defaults, `Object.fromEntries`, spread of a tuple into a call, `bigint`, `unknown`, `as unknown as`, `==` in loose form. M159 (`substr`, `set.values()`/`keys()`) done. Next: `never`, generic defaults, `Object.fromEntries`, spreading a tuple in a call.
+
+**Update** (2026-12-05): the author said "ok"; M160 (generic defaults `<T = number>`: `parameter_defaults` in `lower/functions.rs`, `Lowerer::generic_defaults`, `types/annotations.rs`) done. Next from the fifth probe: `Object.fromEntries`, spreading a tuple into a call, `never`.

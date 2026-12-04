@@ -955,3 +955,12 @@ fn substr_matches_js() {
 fn set_views_matches_js() {
     compare_with_js("tests/run/set_views.ts", "tests/run/set_views.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_defaults_matches_js() {
+    compare_with_js(
+        "tests/run/generic_defaults.ts",
+        "tests/run/generic_defaults.cases.json",
+    );
+}

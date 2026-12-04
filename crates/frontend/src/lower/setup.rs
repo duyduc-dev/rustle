@@ -66,6 +66,7 @@ impl Lowerer {
             key_names: HashMap::new(),
             pending_aliases: HashSet::new(),
             generic_types: HashMap::new(),
+            generic_defaults: HashMap::new(),
             generic_aliases: HashMap::new(),
             aliases: HashMap::new(),
             union_names: Vec::new(),

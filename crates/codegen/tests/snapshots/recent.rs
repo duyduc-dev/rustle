@@ -526,3 +526,8 @@ fn substr() {
 fn set_views() {
     check("tests/run/set_views.ts");
 }
+
+#[test]
+fn generic_defaults() {
+    check("tests/run/generic_defaults.ts");
+}

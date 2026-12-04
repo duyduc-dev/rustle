@@ -122,7 +122,7 @@ impl Lowerer {
         lower: impl FnOnce(&mut Self) -> Lowered<TypeDecl>,
     ) -> Lowered<TypeDecl> {
         let (names, bounds) = match parameters {
-            Some(parameters) => self.parameter_bounds(parameters, true)?,
+            Some(parameters) => self.parameter_bounds(parameters, true, true)?,
             None => (Vec::new(), Vec::new()),
         };
         self.type_params = names.clone();

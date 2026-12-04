@@ -115,7 +115,7 @@ fn type_parameters_have_rules() {
         ),
         (
             "function f<T = number>(a: T): T { return a; }",
-            "a default for a type parameter is not supported",
+            "a default for a type parameter is only supported on a class, an interface or a type",
         ),
         (
             "export function f<T>(a: T): T { return a; }",
@@ -154,8 +154,8 @@ fn generic_types_have_rules() {
     let box_class = "class Box<T> { value: T; constructor(value: T) { this.value = value; } }";
     for (source, message) in [
         (
-            "interface Pair<A = number> { first: A; }",
-            "a default for a type parameter is not supported",
+            "interface Pair<A = number, B> { first: A; }",
+            "a required type parameter cannot follow one with a default",
         ),
         (
             "class Box<T, T> { value: i32 = 1; }",

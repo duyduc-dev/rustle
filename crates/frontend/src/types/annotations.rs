@@ -181,6 +181,10 @@ impl Lowerer {
                     return Err(missing());
                 }
                 if let Some(wanted) = self.generic_types.get(name) {
+                    // Every type parameter has a default: `Box` is `Box<number>`.
+                    if let Some(args) = self.all_defaults(name) {
+                        return self.applied(name, args);
+                    }
                     let message = format!("`{written}` expects {}, found 0", count(*wanted));
                     return Err(self.error(id.span, message));
                 }
@@ -238,20 +242,39 @@ impl Lowerer {
             }
             return Err(missing());
         };
-        if arguments.params.len() != wanted {
-            let message = format!(
-                "`{written}` expects {}, found {}",
-                count(wanted),
-                arguments.params.len()
-            );
+        let given = arguments.params.len();
+        let defaults = self.generic_defaults.get(name);
+        let required = defaults.map_or(wanted, |d| d.iter().take_while(|d| d.is_none()).count());
+        if given > wanted || given < required {
+            let expects = if required == wanted {
+                count(wanted)
+            } else {
+                format!("{required} to {wanted} type arguments")
+            };
+            let message = format!("`{written}` expects {expects}, found {given}");
             return Err(self.error(arguments.span, message));
         }
-        let args = arguments
+        let mut args = arguments
             .params
             .iter()
             .map(|argument| self.held_type(argument))
             .collect::<Lowered<Vec<Type>>>()?;
-        // A generic `type` is only a name: put the types in its place.
+        // The rest are what the declaration says.
+        if let Some(defaults) = defaults {
+            args.extend(defaults[given..].iter().flatten().cloned());
+        }
+        self.applied(name, args)
+    }
+
+    /// The defaults of a generic declaration, if every type parameter has one.
+    fn all_defaults(&self, name: &str) -> Option<Vec<Type>> {
+        let defaults = self.generic_defaults.get(name)?;
+        defaults.iter().cloned().collect()
+    }
+
+    /// `name` with its types: a generic `type` is only a name, so its types go
+    /// in its place.
+    fn applied(&self, name: &str, args: Vec<Type>) -> Lowered<Type> {
         if let Some((names, body)) = self.generic_aliases.get(name) {
             let types = names.iter().cloned().zip(args).collect();
             return Ok(crate::ast::substituted(body, &types));
