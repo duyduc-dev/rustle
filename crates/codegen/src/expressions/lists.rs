@@ -69,6 +69,19 @@ impl Generator {
                 let items: Vec<String> = items.iter().map(|item| self.array_item(item)).collect();
                 format!("splice({start}, {count}, vec![{}])", items.join(", "))
             }
+            (ListMethod::ToSpliced, [start]) => {
+                format!("to_spliced_from({})", self.whole(start))
+            }
+            (ListMethod::ToSpliced, [start, count, items @ ..]) => {
+                self.need(Need::Array);
+                let start = self.whole(start);
+                let count = self.whole(count);
+                let items: Vec<String> = items.iter().map(|item| self.array_item(item)).collect();
+                format!("to_spliced({start}, {count}, vec![{}])", items.join(", "))
+            }
+            (ListMethod::With, [index, value]) => {
+                format!("with({}, {})", self.whole(index), self.array_item(value))
+            }
             (ListMethod::LastIndexOf, [item]) => {
                 format!("last_index_of({})", self.lent(item))
             }
@@ -87,7 +100,12 @@ impl Generator {
             (ListMethod::At, [index]) => format!("at({})", self.whole(index)),
             (ListMethod::Lookup, [index]) => format!("lookup({})", self.whole(index)),
             (
-                ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice | ListMethod::Fill,
+                ListMethod::IndexOf
+                | ListMethod::Includes
+                | ListMethod::Splice
+                | ListMethod::Fill
+                | ListMethod::ToSpliced
+                | ListMethod::With,
                 _,
             )
             | (ListMethod::LastIndexOf | ListMethod::At | ListMethod::Lookup, _) => {

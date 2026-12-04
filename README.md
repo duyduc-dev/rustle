@@ -1548,6 +1548,13 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## `with` and `toSpliced`
+
+`a.with(i, v)` is a copy of `a` with one item replaced, and `a.toSpliced(start, count, ...items)` a copy with
+`splice` done on it; the array itself is not changed, so both work on a `readonly` array. A negative `i` counts
+from the end. One difference from JS: an `i` outside the array, where JS throws a `RangeError`, **stops** the
+program (as `list[i]` does), since it cannot be caught.
+
 ## `Array.of` and `void`
 
 `Array.of(a, b)` is the array `[a, b]`. `void x;` and `void f();` as a statement evaluate their operand and

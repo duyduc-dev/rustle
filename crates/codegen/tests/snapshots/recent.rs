@@ -581,3 +581,8 @@ fn nested_functions() {
 fn array_of_void() {
     check("tests/run/array_of_void.ts");
 }
+
+#[test]
+fn list_with() {
+    check("tests/run/list_with.ts");
+}

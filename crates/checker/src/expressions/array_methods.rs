@@ -8,7 +8,7 @@ use tsrs_frontend::ast::{self, Access, Pos, Type};
 const METHODS: &str = "arrays support `push`, `pop`, `shift`, `unshift`, `map`, `filter`, \
      `forEach`, `reduce`, `reduceRight`, `flatMap`, `some`, `every`, `find`, `findIndex`, \
      `findLast`, `findLastIndex`, `sort`, `indexOf`, \
-     `lastIndexOf`, `includes`, `at`, `join`, `slice`, `concat`, `reverse`, `splice` and \
+     `lastIndexOf`, `includes`, `at`, `join`, `slice`, `concat`, `reverse`, `splice`, `toSpliced`, `with` and \
      `flat` so far";
 
 /// The methods that take a callback, apart from `find` and `sort`.
@@ -152,6 +152,8 @@ pub(crate) fn list_method(name: &str) -> Option<ListMethod> {
         "lastIndexOf" => ListMethod::LastIndexOf,
         "flat" => ListMethod::Flat,
         "splice" => ListMethod::Splice,
+        "toSpliced" => ListMethod::ToSpliced,
+        "with" => ListMethod::With,
         _ => return None,
     })
 }

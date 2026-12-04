@@ -235,3 +235,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M169 (local functions and self-recursive arrows: `statements/nested_functions.rs`, `Body::Placeholder`, `predeclare_all` declares local function names) done; each call of the enclosing function leaks a closure cycle (README says so). Skipped on purpose: `typeof x` and `A["a"]` types (they need types known before the declarations are lowered), overloads. Next: a seventh probe, or the leak (a weak self-reference when the function does not escape).
 
 **Update** (2026-12-05): the author said "ok"; a seventh probe (53 snippets) passed all but a few; M170 (`Array.of`, `void x;`) done. Still rejected: `toSpliced`/`with` (need real list methods), `normalize`, `unknown`, `every(Number.isInteger)`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
+
+**Update** (2026-12-05): the author said "ok"; M171 (`with`, `toSpliced` as real list methods) done. Still rejected from the seventh probe: `normalize`, `unknown`, `every(Number.isInteger)`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
