@@ -139,3 +139,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok": M152 (`(x, i, arr)` callbacks).
 - 2026-12-04: said "ok": M153 (`NaN`, `Infinity`, `map.entries()`).
 - 2026-12-05: said "ok": larger realistic programs tried; M154 (generic `Map` keys).
+- 2026-12-05: said "ok": M155 (accessors in base classes and interfaces).

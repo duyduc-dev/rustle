@@ -165,11 +165,43 @@ impl Lowerer {
                 ..field.clone()
             })
             .collect();
+        // A getter and a setter are one property of the interface: read-only
+        // without a setter.
         for method in class.methods.iter().filter(|method| !method.private) {
+            let Some(accessor) = &method.accessor else {
+                continue;
+            };
+            if fields.iter().any(|field| field.name == accessor.property) {
+                continue;
+            }
+            let setter = class.methods.iter().any(|m| {
+                !m.private
+                    && m.accessor
+                        .as_ref()
+                        .is_some_and(|a| a.setter && a.property == accessor.property)
+            });
+            let ty = if accessor.setter {
+                method.function.params.first().map(|p| p.ty.clone())
+            } else {
+                Some(method.function.return_type.clone())
+            };
+            let Some(ty) = ty else { continue };
+            fields.push(Field {
+                name: accessor.property.clone(),
+                ty,
+                pos: method.function.pos,
+                readonly: !setter,
+                private: false,
+                initializer: None,
+            });
+        }
+        for method in class
+            .methods
+            .iter()
+            .filter(|method| !method.private && method.accessor.is_none())
+        {
             let function = &method.function;
-            let unsupported = if method.accessor.is_some() {
-                Some("a class that others extend cannot have getters and setters yet")
-            } else if function
+            let unsupported = if function
                 .params
                 .iter()
                 .any(|p| p.default.is_some() || p.rest)

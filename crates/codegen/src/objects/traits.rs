@@ -210,6 +210,20 @@ impl Generator {
                 Target::Class(class) => self.method_forward(class, name, returns, &args),
             }];
         }
+        // A property that the class gives with a getter and a setter.
+        if let Target::Class(class) = target
+            && !class.fields.iter().any(|have| have.name == name)
+        {
+            let read = self.method_forward(class, name, ty, &[]);
+            let setter = format!("__set_{name}");
+            let write = if class.methods.iter().any(|m| m.name == setter) {
+                let call = self.method_forward(class, &setter, &Type::Void, &["value".to_string()]);
+                format!("{call};")
+            } else {
+                format!("let _ = value; unreachable!(\"`{name}` is read-only\");")
+            };
+            return vec![read, write];
+        }
         let getter = match target {
             Target::Literal(_) => format!("self.{field}.get()"),
             Target::Class(class) => {

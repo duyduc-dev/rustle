@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Getters and setters through an interface or a base class
+
+A class that others extend may have getters and setters, and an interface property may be given by
+them: a getter alone for a `readonly` property, a getter and a setter for any other. The types
+must agree (`` `b` needs a setter ``, `` `a` is `string`, not `i32` `` are the errors). A subclass
+may override a getter.
+
 ## Generic keys
 
 A generic class or function may key a `Map` or a `Set` by its type parameter

@@ -3,6 +3,7 @@
 mod accessors;
 mod array_fill;
 mod assertions;
+mod base_accessors;
 mod basics;
 mod callable_values;
 mod callback_array;

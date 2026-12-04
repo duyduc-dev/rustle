@@ -496,3 +496,8 @@ fn map_pairs() {
 fn generic_keys() {
     check("tests/run/generic_keys.ts");
 }
+
+#[test]
+fn base_accessors() {
+    check("tests/run/base_accessors.ts");
+}

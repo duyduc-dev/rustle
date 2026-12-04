@@ -69,12 +69,23 @@ impl Checker {
                 continue;
             }
             let Some(field) = found else {
-                let problem = if own.accessors.contains_key(name) {
-                    format!("`{name}` must be a field, not a getter or a setter")
-                } else {
-                    format!("property `{name}` is missing")
+                // A getter does for a read-only property, and a getter with a
+                // setter for any.
+                let Some(accessor) = own.accessors.get(name) else {
+                    return Some(format!("property `{name}` is missing"));
                 };
-                return Some(problem);
+                let Some(getter) = &accessor.get else {
+                    return Some(format!("`{name}` has a setter but no getter"));
+                };
+                let had = &getter.signature.return_type;
+                if *had != member.ty {
+                    let (had, wanted) = (type_name(had), type_name(&member.ty));
+                    return Some(format!("`{name}` is `{had}`, not `{wanted}`"));
+                }
+                if !member.readonly && accessor.set.is_none() {
+                    return Some(format!("`{name}` needs a setter"));
+                }
+                continue;
             };
             if field.ty != member.ty {
                 let (had, wanted) = (type_name(&field.ty), type_name(&member.ty));

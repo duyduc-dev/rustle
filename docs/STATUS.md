@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M155 getters and setters in a base class, and as the properties of an interface | done |
 | M154 a type parameter as the key of a `Map` or `Set` (`has_bad_key`, `Generics::bad_key`) | done |
 | M153 `NaN`/`Infinity` as values, `map.entries()` and a map as pairs | done |
 | M152 the array as the third parameter of a callback (`with_array`) | done |

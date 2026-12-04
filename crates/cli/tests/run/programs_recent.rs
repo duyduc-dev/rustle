@@ -910,3 +910,12 @@ fn generic_keys_matches_js() {
         "tests/run/generic_keys.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn base_accessors_matches_js() {
+    compare_with_js(
+        "tests/run/base_accessors.ts",
+        "tests/run/base_accessors.cases.json",
+    );
+}
