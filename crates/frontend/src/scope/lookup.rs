@@ -47,8 +47,8 @@ impl Lowerer {
                 let outside = self.closures.last().is_some_and(|c| depth < c.first_scope);
                 if outside {
                     return Err(error.with_help(
-                        "an arrow function cannot use itself or later variables: declare a \
-                         top-level function for recursion",
+                        "a local function or an arrow function can use the variables and local \
+                         functions above it: move this one up, or declare a top-level function",
                     ));
                 }
                 Err(error)

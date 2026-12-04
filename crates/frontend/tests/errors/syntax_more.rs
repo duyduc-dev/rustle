@@ -39,8 +39,8 @@ fn rejects_unsupported_closure_syntax() {
         "async functions are not supported yet",
     );
     expect_body_error(
-        "let g: () => void = (): void => { g(); };",
-        "`g` is used before its declaration",
+        "let g: () => void = (): void => { h(); }; let h: () => void = (): void => {};",
+        "`h` is used before its declaration",
     );
     expect_body_error(
         "while (true) { let g: () => void = (): void => { break; }; }",

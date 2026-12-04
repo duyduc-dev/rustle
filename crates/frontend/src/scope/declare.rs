@@ -34,6 +34,13 @@ impl Lowerer {
             if let Statement::VariableDeclaration(declaration) = statement {
                 self.predeclare(declaration)?;
             }
+            // A local function is there from its declaration on: until then a use of
+            // its name is an early use.
+            if let Statement::FunctionDeclaration(node) = statement
+                && let Some(id) = &node.id
+            {
+                self.declare(id.name.as_str(), false, id.span)?;
+            }
         }
         Ok(())
     }

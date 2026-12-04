@@ -76,9 +76,9 @@ impl Lowerer {
             }),
             Statement::ThrowStatement(node) => self.throw(node)?,
             Statement::TryStatement(node) => self.try_statement(node)?,
+            Statement::FunctionDeclaration(node) => return self.nested_function(node, out),
             other => {
                 let message = match other {
-                    Statement::FunctionDeclaration(_) => "nested functions are not supported yet",
                     Statement::ClassDeclaration(_) => "classes are not supported yet",
                     _ => "this statement is not supported",
                 };

@@ -8,6 +8,7 @@ mod destructure;
 mod dispatch;
 mod do_while;
 mod loops;
+mod nested_functions;
 mod pattern_parts;
 mod switch;
 mod throw;

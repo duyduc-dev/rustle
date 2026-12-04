@@ -1030,3 +1030,12 @@ fn intersection_matches_js() {
         "tests/run/intersection.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nested_functions_matches_js() {
+    compare_with_js(
+        "tests/run/nested_functions.ts",
+        "tests/run/nested_functions.cases.json",
+    );
+}

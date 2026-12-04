@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M169 local functions and self-recursive arrow functions | done |
 | M168 intersection types `A & B` | done |
 | M167 number literal types (`1 | 2 | 3`) as `number` | done |
 | M166 patterns inside patterns (`const { p: { x } } = a`) | done |

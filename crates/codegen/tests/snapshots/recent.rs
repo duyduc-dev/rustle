@@ -571,3 +571,8 @@ fn number_literals() {
 fn intersection() {
     check("tests/run/intersection.ts");
 }
+
+#[test]
+fn nested_functions() {
+    check("tests/run/nested_functions.ts");
+}

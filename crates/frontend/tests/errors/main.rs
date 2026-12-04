@@ -20,6 +20,7 @@ mod keyof;
 mod labels;
 mod modules;
 mod names;
+mod nested_functions;
 mod never_fn;
 mod nullish_assign;
 mod object_assign;

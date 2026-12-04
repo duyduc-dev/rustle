@@ -49,6 +49,15 @@ impl Lowerer {
                     format!("variable `{name}` needs an initial value"),
                 ));
             };
+            // `const f = (k: number): number => ... f(k - 1)`: an arrow function that
+            // calls itself.
+            if let js::Expression::ArrowFunctionExpression(arrow) = init
+                && super::nested_functions::mentions(arrow, name)
+            {
+                let constant = declaration.kind == VariableDeclarationKind::Const;
+                self.recursive_arrow(arrow, id, constant, ty, out)?;
+                continue;
+            }
             let value = self.expression(init)?;
             self.mark_initialized(name);
             let binding = self.variable(name, id.span)?;

@@ -136,8 +136,8 @@ fn rejects_unsupported_syntax() {
         "only a loop can have a label: write `a: for (...)`",
     );
     expect_body_error(
-        "function g(): void {}",
-        "nested functions are not supported yet",
+        "function g<T>(): void {}",
+        "a generic function inside a function is not supported yet",
     );
     expect_error(
         "if (true) {}",

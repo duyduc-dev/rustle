@@ -2903,12 +2903,17 @@ return values.map(|n: i32, _: i32| -> i32 {
   `undefined`.
 - A check cannot narrow a variable that an arrow function assigns, because any
   call might set it back to `null`. Copy it into a `const` first.
-- An arrow function cannot call itself. Use a declared function for recursion.
+- A function written inside a function (`function go(k: number): number { ... go(k - 1) }`) and an arrow
+  function that calls itself (`const f = (k: number): number => ... f(k - 1)`) are kept in a variable
+  that the closure refers to, so each call of the enclosing function makes a reference cycle that is
+  **never freed** (the same leak as a function stored in what it captures, below). They need written
+  types, and are only there from their declaration on: JavaScript lifts a function to the top of its
+  block, which tsrs does not, so a call above it is an error, and so is one function that calls
+  another declared below it. For recursion that runs often, declare a top-level function.
 - **Memory leak:** a function stored inside something it captures, such as
   `this.onClick = (): void => { this.count++; }`, is never freed.
 - Exported functions cannot take or return functions.
-- Not yet: `function` expressions, nested function declarations, generic
-  functions and `?` parameters of arrow functions.
+- Not yet: `function` expressions, generic nested functions and `?` parameters of arrow functions.
 
 ## The page
 

@@ -24,6 +24,9 @@ pub(crate) enum Body<'a, 'b> {
     Value(&'b js::Expression<'a>),
     /// An `abstract` method: only its signature is written.
     Absent,
+    /// What a local function holds until its declaration is reached: it stops the
+    /// program, so that it is never run.
+    Placeholder,
 }
 
 impl<'a, 'b> Body<'a, 'b> {
@@ -98,6 +101,20 @@ impl Lowerer {
                 }
             }
             Body::Absent => {}
+            Body::Placeholder => {
+                let pos = self.position(oxc_span::SPAN);
+                let message = "a local function was called before its declaration".to_string();
+                statements.push(Stmt {
+                    pos,
+                    kind: StmtKind::Stop {
+                        error: "Error",
+                        message: Box::new(crate::ast::Expr {
+                            pos,
+                            kind: crate::ast::ExprKind::String(message.encode_utf16().collect()),
+                        }),
+                    },
+                });
+            }
             // `=> expression` returns it, or just does it if nothing is returned.
             Body::Value(expression) if return_type == Some(&Type::Void) => {
                 statements.push(self.effect(expression)?);
