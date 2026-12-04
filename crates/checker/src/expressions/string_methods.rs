@@ -7,7 +7,7 @@ use crate::typed::{self, StringMethod};
 use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::{self, Pos, Type};
 
-const METHODS: &str = "strings support `slice`, `substring`, `charAt`, `at`, `indexOf`, \
+const METHODS: &str = "strings support `slice`, `substring`, `substr`, `charAt`, `at`, `indexOf`, \
      `lastIndexOf`, `includes`, `startsWith`, `endsWith`, `split`, `trim`, `trimStart`, \
      `trimEnd`, `toUpperCase`, `toLowerCase`, `toLocaleUpperCase`, `toLocaleLowerCase`, `replace`, `replaceAll`, `repeat`, `padStart`, \
      `padEnd`, `charCodeAt`, `localeCompare`, `match` and `search` so far";
@@ -56,6 +56,7 @@ fn signature(name: &str) -> Option<Signature> {
         "localeCompare" => (Method::LocaleCompare, &[Text][..], 1, Type::Number),
         "charAt" => (Method::CharAt, &[Number][..], 1, Type::String),
         "substring" => (Method::Substring, &[Number, Number][..], 1, Type::String),
+        "substr" => (Method::Substr, &[Number, Number][..], 1, Type::String),
         "lastIndexOf" => search(Method::LastIndexOf, Type::I32),
         // Only with a regular expression; `string_regexp_call` handles those.
         "match" | "search" => return None,

@@ -26,6 +26,11 @@ impl Checker {
                 };
                 return Some((view, *item));
             }
+            // The keys and the values of a set are its items.
+            if let Type::Set(item) = &owner.ty {
+                let item = (**item).clone();
+                return Some((owner, item));
+            }
         }
         if let Some(found) = self.all_found(expr) {
             let found = found?;

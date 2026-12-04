@@ -516,3 +516,13 @@ fn nullish_assign() {
 fn first_key() {
     check("tests/run/first_key.ts");
 }
+
+#[test]
+fn substr() {
+    check("tests/run/substr.ts");
+}
+
+#[test]
+fn set_views() {
+    check("tests/run/set_views.ts");
+}

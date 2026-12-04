@@ -34,6 +34,7 @@ pub enum StringMethod {
     LocaleCompare,
     CharAt,
     Substring,
+    Substr,
     LastIndexOf,
     At,
     /// What `for ... of` and `...` find in a string. Not a method of JS.

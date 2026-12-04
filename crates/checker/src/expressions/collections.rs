@@ -9,7 +9,8 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 const MAP_METHODS: &str = "a `Map` supports `get`, `set`, `has`, `delete`, `clear`, \
      `forEach`, `keys`, `values`, `entries` and `size`";
-const SET_METHODS: &str = "a `Set` supports `add`, `has`, `delete`, `clear`, `forEach` and `size`";
+const SET_METHODS: &str = "a `Set` supports `add`, `has`, `delete`, `clear`, `forEach` and `size`; \
+     `values()` and `keys()` only in `for ... of`, `...` and `Array.from`";
 
 fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -> typed::Expr {
     typed::Expr {

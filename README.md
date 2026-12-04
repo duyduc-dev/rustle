@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `substr`, and `set.values()`
+
+`s.substr(start, length)` is as in JS: a negative start counts from the end, and the second number is
+a length, not an end. `set.values()` and `set.keys()` are the items of the set, in the order they were
+added; like `map.keys()` they can be looped over, spread and given to `Array.from`, and
+`set.values().next().value` is the first one. `set.entries()` is not supported.
+
 ## `map.keys().next().value`
 
 `map.keys().next().value` and `map.values().next().value` give the first key or value, or

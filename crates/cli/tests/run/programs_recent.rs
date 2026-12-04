@@ -943,3 +943,15 @@ fn nullish_assign_matches_js() {
 fn first_key_matches_js() {
     compare_with_js("tests/run/first_key.ts", "tests/run/first_key.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn substr_matches_js() {
+    compare_with_js("tests/run/substr.ts", "tests/run/substr.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn set_views_matches_js() {
+    compare_with_js("tests/run/set_views.ts", "tests/run/set_views.cases.json");
+}

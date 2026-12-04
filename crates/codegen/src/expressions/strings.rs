@@ -67,6 +67,7 @@ fn runtime_name(method: StringMethod, count: usize) -> &'static str {
         PadEnd => ("pad_end", "pad_end_with"),
         LastIndexOf => ("last_index_of", "last_index_of_from"),
         Substring => ("substring_from", "substring"),
+        Substr => ("substr_from", "substr"),
         CharAt => return "char_at",
         At => return "at",
         Trim => return "trim",

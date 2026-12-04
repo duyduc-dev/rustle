@@ -26,6 +26,21 @@ impl Str {
         }
     }
 
+    /// `s.substr(start, length)`: the start counts from the end if negative.
+    pub fn substr(&self, start: impl Into<f64>, length: impl Into<f64>) -> Str {
+        let size = self.units().len();
+        let start = relative_bound(start.into(), size);
+        let length = length.into();
+        let whole = if length.is_nan() { 0.0 } else { length.trunc() };
+        let end = (start as f64 + whole.max(0.0)).min(size as f64) as usize;
+        Str::from_slice(&self.units()[start..end])
+    }
+
+    /// `s.substr(start)`
+    pub fn substr_from(&self, start: impl Into<f64>) -> Str {
+        self.substr(start, self.length())
+    }
+
     /// `s.charCodeAt(index)`: `NaN` where there is no code unit, as in JS.
     pub fn char_code_at(&self, index: impl Into<f64>) -> f64 {
         let index = index.into();

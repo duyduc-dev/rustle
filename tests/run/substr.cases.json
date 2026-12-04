@@ -1,0 +1,1 @@
+{"calls":{"pieces":[["hello"],[""],["a"]],"clamp":[["hello",1,100],["hello",-100,2],["hello",2,-1],["hello",1.9,2.9],["hello",{"num":"NaN"},2]]},"transpile":true}
