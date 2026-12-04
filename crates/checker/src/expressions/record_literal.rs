@@ -76,8 +76,8 @@ impl Checker {
         (!failed).then_some(record)
     }
 
-    /// `Object.keys(record)` and `Object.values(record)`. `Object.entries` can only
-    /// be looped over: its pairs are tuples, which tsrs does not have.
+    /// `Object.keys(record)`, `Object.values(record)` and `Object.entries(record)`,
+    /// whose pairs are tuples.
     pub(crate) fn object_view(
         &mut self,
         pos: Pos,
@@ -110,11 +110,10 @@ impl Checker {
                 (Method::ObjectKeys, Box::new(Type::String))
             }
             ObjectViewKind::FromEntries => unreachable!("handled above"),
-            ObjectViewKind::Entries => {
-                let message = "`Object.entries` can only be looped over, as in \
-                               `for (const [key, value] of Object.entries(r))`";
-                return self.fail(pos, message);
-            }
+            ObjectViewKind::Entries => (
+                Method::ObjectEntries,
+                Box::new(Type::Tuple(vec![Type::String, (**held).clone()])),
+            ),
         };
         Some(call(
             Type::Array(item, Access::Full),

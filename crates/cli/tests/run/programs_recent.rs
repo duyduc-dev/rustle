@@ -1217,3 +1217,12 @@ fn math_more_matches_js() {
 fn record_own_matches_js() {
     compare_with_js("tests/run/record_own.ts", "tests/run/record_own.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn object_entries_match_js() {
+    compare_with_js(
+        "tests/run/object_entries.ts",
+        "tests/run/object_entries.cases.json",
+    );
+}

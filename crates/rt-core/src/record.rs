@@ -105,6 +105,16 @@ impl<V: Clone + 'static> Record<V> {
         Array::from_vec(self.in_object_order().into_iter().map(|e| e.1).collect())
     }
 
+    /// `Object.entries(record)` as a list of `[key, value]` pairs.
+    pub fn object_entries_list(&self) -> Array<super::Tuple<(Str, V)>> {
+        let pairs = self
+            .in_object_order()
+            .into_iter()
+            .map(|(key, value)| super::Tuple::<(Str, V)>::new(key, value))
+            .collect();
+        Array::from_vec(pairs)
+    }
+
     /// `Object.entries(record)`, to loop over.
     pub fn object_entries(&self) -> Vec<(Str, V)> {
         self.in_object_order()

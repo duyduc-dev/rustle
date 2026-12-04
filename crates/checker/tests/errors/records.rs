@@ -99,8 +99,8 @@ fn records_are_checked() {
             "expected `Record<\"green\" | \"red\", i32>`, found `Record<string, i32>`",
         ),
         (
-            "const e = Object.entries(r);",
-            "`Object.entries` can only be looped over, as in `for (const [key, value] of Object.entries(r))`",
+            "const e: number = Object.entries(r);",
+            "expected `number`, found `[string, i32][]`",
         ),
         (
             "for (const [k, v] of Object.entries(m)) {}",

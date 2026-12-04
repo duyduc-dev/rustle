@@ -681,3 +681,8 @@ fn math_more() {
 fn record_own() {
     check("tests/run/record_own.ts");
 }
+
+#[test]
+fn object_entries() {
+    check("tests/run/object_entries.ts");
+}

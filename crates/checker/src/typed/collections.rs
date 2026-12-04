@@ -19,4 +19,6 @@ pub enum CollectionMethod {
     /// `for (const i in array)`: the indexes, as text.
     IndexKeys,
     ObjectValues,
+    /// `Object.entries(record)` as a list of `[key, value]` pairs.
+    ObjectEntries,
 }

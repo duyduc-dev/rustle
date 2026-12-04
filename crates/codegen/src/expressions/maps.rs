@@ -64,6 +64,11 @@ impl Generator {
             (Method::IndexKeys, _) => "index_keys()".to_string(),
             (Method::ObjectKeys, _) => "object_keys()".to_string(),
             (Method::ObjectValues, _) => "object_values()".to_string(),
+            (Method::ObjectEntries, _) => {
+                self.need(Need::Tuple);
+                self.need(Need::Array);
+                "object_entries_list()".to_string()
+            }
             _ => unreachable!("the checker counts the arguments"),
         };
         format!("{object}.{call}")

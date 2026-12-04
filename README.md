@@ -646,10 +646,10 @@ it is a type of its own, as in TS: it has no `get` or `set`.
   `!` here, and `r[k] += 1` is refused (JS would give `NaN` the first time).
 - Not supported: a union of numbers as the key (`1 | 2`, tsrs has no number literal types)
   and `symbol`.
-- **`Object.entries(r)`** can be looped over, with the pair taken apart:
-  `for (const [key, value] of Object.entries(r))`, in the order of `Object.keys`. Its pairs
-  are tuples, which tsrs has not got, so it cannot be stored or passed on. `Record<V>` is a type of its own in Rust, a handle to a map from
-  text, and `object_entries()` gives the pairs.
+- **`Object.entries(r)`** is a list of `[key, value]` pairs in the order of `Object.keys`: it can be
+  looped over with the pair taken apart (`for (const [key, value] of Object.entries(r))`), or used as a
+  value (`.map(([k, v]) => ...)`, `.sort(...)`, `.length`). `Record<V>` is a type of its own in Rust, a handle to a map from
+  text, and `object_entries_list()` gives the pairs.
 - **`console.log(r)`** prints a plain object, as Node does: `{ '10': 3, b: 1, a: 2, 'my-key': 4 }`,
   also when a record is inside an array, another record or an object. The console builds a
   JavaScript object with the keys in the order they were added, and the engine puts the
@@ -681,7 +681,6 @@ for (const [name, value] of pairs) { ... }
 - A tuple is never emptied by the cycle collector, so a cycle of objects that goes through
   a tuple is not freed, as with a closure. The collector does look inside a tuple, so
   nothing in use is freed.
-- `Object.entries(r)` can still only be looped over; its pairs are not yet tuples you can keep.
 
 ## Generic functions
 
