@@ -17,6 +17,7 @@ use crate::lower::FunctionKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::statements::bound_names;
+use crate::types::count;
 use crate::types::literal_string;
 use oxc_ast::ast::{self as js, ClassElement, TSAccessibility};
 use oxc_span::GetSpan;
@@ -33,8 +34,9 @@ fn hidden(accessibility: Option<TSAccessibility>) -> bool {
 
 impl Lowerer {
     /// The interfaces after `implements`, by their names in the program.
-    fn implemented(&self, node: &js::Class) -> Lowered<Vec<String>> {
+    fn implemented(&self, node: &js::Class) -> Lowered<(Vec<String>, Vec<Type>)> {
         let mut names: Vec<String> = Vec::new();
+        let mut applied: Vec<Type> = Vec::new();
         for implemented in &node.implements {
             let js::TSTypeName::IdentifierReference(id) = &implemented.expression else {
                 return Err(self.error(implemented.span, "unsupported type"));
@@ -43,10 +45,6 @@ impl Lowerer {
             let Some(name) = self.type_named(written) else {
                 return Err(self.error(id.span, format!("cannot find type `{written}`")));
             };
-            if self.generic_types.contains_key(name) || implemented.type_arguments.is_some() {
-                let message = "implementing a generic interface is not supported yet";
-                return Err(self.error(implemented.span, message));
-            }
             if self.types.get(name) != Some(&TypeKind::Interface) {
                 let message = format!("`{written}` is a class: `implements` takes an interface");
                 return Err(self.error(id.span, message));
@@ -56,8 +54,28 @@ impl Lowerer {
                 return Err(self.error(id.span, message));
             }
             names.push(name.to_string());
+            if let Some(&wanted) = self.generic_types.get(name) {
+                let given = implemented
+                    .type_arguments
+                    .as_ref()
+                    .map_or(0, |a| a.params.len());
+                if given != wanted {
+                    let message = format!("`{written}` expects {}, found {given}", count(wanted));
+                    return Err(self.error(implemented.span, message));
+                }
+                let mut args = Vec::new();
+                for argument in &implemented.type_arguments.as_ref().expect("counted").params {
+                    args.push(self.held_type(argument)?);
+                }
+                applied.push(Type::Applied(name.to_string(), args));
+                // Not an interface of its own until it has its types.
+                names.pop();
+            } else if implemented.type_arguments.is_some() {
+                let message = format!("`{written}` has no type parameters");
+                return Err(self.error(implemented.span, message));
+            }
         }
-        Ok(names)
+        Ok((names, applied))
     }
 
     pub(crate) fn class(&mut self, node: &js::Class) -> Lowered<TypeDecl> {
@@ -224,12 +242,13 @@ impl Lowerer {
             }
         }
         self.current_class = None;
-        let interfaces = self.implemented(node)?;
+        let (interfaces, applied) = self.implemented(node)?;
         let mut class = TypeDecl {
             type_params: Vec::new(),
             bounds: Vec::new(),
             parents: Vec::new(),
             implements: Vec::new(),
+            implements_applied: Vec::new(),
             implementors: Vec::new(),
             error: self.error_classes.get(&written).cloned(),
             name: class_name.clone(),
@@ -255,6 +274,7 @@ impl Lowerer {
         self.ctor_ids.entry(class_name.clone()).or_insert_with(|| 0);
         let ids = self.ctor_ids[&class_name];
         self.ctor_ids.insert(written.clone(), ids);
+        class.implements_applied = applied;
         self.seal(node, &written, parent.as_deref(), class, interfaces)
     }
 

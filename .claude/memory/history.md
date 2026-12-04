@@ -131,3 +131,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok": M144 (static getters and setters).
 - 2026-12-04: said "ok": M145 (index signatures; a second probe).
 - 2026-12-04: said "ok": M146 (`#private` names).
+- 2026-12-04: said "ok": M147 (generic interfaces implemented by classes).

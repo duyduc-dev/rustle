@@ -231,10 +231,6 @@ fn implements_has_rules() {
             "`B` is a class: `implements` takes an interface",
         ),
         (
-            "interface G<T> { x: T; } class A implements G<number> { x: number = 1; }",
-            "implementing a generic interface is not supported yet",
-        ),
-        (
             "interface I { x: i32; } class A implements I, I { x: i32 = 1; }",
             "`I` is implemented twice",
         ),

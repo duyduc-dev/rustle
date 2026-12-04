@@ -832,3 +832,12 @@ fn private_names_match_js() {
         "tests/run/private_names.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_implements_matches_js() {
+    compare_with_js(
+        "tests/run/generic_implements.ts",
+        "tests/run/generic_implements.cases.json",
+    );
+}

@@ -201,6 +201,7 @@ impl Lowerer {
             bounds: Vec::new(),
             parents: parent.map(str::to_string).into_iter().collect(),
             implements: Vec::new(),
+            implements_applied: Vec::new(),
             implementors: Vec::new(),
             error: None,
             name: name.to_string(),

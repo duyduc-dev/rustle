@@ -16,6 +16,7 @@ mod extends;
 mod functions;
 mod generic_aliases;
 mod generic_bounds;
+mod generic_implements;
 mod generic_methods;
 mod generic_type_bounds;
 mod generic_types;

@@ -451,3 +451,8 @@ fn index_signature() {
 fn private_names() {
     check("tests/run/private_names.ts");
 }
+
+#[test]
+fn generic_implements() {
+    check("tests/run/generic_implements.ts");
+}

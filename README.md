@@ -802,8 +802,13 @@ costs one indirect call, as a virtual call does in other languages.
 - An object literal can be such an interface too (`const n: Named = { name: "x" }`): it makes a
   small struct of its own that implements the trait. Properties can be read and assigned through
   the interface (`shape.name = "x"`); a method cannot be assigned.
-  Optional properties, `...` in the literal, `console.log` of one and generic interfaces are
-  not supported yet.
+  Optional properties, `...` in the literal, `console.log` of one and an object literal for a
+  generic interface are not supported yet.
+- A class may implement a **generic interface**: `class Memory<T> implements Repo<T>`, or
+  `class Names implements Repo<string>`. Each copy of the interface (`Repo<number>`) is a trait of
+  its own, and each copy of the class is told which ones it implements. A class that has not
+  got every member with the right types is an error, as for any interface. One thing is not
+  supported yet: the first use of such a class inside a generic function (an error says so).
 - **`instanceof`**: `a instanceof Dog`, for a value of an interface or a base class (or
   that or `null`) and a class that implements or extends it, is true when the object really is
   a `Dog`, or a class that extends `Dog`, as in JS. In the `if` (and after `&&`, `? :` and an

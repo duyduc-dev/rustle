@@ -71,6 +71,9 @@ impl Retype<'_> {
 
     /// The types of a class or interface, and the code in it.
     pub(crate) fn declaration(&mut self, declaration: &mut TypeDecl) {
+        for ty in &mut declaration.implements_applied {
+            *ty = self.of(ty);
+        }
         for field in &mut declaration.fields {
             field.ty = self.of(&field.ty);
             if let Some(initializer) = &mut field.initializer {

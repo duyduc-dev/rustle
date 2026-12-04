@@ -10,6 +10,7 @@ mod declarations;
 mod default_inferred;
 mod enums;
 mod error_classes;
+mod generic_implements;
 mod globals;
 mod index_signature;
 mod keyof;

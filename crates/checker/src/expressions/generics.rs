@@ -75,7 +75,17 @@ impl Checker {
 
     /// The copies of generic classes made since the last call get checked too.
     pub(crate) fn adopt_new_types(&mut self) {
-        let fresh = self.generic_types.take_fresh();
+        let mut fresh = self.generic_types.take_fresh();
+        // A class copy tells the interface copy that it implements it. If that has
+        // been checked already, it is too late.
+        let missing = self
+            .generic_types
+            .apply_links(&mut self.pending_types, &mut fresh);
+        if !missing.is_empty() {
+            let message = "a class that implements a generic interface cannot get its first \
+                           copy inside a generic function yet";
+            self.fail::<()>(ast::Pos { line: 1, column: 1 }, message);
+        }
         self.types.extend(crate::objects::type_infos(&fresh));
         self.pending_types.extend(fresh);
     }

@@ -28,6 +28,9 @@ pub struct Generics {
     arguments: HashMap<String, (String, Vec<Type>)>,
     /// The generic declaration that went over `LIMIT`, if one did.
     pub overflowed: Option<(String, Pos)>,
+    /// A class and an interface (both copies, or one of them) it implements, that
+    /// have not yet been told of each other.
+    links: Vec<(String, String)>,
 }
 
 impl Generics {
@@ -129,7 +132,17 @@ impl Generics {
                 *ty = (retype.0)(ty);
             }
         }
-        program.types.append(&mut self.take_fresh());
+        // A class that is no copy may implement a generic interface too.
+        let mut plain = std::mem::take(&mut program.types);
+        for declaration in &mut plain {
+            self.settle_implements(declaration);
+        }
+        let mut fresh = self.take_fresh();
+        // Copies made by now may have been made by those above.
+        fresh.append(&mut self.take_fresh());
+        self.apply_links(&mut plain, &mut fresh);
+        plain.append(&mut fresh);
+        program.types = plain;
     }
 
     /// The name of the copy of `name` for these types, made if it is new.
@@ -166,8 +179,48 @@ impl Generics {
         ));
         // The copy may name more copies, and itself.
         Retype(&mut |ty| self.normalize(ty)).declaration(&mut declaration);
+        self.settle_implements(&mut declaration);
         self.fresh.push(declaration);
         copy
+    }
+
+    /// The generic interfaces a class implements are copies by now: they become
+    /// what it `implements`, and each is to learn of the class.
+    fn settle_implements(&mut self, declaration: &mut TypeDecl) {
+        for ty in std::mem::take(&mut declaration.implements_applied) {
+            if let Type::Object(interface) = ty {
+                if !declaration.implements.contains(&interface) {
+                    declaration.implements.push(interface.clone());
+                }
+                self.links.push((interface, declaration.name.clone()));
+            }
+        }
+    }
+
+    /// Tells each interface copy which classes implement it. For those in `types`
+    /// (and `more`, which are copies not yet taken); returns the links that found
+    /// no interface.
+    pub fn apply_links(
+        &mut self,
+        types: &mut [TypeDecl],
+        more: &mut [TypeDecl],
+    ) -> Vec<(String, String)> {
+        let mut missing = Vec::new();
+        for (interface, class) in std::mem::take(&mut self.links) {
+            let found = types
+                .iter_mut()
+                .chain(more.iter_mut())
+                .find(|declaration| declaration.name == interface);
+            match found {
+                Some(found) => {
+                    if !found.implementors.contains(&class) {
+                        found.implementors.push(class);
+                    }
+                }
+                None => missing.push((interface, class)),
+            }
+        }
+        missing
     }
 
     /// A type with the names of the copies in it written as in source.

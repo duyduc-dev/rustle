@@ -183,3 +183,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; a second probe found gaps; M145 (index signature interface = `Record`) done. Next from that probe, by how common: `#private` names, `class C<T> implements I<T>`, object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.
 
 **Update** (2026-12-04): the author said "ok"; M146 (`#private` names: `frontend/src/private_names.rs` rewrites the oxc tree after parsing; names become `_x`) done. Next from the second probe: `class C<T> implements I<T>`, object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.
+
+**Update** (2026-12-04): the author said "ok"; M147 (`class C<T> implements I<T>`: `implements_applied` in `ast/program.rs`, `ast/generics.rs` `apply_links`) done. Next from the second probe: object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.

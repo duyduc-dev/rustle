@@ -82,6 +82,10 @@ pub struct TypeDecl {
     /// Every interface this is: for a class, those it `implements` and what they
     /// extend; for an interface, what it extends, all the way up.
     pub implements: Vec<String>,
+    /// The generic interfaces a class implements, as written (`Repo<T>`). Once a
+    /// copy of the class is made, each is the interface's copy, and is moved
+    /// into `implements`.
+    pub implements_applied: Vec<Type>,
     /// For an interface: the classes that implement it. With any, a value of the
     /// interface can be any of them.
     pub implementors: Vec<String>,

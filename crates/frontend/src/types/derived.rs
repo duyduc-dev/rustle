@@ -223,6 +223,7 @@ impl Lowerer {
                 bounds: Vec::new(),
                 parents: Vec::new(),
                 implements: Vec::new(),
+                implements_applied: Vec::new(),
                 implementors: Vec::new(),
                 error: None,
                 pos: from.pos,
