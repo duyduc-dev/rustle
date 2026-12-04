@@ -116,7 +116,7 @@ fn only_some_destructuring_is_supported() {
         ),
         (
             "const { ...rest }: number = n;",
-            "`...` is not supported in an object pattern",
+            "`...rest` is not supported in an object pattern",
         ),
         (
             "const { x: { y } }: number = n;",

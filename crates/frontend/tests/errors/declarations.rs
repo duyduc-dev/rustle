@@ -131,7 +131,7 @@ fn destructured_parameters_have_rules() {
         ("function f([[a]]: number[][]): void {}", plain),
         (
             "function f({ a, ...rest }: P): void {}",
-            "`...` is not supported in an object pattern",
+            "`...rest` is not supported in an object pattern",
         ),
         (
             "function f({ a }): void {}",

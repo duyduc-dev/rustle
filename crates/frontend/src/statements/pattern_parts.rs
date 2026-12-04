@@ -14,7 +14,10 @@ impl Lowerer {
         out: &mut Vec<Stmt>,
     ) -> Lowered<()> {
         if let Some(rest) = &object.rest {
-            return Err(self.error(rest.span, "`...` is not supported in an object pattern"));
+            let message = "`...rest` is not supported in an object pattern";
+            let help = "an object in tsrs has a declared type, and the leftover fields have none: \
+                        take each field by name";
+            return Err(self.error(rest.span, message).with_help(help));
         }
         for property in &object.properties {
             let PropertyKey::StaticIdentifier(key) = &property.key else {
