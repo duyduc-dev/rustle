@@ -86,7 +86,14 @@ impl Checker {
         if then_waits {
             std::mem::swap(&mut then_value, &mut else_value);
         }
-        let Some(ty) = common_type(&then_value.ty, &else_value.ty) else {
+        // A side that never returns takes the type of the other.
+        let common = match (&then_value.ty, &else_value.ty) {
+            (Type::Never, other) | (other, Type::Never) if *other != Type::Never => {
+                Some(other.clone())
+            }
+            (a, b) => common_type(a, b),
+        };
+        let Some(ty) = common else {
             let message = format!(
                 "the two sides of `? :` have different types, `{}` and `{}`",
                 type_name(&then_value.ty),

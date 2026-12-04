@@ -21,6 +21,10 @@ impl Lowerer {
         let lowered = self.method(node, name, FunctionKind::Method);
         self.lowering_abstract = false;
         let lowered = lowered?;
+        if lowered.function.return_type == Type::Never {
+            let message = "an abstract method cannot return `never` yet";
+            return Err(self.error(node.span, message));
+        }
         if !lowered.function.type_params.is_empty() {
             let message = "an abstract method cannot have type parameters yet";
             return Err(self.error(node.span, message));

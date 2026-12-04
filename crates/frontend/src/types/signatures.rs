@@ -104,7 +104,23 @@ impl Lowerer {
     pub(crate) fn return_type(&self, ty: &TSType) -> Lowered<Type> {
         match ty {
             TSType::TSVoidKeyword(_) => Ok(Type::Void),
+            TSType::TSNeverKeyword(span) => Err(self
+                .error(
+                    span.span,
+                    "`never` is only supported as the return type of a function or a method",
+                )
+                .with_help(
+                    "a function type, an arrow function or an interface cannot return `never` yet",
+                )),
             other => self.value_type(other),
+        }
+    }
+
+    /// The return type of a function or a method, which may be `never`.
+    pub(crate) fn declared_return_type(&self, ty: &TSType) -> Lowered<Type> {
+        match ty {
+            TSType::TSNeverKeyword(_) => Ok(Type::Never),
+            other => self.return_type(other),
         }
     }
 }

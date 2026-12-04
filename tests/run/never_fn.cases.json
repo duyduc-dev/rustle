@@ -1,0 +1,1 @@
+{"calls": {"checked": [[1], [0]], "found": [["a"], ["b"]], "signs": [[1], [-1], [0]], "guard": [[true], [false]], "narrowed": [[1], [0]], "ternary": [[3], [0]]}, "transpile": true}

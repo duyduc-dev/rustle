@@ -102,6 +102,10 @@ impl Checker {
         if checked.ty == *target {
             return Some(checked);
         }
+        // A call of a function that never returns fits anywhere.
+        if checked.ty == Type::Never {
+            return Some(checked);
+        }
         // A member of an enum is the number or the text that it is: where one is
         // wanted, it fits.
         if let Type::Enum(name) = &checked.ty {

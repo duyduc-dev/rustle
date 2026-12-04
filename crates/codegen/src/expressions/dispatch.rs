@@ -20,6 +20,16 @@ fn inner_ty(expr: &Expr) -> Option<Nothing> {
 
 impl Generator {
     pub(crate) fn expression(&mut self, expr: &Expr) -> String {
+        let text = self.expression_text(expr);
+        if expr.ty == Type::Never {
+            // The call of a function that never returns: the block has the type
+            // `!`, which fits wherever a value of any type is wanted.
+            return format!("{{ {text}; unreachable!() }}");
+        }
+        text
+    }
+
+    fn expression_text(&mut self, expr: &Expr) -> String {
         match &expr.kind {
             ExprKind::Number(value) => number(*value),
             ExprKind::Integer(value) => value.to_string(),

@@ -107,6 +107,9 @@ pub enum Type {
     Set(Box<Type>),
     /// Only valid as a return type.
     Void,
+    /// Only valid as a return type: the function never returns, it always
+    /// throws. A call of it fits wherever a value of any type is wanted.
+    Never,
 }
 
 impl Type {

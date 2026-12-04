@@ -17,6 +17,7 @@ pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::
     statements.iter().any(|statement| match &statement.kind {
         // After `throw` nothing runs either.
         StmtKind::Return(_) | StmtKind::Stop { .. } | StmtKind::Throw(_) => true,
+        StmtKind::Call(_) => exhaustive.contains(&diverging_key(statement.pos)),
         StmtKind::Block(body) => returns(body),
         StmtKind::Try { body, catch } => diverges(body) && returns(&catch.body),
         StmtKind::Finally { body, finalizer } => diverges(body) || returns(finalizer),
@@ -34,6 +35,13 @@ pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::
         StmtKind::Switch { id, cases, .. } => switch::switch_returns(exhaustive, *id, cases),
         _ => false,
     })
+}
+
+/// What the set of switch ids also holds: where a call of a function that never
+/// returns stands. The ids are small counters, so a key that is near the top of the
+/// range cannot be one.
+pub(crate) fn diverging_key(pos: Pos) -> usize {
+    usize::MAX - (pos.line << 16) - pos.column
 }
 
 /// Does this code never reach its end? Narrower than `always_returns_in`: it is
@@ -115,6 +123,13 @@ impl Checker {
             return self.first_return(value);
         }
         let expected = self.return_type.clone();
+        if expected == Type::Never {
+            let message = format!(
+                "{} never returns, so it cannot `return`",
+                self.function_name
+            );
+            return self.fail(pos, message);
+        }
         match value {
             None if expected == Type::Void => Some(None),
             None => self.fail(

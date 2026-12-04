@@ -42,6 +42,7 @@ mod keyof;
 mod loose_null;
 mod map_entries;
 mod modules;
+mod never_fn;
 mod nullable;
 mod nullish_assign;
 mod number_locale;

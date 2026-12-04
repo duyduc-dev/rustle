@@ -44,6 +44,11 @@ impl Generator {
             Type::Nullable(..) => "or_else",
             _ => "unwrap_or_else",
         };
+        // A call that never returns may throw, which a closure cannot pass on.
+        if right.ty == Type::Never {
+            let (left, right) = (self.expression(left), self.expression(right));
+            return format!("match {left} {{ Some(__value) => __value, None => {right} }}");
+        }
         let left = self.expression(left);
         // `x ?? null` only says which "nothing" is meant, and Rust has one.
         if matches!(right.kind, ExprKind::Null) {

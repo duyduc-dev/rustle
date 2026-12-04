@@ -46,7 +46,8 @@ pub(crate) fn map_type(ty: &Type, leaf: &mut dyn FnMut(Type) -> Type) -> Type {
         | Type::RegExp
         | Type::Date
         | Type::Enum(_)
-        | Type::Void => ty.clone(),
+        | Type::Void
+        | Type::Never => ty.clone(),
     };
     leaf(rebuilt)
 }

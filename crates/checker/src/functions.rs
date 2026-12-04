@@ -13,7 +13,16 @@ impl Checker {
 
         let body = self.block(&function.body);
 
-        if function.return_type != Type::Void
+        if function.return_type == Type::Never
+            && !always_returns_in(&self.exhaustive, &function.body)
+        {
+            let message = format!(
+                "function `{}` returns `never`, so every path must end in `throw`",
+                function.name
+            );
+            self.fail::<()>(function.pos, message);
+        } else if function.return_type != Type::Void
+            && function.return_type != Type::Never
             && !always_returns_in(&self.exhaustive, &function.body)
         {
             let help = self.missing_return_help(&function.body);
@@ -31,7 +40,11 @@ impl Checker {
             name: function.name.clone(),
             exported: function.exported,
             params: self.params(&function.params),
-            return_type: function.return_type.clone(),
+            // Written out like `void`: a function that always throws.
+            return_type: match function.return_type {
+                Type::Never => Type::Void,
+                _ => function.return_type.clone(),
+            },
             body,
             line: function.pos.line,
         }

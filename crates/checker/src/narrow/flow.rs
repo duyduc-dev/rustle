@@ -69,6 +69,7 @@ pub(crate) fn jumps_away(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) 
         | StmtKind::Continue
         | StmtKind::BreakTo(_)
         | StmtKind::ContinueTo(_) => true,
+        StmtKind::Call(_) => exhaustive.contains(&crate::statements::diverging_key(statement.pos)),
         StmtKind::Block(body) => jumps_away(exhaustive, body),
         StmtKind::Try { body, catch } => {
             jumps_away(exhaustive, body) && jumps_away(exhaustive, &catch.body)

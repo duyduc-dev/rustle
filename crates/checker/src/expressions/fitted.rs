@@ -7,7 +7,8 @@ use tsrs_frontend::ast::Type;
 /// `value` as a `target`, which must be a wider type: `number` for an `i32`,
 /// `T | null` for a `T`, an element for an input.
 pub(crate) fn fitted(value: typed::Expr, target: &Type) -> typed::Expr {
-    if value.ty == *target {
+    // A call of a function that never returns fits any type.
+    if value.ty == *target || value.ty == Type::Never {
         return value;
     }
     match target {

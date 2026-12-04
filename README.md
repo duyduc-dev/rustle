@@ -1400,6 +1400,16 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `never`
+
+A function or a method that always throws may be written `: never`, as in
+`function fail(message: string): never { throw new Error(message); }`. Every path of its body must end
+in `throw` (or in a call of another `never` function), and it cannot `return`. A call of it ends the path,
+so a function needs no `return` after it, and `if (x === null) fail("x");` narrows `x`; and it fits
+wherever any type is wanted: `return fail("no")`, `m.get(k) ?? fail("missing")`, `n > 0 ? n : fail("no")`.
+`never` is only supported on functions and on methods of classes that nothing extends or implements
+(not on arrows, function types, interfaces or abstract methods yet).
+
 ## A tuple spread into a call
 
 `f(...pair)` with `pair: [number, string]` gives the function the items, one for each parameter, as

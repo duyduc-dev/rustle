@@ -118,6 +118,7 @@ impl Generator {
                 "SubmitEvent"
             }
             Type::Void => "()",
+            Type::Never => "!",
         };
         name.to_string()
     }

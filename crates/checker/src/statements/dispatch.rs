@@ -57,7 +57,14 @@ impl Checker {
                 self.for_of(*id, name, second.as_ref(), iterable, body)?,
                 label,
             ),
-            StmtKind::Call(call) => typed::StmtKind::Call(self.call_statement(call)?),
+            StmtKind::Call(call) => {
+                let checked = self.call_statement(call)?;
+                // What follows a call of a function that never returns is never run.
+                if checked.ty == Type::Never {
+                    self.exhaustive.insert(super::diverging_key(pos));
+                }
+                typed::StmtKind::Call(checked)
+            }
             StmtKind::If {
                 condition,
                 then_body,

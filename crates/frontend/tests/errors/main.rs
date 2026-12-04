@@ -19,6 +19,7 @@ mod keyof;
 mod labels;
 mod modules;
 mod names;
+mod never_fn;
 mod nullish_assign;
 mod object_assign;
 mod page;

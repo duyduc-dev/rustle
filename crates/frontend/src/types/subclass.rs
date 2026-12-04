@@ -201,7 +201,9 @@ impl Lowerer {
             .filter(|method| !method.private && method.accessor.is_none())
         {
             let function = &method.function;
-            let unsupported = if function
+            let unsupported = if function.return_type == Type::Never {
+                Some("a method of a class that others extend cannot return `never` yet")
+            } else if function
                 .params
                 .iter()
                 .any(|p| p.default.is_some() || p.rest)

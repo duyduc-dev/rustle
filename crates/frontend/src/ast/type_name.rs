@@ -69,6 +69,7 @@ pub fn type_name(ty: &Type) -> String {
         Type::Boolean => "boolean",
         Type::String => "string",
         Type::Void => "void",
+        Type::Never => "never",
         Type::Element => "HTMLElement",
         Type::Input => "HTMLInputElement",
         Type::KeyboardEvent => "KeyboardEvent",

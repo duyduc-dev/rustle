@@ -541,3 +541,8 @@ fn from_entries() {
 fn tuple_spread() {
     check("tests/run/tuple_spread.ts");
 }
+
+#[test]
+fn never_fn() {
+    check("tests/run/never_fn.ts");
+}

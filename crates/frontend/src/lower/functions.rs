@@ -75,7 +75,7 @@ impl Lowerer {
             // TS does not allow an annotation on a setter or a constructor.
             None if kind == FunctionKind::Setter => Type::Void,
             _ if kind == FunctionKind::Constructor => Type::Void,
-            Some(annotation) => self.return_type(&annotation.type_annotation)?,
+            Some(annotation) => self.declared_return_type(&annotation.type_annotation)?,
             None => {
                 return Err(self.error(
                     node.span,
