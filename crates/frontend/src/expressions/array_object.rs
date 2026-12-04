@@ -1,4 +1,4 @@
-//! `Array.from`.
+//! `Array.from` and `Array.of`.
 
 use crate::ast::{Expr, ExprKind, NumberFn};
 use crate::lower::{Lowered, Lowerer};
@@ -18,8 +18,12 @@ impl Lowerer {
         node: &js::CallExpression,
         method: &str,
     ) -> Lowered<ExprKind> {
-        let message = "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)` \
-                       and `Array.isArray(x)` are supported";
+        let message = "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)`, \
+                       `Array.of(a, b)` and `Array.isArray(x)` are supported";
+        // `Array.of(a, b)` is `[a, b]`.
+        if method == "of" {
+            return Ok(ExprKind::Array(self.arguments(&node.arguments)?));
+        }
         if method == "from"
             && let [js::Argument::ObjectExpression(object), callback] = &node.arguments[..]
         {

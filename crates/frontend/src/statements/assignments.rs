@@ -119,6 +119,20 @@ impl Lowerer {
                     }
                 }
             }
+            // `void x;` and `void f();`: the operand is evaluated and dropped.
+            Expression::UnaryExpression(node) if node.operator == UnaryOperator::Void => {
+                match &node.argument {
+                    Expression::CallExpression(_)
+                    | Expression::NewExpression(_)
+                    | Expression::AssignmentExpression(_)
+                    | Expression::UpdateExpression(_) => return self.effect(&node.argument),
+                    other => {
+                        // Checked for its names, then nothing happens.
+                        self.expression(other)?;
+                        StmtKind::Block(Vec::new())
+                    }
+                }
+            }
             // `a?.method();` calls it only if `a` is not `null`.
             Expression::ChainExpression(node) => StmtKind::Call(self.chain(node)?),
             // `new X();` is allowed too: its constructor may do something.

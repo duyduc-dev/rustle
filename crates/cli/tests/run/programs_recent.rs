@@ -1039,3 +1039,12 @@ fn nested_functions_matches_js() {
         "tests/run/nested_functions.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_of_void_matches_js() {
+    compare_with_js(
+        "tests/run/array_of_void.ts",
+        "tests/run/array_of_void.cases.json",
+    );
+}

@@ -576,3 +576,8 @@ fn intersection() {
 fn nested_functions() {
     check("tests/run/nested_functions.ts");
 }
+
+#[test]
+fn array_of_void() {
+    check("tests/run/array_of_void.ts");
+}

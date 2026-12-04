@@ -233,3 +233,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M168 (`A & B`: `name_intersection` in `types/derived.rs`, `Utility::Intersect`) done. Next from the sixth probe: `typeof x` and `A["a"]` as types, overloads, self-recursive local functions (design needed).
 
 **Update** (2026-12-05): the author said "ok"; M169 (local functions and self-recursive arrows: `statements/nested_functions.rs`, `Body::Placeholder`, `predeclare_all` declares local function names) done; each call of the enclosing function leaks a closure cycle (README says so). Skipped on purpose: `typeof x` and `A["a"]` types (they need types known before the declarations are lowered), overloads. Next: a seventh probe, or the leak (a weak self-reference when the function does not escape).
+
+**Update** (2026-12-05): the author said "ok"; a seventh probe (53 snippets) passed all but a few; M170 (`Array.of`, `void x;`) done. Still rejected: `toSpliced`/`with` (need real list methods), `normalize`, `unknown`, `every(Number.isInteger)`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.

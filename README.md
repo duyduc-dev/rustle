@@ -1548,6 +1548,11 @@ holds the same value, so for objects they are one object. `Array.isArray(x)` is 
 type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
 (`number[] | null`) is an error. It does not narrow.
 
+## `Array.of` and `void`
+
+`Array.of(a, b)` is the array `[a, b]`. `void x;` and `void f();` as a statement evaluate their operand and
+drop it (`void` as a value, which is always `undefined`, is not supported).
+
 ## `Array.from({ length: n }, ...)`
 
 ```ts
