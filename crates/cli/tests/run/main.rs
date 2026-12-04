@@ -57,10 +57,31 @@ pub(crate) fn build(
     let source = root.join(source);
     let name = source.file_stem().unwrap().to_str().unwrap();
 
-    run(Command::new(env!("CARGO_BIN_EXE_tsrs"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_tsrs"));
+    command
         .arg("build")
         .arg(&source)
         .args(build_flags)
-        .current_dir(&work_dir));
+        .current_dir(&work_dir);
+    run_build(&mut command);
     (root, name.to_string(), work_dir)
+}
+
+/// `run`, but once more if `wasm-opt` was not found. Builds that run at the same
+/// time make `wasm-pack` fetch that tool into one shared folder, and one of them
+/// can look before the other has finished: a flaw of the tool, not of tsrs.
+fn run_build(command: &mut Command) {
+    for attempt in 0..2 {
+        let output = command.output().expect("cannot start the command");
+        // The output is what the test would have shown anyway.
+        print!("{}", String::from_utf8_lossy(&output.stdout));
+        eprint!("{}", String::from_utf8_lossy(&output.stderr));
+        if output.status.success() {
+            return;
+        }
+        let text = String::from_utf8_lossy(&output.stderr);
+        let racing = text.contains("wasm-opt") && text.contains("No such file or directory");
+        assert!(racing && attempt == 0, "command failed: {command:?}");
+        eprintln!("wasm-opt was not there yet: building again");
+    }
 }

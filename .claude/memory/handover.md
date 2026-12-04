@@ -239,3 +239,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M171 (`with`, `toSpliced` as real list methods) done. Still rejected from the seventh probe: `normalize`, `unknown`, `every(Number.isInteger)`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
 
 **Update** (2026-12-05): the author said "ok"; M172 (`Math.floor`, `Number.isInteger` as function values: `value_arrow`) done. Still rejected from the seventh probe: `normalize`, `unknown`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
+
+**Update** (2026-12-05): the `cycles_are_freed` flake was a `wasm-pack` race (`wasm-opt: No such file or directory` when parallel builds fetch the tool); `build` in `crates/cli/tests/run/main.rs` now retries once on exactly that error. If another test flakes in a full run, read its output for this before suspecting tsrs.
