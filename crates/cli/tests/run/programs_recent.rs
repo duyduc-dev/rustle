@@ -778,3 +778,21 @@ fn call_signatures_match_js() {
         "tests/run/call_signatures.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn arrow_effects_match_js() {
+    compare_with_js(
+        "tests/run/arrow_effects.ts",
+        "tests/run/arrow_effects.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn default_inferred_matches_js() {
+    compare_with_js(
+        "tests/run/default_inferred.ts",
+        "tests/run/default_inferred.cases.json",
+    );
+}

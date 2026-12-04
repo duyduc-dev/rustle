@@ -1367,6 +1367,8 @@ greet(__default0());  // a call inside the file that leaves the argument out
 - Functions, methods and constructors can have them. As in JS, a value is worked
   out at each call that leaves the argument out, after the arguments given.
 - It cannot use the other parameters or `this`.
+- The type may be left out when the value is a plain number, text or `true`/`false`, as in TS:
+  `by = 2` is a `number`, `greeting = "hi"` a `string`. For any other value, write the type.
 - The parameters with values must come last.
 - A function used as a value takes every argument: its type says nothing of
   default values.
@@ -2200,6 +2202,9 @@ The checker, which knows the type of `size`, decides which.
 - As with a method, `this.value` cannot be used in a constructor before every
   field has a value.
 - Not yet: `static` getters and setters.
+- An arrow function whose body is an assignment or `++`/`--` gives its value, as in JS:
+  `() => ++count` returns the new count. Where nothing is wanted (a `void` callback such as
+  `forEach(x => total += x)`), it only does the assignment.
 - An interface that is only a call signature, `interface Op { (a: number, b: number): number }`,
   is the function type `(a: number, b: number) => number` under another name, and is used
   the same way. An interface that has a call signature and anything else (properties, or

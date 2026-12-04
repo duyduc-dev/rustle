@@ -421,3 +421,13 @@ fn structured_clone() {
 fn call_signatures() {
     check("tests/run/call_signatures.ts");
 }
+
+#[test]
+fn arrow_effects() {
+    check("tests/run/arrow_effects.ts");
+}
+
+#[test]
+fn default_inferred() {
+    check("tests/run/default_inferred.ts");
+}

@@ -161,7 +161,7 @@ fn default_values_have_places() {
             "`?` parameters are only supported on functions, methods and constructors",
         ),
         (
-            "function f(a = 1): void {}",
+            "function f(a = [1]): void {}",
             "a parameter with a default value needs a type annotation",
         ),
         (

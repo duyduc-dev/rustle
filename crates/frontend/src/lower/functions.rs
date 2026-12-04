@@ -10,6 +10,7 @@ use crate::lower::Body;
 use crate::lower::Head;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
+use crate::lower::defaults::literal_default_type;
 use oxc_ast::ast::{self as js, BindingPattern};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
@@ -224,6 +225,7 @@ impl Lowerer {
                 self.optional_type(&annotation.type_annotation)?
             }
             Some(annotation) => self.value_type(&annotation.type_annotation)?,
+            None if let Some(ty) = literal_default_type(param) => ty,
             // The checker gives it one.
             None if untyped.is_some() => Type::Void,
             None => {

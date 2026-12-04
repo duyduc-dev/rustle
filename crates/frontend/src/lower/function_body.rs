@@ -99,10 +99,7 @@ impl Lowerer {
             }
             Body::Absent => {}
             // `=> expression` returns it, or just does it if nothing is returned.
-            Body::Value(expression)
-                if return_type == Some(&Type::Void)
-                    || (return_type.is_none() && is_assignment(expression)) =>
-            {
+            Body::Value(expression) if return_type == Some(&Type::Void) => {
                 statements.push(self.effect(expression)?);
             }
             Body::Value(expression) => {
@@ -115,12 +112,4 @@ impl Lowerer {
         }
         Ok(())
     }
-}
-
-/// `=`, `+=`, `++` and the like, which tsrs has only as statements.
-fn is_assignment(expression: &js::Expression) -> bool {
-    matches!(
-        expression.without_parentheses(),
-        js::Expression::AssignmentExpression(_) | js::Expression::UpdateExpression(_)
-    )
 }

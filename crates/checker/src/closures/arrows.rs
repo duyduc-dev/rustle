@@ -124,6 +124,11 @@ impl Checker {
         };
         // Before it, a destructured parameter is taken apart.
         let mut body = self.block(&arrow.body[..arrow.body.len() - 1]);
+        // `x => total += x` where nothing is wanted: only the assignment is done.
+        if let ast::ExprKind::Effect { effect, .. } = &dropped.kind {
+            body.push(self.statement(effect)?);
+            return Some(body);
+        }
         if !is_call(dropped) {
             let message = "this arrow function returns nothing, so its body must do something";
             return self.fail(dropped.pos, message);

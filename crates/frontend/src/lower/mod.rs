@@ -9,7 +9,7 @@
 //! none has to be written.
 
 mod const_functions;
-mod defaults;
+pub(crate) mod defaults;
 mod early_calls;
 mod enums;
 mod exports;

@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M142 `() => ++c` gives the value; `b = 2` needs no type (found by a probe of 42 snippets) | done |
 | M141 an interface with only a call signature is a function type (`sole_call_signature`) | done |
 | M140 `structuredClone(x)` through `JSON.stringify` and `JSON.parse` (`ConsoleMethod::Clone`) | done |
 | M139 `static { ... }` blocks (`StaticStep`, a block among the initializer statements) | done |

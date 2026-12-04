@@ -7,6 +7,7 @@ mod call_signatures;
 mod comma;
 mod const_functions;
 mod declarations;
+mod default_inferred;
 mod enums;
 mod error_classes;
 mod globals;

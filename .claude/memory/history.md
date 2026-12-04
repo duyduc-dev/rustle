@@ -126,3 +126,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: said "ok": M139 (static blocks).
 - 2026-12-04: said "ok": M140 (`structuredClone`).
 - 2026-12-04: said "ok": M141 (call signatures in interfaces).
+- 2026-12-04: said "ok": M142 (a probe of everyday snippets; `() => ++c`, `b = 2`).

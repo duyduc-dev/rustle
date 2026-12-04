@@ -1,11 +1,31 @@
 //! Default values of parameters.
 
-use crate::ast::{Expr, ExprKind, Function, Stmt, StmtKind};
+use crate::ast::{Expr, ExprKind, Function, Stmt, StmtKind, Type};
 use crate::lower::{Lowered, Lowerer};
 use crate::statements::bound_names;
 use oxc_ast::ast as js;
 use oxc_span::GetSpan;
 use std::collections::HashMap;
+
+/// The type that TS gives a parameter from a plain default: `b = 2` is a `number`.
+pub(crate) fn literal_default_type(param: &js::FormalParameter) -> Option<Type> {
+    if param.type_annotation.is_some() {
+        return None;
+    }
+    match param.initializer.as_ref()?.without_parentheses() {
+        js::Expression::NumericLiteral(_) => Some(Type::Number),
+        js::Expression::UnaryExpression(unary)
+            if unary.operator == js::UnaryOperator::UnaryNegation
+                && matches!(unary.argument, js::Expression::NumericLiteral(_)) =>
+        {
+            Some(Type::Number)
+        }
+        js::Expression::StringLiteral(_) => Some(Type::String),
+        js::Expression::TemplateLiteral(text) if text.expressions.is_empty() => Some(Type::String),
+        js::Expression::BooleanLiteral(_) => Some(Type::Boolean),
+        _ => None,
+    }
+}
 
 impl Lowerer {
     /// Each default value becomes a function of its own, which a call that
@@ -40,14 +60,16 @@ impl Lowerer {
         param: &js::FormalParameter,
         value: Option<&js::Expression>,
     ) -> Lowered<String> {
-        let Some(annotation) = &param.type_annotation else {
-            let message = "a parameter with a default value needs a type annotation";
-            return Err(self.error(param.span, message));
-        };
-        let return_type = if param.optional {
-            self.optional_type(&annotation.type_annotation)?
-        } else {
-            self.value_type(&annotation.type_annotation)?
+        let return_type = match (&param.type_annotation, literal_default_type(param)) {
+            (Some(annotation), _) if param.optional => {
+                self.optional_type(&annotation.type_annotation)?
+            }
+            (Some(annotation), _) => self.value_type(&annotation.type_annotation)?,
+            (None, Some(ty)) => ty,
+            (None, None) => {
+                let message = "a parameter with a default value needs a type annotation";
+                return Err(self.error(param.span, message));
+            }
         };
         let pos = self.position(value.map_or(param.span, GetSpan::span));
         self.begin_function();
