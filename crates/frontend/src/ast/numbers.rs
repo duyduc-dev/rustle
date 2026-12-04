@@ -35,6 +35,11 @@ pub enum NumberFn {
     Range,
     /// `String.fromCharCode(codes)`
     FromCharCode,
+    /// `encodeURIComponent(text)` and the like, which the host answers.
+    EncodeUriComponent,
+    DecodeUriComponent,
+    EncodeUri,
+    DecodeUri,
 }
 
 impl NumberFn {
@@ -47,6 +52,10 @@ impl NumberFn {
             "parseFloat" => ParseFloat,
             "isNaN" => IsNaN,
             "isFinite" => IsFinite,
+            "encodeURIComponent" => EncodeUriComponent,
+            "decodeURIComponent" => DecodeUriComponent,
+            "encodeURI" => EncodeUri,
+            "decodeURI" => DecodeUri,
             _ => return None,
         })
     }
@@ -108,6 +117,10 @@ impl NumberFn {
             Filled => "fill",
             Range => "Array.from",
             FromCharCode => "String.fromCharCode",
+            EncodeUriComponent => "encodeURIComponent",
+            DecodeUriComponent => "decodeURIComponent",
+            EncodeUri => "encodeURI",
+            DecodeUri => "decodeURI",
         }
     }
 }

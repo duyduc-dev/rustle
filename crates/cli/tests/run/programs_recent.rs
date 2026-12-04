@@ -1235,3 +1235,12 @@ fn array_length_set_matches_js() {
         "tests/run/array_length_set.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn uri_functions_match_js() {
+    compare_with_js(
+        "tests/run/uri_functions.ts",
+        "tests/run/uri_functions.cases.json",
+    );
+}

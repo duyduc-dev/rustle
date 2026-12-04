@@ -87,6 +87,11 @@ impl Generator {
                 self.need(Need::Array);
                 format!("Array::range({})", self.whole(length))
             }
+            (EncodeUriComponent | DecodeUriComponent | EncodeUri | DecodeUri, [text]) => {
+                self.need(Need::JsRuntime);
+                let name = func.name();
+                format!("__js::uri_function(\"{name}\", &{})", self.borrowed(text))
+            }
             (FromCharCode, codes) => {
                 self.need(Need::Str);
                 let codes: Vec<String> = codes.iter().map(|code| self.whole(code)).collect();

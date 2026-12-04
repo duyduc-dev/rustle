@@ -277,3 +277,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M188 (`Object.entries(r)` as a value) done. Next from the survey: `a.length = 0`, `encodeURIComponent`/`decodeURIComponent`, the other error classes, `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.
 
 **Update** (2026-12-05): the author said "ok"; M189 (`a.length = n`) done. Next from the survey: `encodeURIComponent`/`decodeURIComponent`, the other error classes, `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.
+
+**Update** (2026-12-05): the author said "ok"; M190 (`encodeURIComponent` and friends) done. Next from the survey: the other error classes (`SyntaxError`, `EvalError`, `URIError`), `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.

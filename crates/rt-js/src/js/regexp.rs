@@ -11,6 +11,7 @@ use wasm_bindgen::{JsCast, JsValue};
 pub struct RegExp(Rc<JsValue>);
 
 /// `target.name(...args)`, through the host.
+#[track_caller]
 pub(super) fn call(target: &JsValue, name: &str, args: &[JsValue]) -> JsValue {
     // `Reflect.get` refuses a text, so its methods come from `String.prototype`.
     let holder = if target.is_string() {

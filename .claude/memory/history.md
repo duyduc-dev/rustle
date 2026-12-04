@@ -176,3 +176,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a survey of 205 built-in calls; M187 (`fround`, `clz32`, `imul`, `MAX_VALUE`, `hasOwn`, `concat`).
 - 2026-12-05: said "ok": M188 (`Object.entries` as a value).
 - 2026-12-05: said "ok": M189 (`a.length = n`).
+- 2026-12-05: said "ok": M190 (URI functions).

@@ -45,6 +45,14 @@ pub fn str_from_js(value: js_sys::JsString) -> Str {
     Str::from_units(units)
 }
 
+/// `encodeURIComponent(text)` and the other three, as the host answers them. The host
+/// throws a `URIError` for a malformed text, which stops the program here.
+#[track_caller]
+pub fn uri_function(name: &str, value: &Str) -> Str {
+    let result = super::regexp::call(&js_sys::global(), name, &[str_to_js(value).into()]);
+    str_from_js(result.unchecked_into())
+}
+
 /// A string given to an exported function. JavaScript may pass something else.
 #[track_caller]
 pub fn argument(value: js_sys::JsString) -> Str {

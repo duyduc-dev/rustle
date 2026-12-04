@@ -47,13 +47,18 @@ impl Checker {
             .map(|(at, arg)| match func {
                 // The text, then the radix.
                 ParseInt | ParseFloat if at == 0 => self.expect(arg, &Type::String),
+                EncodeUriComponent | DecodeUriComponent | EncodeUri | DecodeUri => {
+                    self.expect(arg, &Type::String)
+                }
                 _ => self.expect(arg, &Type::Number),
             })
             .collect();
         let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
         let ty = match func {
             IsNaN | IsFinite | IsInteger | IsSafeInteger => Type::Boolean,
-            FromCharCode => Type::String,
+            FromCharCode | EncodeUriComponent | DecodeUriComponent | EncodeUri | DecodeUri => {
+                Type::String
+            }
             _ => Type::Number,
         };
         Some(number_op(ty, func, args))

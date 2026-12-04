@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M190 `encodeURIComponent`, `decodeURIComponent`, `encodeURI`, `decodeURI` (the host's own; a malformed text stops) | done |
 | M189 `a.length = n` cuts an array short (`a.length = 0` empties it); a larger `n` stops | done |
 | M188 `Object.entries(r)` as a value: a list of `[key, value]` tuples | done |
 | M187 `Math.fround`/`clz32`/`imul`, `Number.MAX_VALUE`/`MIN_VALUE`, `Object.hasOwn(r, k)`, `r.hasOwnProperty(k)`, `s.concat(...)` | done |

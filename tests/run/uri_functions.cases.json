@@ -1,0 +1,1 @@
+{"calls":{"encoded":[["a b&c=d/é?"],[""],["日本語 😀"],["-_.!~*'()"]],"decoded":[["a%20b%26c%3Dd%2F%C3%A9"],[""],["%E6%97%A5"],["plain"]],"wholeUri":[["http://x.y/a b?q=é#h"],[""]],"query":[["a b","é&"]]},"stops":{"decoded":[["%"],["%E0%A4%A"],["%FF"]],"encoded":[["\ud800"]]},"transpile":true}

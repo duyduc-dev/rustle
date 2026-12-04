@@ -1556,6 +1556,12 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## `encodeURIComponent` and the other URI functions
+
+`encodeURIComponent`, `decodeURIComponent`, `encodeURI` and `decodeURI` take a text and give a text, answered by the
+browser's own functions. A text they reject (a lone `%`, a lone surrogate) stops the program with
+`URIError: URI malformed`, where JavaScript throws that error.
+
 ## `a.length = n`
 
 `a.length = 0` empties an array and `a.length = n` cuts it to `n` items, for every handle to it. Making an array

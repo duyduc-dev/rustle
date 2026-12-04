@@ -691,3 +691,8 @@ fn object_entries() {
 fn array_length_set() {
     check("tests/run/array_length_set.ts");
 }
+
+#[test]
+fn uri_functions() {
+    check("tests/run/uri_functions.ts");
+}
