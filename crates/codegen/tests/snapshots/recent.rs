@@ -721,3 +721,8 @@ fn array_views() {
 fn or_assign() {
     check("tests/run/or_assign.ts");
 }
+
+#[test]
+fn const_object() {
+    check("tests/run/const_object.ts");
+}

@@ -14,6 +14,18 @@ impl Checker {
         pos: Pos,
         properties: &[Property],
     ) -> Option<typed::Expr> {
+        self.shaped_literal(pos, properties, false)
+    }
+
+    /// The same, for `{ ... } as const` when `frozen`: the fields are `readonly`,
+    /// and each value keeps the literal type it has (`"fast"`, a list that cannot
+    /// change, an object that cannot change).
+    pub(crate) fn shaped_literal(
+        &mut self,
+        pos: Pos,
+        properties: &[Property],
+        frozen: bool,
+    ) -> Option<typed::Expr> {
         let unknown = |this: &mut Checker, pos: Pos| {
             this.fail_with_help(
                 pos,
@@ -31,7 +43,12 @@ impl Checker {
         let mut fields: Vec<Field> = Vec::new();
         let mut failed = false;
         for property in properties {
-            let Some(value) = self.value(&property.value, None) else {
+            let value = if frozen {
+                self.as_const(&property.value, None)
+            } else {
+                self.value(&property.value, None)
+            };
+            let Some(value) = value else {
                 failed = true;
                 continue;
             };
@@ -45,7 +62,7 @@ impl Checker {
                 name: property.name.clone(),
                 ty: value.ty,
                 pos: property.pos,
-                readonly: false,
+                readonly: frozen,
                 private: false,
                 initializer: None,
             });
@@ -61,7 +78,10 @@ impl Checker {
     fn shape_of(&mut self, pos: Pos, fields: Vec<Field>) -> String {
         let key = fields
             .iter()
-            .map(|field| format!("{}:{}", field.name, self.shape_text(&field.ty)))
+            .map(|field| {
+                let readonly = if field.readonly { "readonly " } else { "" };
+                format!("{readonly}{}:{}", field.name, self.shape_text(&field.ty))
+            })
             .collect::<Vec<_>>()
             .join("; ");
         if let Some(name) = self.literal_shapes.get(&key) {
@@ -71,7 +91,10 @@ impl Checker {
         self.literal_shapes.insert(key.clone(), name.clone());
         let shown = fields
             .iter()
-            .map(|field| format!("{}: {}", field.name, self.shape_text(&field.ty)))
+            .map(|field| {
+                let readonly = if field.readonly { "readonly " } else { "" };
+                format!("{readonly}{}: {}", field.name, self.shape_text(&field.ty))
+            })
             .collect::<Vec<_>>()
             .join("; ");
         self.shapes_written

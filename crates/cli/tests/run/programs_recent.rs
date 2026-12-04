@@ -1286,3 +1286,12 @@ fn array_views_match_js() {
 fn or_assign_matches_js() {
     compare_with_js("tests/run/or_assign.ts", "tests/run/or_assign.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn const_object_matches_js() {
+    compare_with_js(
+        "tests/run/const_object.ts",
+        "tests/run/const_object.cases.json",
+    );
+}

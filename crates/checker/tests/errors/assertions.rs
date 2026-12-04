@@ -31,8 +31,21 @@ fn an_assertion_cannot_say_just_anything() {
         ),
         ("const x: number = p!;", "expected `number`, found `P`"),
         (
-            "const x = { a: 1 } as const;",
-            "`as const` is only supported on a text, a number, a boolean or a list written out",
+            "const x = f as const;",
+            "`as const` is only supported on a text, a number, a boolean, a list or an object written out",
+        ),
+        ("const x = { a: 1 } as const; x.a = 2;", "`a` is readonly"),
+        (
+            "const x = { a: [1] } as const; x.a.push(2);",
+            "`push` changes the array, which a `readonly number[]` does not allow",
+        ),
+        (
+            "const x = { a: { b: 1 } } as const; x.a.b = 2;",
+            "`b` is readonly",
+        ),
+        (
+            "const x = { a: \"t\" } as const; const y: \"u\" = x.a;",
+            "expected `\"u\"`, found `\"t\"`",
         ),
         (
             "const x = [i] as const; x.push(2);",

@@ -183,3 +183,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M194 (array `keys`/`values`/`entries` as values).
 - 2026-12-05: said "ok": M195 (`lastIndex` write).
 - 2026-12-05: said "ok": a tenth probe; M196 (`||=` with a list on the right).
+- 2026-12-05: said "ok": M197 (`as const` on objects).

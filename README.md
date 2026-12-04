@@ -1990,9 +1990,10 @@ no `<input>`. JavaScript would carry on until something used it, if anything did
 | `"on" as const` | the text stays `"on"` |
 | `value satisfies T` | the value is checked against `T`: an object or list written out takes the type `T`; any other value keeps its own type (a `number` that satisfies `number \| string` is still a `number`) |
 | `[2, 3, 5] as const` | a `readonly` list (and the lists inside it): reading, `for ... of`, `map`, `join` and so on work; `push` and `a[0] = 1` are errors, as in TS |
+| `{ mode: "fast", n: 3 } as const` | an object whose fields are `readonly`, as are the lists and objects inside it; a text keeps its literal type, so `DEFAULTS.mode` can be passed where `"fast" \| "slow"` is wanted |
 
 Other assertions, such as `as` from a `string` to a `number`, are errors. Not yet: `<T>value`,
-`as const` on objects, and `!` after a `?.` chain. `as const` on a list does not
+`as const` on a value that is not written out (a variable, a call), and `!` after a `?.` chain. `as const` on a list does not
 keep the literal types of its items (`readonly string[]`, where TS has `readonly ["a", "b"]`),
 so `typeof DAYS[number]` is not available either.
 

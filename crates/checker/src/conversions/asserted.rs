@@ -131,9 +131,15 @@ impl Checker {
                 let ty = frozen(&checked.ty);
                 Some(retyped(checked, &ty))
             }
+            // An object written out, where no type says what it is: its fields are
+            // `readonly`, and so are the lists and objects in it.
+            ExprKind::Object(properties) if !matches!(expected, Some(Type::Object(_))) => {
+                self.shaped_literal(value.pos, properties, true)
+            }
+            ExprKind::Object(_) => self.value(value, expected),
             _ => self.fail(
                 value.pos,
-                "`as const` is only supported on a text, a number, a boolean or a list written out",
+                "`as const` is only supported on a text, a number, a boolean, a list or an object written out",
             ),
         }
     }
