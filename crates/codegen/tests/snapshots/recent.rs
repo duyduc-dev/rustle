@@ -501,3 +501,8 @@ fn generic_keys() {
 fn base_accessors() {
     check("tests/run/base_accessors.ts");
 }
+
+#[test]
+fn function_identity() {
+    check("tests/run/function_identity.ts");
+}

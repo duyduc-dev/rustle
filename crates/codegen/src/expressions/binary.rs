@@ -5,7 +5,7 @@ use crate::expressions::{
 };
 use crate::generator::Generator;
 use crate::needs::Need;
-use crate::types::is_object;
+use crate::types::{is_function, is_object};
 use tsrs_checker::typed::{BinaryOp, Expr, Type, UnaryOp};
 
 impl Generator {
@@ -29,7 +29,7 @@ impl Generator {
             return self.bitwise_text(op, left, right);
         }
         let equality = matches!(op, BinaryOp::Equal | BinaryOp::NotEqual);
-        if equality && is_object(&left.ty) {
+        if equality && (is_object(&left.ty) || is_function(&left.ty)) {
             return self.identity_text(op, left, right);
         }
         if op == BinaryOp::Divide && !is_nonzero_literal(left) && !is_nonzero_literal(right) {

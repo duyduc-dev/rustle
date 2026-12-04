@@ -108,6 +108,21 @@ impl Checker {
         if matches!(op, Equal | NotEqual) {
             (left, right) = self.as_wider_object(left, right);
         }
+        // A function written by name is made anew whenever it is used as a value,
+        // so it would never be the same as itself.
+        if matches!(op, Equal | NotEqual)
+            && [&left, &right]
+                .iter()
+                .any(|side| matches!(side.kind, typed::ExprKind::FunctionRef(_)))
+        {
+            let message = "a function declared with `function` cannot be compared: it is not \
+                           one value";
+            return self.fail_with_help(
+                pos,
+                message,
+                "keep it in a variable first: `const f = name;`",
+            );
+        }
         let (a, b) = (left.ty.clone(), right.ty.clone());
 
         let either_nullable = matches!(a, Type::Nullable(..)) || matches!(b, Type::Nullable(..));

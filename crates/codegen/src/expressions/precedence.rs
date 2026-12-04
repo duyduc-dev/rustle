@@ -1,6 +1,6 @@
 //! Where parentheses are needed.
 
-use crate::types::is_object;
+use crate::types::{is_function, is_object};
 use tsrs_checker::typed::{BinaryOp, Expr, ExprKind, Type, UnaryOp};
 
 pub(crate) const COMPARISON: u8 = 3;
@@ -53,7 +53,7 @@ pub(crate) fn precedence(expr: &Expr) -> u8 {
             ..
         } if left.ty == Type::Number => ATOM,
         // Written as a call to `Rc::ptr_eq`, negated for `!==`.
-        ExprKind::Binary { op, left, .. } if is_object(&left.ty) => {
+        ExprKind::Binary { op, left, .. } if is_object(&left.ty) || is_function(&left.ty) => {
             if *op == BinaryOp::NotEqual {
                 UNARY
             } else {

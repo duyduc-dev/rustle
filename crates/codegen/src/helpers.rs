@@ -126,8 +126,8 @@ fn __stack_check() {
 /// `===` between objects that may be null.
 pub(crate) const SAME: &str = "
 /// `a === b`: both null, or the very same object.
-fn __same<T>(a: &Option<Rc<T>>, b: &Option<Rc<T>>) -> bool {
-    a.as_ref().map(Rc::as_ptr) == b.as_ref().map(Rc::as_ptr)
+fn __same<T: ?Sized>(a: &Option<Rc<T>>, b: &Option<Rc<T>>) -> bool {
+    a.as_ref().map(|r| Rc::as_ptr(r) as *const ()) == b.as_ref().map(|r| Rc::as_ptr(r) as *const ())
 }
 ";
 

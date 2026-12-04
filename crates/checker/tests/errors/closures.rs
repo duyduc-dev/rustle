@@ -37,8 +37,8 @@ fn closures_are_checked() {
             "`g` may be `null`",
         ),
         (
-            "if (c.run === c.run) {}",
-            "cannot compare `() => void` with `() => void`",
+            "if (c.run < c.run) {}",
+            "operator `<` needs numbers, found `() => void` and `() => void`",
         ),
         (
             "let s: string = `${double}`;",

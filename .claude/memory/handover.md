@@ -203,3 +203,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; larger programs were tried (LRU, graph, emitter, bank, tokenizer, inventory); M154 (a type parameter as a `Map`/`Set` key) done. Gaps found, next in order: getters/setters in a base class, `===` between functions, `(out[k] ??= []).push(x)` (`??=` as a value), `map.keys().next().value`. Lesson: run `cargo test --no-fail-fast` before pushing.
 
 **Update** (2026-12-05): the author said "ok"; M155 (getters/setters in a base class and as interface properties: `base_interface` in `types/subclass.rs`, `difference` in `checker/objects/implements.rs`, `trait_bodies`) done. Next: `===` between functions, `??=` as a value, `map.keys().next().value`.
+
+**Update** (2026-12-05): the author said "ok"; M156 (`===` between functions) done. Next: `??=` as a value (`(out[k] ??= []).push(x)`), `map.keys().next().value`.

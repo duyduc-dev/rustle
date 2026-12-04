@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Comparing functions
+
+`===` and `!==` between two functions are true only for the very same one, as in JS: a listener is
+removed with `handlers.filter((x) => x !== h)`. A function written with `function name() {}` is made
+anew each time it is used as a value, so it cannot be an operand itself: keep it in a variable
+first (`const f = name;`).
+
 ## Getters and setters through an interface or a base class
 
 A class that others extend may have getters and setters, and an interface property may be given by

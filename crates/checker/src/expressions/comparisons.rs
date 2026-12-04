@@ -195,7 +195,12 @@ impl Checker {
         let numbers = is_numeric(&a) && is_numeric(&b);
         let comparable = matches!(
             a,
-            Type::Boolean | Type::String | Type::Object(_) | Type::Element | Type::Input
+            Type::Boolean
+                | Type::String
+                | Type::Object(_)
+                | Type::Element
+                | Type::Input
+                | Type::Function { .. }
         );
         let (one, other) = (nothing_of(&left.ty), nothing_of(&right.ty));
         if one.is_some() && other.is_some() && one != other {

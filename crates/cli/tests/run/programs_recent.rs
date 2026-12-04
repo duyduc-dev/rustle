@@ -919,3 +919,12 @@ fn base_accessors_matches_js() {
         "tests/run/base_accessors.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn function_identity_matches_js() {
+    compare_with_js(
+        "tests/run/function_identity.ts",
+        "tests/run/function_identity.cases.json",
+    );
+}

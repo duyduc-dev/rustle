@@ -22,7 +22,7 @@ impl Checker {
         let same_object = a == b
             && matches!(
                 a,
-                Type::Object(_) | Type::Element | Type::Input | Type::Date
+                Type::Object(_) | Type::Element | Type::Input | Type::Date | Type::Function { .. }
             );
         let both_numeric = is_numeric(a) && is_numeric(b);
         let needs = match op {

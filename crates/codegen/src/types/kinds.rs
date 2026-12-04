@@ -13,6 +13,15 @@ pub(crate) fn is_copy(ty: &Type) -> bool {
 }
 
 /// An object, or an object that may be null.
+/// A function value, which compares by identity too.
+pub(crate) fn is_function(ty: &Type) -> bool {
+    match ty {
+        Type::Function { .. } => true,
+        Type::Nullable(inner, _) => is_function(inner),
+        _ => false,
+    }
+}
+
 pub(crate) fn is_object(ty: &Type) -> bool {
     match ty {
         Type::Object(_) => true,
