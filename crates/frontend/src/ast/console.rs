@@ -29,6 +29,9 @@ pub enum ConsoleMethod {
     /// `JSON.parse(text)`: what it makes is the type that is wanted where it is
     /// written, so the checker gives the expression that type.
     Parse,
+    /// `structuredClone(value)`: the checker makes it `JSON.parse(JSON.stringify(value))`
+    /// of the type of the value.
+    Clone,
 }
 
 impl ConsoleMethod {
@@ -83,6 +86,7 @@ impl ConsoleMethod {
             Clear => "clear",
             Stringify => "stringify",
             Parse => "parse",
+            Clone => "structuredClone",
         }
     }
 }

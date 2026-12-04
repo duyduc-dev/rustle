@@ -2200,6 +2200,12 @@ The checker, which knows the type of `size`, decides which.
 - As with a method, `this.value` cannot be used in a constructor before every
   field has a value.
 - Not yet: `static` getters and setters.
+- `structuredClone(value)` gives an independent deep copy of anything `JSON.stringify` can write and
+  `JSON.parse` can make (numbers, texts, booleans, `null`, arrays, tuples, `Record`s, interfaces,
+  unions of objects with a `kind`, enums). It is done through text, so it differs from JS in
+  three ways: two references to one object inside the value become two separate copies (JS keeps
+  them one), `NaN` and `Infinity` stop the program (JS keeps them), and a class, `Map`, `Set`,
+  `Date` or `undefined` is an error that says what JSON lacks.
 - `static { ... }` blocks run once, in the order written among the `static` fields, and may
   use the fields above them (`Table.squares.push(...)`) and declare local variables. `this`
   and `return` cannot be used in one, as in TS.

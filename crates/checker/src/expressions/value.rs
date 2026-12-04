@@ -223,6 +223,9 @@ impl Checker {
             ExprKind::Console { method, args } if *method == ast::ConsoleMethod::Parse => {
                 self.json_parse(expr.pos, args, wanted)
             }
+            ExprKind::Console { method, args } if *method == ast::ConsoleMethod::Clone => {
+                self.structured_clone(expr.pos, args)
+            }
             ExprKind::Console { method, .. } => {
                 let name = method.name();
                 self.fail(

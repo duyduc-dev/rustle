@@ -46,6 +46,7 @@ mod records;
 mod regexp;
 mod strings_arrays;
 mod strings_arrays_more;
+mod structured_clone;
 mod text_narrowing;
 mod texts;
 mod throws;

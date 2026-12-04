@@ -70,7 +70,11 @@ impl Checker {
     }
 
     /// A value to print, if the console can show it.
-    fn console_argument_of(&mut self, arg: &ast::Expr, value: typed::Expr) -> Option<typed::Expr> {
+    pub(crate) fn console_argument_of(
+        &mut self,
+        arg: &ast::Expr,
+        value: typed::Expr,
+    ) -> Option<typed::Expr> {
         let Some(kind) = self.unprintable(&value.ty, &mut Vec::new()) else {
             return Some(value);
         };
@@ -91,7 +95,7 @@ impl Checker {
 impl Checker {
     /// What JSON has no text for: `undefined`, which `JSON.stringify` answers with
     /// `undefined`, and functions, which it leaves out.
-    fn check_json(&mut self, pos: Pos, ty: &Type) -> Option<()> {
+    pub(crate) fn check_json(&mut self, pos: Pos, ty: &Type) -> Option<()> {
         if ty.is_undefinable() {
             let message =
                 "`JSON.stringify` of a value that may be `undefined` gives `undefined`, not text";
@@ -116,7 +120,7 @@ fn argument_counts(method: ConsoleMethod) -> (usize, usize) {
         Dir => (1, 1),
         Time | TimeEnd | Count | CountReset => (0, 1),
         Stringify => (1, 2),
-        Parse => (1, 1),
+        Parse | Clone => (1, 1),
         GroupEnd | Clear => (0, 0),
     }
 }

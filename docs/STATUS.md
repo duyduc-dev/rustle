@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M140 `structuredClone(x)` through `JSON.stringify` and `JSON.parse` (`ConsoleMethod::Clone`) | done |
 | M139 `static { ... }` blocks (`StaticStep`, a block among the initializer statements) | done |
 | M138 `for ... in` over an array (indexes as text: `Method::IndexKeys`, `Array::index_keys`) | done |
 | M137 comma operator as a statement and in a `for` update (`SequenceExpression` as a block of effects) | done |

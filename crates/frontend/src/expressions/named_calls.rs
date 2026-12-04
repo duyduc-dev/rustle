@@ -1,6 +1,7 @@
 //! Calls of a name: a declared function or a built-in, `String(x)` and `Boolean(x)`.
 
 use crate::ast::Arrow;
+use crate::ast::ConsoleMethod;
 use crate::ast::Expr;
 use crate::ast::ExprKind;
 use crate::ast::NumberFn;
@@ -35,6 +36,17 @@ impl Lowerer {
             return Ok(ExprKind::NumberOp {
                 func,
                 args: self.arguments(&node.arguments)?,
+            });
+        }
+        if name == "structuredClone" && !own && self.function_named(name).is_none() {
+            let args = self.arguments(&node.arguments)?;
+            if args.len() != 1 {
+                let message = "`structuredClone` takes the value to copy: `structuredClone(value)`";
+                return Err(self.error(callee.span, message));
+            }
+            return Ok(ExprKind::Console {
+                method: ConsoleMethod::Clone,
+                args,
             });
         }
         if let Some(op) = self.timer(name) {

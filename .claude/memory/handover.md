@@ -169,3 +169,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M138 (`for ... in` over an array: `Method::IndexKeys`) done. Next: `structuredClone`, static blocks, `bigint`, call signatures in interfaces.
 
 **Update** (2026-12-04): the author said "ok"; M139 (`static { }` blocks: `lower/statics.rs` `StaticStep`, `lower/initializer.rs`) done. Next: `structuredClone`, `bigint`, call signatures in interfaces.
+
+**Update** (2026-12-04): the author said "ok"; M140 (`structuredClone` as a typed JSON round trip: `ConsoleMethod::Clone`, `checker/expressions/json_parse.rs` `structured_clone`) done. Differences from JS: sharing inside the value is lost, `NaN`/`Infinity` stop. Next: `bigint`, call signatures in interfaces, a real deep copy if needed.

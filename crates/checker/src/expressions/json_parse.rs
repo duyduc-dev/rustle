@@ -33,6 +33,32 @@ impl Checker {
         })
     }
 
+    /// `structuredClone(value)`: as a copy made through text, so it works for
+    /// what `JSON.stringify` can write and `JSON.parse` can make.
+    pub(crate) fn structured_clone(&mut self, pos: Pos, args: &[ast::Expr]) -> Option<typed::Expr> {
+        let [arg] = args else {
+            unreachable!("the frontend checks the count");
+        };
+        let value = self.value(arg, None)?;
+        self.check_json(arg.pos, &value.ty)?;
+        let ty = value.ty.clone();
+        self.json_target(pos, &ty, false, &mut HashSet::new())?;
+        let text = typed::Expr {
+            ty: Type::String,
+            kind: typed::ExprKind::Console {
+                method: ConsoleMethod::Stringify,
+                args: vec![self.console_argument_of(arg, value)?],
+            },
+        };
+        Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::Console {
+                method: ConsoleMethod::Parse,
+                args: vec![text],
+            },
+        })
+    }
+
     /// Can JSON make a value of this type? `field`: it is a property, which may
     /// be left out where it is optional.
     fn json_target(

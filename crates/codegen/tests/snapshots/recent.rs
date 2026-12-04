@@ -411,3 +411,8 @@ fn for_in_array() {
 fn static_blocks() {
     check("tests/run/static_blocks.ts");
 }
+
+#[test]
+fn structured_clone() {
+    check("tests/run/structured_clone.ts");
+}

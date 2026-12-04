@@ -760,3 +760,12 @@ fn static_blocks_match_js() {
         "tests/run/static_blocks.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn structured_clone_matches_js() {
+    compare_with_js(
+        "tests/run/structured_clone.ts",
+        "tests/run/structured_clone.cases.json",
+    );
+}

@@ -22,3 +22,11 @@ fn static_blocks_have_limits() {
         assert_eq!(message(&source), expected, "class: {class}");
     }
 }
+
+#[test]
+fn structured_clone_takes_one_value() {
+    assert_eq!(
+        message("function f(): void { const a = structuredClone(); }"),
+        "`structuredClone` takes the value to copy: `structuredClone(value)`"
+    );
+}
