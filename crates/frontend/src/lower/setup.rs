@@ -53,6 +53,7 @@ impl Lowerer {
             next_id: 0,
             reassigned: HashSet::new(),
             loop_depth: 0,
+            labels: Vec::new(),
             try_bases: Vec::new(),
             switch_depth: 0,
             switch_count: 0,

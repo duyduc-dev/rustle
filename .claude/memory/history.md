@@ -120,3 +120,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-04: after M133, said "note it": the autonomous run is paused until they say continue.
 - 2026-12-04: after "read source code" (an overview of the code, no change), said "ok": M134 (`"a" in x`).
 - 2026-12-04: said "ok": M135 (`keyof`).
+- 2026-12-04: said "ok": M136 (labels).

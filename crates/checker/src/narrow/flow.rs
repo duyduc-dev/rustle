@@ -6,6 +6,7 @@ use crate::narrow::kinds_of;
 use crate::state::Checker;
 use crate::statements::has_break;
 use crate::statements::is_endless;
+use crate::statements::leaves;
 use crate::switch::switch_returns;
 use crate::typed;
 use std::collections::HashSet;
@@ -65,7 +66,9 @@ pub(crate) fn jumps_away(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) 
         | StmtKind::Stop { .. }
         | StmtKind::Throw(_)
         | StmtKind::Break
-        | StmtKind::Continue => true,
+        | StmtKind::Continue
+        | StmtKind::BreakTo(_)
+        | StmtKind::ContinueTo(_) => true,
         StmtKind::Block(body) => jumps_away(exhaustive, body),
         StmtKind::Try { body, catch } => {
             jumps_away(exhaustive, body) && jumps_away(exhaustive, &catch.body)
@@ -79,8 +82,11 @@ pub(crate) fn jumps_away(exhaustive: &HashSet<usize>, statements: &[ast::Stmt]) 
             ..
         } => jumps_away(exhaustive, then_body) && jumps_away(exhaustive, else_body),
         StmtKind::Loop {
-            condition, body, ..
-        } => is_endless(condition.as_ref()) && !has_break(body),
+            condition,
+            body,
+            label,
+            ..
+        } => is_endless(condition.as_ref()) && !leaves(body, label.as_deref()),
         // A `break` here only leaves the `switch`.
         StmtKind::Switch { id, cases, .. } => {
             switch_returns(exhaustive, *id, cases)

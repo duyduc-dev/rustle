@@ -391,3 +391,8 @@ fn in_narrowing() {
 fn keyof() {
     check("tests/run/keyof.ts");
 }
+
+#[test]
+fn labels() {
+    check("tests/run/labels.ts");
+}

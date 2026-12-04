@@ -502,9 +502,15 @@ fn add() -> i32 {
 | `a >>> b` | `__ushr(a, b)` | gives a `number`, which can exceed an `i32` |
 | a `number` beside any of them | `__int32(x)` | the fraction is dropped and the rest wraps around |
 | `do ... while` | `loop`, or `while __first \|\| c` | the second form when the body has a `continue` |
+| `outer: for (...)`, `break outer;`, `continue outer;` | `'loop1: for ...`, `break 'loop1;`, `continue 'loop1;` | for a loop with an update, `continue outer` leaves the block that holds the body (`break 'body1;`) so that the update still runs |
 | `a &= b`, `<<=` and so on, `a \|\|= b`, `a &&= b` | `a = a & b` | variables and their fields only |
 | `a ??= b` | `if a.is_none() { a = ... }` | variables and their fields only |
 
+- A label names a loop only (`for`, `while`, `do ... while`, `for ... of`, `for ... in`), as in
+  `outer: for (...)`; `break outer` and `continue outer` may be written from loops inside it and
+  from a `switch` inside it. Not supported: a label on a block, the same label twice around each
+  other, a jump to a label from inside a function written in the loop, and (as for any
+  `break`) a jump that leaves a `try` body.
 - `x | 0` turns a `number` into an `i32` the way JavaScript does: it wraps around
   and never stops, unlike `toI32(x)`.
 - In a `do ... while`, a check made before the loop or by its condition does not

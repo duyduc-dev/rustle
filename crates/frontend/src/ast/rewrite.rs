@@ -195,6 +195,7 @@ impl Rewrite<'_> {
                 condition,
                 update,
                 body,
+                ..
             } => {
                 self.stmts(init);
                 if let Some(condition) = condition {
@@ -211,6 +212,7 @@ impl Rewrite<'_> {
                 second,
                 iterable,
                 body,
+                ..
             } => {
                 (self.binding)(*id, name);
                 if let Some((id, name)) = second {
@@ -226,7 +228,10 @@ impl Rewrite<'_> {
                     self.stmts(&mut case.body);
                 }
             }
-            StmtKind::Break | StmtKind::Continue => {}
+            StmtKind::Break
+            | StmtKind::Continue
+            | StmtKind::BreakTo(_)
+            | StmtKind::ContinueTo(_) => {}
             StmtKind::Return(value) => {
                 if let Some(value) = value {
                     self.expr(value);

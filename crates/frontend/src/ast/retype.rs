@@ -299,6 +299,7 @@ impl Retype<'_> {
                 condition,
                 update,
                 body,
+                ..
             } => {
                 self.stmts(init);
                 if let Some(condition) = condition {
@@ -320,7 +321,10 @@ impl Retype<'_> {
                     self.stmts(&mut case.body);
                 }
             }
-            StmtKind::Break | StmtKind::Continue => {}
+            StmtKind::Break
+            | StmtKind::Continue
+            | StmtKind::BreakTo(_)
+            | StmtKind::ContinueTo(_) => {}
             StmtKind::Return(value) => {
                 if let Some(value) = value {
                     self.expr(value);

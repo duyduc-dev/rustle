@@ -1,14 +1,25 @@
 //! `while` and `for` loops.
 
 use crate::generator::Generator;
-use crate::generator::LoopLabels;
+use crate::generator::{LoopLabels, NamedLoop};
 use crate::names::rust_name;
 use crate::statements::Jump;
 use crate::statements::contains_jump;
 use crate::statements::continues_in_switch;
+use crate::statements::jumps_to;
 use crate::walk::body_shadows;
 use crate::walk::declares;
 use tsrs_checker::typed::{Expr, ExprKind, Stmt};
+
+/// What is written before the body of a loop.
+pub(crate) struct LoopHeader<'a> {
+    pub(crate) rebind: &'a [String],
+    pub(crate) init: &'a [Stmt],
+    pub(crate) condition: Option<&'a Expr>,
+    pub(crate) update: Option<&'a Stmt>,
+    /// `name: for (...)`
+    pub(crate) label: Option<&'a str>,
+}
 
 impl Generator {
     /// Rust has no `for (init; condition; update)`, so it becomes:
@@ -22,15 +33,14 @@ impl Generator {
     ///     }
     /// }
     /// ```
-    pub(crate) fn loop_statement(
-        &mut self,
-        line: usize,
-        rebind: &[String],
-        init: &[Stmt],
-        condition: Option<&Expr>,
-        update: Option<&Stmt>,
-        body: &[Stmt],
-    ) {
+    pub(crate) fn loop_statement(&mut self, line: usize, header: LoopHeader, body: &[Stmt]) {
+        let LoopHeader {
+            rebind,
+            init,
+            condition,
+            update,
+            label,
+        } = header;
         // The outer braces keep the loop variable scoped to the loop.
         if !init.is_empty() {
             self.line("{");
@@ -42,12 +52,16 @@ impl Generator {
 
         // A plain `continue` would skip what is written after the body.
         let has_tail = update.is_some() || !rebind.is_empty();
-        let labeled_body = has_tail && contains_jump(body, Jump::Continue);
+        // `break label` and `continue label` from this loop's body, even from deeper.
+        let named_break = label.is_some_and(|l| jumps_to(body, l, Jump::Break));
+        let named_continue = label.is_some_and(|l| jumps_to(body, l, Jump::Continue));
+        let labeled_body = has_tail && (contains_jump(body, Jump::Continue) || named_continue);
         // Inside a labeled block, Rust requires `break` to name its target.
         let breaks_by_name = labeled_body && contains_jump(body, Jump::Break);
         // And so does `continue`, which a `switch` may put inside such a block.
         let continues_by_name = !labeled_body && continues_in_switch(body);
-        let labeled_loop = breaks_by_name || continues_by_name;
+        let labeled_loop =
+            breaks_by_name || continues_by_name || named_break || (named_continue && !labeled_body);
         self.loop_count += 1;
         let loop_label = format!("'loop{}", self.loop_count);
         let body_label = format!("'body{}", self.loop_count);
@@ -76,6 +90,17 @@ impl Generator {
         } else {
             continues_by_name.then(|| format!("continue {loop_label};"))
         };
+        if let Some(label) = label {
+            self.named.push(NamedLoop {
+                label: label.to_string(),
+                break_to: format!("break {loop_label};"),
+                continue_to: if labeled_body {
+                    format!("break {body_label};")
+                } else {
+                    format!("continue {loop_label};")
+                },
+            });
+        }
         self.loops.push(LoopLabels {
             on_break: breaks_by_name.then_some(loop_label),
             on_continue,
@@ -110,6 +135,9 @@ impl Generator {
 
         self.depth -= 1;
         self.loops.pop();
+        if label.is_some() {
+            self.named.pop();
+        }
         self.line("}");
 
         if !init.is_empty() {

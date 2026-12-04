@@ -57,6 +57,7 @@ impl Checker {
             second,
             iterable,
             body: checked_body,
+            label: None,
         })
     }
 
@@ -125,6 +126,7 @@ impl Checker {
             second: None,
             iterable: pairs,
             body: taken,
+            label: None,
         })
     }
 }

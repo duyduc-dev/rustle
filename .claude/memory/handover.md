@@ -161,3 +161,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok" after the pause; M134 (`"a" in x` and unions of objects with no `kind`: `checker/expressions/comparisons.rs` `union_in`, `narrow/kind_facts.rs` `in_facts`, `objects/literal.rs` `untagged_member`, `frontend/types/unions.rs`) done. Next: `keyof`, labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.
 
 **Update** (2026-12-04): the author said "ok"; M135 (`keyof T`: `frontend/src/types/keys.rs`, names recorded in `register_type`) done. Open: `keyof` of derived/generic types, `T[keyof T]`, `keyof typeof x`. Next: labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.
+
+**Update** (2026-12-04): the author said "ok"; M136 (labels: `label` field on `Loop`/`ForOf` in `ast` and `typed`, `BreakTo`/`ContinueTo`, `Generator::named`, `checker/statements/returns.rs` `leaves`) done. Next: the comma operator, `structuredClone`, static blocks, `for ... in` over arrays, `bigint`, call signatures in interfaces.

@@ -19,6 +19,14 @@ pub(crate) struct LoopLabels {
     pub(crate) on_continue: Option<String>,
 }
 
+/// How to leave, or go on with, a loop that has a label in the source.
+#[derive(Clone)]
+pub(crate) struct NamedLoop {
+    pub(crate) label: String,
+    pub(crate) break_to: String,
+    pub(crate) continue_to: String,
+}
+
 pub(crate) struct Generator {
     pub(crate) files: Files,
     /// The functions that some file imports under another name.
@@ -31,6 +39,8 @@ pub(crate) struct Generator {
     pub(crate) last_comment_line: usize,
     /// Innermost loop last.
     pub(crate) loops: Vec<LoopLabels>,
+    /// The loops around with a label in the source, innermost last.
+    pub(crate) named: Vec<NamedLoop>,
     pub(crate) loop_count: usize,
     /// How many items of arrays have been lent, which names the next one.
     pub(crate) lent_count: usize,

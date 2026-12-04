@@ -119,6 +119,8 @@ pub enum StmtKind {
         condition: Option<Expr>,
         update: Option<Box<Stmt>>,
         body: Vec<Stmt>,
+        /// `name: for (...)`
+        label: Option<String>,
     },
     /// `for (const name of iterable)`
     ForOf {
@@ -130,6 +132,7 @@ pub enum StmtKind {
         shared: bool,
         iterable: Expr,
         body: Vec<Stmt>,
+        label: Option<String>,
     },
     Block(Vec<Stmt>),
     /// `switch (subject.kind)`
@@ -142,6 +145,9 @@ pub enum StmtKind {
     },
     Break,
     Continue,
+    /// `break name;` and `continue name;`, aimed at the loop with that label.
+    BreakTo(String),
+    ContinueTo(String),
     Return(Option<Expr>),
     /// An error that the program makes and that stops it.
     Stop {

@@ -22,6 +22,7 @@ impl Generator {
             depth: 0,
             last_comment_line: 0,
             loops: Vec::new(),
+            named: Vec::new(),
             loop_count: 0,
             lent_count: 0,
             needs: HashSet::new(),

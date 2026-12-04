@@ -39,6 +39,7 @@ impl Lowerer {
                 condition: None,
                 update: None,
                 body: vec![block, stop],
+                label: None,
             });
         }
         let id = self.next_id;
@@ -81,6 +82,7 @@ impl Lowerer {
                 condition: Some(condition),
                 update: None,
                 body,
+                label: None,
             },
         };
         Ok(StmtKind::Block(vec![declare, repeat]))
@@ -103,7 +105,7 @@ fn clear(id: BindingId, pos: Pos, value: Expr) -> Stmt {
 /// Does a `continue` in these statements belong to the loop around them?
 fn continues(statements: &[Stmt]) -> bool {
     statements.iter().any(|statement| match &statement.kind {
-        StmtKind::Continue => true,
+        StmtKind::Continue | StmtKind::ContinueTo(_) => true,
         StmtKind::If {
             then_body,
             else_body,
@@ -112,7 +114,29 @@ fn continues(statements: &[Stmt]) -> bool {
         StmtKind::Block(body) => continues(body),
         StmtKind::Try { catch, .. } => continues(&catch.body),
         StmtKind::Switch { cases, .. } => cases.iter().any(|case| continues(&case.body)),
-        // An inner loop has its own.
+        // An inner loop has its own, but may go on with this one by its label.
+        StmtKind::Loop { body, .. } | StmtKind::ForOf { body, .. } => labeled_continue(body),
+        _ => false,
+    })
+}
+
+/// Is there a `continue label` anywhere in these statements?
+fn labeled_continue(statements: &[Stmt]) -> bool {
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::ContinueTo(_) => true,
+        StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        } => labeled_continue(then_body) || else_body.as_deref().is_some_and(labeled_continue),
+        StmtKind::Block(body) | StmtKind::Loop { body, .. } | StmtKind::ForOf { body, .. } => {
+            labeled_continue(body)
+        }
+        StmtKind::Try { body, catch } => labeled_continue(body) || labeled_continue(&catch.body),
+        StmtKind::Finally { body, finalizer } => {
+            labeled_continue(body) || labeled_continue(finalizer)
+        }
+        StmtKind::Switch { cases, .. } => cases.iter().any(|case| labeled_continue(&case.body)),
         _ => false,
     })
 }

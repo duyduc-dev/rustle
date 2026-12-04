@@ -69,6 +69,7 @@ impl Lowerer {
             condition,
             update,
             body,
+            label: None,
         })
     }
 
@@ -175,6 +176,7 @@ impl Lowerer {
             second,
             iterable,
             body,
+            label: None,
         })
     }
 

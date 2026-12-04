@@ -106,7 +106,11 @@ pub(crate) fn expressions<'a>(statements: &'a [Stmt], found: &mut Vec<&'a Expr>)
                 divides |= expressions(body, found);
                 divides |= expressions(finalizer, found);
             }
-            StmtKind::StepCounter { .. } | StmtKind::Break | StmtKind::Continue => {}
+            StmtKind::StepCounter { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
+            | StmtKind::BreakTo(_)
+            | StmtKind::ContinueTo(_) => {}
         }
     }
     divides

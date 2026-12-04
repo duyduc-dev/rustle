@@ -730,3 +730,9 @@ fn in_narrowing_matches_js() {
 fn keyof_matches_js() {
     compare_with_js("tests/run/keyof.ts", "tests/run/keyof.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn labels_match_js() {
+    compare_with_js("tests/run/labels.ts", "tests/run/labels.cases.json");
+}

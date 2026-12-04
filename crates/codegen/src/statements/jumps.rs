@@ -53,3 +53,35 @@ pub(crate) fn continues_in_switch(body: &[Stmt]) -> bool {
         _ => false,
     })
 }
+
+/// Is there a `break label` or `continue label` for this loop anywhere in `body`,
+/// however deep?
+pub(crate) fn jumps_to(body: &[Stmt], label: &str, jump: Jump) -> bool {
+    body.iter().any(|statement| match &statement.kind {
+        StmtKind::BreakTo(found) => jump == Jump::Break && found == label,
+        StmtKind::ContinueTo(found) => jump == Jump::Continue && found == label,
+        StmtKind::Block(body) | StmtKind::Loop { body, .. } | StmtKind::ForOf { body, .. } => {
+            jumps_to(body, label, jump)
+        }
+        StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        } => {
+            jumps_to(then_body, label, jump)
+                || else_body
+                    .as_deref()
+                    .is_some_and(|body| jumps_to(body, label, jump))
+        }
+        StmtKind::Try { body, handler, .. } => {
+            jumps_to(body, label, jump) || jumps_to(handler, label, jump)
+        }
+        StmtKind::Finally { body, finalizer } => {
+            jumps_to(body, label, jump) || jumps_to(finalizer, label, jump)
+        }
+        StmtKind::Switch { cases, .. } => {
+            cases.iter().any(|case| jumps_to(&case.body, label, jump))
+        }
+        _ => false,
+    })
+}

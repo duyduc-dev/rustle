@@ -9,6 +9,7 @@ mod enums;
 mod error_classes;
 mod globals;
 mod keyof;
+mod labels;
 mod modules;
 mod names;
 mod object_assign;

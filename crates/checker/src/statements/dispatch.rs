@@ -52,7 +52,11 @@ impl Checker {
                 second,
                 iterable,
                 body,
-            } => self.for_of(*id, name, second.as_ref(), iterable, body)?,
+                label,
+            } => labeled(
+                self.for_of(*id, name, second.as_ref(), iterable, body)?,
+                label,
+            ),
             StmtKind::Call(call) => typed::StmtKind::Call(self.call_statement(call)?),
             StmtKind::If {
                 condition,
@@ -64,7 +68,11 @@ impl Checker {
                 condition,
                 update,
                 body,
-            } => self.loop_statement(init, condition.as_ref(), update.as_deref(), body)?,
+                label,
+            } => labeled(
+                self.loop_statement(init, condition.as_ref(), update.as_deref(), body)?,
+                label,
+            ),
             StmtKind::Block(body) => typed::StmtKind::Block(self.block(body)),
             StmtKind::Switch {
                 id,
@@ -80,6 +88,8 @@ impl Checker {
             }
             StmtKind::Break => typed::StmtKind::Break,
             StmtKind::Continue => typed::StmtKind::Continue,
+            StmtKind::BreakTo(label) => typed::StmtKind::BreakTo(label.clone()),
+            StmtKind::ContinueTo(label) => typed::StmtKind::ContinueTo(label.clone()),
             StmtKind::Return(_) if self.constructor.is_some() => {
                 return self.fail(pos, "`return` is not supported in a constructor");
             }
@@ -99,4 +109,24 @@ impl Checker {
             kind,
         })
     }
+}
+
+/// Puts the label of the source on the loop that was made, or that ends the block
+/// that was made.
+fn labeled(mut kind: typed::StmtKind, name: &Option<String>) -> typed::StmtKind {
+    fn put(kind: &mut typed::StmtKind, name: &Option<String>) {
+        match kind {
+            typed::StmtKind::Loop { label, .. } | typed::StmtKind::ForOf { label, .. } => {
+                label.clone_from(name);
+            }
+            typed::StmtKind::Block(body) => {
+                if let Some(last) = body.last_mut() {
+                    put(&mut last.kind, name);
+                }
+            }
+            _ => {}
+        }
+    }
+    put(&mut kind, name);
+    kind
 }

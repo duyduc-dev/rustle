@@ -1,8 +1,10 @@
 //! `for ... of`.
 
-use crate::generator::{Generator, LoopLabels};
+use crate::generator::{Generator, LoopLabels, NamedLoop};
 use crate::names::rust_name;
+use crate::statements::Jump;
 use crate::statements::continues_in_switch;
+use crate::statements::jumps_to;
 use tsrs_checker::typed::{Expr, LoopVariable, Stmt, Type};
 
 impl Generator {
@@ -12,14 +14,18 @@ impl Generator {
         second: Option<&LoopVariable>,
         iterable: &Expr,
         body: &[Stmt],
+        named: Option<&str>,
     ) {
         let iterable_type = iterable.ty.clone();
         let iterable = self.borrowed(iterable);
         // Inside a `switch`, `continue` may have to name this loop.
-        let label = continues_in_switch(body).then(|| {
+        let named_jump = named
+            .is_some_and(|l| jumps_to(body, l, Jump::Break) || jumps_to(body, l, Jump::Continue));
+        let label = (continues_in_switch(body) || named_jump).then(|| {
             self.loop_count += 1;
             format!("'loop{}", self.loop_count)
         });
+        let label_made = label.is_some();
         let before = label
             .as_ref()
             .map_or(String::new(), |label| format!("{label}: "));
@@ -42,6 +48,13 @@ impl Generator {
             None => (pattern(first), "iter"),
         };
         self.line(&format!("{before}for {pattern} in {iterable}.{walk}() {{"));
+        if let (Some(name), Some(label)) = (named, &label) {
+            self.named.push(NamedLoop {
+                label: name.to_string(),
+                break_to: format!("break {label};"),
+                continue_to: format!("continue {label};"),
+            });
+        }
         // Otherwise `break` and `continue` mean the same as in the source.
         self.loops.push(LoopLabels {
             on_break: None,
@@ -62,6 +75,9 @@ impl Generator {
         }
         self.block(body);
         self.loops.pop();
+        if named.is_some() && label_made {
+            self.named.pop();
+        }
         self.line("}");
     }
 

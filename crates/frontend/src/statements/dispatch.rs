@@ -54,6 +54,7 @@ impl Lowerer {
                 condition: Some(self.expression(&node.test)?),
                 update: None,
                 body: self.loop_body(&node.body)?,
+                label: None,
             },
             Statement::DoWhileStatement(node) => self.do_while(node, pos)?,
             Statement::SwitchStatement(node) => self.switch(node)?,
@@ -61,13 +62,14 @@ impl Lowerer {
             Statement::ForOfStatement(node) => self.for_of(node)?,
             Statement::ForInStatement(node) => self.for_in(node)?,
             Statement::BreakStatement(node) => {
-                self.check_jump(span, "break", node.label.is_some())?;
-                StmtKind::Break
+                let label = self.check_jump(span, "break", node.label.as_ref())?;
+                label.map_or(StmtKind::Break, StmtKind::BreakTo)
             }
             Statement::ContinueStatement(node) => {
-                self.check_jump(span, "continue", node.label.is_some())?;
-                StmtKind::Continue
+                let label = self.check_jump(span, "continue", node.label.as_ref())?;
+                label.map_or(StmtKind::Continue, StmtKind::ContinueTo)
             }
+            Statement::LabeledStatement(node) => return self.labeled(node, out),
             Statement::ReturnStatement(node) => StmtKind::Return(match &node.argument {
                 Some(argument) => Some(self.expression(argument)?),
                 None => None,
@@ -76,7 +78,6 @@ impl Lowerer {
             Statement::TryStatement(node) => self.try_statement(node)?,
             other => {
                 let message = match other {
-                    Statement::LabeledStatement(_) => "labels are not supported",
                     Statement::FunctionDeclaration(_) => "nested functions are not supported yet",
                     Statement::ClassDeclaration(_) => "classes are not supported yet",
                     _ => "this statement is not supported",
@@ -114,25 +115,94 @@ impl Lowerer {
         Ok(out)
     }
 
-    pub(crate) fn check_jump(&self, span: Span, keyword: &str, labeled: bool) -> Lowered<()> {
-        if labeled {
-            return Err(self.error(span, "labels are not supported"));
-        }
+    /// `break` or `continue`, with the label it names. A jump to a label has to find
+    /// a loop of that name around it, in this function.
+    pub(crate) fn check_jump(
+        &self,
+        span: Span,
+        keyword: &str,
+        label: Option<&js::LabelIdentifier>,
+    ) -> Lowered<Option<String>> {
         // `break` also leaves a `switch`.
         let leaves_switch = keyword == "break" && self.switch_depth > 0;
-        if self.loop_depth == 0 && !leaves_switch {
-            return Err(self.error(span, format!("`{keyword}` is only allowed inside a loop")));
+        let mut named = None;
+        match label {
+            Some(label) => {
+                let wanted = label.name.as_str();
+                let Some(&(_, depth)) = self.labels.iter().rev().find(|(name, _)| name == wanted)
+                else {
+                    let message = format!("there is no loop labeled `{wanted}` here");
+                    return Err(self.error(span, message));
+                };
+                named = Some((wanted.to_string(), depth));
+            }
+            None if self.loop_depth == 0 && !leaves_switch => {
+                return Err(self.error(span, format!("`{keyword}` is only allowed inside a loop")));
+            }
+            None => {}
         }
         // A `try` body is a block in Rust, and a jump cannot leave it.
         if let Some(&(loops, switches)) = self.try_bases.last() {
-            let inside =
-                self.loop_depth > loops || (keyword == "break" && self.switch_depth > switches);
+            let inside = match &named {
+                // The loop it names began inside the `try`.
+                Some((_, depth)) => *depth >= loops,
+                None => {
+                    self.loop_depth > loops || (keyword == "break" && self.switch_depth > switches)
+                }
+            };
             if !inside {
                 let message = format!("`{keyword}` cannot leave a `try` body yet");
                 let help = "set a flag in the `try` body and act on it after the statement";
                 return Err(self.error(span, message).with_help(help));
             }
         }
+        Ok(named.map(|(name, _)| name))
+    }
+
+    /// `name: for (...) { ... }`
+    fn labeled(&mut self, node: &js::LabeledStatement, out: &mut Vec<Stmt>) -> Lowered<()> {
+        let name = node.label.name.as_str();
+        let is_loop = matches!(
+            &node.body,
+            Statement::ForStatement(_)
+                | Statement::WhileStatement(_)
+                | Statement::DoWhileStatement(_)
+                | Statement::ForOfStatement(_)
+                | Statement::ForInStatement(_)
+        );
+        if !is_loop {
+            let message = format!("only a loop can have a label: write `{name}: for (...)`");
+            return Err(self.error(node.span, message));
+        }
+        if self.labels.iter().any(|(taken, _)| taken == name) {
+            let message = format!("the label `{name}` is already used by a loop around this one");
+            return Err(self.error(node.span, message));
+        }
+        self.labels.push((name.to_string(), self.loop_depth));
+        let before = out.len();
+        let lowered = self.statement(&node.body, out);
+        self.labels.pop();
+        lowered?;
+        match out.get_mut(before..).and_then(|made| made.last_mut()) {
+            Some(statement) => name_loop(statement, name),
+            None => unreachable!("a loop was lowered"),
+        }
         Ok(())
+    }
+}
+
+/// Puts the label on the loop that `statement` is, or ends with (a `do ... while`
+/// is a block that declares its flag, then loops).
+fn name_loop(statement: &mut Stmt, name: &str) {
+    match &mut statement.kind {
+        StmtKind::Loop { label, .. } | StmtKind::ForOf { label, .. } => {
+            *label = Some(name.to_string());
+        }
+        StmtKind::Block(body) => {
+            if let Some(last) = body.last_mut() {
+                name_loop(last, name);
+            }
+        }
+        _ => {}
     }
 }

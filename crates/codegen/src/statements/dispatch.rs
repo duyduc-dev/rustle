@@ -3,6 +3,8 @@
 use crate::generator::Generator;
 use crate::names::global_name;
 use crate::names::rust_name;
+use crate::statements::Jump;
+use crate::statements::LoopHeader;
 use tsrs_checker::typed::{LoopVariable, Stmt, StmtKind};
 
 impl Generator {
@@ -67,6 +69,7 @@ impl Generator {
                 shared,
                 iterable,
                 body,
+                label,
             } => {
                 let first = LoopVariable {
                     name: name.clone(),
@@ -74,7 +77,7 @@ impl Generator {
                     shared: *shared,
                 };
                 let once = self.read_once(statement);
-                self.for_of(&first, second.as_ref(), iterable, body);
+                self.for_of(&first, second.as_ref(), iterable, body, label.as_deref());
                 self.end_once(once);
             }
             StmtKind::Call(call) => self.call_statement(call),
@@ -89,16 +92,17 @@ impl Generator {
                 condition,
                 update,
                 body,
+                label,
             } => {
                 let once = self.read_once(statement);
-                self.loop_statement(
-                    statement.line,
+                let header = LoopHeader {
                     rebind,
                     init,
-                    condition.as_ref(),
-                    update.as_deref(),
-                    body,
-                );
+                    condition: condition.as_ref(),
+                    update: update.as_deref(),
+                    label: label.as_deref(),
+                };
+                self.loop_statement(statement.line, header, body);
                 self.end_once(once);
             }
             StmtKind::Block(body) => {
@@ -113,6 +117,8 @@ impl Generator {
             } => self.switch(subject, cases, *exhaustive),
             StmtKind::Break => self.break_statement(),
             StmtKind::Continue => self.continue_statement(),
+            StmtKind::BreakTo(label) => self.jump_to(label, Jump::Break),
+            StmtKind::ContinueTo(label) => self.jump_to(label, Jump::Continue),
             StmtKind::Return(value) => self.return_statement(value.as_ref()),
             StmtKind::Stop { error, message } => self.throw_statement(error, message),
             StmtKind::Throw(error) => self.throw_error(error),

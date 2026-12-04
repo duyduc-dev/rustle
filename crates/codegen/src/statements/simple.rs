@@ -2,6 +2,7 @@
 
 use crate::generator::Generator;
 use crate::needs::Need;
+use crate::statements::Jump;
 use tsrs_checker::typed::{Expr, ExprKind};
 
 impl Generator {
@@ -37,6 +38,21 @@ impl Generator {
             Some(statement) => self.line(&statement),
             None => self.line("continue;"),
         }
+    }
+
+    /// `break label;` and `continue label;`
+    pub(crate) fn jump_to(&mut self, label: &str, jump: Jump) {
+        let target = self
+            .named
+            .iter()
+            .rev()
+            .find(|named| named.label == label)
+            .expect("the frontend checked the label");
+        let statement = match jump {
+            Jump::Break => target.break_to.clone(),
+            Jump::Continue => target.continue_to.clone(),
+        };
+        self.line(&statement);
     }
 
     pub(crate) fn return_statement(&mut self, value: Option<&Expr>) {

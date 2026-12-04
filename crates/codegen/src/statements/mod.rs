@@ -7,6 +7,7 @@ mod dispatch;
 mod for_of;
 mod jumps;
 mod loops;
+pub(crate) use loops::LoopHeader;
 mod once;
 mod simple;
 mod try_catch;

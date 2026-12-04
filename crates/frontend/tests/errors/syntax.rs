@@ -131,7 +131,10 @@ fn rejects_unsupported_syntax() {
         "for (; n < 1; n ??= 1) {}",
         "`??=` cannot be written in the update of a `for`",
     );
-    expect_body_error("a: while (true) {}", "labels are not supported");
+    expect_body_error(
+        "a: { }",
+        "only a loop can have a label: write `a: for (...)`",
+    );
     expect_body_error(
         "function g(): void {}",
         "nested functions are not supported yet",

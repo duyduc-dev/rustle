@@ -50,6 +50,9 @@ fn every_path_must_return() {
         // Never reached, but `rustc` counts it too.
         "while (true) { return 1; break; }",
         "for (;;) { { break; } }",
+        // A `break label` from a loop inside leaves the loop that has the label.
+        "a: while (true) { for (;;) { if (b) { break a; } } }",
+        "a: for (;;) { while (true) { for (const x of [1]) { break a; } } }",
     ];
     for body in missing {
         let source = format!("function g(b: boolean): number {{ {body} }}");
@@ -70,6 +73,9 @@ fn accepts_functions_that_always_return() {
         "if (b) { return 1; } else { return 2; }",
         "if (b) { return 1; } else if (b) { return 2; } else { return 3; }",
         "while (true) {}",
+        // `break` and `continue` to a label that is not this loop's leave nothing.
+        "while (true) { a: for (;;) { if (b) { break a; } } }",
+        "a: for (let i: i32 = 0; i < 2; i++) { while (true) { continue a; } } return 1;",
         "while (true) { return 1; }",
         "for (;;) { if (b) { return 1; } }",
         "for (let i: i32 = 0; ; i++) { if (i > 3) { return i; } }",

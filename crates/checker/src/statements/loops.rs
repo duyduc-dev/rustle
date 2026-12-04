@@ -57,6 +57,7 @@ impl Checker {
             narrow::both(&entry, &fails)
         };
         Some(typed::StmtKind::Loop {
+            label: None,
             rebind,
             init,
             condition: match checked_condition {

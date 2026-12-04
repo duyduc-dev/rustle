@@ -78,6 +78,8 @@ pub enum StmtKind {
         // itself in Rust, because its size would be infinite.
         update: Option<Box<Stmt>>,
         body: Vec<Stmt>,
+        /// `name: for (...)`, which `break name` and `continue name` mean.
+        label: Option<String>,
     },
     /// `for (const name of iterable)`
     /// One name of `const { a, b }: T = value`. Its type is that of the value.
@@ -94,6 +96,7 @@ pub enum StmtKind {
         second: Option<(BindingId, String)>,
         iterable: Expr,
         body: Vec<Stmt>,
+        label: Option<String>,
     },
     Block(Vec<Stmt>),
     /// `switch (subject)` or `switch (subject.kind)`, where `subject` is a
@@ -108,6 +111,9 @@ pub enum StmtKind {
     },
     Break,
     Continue,
+    /// `break name;` and `continue name;`, aimed at a labeled loop around.
+    BreakTo(String),
+    ContinueTo(String),
     Return(Option<Expr>),
     /// An error that stops the program, which the program itself makes: `error` is
     /// the name of a built-in error class.

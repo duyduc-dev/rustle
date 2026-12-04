@@ -26,8 +26,11 @@ pub(crate) fn always_returns_in(exhaustive: &HashSet<usize>, statements: &[ast::
             ..
         } => returns(then_body) && returns(else_body),
         StmtKind::Loop {
-            condition, body, ..
-        } => is_endless(condition.as_ref()) && !has_break(body),
+            condition,
+            body,
+            label,
+            ..
+        } => is_endless(condition.as_ref()) && !leaves(body, label.as_deref()),
         StmtKind::Switch { id, cases, .. } => switch::switch_returns(exhaustive, *id, cases),
         _ => false,
     })
@@ -53,6 +56,35 @@ fn diverges(statements: &[ast::Stmt]) -> bool {
 /// `while (true)` and `for (;;)` only end through `break` or `return`.
 pub(crate) fn is_endless(condition: Option<&ast::Expr>) -> bool {
     condition.is_none_or(|c| matches!(c.kind, ExprKind::Boolean(true)))
+}
+
+/// Is there a way out of a loop with this body, other than `return`: a `break`, or a
+/// `break label` that names the loop, from however deep?
+pub(crate) fn leaves(body: &[ast::Stmt], label: Option<&str>) -> bool {
+    has_break(body) || label.is_some_and(|label| breaks_to(body, label))
+}
+
+/// Is there a `break label` anywhere in these statements?
+fn breaks_to(statements: &[ast::Stmt], label: &str) -> bool {
+    statements.iter().any(|statement| match &statement.kind {
+        StmtKind::BreakTo(found) => found == label,
+        StmtKind::Block(body) | StmtKind::Loop { body, .. } | StmtKind::ForOf { body, .. } => {
+            breaks_to(body, label)
+        }
+        StmtKind::Try { body, catch } => breaks_to(body, label) || breaks_to(&catch.body, label),
+        StmtKind::Finally { body, finalizer } => {
+            breaks_to(body, label) || breaks_to(finalizer, label)
+        }
+        StmtKind::If {
+            then_body,
+            else_body,
+            ..
+        } => {
+            breaks_to(then_body, label) || else_body.as_deref().is_some_and(|b| breaks_to(b, label))
+        }
+        StmtKind::Switch { cases, .. } => cases.iter().any(|case| breaks_to(&case.body, label)),
+        _ => false,
+    })
 }
 
 /// Is there a `break` that leaves the loop owning these statements?
