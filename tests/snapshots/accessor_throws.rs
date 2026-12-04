@@ -145,6 +145,8 @@ fn __js_error(error: &Error) -> JsValue {
         "RangeError" => js_sys::RangeError::new("").into(),
         "TypeError" => js_sys::TypeError::new("").into(),
         "SyntaxError" => js_sys::SyntaxError::new("").into(),
+        "EvalError" => js_sys::EvalError::new("").into(),
+        "URIError" => js_sys::UriError::new("").into(),
         _ => js_sys::Error::new("").into(),
     };
     let _ = js_sys::Reflect::set(&made, &JsValue::from_str("message"), &__js::str_to_js(&error.message));

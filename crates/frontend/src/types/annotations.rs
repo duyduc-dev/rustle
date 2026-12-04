@@ -27,7 +27,14 @@ pub(crate) fn is_i32(reference: &js::TSTypeReference) -> bool {
 }
 
 /// The errors that JavaScript has built in, which can be thrown.
-pub(crate) const ERRORS: [&str; 3] = ["Error", "RangeError", "TypeError"];
+pub(crate) const ERRORS: [&str; 6] = [
+    "Error",
+    "RangeError",
+    "TypeError",
+    "SyntaxError",
+    "EvalError",
+    "URIError",
+];
 
 pub(crate) fn is_named(reference: &js::TSTypeReference, name: &str) -> bool {
     matches!(

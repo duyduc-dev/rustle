@@ -191,7 +191,7 @@ function thrownBy(target, fn, args) {
   }
 }
 
-const builtinErrors = [Error, RangeError, TypeError, SyntaxError];
+const builtinErrors = [Error, RangeError, TypeError, SyntaxError, EvalError, URIError];
 
 /** The prototype of the nearest built-in error class that `error` is an instance of. */
 function nearestBuiltin(error) {

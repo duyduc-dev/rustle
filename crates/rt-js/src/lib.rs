@@ -4,7 +4,7 @@
 
 /// Generated crates have the core runtime as `mod __rt`. This is the same here.
 mod __rt {
-    pub use tsrs_rt_core::{Array, Str};
+    pub use tsrs_rt_core::{Array, Error, Str};
 }
 
 mod js;

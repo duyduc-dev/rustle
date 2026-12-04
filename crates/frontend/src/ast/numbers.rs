@@ -60,6 +60,17 @@ impl NumberFn {
         })
     }
 
+    /// Can this call throw (a `URIError` for a malformed text)?
+    pub fn may_throw(self) -> bool {
+        matches!(
+            self,
+            NumberFn::DecodeUriComponent
+                | NumberFn::DecodeUri
+                | NumberFn::EncodeUriComponent
+                | NumberFn::EncodeUri
+        )
+    }
+
     /// `Number.name(...)`
     pub fn function(name: &str) -> Option<NumberFn> {
         use NumberFn::*;

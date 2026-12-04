@@ -105,6 +105,8 @@ fn calls_thrower(expr: &Expr, throwers: &HashSet<String>) -> bool {
             method: tsrs_checker::typed::ConsoleMethod::Parse,
             ..
         } => true,
+        // A malformed text is a `URIError`.
+        ExprKind::NumberOp { func, .. } => func.may_throw(),
         ExprKind::New { class, .. } => throwers.contains(&method_key(class, "new")),
         ExprKind::MethodCall { object, method, .. } => {
             matches!(&object.ty, Type::Object(owner) if throwers.contains(&method_key(owner, method)))

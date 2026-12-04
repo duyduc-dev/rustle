@@ -29,7 +29,7 @@ impl Lowerer {
                 }
             }
         }
-        let message = "`instanceof` only works with a class of the program, `Error`, `RangeError` or `TypeError`";
+        let message = "`instanceof` only works with a class of the program, `Error` or one of its built-in kinds (`RangeError`, `TypeError`, `SyntaxError`, ...)";
         Err(self.error(span, message))
     }
 

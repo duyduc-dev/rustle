@@ -71,7 +71,7 @@ fn errors_are_new_errors() {
         ),
         (
             "try { n = 1; } catch (e) { const x = e instanceof Map; }",
-            "`instanceof` only works with a class of the program, `Error`, `RangeError` or `TypeError`",
+            "`instanceof` only works with a class of the program, `Error` or one of its built-in kinds (`RangeError`, `TypeError`, `SyntaxError`, ...)",
         ),
     ] {
         expect_body_error(body, expected);

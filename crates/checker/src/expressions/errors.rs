@@ -37,7 +37,10 @@ impl Checker {
         value: &ast::Expr,
         class: &str,
     ) -> Option<typed::Expr> {
-        if !matches!(class, "Error" | "RangeError" | "TypeError") {
+        if !matches!(
+            class,
+            "Error" | "RangeError" | "TypeError" | "SyntaxError" | "EvalError" | "URIError"
+        ) {
             return self.instance_of_class(pos, value, class);
         }
         let value = self.value(value, None)?;

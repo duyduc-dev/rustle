@@ -1,4 +1,5 @@
-//! `Error`, `RangeError` and `TypeError`: what `throw` throws and `catch` gets.
+//! `Error` and its built-in kinds (`RangeError`, `TypeError`, `SyntaxError`, `EvalError`,
+//! `URIError`): what `throw` throws and `catch` gets.
 //! All three are one type here, as they have the same members in TypeScript.
 
 use super::Str;
@@ -7,7 +8,7 @@ use std::rc::Rc;
 
 #[derive(Clone)]
 pub struct Error {
-    /// `"Error"`, `"RangeError"` or `"TypeError"`.
+    /// `"Error"`, `"RangeError"`, `"TypeError"`, `"SyntaxError"`, `"EvalError"` or `"URIError"`.
     pub name: &'static str,
     pub message: Str,
     /// The line of the generated Rust that made it, which a stop reports.

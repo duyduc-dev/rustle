@@ -696,3 +696,8 @@ fn array_length_set() {
 fn uri_functions() {
     check("tests/run/uri_functions.ts");
 }
+
+#[test]
+fn more_errors() {
+    check("tests/run/more_errors.ts");
+}

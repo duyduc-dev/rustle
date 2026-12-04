@@ -90,7 +90,9 @@ impl Generator {
             (EncodeUriComponent | DecodeUriComponent | EncodeUri | DecodeUri, [text]) => {
                 self.need(Need::JsRuntime);
                 let name = func.name();
-                format!("__js::uri_function(\"{name}\", &{})", self.borrowed(text))
+                let call = format!("__js::uri_function(\"{name}\", &{})", self.borrowed(text));
+                // A malformed text is a `URIError`, which can be caught.
+                self.escaping(call)
             }
             (FromCharCode, codes) => {
                 self.need(Need::Str);

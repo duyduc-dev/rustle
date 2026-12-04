@@ -1559,8 +1559,12 @@ and `null` or `[]` as a value need a type written. A number in a literal is a `n
 ## `encodeURIComponent` and the other URI functions
 
 `encodeURIComponent`, `decodeURIComponent`, `encodeURI` and `decodeURI` take a text and give a text, answered by the
-browser's own functions. A text they reject (a lone `%`, a lone surrogate) stops the program with
-`URIError: URI malformed`, where JavaScript throws that error.
+browser's own functions. A text they reject (a lone `%`, a lone surrogate) throws a `URIError` with the message
+`URI malformed`, which `try`/`catch` and `instanceof URIError` handle as in JavaScript (in a program with no
+`try` at all, it stops the program, as every uncaught error does).
+
+`SyntaxError`, `EvalError` and `URIError` can be made with `new`, thrown, caught, asked with `instanceof` and
+extended, like `RangeError` and `TypeError`. They are all one `Error` type in Rust; `e.name` says which.
 
 ## `a.length = n`
 

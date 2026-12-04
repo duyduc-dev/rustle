@@ -45,12 +45,24 @@ pub fn str_from_js(value: js_sys::JsString) -> Str {
     Str::from_units(units)
 }
 
-/// `encodeURIComponent(text)` and the other three, as the host answers them. The host
-/// throws a `URIError` for a malformed text, which stops the program here.
+/// `encodeURIComponent(text)` and the other three, as the host answers them. For a
+/// malformed text the host throws a `URIError`, which is given back as an `Error`
+/// that a `try` can catch.
 #[track_caller]
-pub fn uri_function(name: &str, value: &Str) -> Str {
-    let result = super::regexp::call(&js_sys::global(), name, &[str_to_js(value).into()]);
-    str_from_js(result.unchecked_into())
+pub fn uri_function(name: &str, value: &Str) -> Result<Str, crate::__rt::Error> {
+    let global = js_sys::global();
+    let function = js_sys::Reflect::get(&global, &JsValue::from_str(name)).unwrap_or_default();
+    let function: js_sys::Function = function.unchecked_into();
+    match function.call1(&global, &str_to_js(value)) {
+        Ok(result) => Ok(str_from_js(result.unchecked_into())),
+        Err(thrown) => {
+            let message = match thrown.dyn_ref::<js_sys::Error>() {
+                Some(error) => str_from_js(error.message()),
+                None => Str::new("URI malformed"),
+            };
+            Err(crate::__rt::Error::new("URIError", message))
+        }
+    }
 }
 
 /// A string given to an exported function. JavaScript may pass something else.

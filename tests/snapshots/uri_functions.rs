@@ -4,6 +4,7 @@
 #![allow(arithmetic_overflow, unconditional_panic)]
 
 mod __rt;
+use __rt::Error;
 use __rt::Str;
 
 mod __js;
@@ -25,7 +26,7 @@ pub fn __export_encoded(s: js_sys::JsString) -> js_sys::JsString {
 // from uri_functions.ts:3
 fn encoded(s: Str) -> Str {
     // from uri_functions.ts:4
-    return __js::uri_function("encodeURIComponent", &s);
+    return __js::uri_function("encodeURIComponent", &s).unwrap_or_else(|error| __rethrow(&error));
 }
 
 // from uri_functions.ts:7
@@ -41,7 +42,7 @@ pub fn __export_decoded(s: js_sys::JsString) -> js_sys::JsString {
 // from uri_functions.ts:7
 fn decoded(s: Str) -> Str {
     // from uri_functions.ts:8
-    return __js::uri_function("decodeURIComponent", &s);
+    return __js::uri_function("decodeURIComponent", &s).unwrap_or_else(|error| __rethrow(&error));
 }
 
 // from uri_functions.ts:11
@@ -57,7 +58,7 @@ pub fn __export_wholeUri(s: js_sys::JsString) -> js_sys::JsString {
 // from uri_functions.ts:11
 fn wholeUri(s: Str) -> Str {
     // from uri_functions.ts:12
-    return __js::uri_function("decodeURI", &__js::uri_function("encodeURI", &s));
+    return __js::uri_function("decodeURI", &__js::uri_function("encodeURI", &s).unwrap_or_else(|error| __rethrow(&error))).unwrap_or_else(|error| __rethrow(&error));
 }
 
 // from uri_functions.ts:15
@@ -73,5 +74,15 @@ pub fn __export_query(a: js_sys::JsString, b: js_sys::JsString) -> js_sys::JsStr
 // from uri_functions.ts:15
 fn query(a: Str, b: Str) -> Str {
     // from uri_functions.ts:16
-    return Str::concat(&[&Str::ascii("?a="), &__js::uri_function("encodeURIComponent", &a), &Str::ascii("&b="), &__js::uri_function("encodeURIComponent", &b)]);
+    return Str::concat(&[&Str::ascii("?a="), &__js::uri_function("encodeURIComponent", &a).unwrap_or_else(|error| __rethrow(&error)), &Str::ascii("&b="), &__js::uri_function("encodeURIComponent", &b).unwrap_or_else(|error| __rethrow(&error))]);
+}
+
+/// An error that nothing caught stops the program, at the place that made it.
+fn __rethrow(error: &Error) -> ! {
+    __stops::thrown_at(error.line);
+    panic!(
+        "{}: {}",
+        String::from_utf16_lossy(error.name().units()),
+        String::from_utf16_lossy(error.message.units())
+    );
 }

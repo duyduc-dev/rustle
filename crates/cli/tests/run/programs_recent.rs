@@ -1244,3 +1244,12 @@ fn uri_functions_match_js() {
         "tests/run/uri_functions.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn more_errors_match_js() {
+    compare_with_js(
+        "tests/run/more_errors.ts",
+        "tests/run/more_errors.cases.json",
+    );
+}
