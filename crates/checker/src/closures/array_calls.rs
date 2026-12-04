@@ -22,9 +22,14 @@ impl Checker {
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
         let reduce = matches!(method, Method::Reduce | Method::ReduceRight);
+        // `reduce` may leave out the first value: the first item is it.
         let expected_args = if reduce { 2 } else { 1 };
-        if args.len() != expected_args {
-            self.wrong_argument_count(pos, name, expected_args, args.len());
+        if args.len() != expected_args && !(reduce && args.len() == 1) {
+            if reduce {
+                self.argument_range(pos, name, args.len(), 1, 2);
+            } else {
+                self.wrong_argument_count(pos, name, expected_args, args.len());
+            }
             for arg in args {
                 self.value(arg, None);
             }
@@ -40,6 +45,11 @@ impl Checker {
             _ => None,
         };
         let total = started.as_ref().map(|started| started.ty.clone());
+        // Without a first value, the total is an item.
+        let total = match (&total, reduce && args.len() == 1) {
+            (None, true) if total_is_unwritten(callback_ast) => Some(element.clone()),
+            _ => total,
+        };
         let context = context_of(
             method,
             &element,

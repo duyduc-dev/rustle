@@ -471,3 +471,8 @@ fn fill_isarray() {
 fn number_locale() {
     check("tests/run/number_locale.ts");
 }
+
+#[test]
+fn reduce_first() {
+    check("tests/run/reduce_first.ts");
+}

@@ -63,6 +63,40 @@ impl<T: Clone> Array<T> {
         total
     }
 
+    /// `a.reduce(f)` with no first value: the first item is the total. Stops for
+    /// an empty array, where JS throws a `TypeError`.
+    #[track_caller]
+    pub fn reduce_first(&self, f: impl Fn(T, T, i32) -> T) -> T {
+        let Some(mut total) = self.item(0) else {
+            panic!("Reduce of empty array with no initial value");
+        };
+        for index in 1..self.length() {
+            let Some(item) = self.item(index) else {
+                break;
+            };
+            total = f(total, item, index);
+        }
+        total
+    }
+
+    /// `a.reduceRight(f)` with no first value: the last item is the total.
+    #[track_caller]
+    pub fn reduce_right_first(&self, f: impl Fn(T, T, i32) -> T) -> T {
+        let Some(mut total) = self
+            .length()
+            .checked_sub(1)
+            .and_then(|last| self.item(last))
+        else {
+            panic!("Reduce of empty array with no initial value");
+        };
+        for index in (0..self.length() - 1).rev() {
+            if let Some(item) = self.item(index) {
+                total = f(total, item, index);
+            }
+        }
+        total
+    }
+
     /// `a.reduceRight(f, initial)`: from the last item to the first. As in JS,
     /// an item that is gone by the time it is reached is passed over.
     pub fn reduce_right<U>(&self, f: impl Fn(U, T, i32) -> U, initial: U) -> U {

@@ -55,8 +55,8 @@ fn more_array_methods_are_checked() {
             "the callback of `flatMap` must return an array: for one value each, use `map`",
         ),
         (
-            "const b: i32 = a.reduceRight((t: i32, v: i32): i32 => t);",
-            "`reduceRight` expects 2 arguments, found 1",
+            "const b: i32 = a.reduceRight();",
+            "`reduceRight` expects 1 to 2 arguments, found 0",
         ),
         (
             "const b: string[] = Array.from(a[0]);",

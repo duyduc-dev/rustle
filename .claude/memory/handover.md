@@ -193,3 +193,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M150 (`n.toLocaleString(locale)`: `NumberFn::ToLocale`, `rt-js` `number_locale`) done. `??=` narrowing on a property is not done on purpose: no property narrowing exists (README "Only variables and parameters are narrowed"). Next: object rest `{ a, ...rest }`, then probe more everyday TS.
 
 **Update** (2026-12-04): the author said "ok"; object rest `{ a, ...rest }` looked at and left (objects are nominal; BRIEF row), only the error says why. Next: probe more everyday TS for gaps (a third probe).
+
+**Update** (2026-12-04): the author said "ok"; a third probe (45 snippets) found gaps; M151 (`reduce` with no first value: `reduce_first`) done. Still rejected, by how common: the third callback parameter `(x, i, arr)`, generic defaults `<T = number>`, `unknown`, `delete` as a value.

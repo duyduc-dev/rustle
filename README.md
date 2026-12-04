@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `reduce` without a first value
+
+`items.reduce((a, b) => a + b)` starts with the first item as the total and goes on from the
+second, as in JS (`reduceRight` starts with the last). The result is an item, so it has the item
+type. An empty array stops the program, where JS throws a `TypeError`. The index a callback may
+ask for starts at 1, as in JS.
+
 ## `n.toLocaleString(locale)`
 
 A number written for a language: `(1234567.891).toLocaleString("en-US")` is `"1,234,567.891"`

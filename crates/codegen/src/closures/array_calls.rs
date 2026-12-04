@@ -18,7 +18,15 @@ impl Generator {
         if method == ArrayMethod::EachEntry {
             return self.each_entry_text(object, callback);
         }
-        let name = runtime_name(method);
+        let mut name = runtime_name(method);
+        // Without a first value, the runtime starts from an item.
+        if initial.is_none() {
+            name = match method {
+                ArrayMethod::Reduce => "reduce_first",
+                ArrayMethod::ReduceRight => "reduce_right_first",
+                _ => name,
+            };
+        }
         let Type::Function { params, .. } = &callback.ty else {
             unreachable!("the checker only accepts functions here");
         };

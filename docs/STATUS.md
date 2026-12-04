@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M151 `reduce`/`reduceRight` with no first value (`Array::reduce_first`) | done |
 | M150 `n.toLocaleString(locale)` on the host (`NumberFn::ToLocale`, `rt-js` `number_locale`) | done |
 | M149 `a.fill(value, start, end)` on any array, `Array.isArray` | done |
 | M148 an object with `toString(): string` is text (`with_to_string`) | done |

@@ -83,10 +83,7 @@ fn closures_are_checked() {
             "a.some((x: i32, i: string): boolean => true);",
             "the index of a callback is a number, not `string`",
         ),
-        (
-            "a.reduce((t: i32, x: i32): i32 => t);",
-            "`reduce` expects 2 arguments, found 1",
-        ),
+        ("a.reduce();", "`reduce` expects 1 to 2 arguments, found 0"),
         (
             "a.reduce((t: i32, x: i32): number => n, 0);",
             "the callback of `reduce` must return `i32`, like its first parameter",

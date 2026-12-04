@@ -47,6 +47,7 @@ mod page_more;
 mod private_names;
 mod readonly;
 mod records;
+mod reduce_first;
 mod regexp;
 mod strings_arrays;
 mod strings_arrays_more;
