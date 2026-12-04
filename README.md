@@ -881,7 +881,7 @@ these), becomes an interface of a made-up name (`__Derived1`) with the members i
 `Partial` makes every member optional (`T | undefined`), `Required` takes that away,
 `Readonly` makes them read-only, `Pick` keeps the names listed and `Omit` leaves them out. Errors
 show the type as written (`Partial<User>`). Two written alike in one file are one type.
-Not yet: a class or a generic type as the base, `keyof`, `Record`'s cousins such as `Extract`,
+Not yet: a class or a generic type as the base, `Record`'s cousins such as `Extract`,
 and a value of the full type where its `Partial` is wanted (`apply(user, user)`): that would
 have to copy the object, so it is an error.
 
@@ -1196,6 +1196,12 @@ fn next(mode: Str) -> Str {
 }
 ```
 
+- `keyof T`, for an interface, a class (its public instance properties and methods, constructor
+  parameter properties included) or an object type written inline, is the union of the names:
+  `keyof Point` is `"x" | "y"`, with those of `extends` added. It is a text type like any other, so
+  it works in `switch`, as the key of a `Record` (`Record<keyof Point, number>`) and as a
+  parameter. Not yet: `keyof` of `Partial<T>` and the like, of a generic type, `keyof typeof x`,
+  and the indexed access `T[keyof T]`.
 - A type made of literal texts is an ordinary string when the program runs. The
   compiler checks that only the listed texts go where it is wanted, and that it
   is not compared with any other.

@@ -8,6 +8,7 @@ mod declarations;
 mod enums;
 mod error_classes;
 mod globals;
+mod keyof;
 mod modules;
 mod names;
 mod object_assign;

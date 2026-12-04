@@ -386,3 +386,8 @@ fn object_assign() {
 fn in_narrowing() {
     check("tests/run/in_narrowing.ts");
 }
+
+#[test]
+fn keyof() {
+    check("tests/run/keyof.ts");
+}

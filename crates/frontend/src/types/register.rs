@@ -97,6 +97,17 @@ impl Lowerer {
             TypeSource::Class(_) => None,
         };
         self.types.insert(program_name.clone(), kind);
+        let keys = match source {
+            TypeSource::Interface(node) => super::keys::interface_keys(node),
+            TypeSource::Class(node) => super::keys::class_keys(node),
+            TypeSource::Alias(node) => match &node.type_annotation {
+                TSType::TSTypeLiteral(literal) => {
+                    super::keys::KeyNames::of(super::keys::signature_keys(&literal.members))
+                }
+                _ => Default::default(),
+            },
+        };
+        self.record_keys(&program_name, keys);
         // Needed before any union is looked at.
         if let Some(tag) = members.and_then(|members| members.iter().find_map(kind_tag)) {
             self.tags.insert(program_name, tag);

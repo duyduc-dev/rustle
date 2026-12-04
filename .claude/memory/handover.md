@@ -159,3 +159,5 @@ one is fixed.
 **Paused** (2026-12-04): after M133 (`Object.assign({}, a, b)`, pushed) the author said "note it": the autonomous run is paused until they say continue. Next when resumed: `"a" in x` narrowing, then `keyof`, labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.
 
 **Update** (2026-12-04): the author said "ok" after the pause; M134 (`"a" in x` and unions of objects with no `kind`: `checker/expressions/comparisons.rs` `union_in`, `narrow/kind_facts.rs` `in_facts`, `objects/literal.rs` `untagged_member`, `frontend/types/unions.rs`) done. Next: `keyof`, labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.
+
+**Update** (2026-12-04): the author said "ok"; M135 (`keyof T`: `frontend/src/types/keys.rs`, names recorded in `register_type`) done. Open: `keyof` of derived/generic types, `T[keyof T]`, `keyof typeof x`. Next: labels, the comma operator, `structuredClone`, static blocks, `for ... in` over arrays.

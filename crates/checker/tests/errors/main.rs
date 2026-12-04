@@ -30,6 +30,7 @@ mod inline_types;
 mod instance_of;
 mod json;
 mod json_parse;
+mod keyof;
 mod loose_null;
 mod modules;
 mod nullable;

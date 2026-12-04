@@ -112,6 +112,10 @@ impl Lowerer {
                 let written = text.split_whitespace().collect::<Vec<_>>().join(" ");
                 self.renamed
                     .add_member(name.clone(), written, String::new());
+                self.record_keys(
+                    &name,
+                    super::keys::KeyNames::of(super::keys::signature_keys(&literal.members)),
+                );
                 self.inline_shapes.insert(key, name.clone());
                 self.inline_to_define.push(name.clone());
                 name

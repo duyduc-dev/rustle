@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M135 `keyof T` as a union of texts (`types/keys.rs`) | done |
 | M134 `"a" in x` narrowing, unions of objects without `kind` (`union_in`, `in_facts`) | done |
 | M133 `Object.assign({}, a, b)` as `{ ...a, ...b }` | done |
 | M132 `s.codePointAt(i)` (`StringMethod::CodePointAt`) | done |

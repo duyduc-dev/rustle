@@ -163,6 +163,8 @@ pub(crate) struct Lowerer {
     /// `Partial<T>` and the like, by where they are written, and waiting for members.
     pub(crate) derived_names: HashMap<String, String>,
     pub(crate) derived: Vec<crate::types::Derived>,
+    /// The names `keyof` gives, by the type's name in the program.
+    pub(crate) key_names: HashMap<String, crate::types::KeyNames>,
     /// `type` names not worked out yet.
     pub(crate) pending_aliases: HashSet<String>,
     /// The generic classes and interfaces, by name in the program, with how many

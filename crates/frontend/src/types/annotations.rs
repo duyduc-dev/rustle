@@ -49,6 +49,11 @@ impl Lowerer {
                 Ok(Type::Array(Box::new(element), Access::Full))
             }
             TSType::TSTypeOperatorType(operator)
+                if operator.operator == js::TSTypeOperatorOperator::Keyof =>
+            {
+                self.keyof_type(&operator.type_annotation, operator.span)
+            }
+            TSType::TSTypeOperatorType(operator)
                 if operator.operator == js::TSTypeOperatorOperator::Readonly =>
             {
                 match self.value_type(&operator.type_annotation)? {
