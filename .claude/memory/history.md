@@ -179,3 +179,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M190 (URI functions).
 - 2026-12-05: said "ok": M191 (more error classes, catchable `URIError`).
 - 2026-12-05: said "ok": M192 (`Set` algebra).
+- 2026-12-05: said "ok": M193 (`RegExp` properties).

@@ -104,6 +104,11 @@ pub enum ExprKind {
         args: Vec<Expr>,
     },
     /// `regexp.test(text)`
+    /// `regexp.source`, `regexp.global`, `regexp.lastIndex` and the like.
+    RegExpProperty {
+        regexp: Box<Expr>,
+        name: String,
+    },
     RegExpTest {
         regexp: Box<Expr>,
         text: Box<Expr>,

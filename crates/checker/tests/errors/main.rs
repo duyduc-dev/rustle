@@ -66,6 +66,7 @@ mod readonly;
 mod records;
 mod reduce_first;
 mod regexp;
+mod regexp_properties;
 mod set_algebra;
 mod set_views;
 mod strings_arrays;

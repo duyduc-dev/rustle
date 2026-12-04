@@ -29,6 +29,34 @@ impl Checker {
         })
     }
 
+    /// `regexp.source`, `regexp.flags`, the flag properties and `lastIndex` (read only).
+    pub(crate) fn regexp_property(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        name: &str,
+    ) -> Option<typed::Expr> {
+        let ty = match name {
+            "source" | "flags" => Type::String,
+            "global" | "ignoreCase" | "multiline" | "sticky" | "unicode" | "unicodeSets"
+            | "dotAll" | "hasIndices" => Type::Boolean,
+            "lastIndex" => Type::Number,
+            _ => {
+                let message = format!("property `{name}` does not exist on `RegExp`");
+                let help = "a `RegExp` has `source`, `flags`, `lastIndex` and the flags `global`, \
+                            `ignoreCase`, `multiline`, `sticky`, `unicode`, `dotAll` and `hasIndices`";
+                return self.fail_with_help(pos, message, help);
+            }
+        };
+        Some(typed::Expr {
+            ty,
+            kind: typed::ExprKind::RegExpProperty {
+                regexp: Box::new(object),
+                name: name.to_string(),
+            },
+        })
+    }
+
     pub(crate) fn regexp_method(
         &mut self,
         pos: Pos,

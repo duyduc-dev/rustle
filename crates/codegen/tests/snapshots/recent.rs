@@ -706,3 +706,8 @@ fn more_errors() {
 fn set_algebra() {
     check("tests/run/set_algebra.ts");
 }
+
+#[test]
+fn regexp_properties() {
+    check("tests/run/regexp_properties.ts");
+}

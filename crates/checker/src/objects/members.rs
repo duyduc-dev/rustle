@@ -88,6 +88,7 @@ impl Checker {
                 let key = self.record_name(pos, &object.ty, property)?;
                 Some(self.record_get(object, key, &value, &kind))
             }
+            Type::RegExp => self.regexp_property(pos, object, property),
             Type::Map(..) | Type::Set(_) if property == "size" => {
                 Some(self.collection_size(object))
             }

@@ -172,6 +172,14 @@ impl Generator {
                     None => format!("__js::RegExp::new({})", self.lent(pattern)),
                 }
             }
+            ExprKind::RegExpProperty { regexp, name } => {
+                let regexp = self.borrowed(regexp);
+                match name.as_str() {
+                    "source" | "flags" => format!("{regexp}.text_property({name:?})"),
+                    "lastIndex" => format!("{regexp}.number_property({name:?})"),
+                    _ => format!("{regexp}.flag_property({name:?})"),
+                }
+            }
             ExprKind::RegExpTest { regexp, text } => {
                 format!("{}.test({})", self.borrowed(regexp), self.lent(text))
             }

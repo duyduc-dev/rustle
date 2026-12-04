@@ -34,8 +34,8 @@ fn what_regular_expressions_cannot_do_yet() {
             "expected `RegExp`, found `string`",
         ),
         (
-            "const r = /a/; const x = r.lastIndex;",
-            "property `lastIndex` does not exist on `RegExp`",
+            "const r = /a/; const x = r.nothing;",
+            "property `nothing` does not exist on `RegExp`",
         ),
         (
             "const s: string = \"a\"; const g = (m: string): string => m; const x = s.replace(/a/, g);",

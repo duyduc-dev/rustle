@@ -1262,3 +1262,12 @@ fn set_algebra_matches_js() {
         "tests/run/set_algebra.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn regexp_properties_match_js() {
+    compare_with_js(
+        "tests/run/regexp_properties.ts",
+        "tests/run/regexp_properties.cases.json",
+    );
+}

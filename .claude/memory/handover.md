@@ -283,3 +283,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M191 (`SyntaxError`, `EvalError`, `URIError`; catchable `URIError` from the URI functions: `NumberFn::may_throw`) done. Next from the survey: `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.
 
 **Update** (2026-12-05): the author said "ok"; M192 (`Set` union, intersection, difference and friends) done. Next from the survey: `Math.asinh` family, `RegExp.source`/`flags`, `a.keys()`/`values()`/`entries()` outside a loop.
+
+**Update** (2026-12-05): the author said "ok"; M193 (`RegExp.source`/`flags`/flag properties/`lastIndex` read) done. Open: writing `lastIndex`. Next from the survey: `a.keys()`/`values()`/`entries()` outside a loop, `Math.asinh` family, `String.raw`, `Map.groupBy`, `globalThis`.

@@ -72,6 +72,24 @@ impl RegExp {
         }
     }
 
+    /// `regexp.source` or `regexp.flags`.
+    pub fn text_property(&self, name: &str) -> Str {
+        let value = js_sys::Reflect::get(&self.0, &JsValue::from_str(name)).unwrap_or_default();
+        text(&value)
+    }
+
+    /// `regexp.global` and the other flags.
+    pub fn flag_property(&self, name: &str) -> bool {
+        let value = js_sys::Reflect::get(&self.0, &JsValue::from_str(name)).unwrap_or_default();
+        value.as_bool().unwrap_or(false)
+    }
+
+    /// `regexp.lastIndex`
+    pub fn number_property(&self, name: &str) -> f64 {
+        let value = js_sys::Reflect::get(&self.0, &JsValue::from_str(name)).unwrap_or_default();
+        value.as_f64().unwrap_or(0.0)
+    }
+
     pub fn test(&self, value: &Str) -> bool {
         call(&self.0, "test", &[str_to_js(value).into()])
             .as_bool()

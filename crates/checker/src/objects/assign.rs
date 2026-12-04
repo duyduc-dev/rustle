@@ -106,6 +106,8 @@ impl Checker {
             let found = type_name(&object.ty);
             let message = if field == "length" {
                 format!("`length` of a `{found}` cannot be assigned")
+            } else if object.ty == Type::RegExp {
+                format!("`{field}` of a `RegExp` cannot be assigned: it can only be read")
             } else {
                 format!("property `{field}` does not exist on `{found}`")
             };
