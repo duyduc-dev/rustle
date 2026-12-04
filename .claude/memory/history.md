@@ -143,3 +143,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M156 (comparing functions).
 - 2026-12-05: said "ok": M157 (`??=` on a slot and as a value).
 - 2026-12-05: said "ok": M158 (`map.keys().next().value`).
+- 2026-12-05: after M158, said "note it": the autonomous run is paused until they say continue.
