@@ -165,3 +165,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M136 (labels: `label` field on `Loop`/`ForOf` in `ast` and `typed`, `BreakTo`/`ContinueTo`, `Generator::named`, `checker/statements/returns.rs` `leaves`) done. Next: the comma operator, `structuredClone`, static blocks, `for ... in` over arrays, `bigint`, call signatures in interfaces.
 
 **Update** (2026-12-04): the author said "ok"; M137 (comma operator as a statement and in a `for` update: `frontend/src/statements/assignments.rs`) done. Next: `structuredClone`, static blocks, `for ... in` over arrays, `bigint`, call signatures in interfaces.
+
+**Update** (2026-12-04): the author said "ok"; M138 (`for ... in` over an array: `Method::IndexKeys`) done. Next: `structuredClone`, static blocks, `bigint`, call signatures in interfaces.

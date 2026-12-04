@@ -1,8 +1,13 @@
 //! Array methods that take a callback.
 
-use super::Array;
+use super::{Array, Str};
 
 impl<T: Clone> Array<T> {
+    /// `for (const i in array)`: "0", "1", ... up to the length now.
+    pub fn index_keys(&self) -> Array<Str> {
+        Array::from_vec((0..self.length()).map(Str::from).collect())
+    }
+
     // The methods below take a callback. As in JS, each looks at the length once,
     // when it is called: items added during the call are not visited. No borrow is
     // held while the callback runs, so it may use the same array.

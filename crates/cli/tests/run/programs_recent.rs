@@ -742,3 +742,12 @@ fn labels_match_js() {
 fn comma_matches_js() {
     compare_with_js("tests/run/comma.ts", "tests/run/comma.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn for_in_array_matches_js() {
+    compare_with_js(
+        "tests/run/for_in_array.ts",
+        "tests/run/for_in_array.cases.json",
+    );
+}

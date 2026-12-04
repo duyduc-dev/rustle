@@ -69,6 +69,10 @@ impl Checker {
         view: ObjectViewKind,
     ) -> Option<typed::Expr> {
         let object = self.value(object, None)?;
+        if view == ObjectViewKind::InKeys && matches!(object.ty, Type::Array(..)) {
+            let keys = Type::Array(Box::new(Type::String), Access::Full);
+            return Some(call(keys, object, Method::IndexKeys, Vec::new()));
+        }
         let Type::Record(held, _) = &object.ty else {
             let found = crate::type_name::type_name(&object.ty);
             let name = match view {

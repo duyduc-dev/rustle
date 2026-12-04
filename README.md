@@ -615,7 +615,7 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 | `Object.assign({}, a, { b: 1 })` | the same as `{ ...a, b: 1 }` | only with `{}` first (a copy); `Object.assign(target, ...)` would change an existing object, so it is an error: assign the fields |
 | `Object.keys(r)`, `Object.values(r)` | `object_keys()`, `object_values()` | in JS order: keys that are array indexes (`"0"`, `"42"`) first, ascending, then the rest as added |
 
-| `for (const key in r)` | `for key in r.object_keys().iter()` | only for a `Record`; the keys are taken before the first turn, so an entry added or removed in the loop does not change it (JS may or may not visit them). The variable is a plain name, with `const` or `let`; `for ... in` over an array or a class is refused |
+| `for (const key in r)` | `for key in r.object_keys().iter()` | only for a `Record`; the keys are taken before the first turn, so an entry added or removed in the loop does not change it (JS may or may not visit them). The variable is a plain name, with `const` or `let`; `for ... in` over an array gives the indexes as text (`"0"`, `"1"`, ...; take the length when the loop starts), and `Number(i)` turns one back; over a class it is refused |
 | `key in r` | `has(&key)` | `r` must be a `Record`; with a call on both sides the key is worked out first |
 | `delete r[key];` | `delete(&key)` | only as a statement: JS gives `true` also for a missing key |
 

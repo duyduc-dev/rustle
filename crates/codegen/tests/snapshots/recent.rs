@@ -401,3 +401,8 @@ fn labels() {
 fn comma() {
     check("tests/run/comma.ts");
 }
+
+#[test]
+fn for_in_array() {
+    check("tests/run/for_in_array.ts");
+}

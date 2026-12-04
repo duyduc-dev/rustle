@@ -51,6 +51,7 @@ impl Generator {
             (Method::Clear, _) => "clear()".to_string(),
             (Method::Keys, _) => "keys()".to_string(),
             (Method::Values, _) => "values()".to_string(),
+            (Method::IndexKeys, _) => "index_keys()".to_string(),
             (Method::ObjectKeys, _) => "object_keys()".to_string(),
             (Method::ObjectValues, _) => "object_values()".to_string(),
             _ => unreachable!("the checker counts the arguments"),
