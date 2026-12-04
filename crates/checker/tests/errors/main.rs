@@ -66,6 +66,7 @@ mod texts;
 mod throws;
 mod to_string_method;
 mod truthy;
+mod tuple_spread;
 mod tuples;
 mod undefined;
 mod unions;

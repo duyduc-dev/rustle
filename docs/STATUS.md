@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M162 a tuple spread into a call (`f(...pair)`) | done |
 | M161 `Object.fromEntries(pairs)`, `new Map(pairs)` from a list | done |
 | M160 defaults for type parameters (`<T = number>`) on classes, interfaces and types | done |
 | M159 `substr`, `set.values()`/`set.keys()` | done |

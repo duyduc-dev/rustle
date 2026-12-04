@@ -217,3 +217,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M160 (generic defaults `<T = number>`: `parameter_defaults` in `lower/functions.rs`, `Lowerer::generic_defaults`, `types/annotations.rs`) done. Next from the fifth probe: `Object.fromEntries`, spreading a tuple into a call, `never`.
 
 **Update** (2026-12-05): the author said "ok"; M161 (`Object.fromEntries`, `new Map(pairs)`: `from_entries` in `checker/expressions/record_literal.rs`, `map_from_list`, `Map::from_pairs`) done. Next from the fifth probe: spreading a tuple into a call, `never`.
+
+**Update** (2026-12-05): the author said "ok"; M162 (a tuple spread into a call: `spread_tuple` in `checker/expressions/calls.rs`) done. Next from the fifth probe: `never`; also `Math.max(...tuple)`.

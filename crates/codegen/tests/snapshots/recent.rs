@@ -536,3 +536,8 @@ fn generic_defaults() {
 fn from_entries() {
     check("tests/run/from_entries.ts");
 }
+
+#[test]
+fn tuple_spread() {
+    check("tests/run/tuple_spread.ts");
+}

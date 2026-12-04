@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## A tuple spread into a call
+
+`f(...pair)` with `pair: [number, string]` gives the function the items, one for each parameter, as
+in JS; it also fills a method, a constructor and the leading or trailing parameters (`f("a", ...rest)`).
+The tuple must be a variable, since it is read once for each item. A spread of an array of any
+length is still an error: tsrs cannot tell how many arguments it makes.
+
 ## `Object.fromEntries` and `new Map(pairs)`
 
 `Object.fromEntries(pairs)` makes a `Record<string, V>` from a list of `[string, V]` pairs, and

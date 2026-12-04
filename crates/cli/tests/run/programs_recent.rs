@@ -973,3 +973,12 @@ fn from_entries_matches_js() {
         "tests/run/from_entries.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn tuple_spread_matches_js() {
+    compare_with_js(
+        "tests/run/tuple_spread.ts",
+        "tests/run/tuple_spread.cases.json",
+    );
+}

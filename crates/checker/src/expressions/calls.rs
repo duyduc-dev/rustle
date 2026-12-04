@@ -90,6 +90,8 @@ impl Checker {
         signature: &Signature,
         args: &[ast::Expr],
     ) -> Option<Vec<typed::Expr>> {
+        let expanded = self.spread_tuple(args)?;
+        let args = expanded.as_deref().unwrap_or(args);
         if signature.rest {
             return self.arguments_with_rest(pos, callee, signature, args);
         }
@@ -229,5 +231,45 @@ impl Checker {
                 format!("expected `number`, found `{}`", type_name(other)),
             ),
         }
+    }
+}
+
+impl Checker {
+    /// `f(a, ...pair)` with a tuple `pair` is `f(a, pair[0], pair[1])`. `Some(None)`
+    /// if no argument is spread, and `None` after an error. The tuple must be a name,
+    /// since it is read once for each item.
+    fn spread_tuple(&mut self, args: &[ast::Expr]) -> Option<Option<Vec<ast::Expr>>> {
+        let mut out = Vec::new();
+        let mut found = false;
+        for arg in args {
+            let ExprKind::Spread(inner) = &arg.kind else {
+                out.push(arg.clone());
+                continue;
+            };
+            let Type::Tuple(members) = self.value(inner, None)?.ty else {
+                // Left for the check of the arguments to explain.
+                out.push(arg.clone());
+                continue;
+            };
+            if !matches!(inner.kind, ExprKind::Variable { .. } | ExprKind::This) {
+                let message =
+                    "a tuple spread into a call must be a variable: write `const t = ...;` first";
+                return self.fail(arg.pos, message);
+            }
+            found = true;
+            for index in 0..members.len() {
+                out.push(ast::Expr {
+                    pos: arg.pos,
+                    kind: ExprKind::Index {
+                        object: inner.clone(),
+                        index: Box::new(ast::Expr {
+                            pos: arg.pos,
+                            kind: ExprKind::Number(index as f64),
+                        }),
+                    },
+                });
+            }
+        }
+        Some(found.then_some(out))
     }
 }
