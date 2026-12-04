@@ -9,8 +9,9 @@ use tsrs_frontend::ast::{self, Pos, Type};
 
 const MAP_METHODS: &str = "a `Map` supports `get`, `set`, `has`, `delete`, `clear`, \
      `forEach`, `keys`, `values`, `entries` and `size`";
-const SET_METHODS: &str = "a `Set` supports `add`, `has`, `delete`, `clear`, `forEach` and `size`; \
-     `values()` and `keys()` only in `for ... of`, `...` and `Array.from`";
+const SET_METHODS: &str = "a `Set` supports `add`, `has`, `delete`, `clear`, `forEach`, `size`, \
+     `union`, `intersection`, `difference`, `symmetricDifference`, `isSubsetOf`, `isSupersetOf` and \
+     `isDisjointFrom`; `values()` and `keys()` only in `for ... of`, `...` and `Array.from`";
 
 fn call(ty: Type, object: typed::Expr, method: Method, args: Vec<typed::Expr>) -> typed::Expr {
     typed::Expr {
@@ -189,6 +190,17 @@ impl Checker {
             ("delete", _) => (Method::Delete, vec![key], Type::Boolean),
             ("clear", _) => (Method::Clear, vec![], Type::Void),
             ("add", None) => (Method::Add, vec![key], whole),
+            ("union", None) => (Method::Union, vec![whole.clone()], whole),
+            ("intersection", None) => (Method::Intersection, vec![whole.clone()], whole),
+            ("difference", None) => (Method::Difference, vec![whole.clone()], whole),
+            ("symmetricDifference", None) => {
+                (Method::SymmetricDifference, vec![whole.clone()], whole)
+            }
+            ("isSubsetOf", None) => (Method::IsSubsetOf, vec![whole.clone()], Type::Boolean),
+            ("isSupersetOf", None) => (Method::IsSupersetOf, vec![whole.clone()], Type::Boolean),
+            ("isDisjointFrom", None) => {
+                (Method::IsDisjointFrom, vec![whole.clone()], Type::Boolean)
+            }
             ("set", Some(value)) => (Method::Set, vec![key, value.clone()], whole),
             ("get", Some(value)) => {
                 // Where the values may be `null`, so may the result: see

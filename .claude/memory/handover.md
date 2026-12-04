@@ -281,3 +281,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M190 (`encodeURIComponent` and friends) done. Next from the survey: the other error classes (`SyntaxError`, `EvalError`, `URIError`), `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.
 
 **Update** (2026-12-05): the author said "ok"; M191 (`SyntaxError`, `EvalError`, `URIError`; catchable `URIError` from the URI functions: `NumberFn::may_throw`) done. Next from the survey: `Set` union/intersection/difference, `Math.asinh` family, `RegExp.source`/`flags`.
+
+**Update** (2026-12-05): the author said "ok"; M192 (`Set` union, intersection, difference and friends) done. Next from the survey: `Math.asinh` family, `RegExp.source`/`flags`, `a.keys()`/`values()`/`entries()` outside a loop.

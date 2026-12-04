@@ -1253,3 +1253,12 @@ fn more_errors_match_js() {
         "tests/run/more_errors.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn set_algebra_matches_js() {
+    compare_with_js(
+        "tests/run/set_algebra.ts",
+        "tests/run/set_algebra.cases.json",
+    );
+}

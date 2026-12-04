@@ -577,6 +577,8 @@ for word in text.split(&Str::ascii(" ")).iter() {
 | `get(k)` | `get(&k)` | gives a `V \| undefined`, an `Option<V>`; see [`null` or `undefined`](#null-or-undefined) |
 | `set`, `add`, `has`, `delete`, `clear`, `size` | the same names, `size()` | |
 | `forEach(f)` | `for_each` | `f(value)` or `f(value, key)` |
+| `a.union(b)`, `intersection`, `difference`, `symmetricDifference` | `union(&b)`, ... | a new set of the same kind, in the order JS gives (`intersection` walks the smaller set) |
+| `a.isSubsetOf(b)`, `isSupersetOf`, `isDisjointFrom` | `is_subset_of(&b)`, ... | `b` must be a `Set` of the same items |
 | `for (x of set)`, `of map.keys()`, `of map.values()` | `for x in set.iter()` | `keys` and `values` can only be looped over |
 
 - Keys and members are strings, numbers, booleans or objects. They are the same

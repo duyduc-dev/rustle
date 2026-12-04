@@ -54,6 +54,15 @@ impl Generator {
             }
             (Method::Add, [item]) => format!("add({})", self.array_item(item)),
             (Method::Clear, _) => "clear()".to_string(),
+            (Method::Union, [other]) => format!("union({})", self.lent(other)),
+            (Method::Intersection, [other]) => format!("intersection({})", self.lent(other)),
+            (Method::Difference, [other]) => format!("difference({})", self.lent(other)),
+            (Method::SymmetricDifference, [other]) => {
+                format!("symmetric_difference({})", self.lent(other))
+            }
+            (Method::IsSubsetOf, [other]) => format!("is_subset_of({})", self.lent(other)),
+            (Method::IsSupersetOf, [other]) => format!("is_superset_of({})", self.lent(other)),
+            (Method::IsDisjointFrom, [other]) => format!("is_disjoint_from({})", self.lent(other)),
             (Method::Keys, _) => "keys()".to_string(),
             (Method::Values, _) => "values()".to_string(),
             (Method::Entries, _) => {

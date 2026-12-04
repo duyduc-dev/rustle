@@ -7,6 +7,14 @@ pub enum CollectionMethod {
     Has,
     Set,
     Add,
+    /// `a.union(b)` and the other methods of two sets: a new set, or a yes/no.
+    Union,
+    Intersection,
+    Difference,
+    SymmetricDifference,
+    IsSubsetOf,
+    IsSupersetOf,
+    IsDisjointFrom,
     Delete,
     Clear,
     /// `keys()` and `values()` are only looped over.

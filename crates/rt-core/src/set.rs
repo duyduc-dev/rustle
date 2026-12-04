@@ -64,6 +64,64 @@ impl<T: Key> Set<T> {
         self.members.clear();
     }
 
+    /// `a.union(b)`: a new set with the items of `a`, then the new ones of `b`.
+    pub fn union(&self, other: &Set<T>) -> Set<T> {
+        let made = Set::new();
+        for item in self.iter().chain(other.iter()) {
+            made.add(item);
+        }
+        made
+    }
+
+    /// `a.intersection(b)`. As in JS, the smaller set is walked, so when `b` is the
+    /// smaller one the result follows the order of `b`.
+    pub fn intersection(&self, other: &Set<T>) -> Set<T> {
+        let made = Set::new();
+        if self.size() <= other.size() {
+            for item in self.iter().filter(|item| other.has(item)) {
+                made.add(item);
+            }
+        } else {
+            for item in other.iter().filter(|item| self.has(item)) {
+                made.add(item);
+            }
+        }
+        made
+    }
+
+    /// `a.difference(b)`: the items of `a` that `b` does not have.
+    pub fn difference(&self, other: &Set<T>) -> Set<T> {
+        let made = Set::new();
+        for item in self.iter().filter(|item| !other.has(item)) {
+            made.add(item);
+        }
+        made
+    }
+
+    /// `a.symmetricDifference(b)`: what only one of them has, those of `a` first.
+    pub fn symmetric_difference(&self, other: &Set<T>) -> Set<T> {
+        let made = self.difference(other);
+        for item in other.iter().filter(|item| !self.has(item)) {
+            made.add(item);
+        }
+        made
+    }
+
+    /// `a.isSubsetOf(b)`
+    pub fn is_subset_of(&self, other: &Set<T>) -> bool {
+        self.size() <= other.size() && self.iter().all(|item| other.has(&item))
+    }
+
+    /// `a.isSupersetOf(b)`
+    pub fn is_superset_of(&self, other: &Set<T>) -> bool {
+        other.is_subset_of(self)
+    }
+
+    /// `a.isDisjointFrom(b)`
+    pub fn is_disjoint_from(&self, other: &Set<T>) -> bool {
+        !self.iter().any(|item| other.has(&item))
+    }
+
     /// `for (const item of set)`
     pub fn iter(&self) -> impl Iterator<Item = T> + use<T> {
         self.members.entries().map(|(item, ())| item)

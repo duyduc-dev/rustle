@@ -701,3 +701,8 @@ fn uri_functions() {
 fn more_errors() {
     check("tests/run/more_errors.ts");
 }
+
+#[test]
+fn set_algebra() {
+    check("tests/run/set_algebra.ts");
+}
