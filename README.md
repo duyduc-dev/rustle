@@ -1400,6 +1400,13 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `n.toLocaleString(locale)`
+
+A number written for a language: `(1234567.891).toLocaleString("en-US")` is `"1,234,567.891"`
+and `"de-DE"` gives `"1.234.567,891"`. The host (the browser or Node) does it, so the answer is
+JavaScript's own, and with no locale it is the user's. The options object
+(`{ style: "currency" }`) is not supported. It works on `number` and `i32`.
+
 ## `fill` and `Array.isArray`
 
 `a.fill(value, start, end)` works on any array, with JS's rules (a negative position counts

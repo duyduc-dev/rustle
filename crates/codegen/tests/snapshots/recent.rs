@@ -466,3 +466,8 @@ fn to_string_method() {
 fn fill_isarray() {
     check("tests/run/fill_isarray.ts");
 }
+
+#[test]
+fn number_locale() {
+    check("tests/run/number_locale.ts");
+}

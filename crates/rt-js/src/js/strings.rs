@@ -19,6 +19,9 @@ export function __tsrs_string(units) {
 export function __tsrs_read(text, units) {
   for (let i = 0; i < units.length; i++) units[i] = text.charCodeAt(i);
 }
+export function __tsrs_number_locale(n, locale) {
+  return n.toLocaleString(locale === undefined ? undefined : __tsrs_string(locale));
+}
 export function __tsrs_locale_compare(a, b) {
   return __tsrs_string(a).localeCompare(__tsrs_string(b));
 }
@@ -27,6 +30,7 @@ extern "C" {
     fn __tsrs_string(units: &[u16]) -> js_sys::JsString;
     fn __tsrs_read(text: &js_sys::JsString, units: &mut [u16]);
     fn __tsrs_locale_compare(a: &[u16], b: &[u16]) -> f64;
+    fn __tsrs_number_locale(n: f64, locale: Option<Vec<u16>>) -> js_sys::JsString;
 }
 
 /// Copies a `Str` into a JavaScript string.
@@ -48,6 +52,12 @@ pub fn argument(value: js_sys::JsString) -> Str {
         panic!("expected a string");
     }
     str_from_js(value)
+}
+
+/// `n.toLocaleString(locale)`: the host knows how a language writes numbers.
+pub fn number_locale(n: f64, locale: Option<&Str>) -> Str {
+    let locale = locale.map(|text| text.units().to_vec());
+    str_from_js(__tsrs_number_locale(n, locale))
 }
 
 /// `a.localeCompare(b)`. Only the browser knows the rules of the user's

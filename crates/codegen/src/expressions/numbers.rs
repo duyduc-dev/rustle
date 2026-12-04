@@ -32,6 +32,14 @@ impl Generator {
                 };
                 format!("Str::to_fixed({value}, {digits})")
             }
+            (ToLocale, [value, locale @ ..]) => {
+                self.need(Need::JsRuntime);
+                let locale = match locale {
+                    [locale] => format!("Some({})", self.lent(locale)),
+                    _ => "None".to_string(),
+                };
+                format!("__js::number_locale({}, {locale})", self.whole(value))
+            }
             (ToRadix, [value, radix]) => {
                 self.need(Need::Str);
                 format!(

@@ -155,8 +155,8 @@ fn numbers_and_text_are_checked() {
             "expected `number`, found `string`",
         ),
         (
-            "const t: string = n.toLocaleString();",
-            "method `toLocaleString` is not supported on `number`",
+            "const t: string = n.valueOf();",
+            "method `valueOf` is not supported on `number`",
         ),
         (
             "const t: string = b.toFixed(2);",

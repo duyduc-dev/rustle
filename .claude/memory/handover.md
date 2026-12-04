@@ -189,3 +189,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M148 (`toString()` makes an object text: `checker/expressions/text.rs` `with_to_string`) done. Object rest `{ a, ...rest }` needs the checker (types) and was put after. Next from the second probe: `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property, object rest.
 
 **Update** (2026-12-04): the author said "ok"; M149 (`fill(v, from, to)` on any array: `ListMethod::Fill`; `Array.isArray`: callee `"Array.isArray"` in `checker/expressions/calls.rs`) done. Next from the second probe: `n.toLocaleString()`, `??=` narrowing on a property, object rest `{ a, ...rest }`.
+
+**Update** (2026-12-04): the author said "ok"; M150 (`n.toLocaleString(locale)`: `NumberFn::ToLocale`, `rt-js` `number_locale`) done. `??=` narrowing on a property is not done on purpose: no property narrowing exists (README "Only variables and parameters are narrowed"). Next: object rest `{ a, ...rest }`, then probe more everyday TS.

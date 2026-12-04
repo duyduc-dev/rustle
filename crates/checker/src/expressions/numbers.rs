@@ -134,6 +134,18 @@ impl Checker {
                 let args = [value].into_iter().chain(digits).collect();
                 Some(number_op(Type::String, NumberFn::ToFixed, args))
             }
+            // The locale as text such as `"en-US"`; the options object is not
+            // supported.
+            "toLocaleString" if numeric => {
+                self.argument_range(pos, method, args.len(), 0, 1)?;
+                let locale = match args.first() {
+                    Some(locale) => Some(self.expect(locale, &Type::String)?),
+                    None => None,
+                };
+                let value = crate::conversions::to_number(object);
+                let args = [value].into_iter().chain(locale).collect();
+                Some(number_op(Type::String, NumberFn::ToLocale, args))
+            }
             "toExponential" | "toPrecision" if numeric => {
                 self.argument_range(pos, method, args.len(), 0, 1)?;
                 let digits = match args.first() {
@@ -160,7 +172,7 @@ impl Checker {
                 let found = type_name(&object.ty);
                 let message = format!("method `{method}` is not supported on `{found}`");
                 let help = if numeric {
-                    "numbers support `toFixed`, `toString`, `toPrecision` and `toExponential` so far"
+                    "numbers support `toFixed`, `toString`, `toLocaleString`, `toPrecision` and `toExponential` so far"
                 } else {
                     "booleans support `toString` only"
                 };

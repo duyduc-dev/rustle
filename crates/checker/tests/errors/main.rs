@@ -36,6 +36,7 @@ mod keyof;
 mod loose_null;
 mod modules;
 mod nullable;
+mod number_locale;
 mod number_switch;
 mod object_unions;
 mod objects;

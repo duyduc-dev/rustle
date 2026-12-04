@@ -859,3 +859,12 @@ fn fill_isarray_matches_js() {
         "tests/run/fill_isarray.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn number_locale_matches_js() {
+    compare_with_js(
+        "tests/run/number_locale.ts",
+        "tests/run/number_locale.cases.json",
+    );
+}

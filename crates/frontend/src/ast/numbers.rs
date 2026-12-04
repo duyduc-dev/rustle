@@ -16,6 +16,8 @@ pub enum NumberFn {
     Epsilon,
     /// `value.toFixed(digits)`, which only the checker produces.
     ToFixed,
+    /// `n.toLocaleString(locale?)`, formatted by the host.
+    ToLocale,
     /// `value.toString(radix)`, which only the checker produces.
     ToRadix,
     /// `value.toExponential(digits)` and `value.toPrecision(digits)`.
@@ -84,6 +86,7 @@ impl NumberFn {
             MinSafeInteger => "Number.MIN_SAFE_INTEGER",
             Epsilon => "Number.EPSILON",
             ToFixed => "toFixed",
+            ToLocale => "toLocaleString",
             ToRadix => "toString",
             ToExponential => "toExponential",
             ToPrecision => "toPrecision",
