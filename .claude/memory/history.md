@@ -153,3 +153,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M165 (computed keys in a Record literal).
 - 2026-12-05: said "ok": M166 (nested destructuring).
 - 2026-12-05: said "ok": M167 (number literal types).
+- 2026-12-05: said "ok": M168 (intersection types).

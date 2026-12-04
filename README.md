@@ -1400,6 +1400,14 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Intersections
+
+`A & B` is an object that has the properties of both: `type Person = Named & Aged`,
+`(Named & Stamp & { tag: string })[]`. It is one interface of its own, the same for the same types in
+any order (`A & B` and `B & A` are the same type), so a value of one is a value of the other. The types
+must be interfaces or object types, with no class, and a property that is in both must have the same
+type. A class instance cannot be given as an intersection, since it is not one of the interfaces.
+
 ## Number literal types
 
 `type Dice = 1 | 2 | 3 | 4 | 5 | 6`, `-1 | 0 | 1` and a lone `1` are written as types, and tsrs treats each as

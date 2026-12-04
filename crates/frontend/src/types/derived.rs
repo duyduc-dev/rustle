@@ -18,6 +18,8 @@ pub(crate) enum Utility {
     Readonly,
     Pick,
     Omit,
+    /// `A & B`: the members of every type in it.
+    Intersect,
 }
 
 impl Utility {
@@ -51,6 +53,8 @@ pub(crate) struct Derived {
     pub(crate) name: String,
     utility: Utility,
     base: Origin,
+    /// For `A & B & C`, the types after the first.
+    others: Vec<Origin>,
     keys: Vec<String>,
     file: usize,
     span: Span,
@@ -111,6 +115,7 @@ impl Lowerer {
                     name: name.clone(),
                     utility,
                     base,
+                    others: Vec::new(),
                     keys,
                     file: self.current,
                     span: reference.span,
@@ -119,6 +124,54 @@ impl Lowerer {
             }
         };
         self.file_mut().inline.insert(reference.span.start, name);
+        Ok(())
+    }
+
+    /// Names `A & B`, an interface with the members of both. The same one for the
+    /// same types in any order.
+    pub(crate) fn name_intersection(
+        &mut self,
+        node: &js::TSIntersectionType,
+        source: &str,
+    ) -> Lowered<()> {
+        let mut origins = Vec::new();
+        let mut texts = Vec::new();
+        for ty in &node.types {
+            origins.push(self.origin_of(ty, "&")?);
+            texts.push(
+                ty.span()
+                    .source_text(source)
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .collect::<String>(),
+            );
+        }
+        texts.sort();
+        let key = format!("{}:&{}", self.current, texts.join("&"));
+        let name = match self.derived_names.get(&key) {
+            Some(name) => name.clone(),
+            None => {
+                let name = format!("__Derived{}", self.derived_names.len() + 1);
+                self.taken.insert(name.clone());
+                self.types.insert(name.clone(), TypeKind::Interface);
+                let text = node.span.source_text(source);
+                let shown = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                self.renamed.add_member(name.clone(), shown, String::new());
+                self.derived_names.insert(key, name.clone());
+                let mut origins = origins.into_iter();
+                self.derived.push(Derived {
+                    name: name.clone(),
+                    utility: Utility::Intersect,
+                    base: origins.next().expect("an intersection has types"),
+                    others: origins.collect(),
+                    keys: Vec::new(),
+                    file: self.current,
+                    span: node.span,
+                });
+                name
+            }
+        };
+        self.file_mut().inline.insert(intersection_key(node), name);
         Ok(())
     }
 
@@ -213,7 +266,43 @@ impl Lowerer {
                 );
                 return Err(self.error(derived.span, message));
             }
-            let fields = self.derived_fields(&derived, from, &shown)?;
+            let mut fields = self.derived_fields(&derived, from, &shown)?;
+            for other in &derived.others {
+                let name = match other {
+                    Origin::Made(name) => name.clone(),
+                    Origin::Named(written) => match self.type_named(written) {
+                        Some(name) => name.to_string(),
+                        None => {
+                            let message = format!("cannot find type `{written}`");
+                            return Err(self.error(derived.span, message));
+                        }
+                    },
+                };
+                let Some(more) = types.iter().find(|declaration| declaration.name == name) else {
+                    let shown = self.renamed.written(&name).to_string();
+                    let message =
+                        format!("`&` needs interfaces or object types: `{shown}` is not one");
+                    return Err(self.error(derived.span, message));
+                };
+                if more.kind != TypeKind::Interface || !more.type_params.is_empty() {
+                    let shown = self.renamed.written(&name).to_string();
+                    let message = format!(
+                        "`&` needs interfaces or object types: `{shown}` is a class or generic"
+                    );
+                    return Err(self.error(derived.span, message));
+                }
+                for field in &more.fields {
+                    match fields.iter().find(|have| have.name == field.name) {
+                        Some(have) if have.ty != field.ty => {
+                            let message =
+                                format!("`{}` has two different types in `&`", field.name);
+                            return Err(self.error(derived.span, message));
+                        }
+                        Some(_) => {}
+                        None => fields.push(field.clone()),
+                    }
+                }
+            }
             let declaration = TypeDecl {
                 fields,
                 name: derived.name.clone(),
@@ -285,7 +374,14 @@ impl Lowerer {
                 fields.retain(|field| derived.keys.contains(&field.name));
             }
             Utility::Omit => fields.retain(|field| !derived.keys.contains(&field.name)),
+            Utility::Intersect => {}
         }
         Ok(fields)
     }
+}
+
+/// Where the walk of a file notes an intersection: apart from the key of a type
+/// that starts at the same place, such as the first of its types.
+pub(crate) fn intersection_key(node: &js::TSIntersectionType) -> u32 {
+    u32::MAX - node.span.start
 }

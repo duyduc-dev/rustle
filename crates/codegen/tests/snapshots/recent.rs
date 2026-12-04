@@ -566,3 +566,8 @@ fn nested_destructuring() {
 fn number_literals() {
     check("tests/run/number_literals.ts");
 }
+
+#[test]
+fn intersection() {
+    check("tests/run/intersection.ts");
+}

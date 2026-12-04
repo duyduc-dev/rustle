@@ -229,3 +229,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M166 (nested destructuring: `bound_names` recursive, `part` in `statements/pattern_parts.rs`) done. Next from the sixth probe: number-literal unions `1 | 2 | 3`, `A & B`, `typeof x` types, overloads, self-recursive local functions (design needed).
 
 **Update** (2026-12-05): the author said "ok"; M167 (number literal types as `number`: `is_number_literal` in `frontend/types/annotations.rs`) done. Next from the sixth probe: `A & B`, `typeof x` types, `A["a"]`, overloads, self-recursive local functions (design needed).
+
+**Update** (2026-12-05): the author said "ok"; M168 (`A & B`: `name_intersection` in `types/derived.rs`, `Utility::Intersect`) done. Next from the sixth probe: `typeof x` and `A["a"]` as types, overloads, self-recursive local functions (design needed).

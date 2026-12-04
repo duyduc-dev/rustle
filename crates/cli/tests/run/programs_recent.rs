@@ -1021,3 +1021,12 @@ fn number_literals_matches_js() {
         "tests/run/number_literals.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn intersection_matches_js() {
+    compare_with_js(
+        "tests/run/intersection.ts",
+        "tests/run/intersection.cases.json",
+    );
+}

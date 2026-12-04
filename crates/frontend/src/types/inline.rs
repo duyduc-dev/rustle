@@ -55,6 +55,16 @@ impl<'a> Visit<'a> for Finder<'_, '_> {
         }
     }
 
+    fn visit_ts_intersection_type(&mut self, it: &js::TSIntersectionType<'a>) {
+        walk::walk_ts_intersection_type(self, it);
+        if self.error.is_some() || self.phase != Phase::Name {
+            return;
+        }
+        if let Err(error) = self.lowerer.name_intersection(it, self.source) {
+            self.error = Some(error);
+        }
+    }
+
     // `type X = { ... }` is a declaration already: only what is inside it counts.
     fn visit_ts_type_alias_declaration(&mut self, it: &js::TSTypeAliasDeclaration<'a>) {
         match &it.type_annotation {

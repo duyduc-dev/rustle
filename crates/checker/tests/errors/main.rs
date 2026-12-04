@@ -37,6 +37,7 @@ mod inference;
 mod inheritance;
 mod inline_types;
 mod instance_of;
+mod intersection;
 mod json;
 mod json_parse;
 mod keyof;

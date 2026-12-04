@@ -190,6 +190,16 @@ impl Lowerer {
                 }
                 Ok(Type::Object(name.to_string()))
             }
+            TSType::TSIntersectionType(node) => {
+                match self
+                    .file()
+                    .inline
+                    .get(&super::derived::intersection_key(node))
+                {
+                    Some(name) => Ok(Type::Object(name.clone())),
+                    None => Err(self.error(node.span, "unsupported type")),
+                }
+            }
             TSType::TSTupleType(tuple) => self.tuple_type(tuple),
             TSType::TSParenthesizedType(inner) => self.value_type(&inner.type_annotation),
             TSType::TSUnionType(union) => self.union_type(union),

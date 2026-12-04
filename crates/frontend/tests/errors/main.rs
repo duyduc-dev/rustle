@@ -15,6 +15,7 @@ mod generic_implements;
 mod generic_keys;
 mod globals;
 mod index_signature;
+mod intersection;
 mod keyof;
 mod labels;
 mod modules;
