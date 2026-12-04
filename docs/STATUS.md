@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M167 number literal types (`1 | 2 | 3`) as `number` | done |
 | M166 patterns inside patterns (`const { p: { x } } = a`) | done |
 | M165 computed keys `{ [key]: value }` in a `Record` literal | done |
 | M164 `toSorted`, `toReversed` | done |

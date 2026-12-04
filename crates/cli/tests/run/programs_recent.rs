@@ -1012,3 +1012,12 @@ fn nested_destructuring_matches_js() {
         "tests/run/nested_destructuring.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn number_literals_matches_js() {
+    compare_with_js(
+        "tests/run/number_literals.ts",
+        "tests/run/number_literals.cases.json",
+    );
+}

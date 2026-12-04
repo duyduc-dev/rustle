@@ -46,6 +46,7 @@ mod modules;
 mod never_fn;
 mod nullable;
 mod nullish_assign;
+mod number_literals;
 mod number_locale;
 mod number_switch;
 mod object_unions;

@@ -196,8 +196,13 @@ impl Lowerer {
             TSType::TSFunctionType(function) => self.function_type(function),
             TSType::TSLiteralType(literal) => match literal_string(ty) {
                 Some(text) => Ok(Type::Text(vec![text])),
+                // `1`, `-1`: a number. The file is valid TS, so `tsc` checks which.
+                None if is_number_literal(&literal.literal) => Ok(Type::Number),
                 None => Err(self
-                    .error(literal.span, "only a string can be a literal type")
+                    .error(
+                        literal.span,
+                        "only a string or a number can be a literal type",
+                    )
                     .with_help("use `number`, `i32` or `boolean`")),
             },
             TSType::TSTypeLiteral(literal) => match self.file().inline.get(&literal.span.start) {
@@ -310,4 +315,16 @@ impl Lowerer {
 pub(crate) fn count(number: usize) -> String {
     let plural = if number == 1 { "" } else { "s" };
     format!("{number} type argument{plural}")
+}
+
+/// `1`, `2.5` or `-1` written as a type.
+fn is_number_literal(literal: &js::TSLiteral) -> bool {
+    match literal {
+        js::TSLiteral::NumericLiteral(_) => true,
+        js::TSLiteral::UnaryExpression(unary) => {
+            unary.operator == oxc_syntax::operator::UnaryOperator::UnaryNegation
+                && matches!(unary.argument, js::Expression::NumericLiteral(_))
+        }
+        _ => false,
+    }
 }

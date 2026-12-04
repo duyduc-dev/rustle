@@ -561,3 +561,8 @@ fn computed_keys() {
 fn nested_destructuring() {
     check("tests/run/nested_destructuring.ts");
 }
+
+#[test]
+fn number_literals() {
+    check("tests/run/number_literals.ts");
+}

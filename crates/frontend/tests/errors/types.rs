@@ -36,7 +36,10 @@ fn rejects_unsupported_unions() {
         "let a: \"x\" | number = \"x\";",
         "literal texts can only be joined with each other, `string` and `null`",
     );
-    expect_body_error("let a: 1 | 2 = 1;", "only a string can be a literal type");
+    expect_body_error(
+        "let a: true = true;",
+        "only a string or a number can be a literal type",
+    );
     expect_body_error(
         "const t: string = typeof n;",
         "`typeof` can only be used in a check such as `typeof value === \"string\"`",

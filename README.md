@@ -1400,6 +1400,12 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Number literal types
+
+`type Dice = 1 | 2 | 3 | 4 | 5 | 6`, `-1 | 0 | 1` and a lone `1` are written as types, and tsrs treats each as
+a `number`. It does not check which number: the file is valid TypeScript, so `tsc` does. Because tsrs
+cannot tell that a `switch` over `Dice` has every case, give it a `default`.
+
 ## Patterns inside patterns
 
 `const { at: { x, y }, size: { w: width } } = shape`, `const [[a, b], c] = rows` and the same in a parameter
