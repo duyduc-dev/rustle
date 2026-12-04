@@ -5,8 +5,8 @@ use crate::type_name::type_name;
 use tsrs_frontend::ast::{Access, Pos, Type};
 
 /// The methods of arrays that change the array they are called on.
-const CHANGING: [&str; 7] = [
-    "push", "pop", "shift", "unshift", "sort", "reverse", "splice",
+const CHANGING: [&str; 8] = [
+    "push", "pop", "shift", "unshift", "sort", "reverse", "splice", "fill",
 ];
 
 const COPY_HELP: &str = "change a copy instead: `const copy: number[] = values.slice();`";

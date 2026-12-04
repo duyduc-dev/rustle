@@ -1400,6 +1400,14 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `fill` and `Array.isArray`
+
+`a.fill(value, start, end)` works on any array, with JS's rules (a negative position counts
+from the end, `end` is optional) and changes the array and returns it. As in JS, every slot
+holds the same value, so for objects they are one object. `Array.isArray(x)` is decided by the
+type of `x`: `true` for an array or tuple, `false` for anything else; a type that may be either
+(`number[] | null`) is an error. It does not narrow.
+
 ## `Array.from({ length: n }, ...)`
 
 ```ts

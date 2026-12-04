@@ -127,7 +127,10 @@ fn arrays() {
         ("a.unshift(...i);", "expected `number` items, found `i32`"),
         ("a.push(...a, s);", "expected `number`, found `string`"),
         ("n = a.pop(1);", "`pop` expects 0 arguments, found 1"),
-        ("a.fill(1);", "method `fill` is not supported on `number[]`"),
+        (
+            "a.copyWithin(0, 1);",
+            "method `copyWithin` is not supported on `number[]`",
+        ),
         (
             "a.splice();",
             "`splice` expects at least 1 argument, found 0",

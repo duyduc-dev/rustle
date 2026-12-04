@@ -187,3 +187,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M147 (`class C<T> implements I<T>`: `implements_applied` in `ast/program.rs`, `ast/generics.rs` `apply_links`) done. Next from the second probe: object rest `{ a, ...rest }`, `${obj}` with `toString()`, `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property.
 
 **Update** (2026-12-04): the author said "ok"; M148 (`toString()` makes an object text: `checker/expressions/text.rs` `with_to_string`) done. Object rest `{ a, ...rest }` needs the checker (types) and was put after. Next from the second probe: `Array.isArray`, `n.toLocaleString()`, `a.fill(v, from, to)`, `??=` narrowing on a property, object rest.
+
+**Update** (2026-12-04): the author said "ok"; M149 (`fill(v, from, to)` on any array: `ListMethod::Fill`; `Array.isArray`: callee `"Array.isArray"` in `checker/expressions/calls.rs`) done. Next from the second probe: `n.toLocaleString()`, `??=` narrowing on a property, object rest `{ a, ...rest }`.

@@ -64,6 +64,9 @@ impl Checker {
         let ExprKind::Call { callee, args } = &expr.kind else {
             unreachable!("the frontend only builds calls here");
         };
+        if callee == "Array.isArray" {
+            return self.is_array(expr.pos, args);
+        }
         if callee == "toI32" {
             return self.conversion_to_i32(expr.pos, args);
         }
@@ -180,6 +183,28 @@ impl Checker {
             pos,
             format!("`{callee}` expects {expected} argument{plural}, found {found}"),
         );
+    }
+
+    /// `Array.isArray(x)`: the type says. A value that may be an array or not
+    /// is not a type tsrs has.
+    fn is_array(&mut self, pos: Pos, args: &[ast::Expr]) -> Option<typed::Expr> {
+        let [arg] = args else {
+            self.wrong_argument_count(pos, "Array.isArray", 1, args.len());
+            return None;
+        };
+        let checked = self.value(arg, None)?;
+        let answer = match &checked.ty {
+            Type::Array(..) | Type::Tuple(_) => true,
+            Type::Union(_) | Type::Nullable(..) | Type::Tagged(_) => {
+                let message = "`Array.isArray` needs a value whose type is one thing";
+                return self.fail(pos, message);
+            }
+            _ => false,
+        };
+        Some(typed::Expr {
+            ty: Type::Boolean,
+            kind: typed::ExprKind::Boolean(answer),
+        })
     }
 
     pub(crate) fn conversion_to_i32(

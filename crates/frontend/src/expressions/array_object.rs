@@ -18,12 +18,20 @@ impl Lowerer {
         node: &js::CallExpression,
         method: &str,
     ) -> Lowered<ExprKind> {
-        let message = "of `Array`, only `Array.from(items)` and \
-                       `Array.from({ length: n }, (_, i) => ...)` are supported";
+        let message = "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)` \
+                       and `Array.isArray(x)` are supported";
         if method == "from"
             && let [js::Argument::ObjectExpression(object), callback] = &node.arguments[..]
         {
             return self.array_from_length(object, callback);
+        }
+        if method == "isArray" && node.arguments.len() == 1 {
+            // The checker knows the type, and so the answer.
+            let args = self.arguments(&node.arguments)?;
+            return Ok(ExprKind::Call {
+                callee: "Array.isArray".to_string(),
+                args,
+            });
         }
         if method != "from" || node.arguments.len() != 1 {
             return Err(self.error(node.span, message));

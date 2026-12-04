@@ -23,6 +23,7 @@ impl Checker {
             ListMethod::Concat => (0, usize::MAX),
             ListMethod::Reverse | ListMethod::SortDefault => (0, 0),
             ListMethod::Splice => (1, usize::MAX),
+            ListMethod::Fill => (1, 3),
             ListMethod::LastIndexOf => (1, 2),
             ListMethod::Flat => (0, 0),
             ListMethod::At | ListMethod::Lookup => unreachable!("checked by itself"),
@@ -48,6 +49,7 @@ impl Checker {
                 }
                 // Where to start and how many to take out, then what to put in.
                 ListMethod::Splice if position > 1 => self.expect(arg, &element),
+                ListMethod::Fill if position == 0 => self.expect(arg, &element),
                 _ => self.any_number(arg),
             })
             .collect();
@@ -61,7 +63,10 @@ impl Checker {
             ListMethod::Join => Type::String,
             ListMethod::Slice | ListMethod::Concat => changeable(&object.ty),
             // These give a `readonly` array none of its own: they are rejected.
-            ListMethod::Reverse | ListMethod::Splice | ListMethod::SortDefault => object.ty.clone(),
+            ListMethod::Reverse
+            | ListMethod::Splice
+            | ListMethod::SortDefault
+            | ListMethod::Fill => object.ty.clone(),
         };
         Some(typed::Expr {
             ty,

@@ -7,14 +7,14 @@ use super::message;
 fn built_in_calls_with_types() {
     for (body, expected) in [
         (
-            "Array.isArray(n);",
-            "of `Array`, only `Array.from(items)` and `Array.from({ length: n }, (_, i) => ...)` are \
-             supported",
+            "Array.of(n);",
+            "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)` and \
+             `Array.isArray(x)` are supported",
         ),
         (
             "Array.from(n, n);",
-            "of `Array`, only `Array.from(items)` and `Array.from({ length: n }, (_, i) => ...)` are \
-             supported",
+            "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)` and \
+             `Array.isArray(x)` are supported",
         ),
         (
             "Array.from({ length: n }, (x, i) => i);",

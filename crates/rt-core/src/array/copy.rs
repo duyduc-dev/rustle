@@ -32,6 +32,19 @@ impl<T: Clone> Array<T> {
         Array::from_vec(all)
     }
 
+    /// `a.fill(value, start, end)`: changes the array and returns it.
+    pub fn fill(&self, value: T, start: impl Into<f64>, end: impl Into<f64>) -> Array<T> {
+        {
+            let mut items = self.items.borrow_mut();
+            let start = relative_bound(start.into(), items.len());
+            let end = relative_bound(end.into(), items.len());
+            for slot in items.iter_mut().take(end).skip(start) {
+                *slot = value.clone();
+            }
+        }
+        self.clone()
+    }
+
     /// `a.reverse()`, which changes the array and returns it.
     pub fn reverse(&self) -> Array<T> {
         self.items.borrow_mut().reverse();

@@ -461,3 +461,8 @@ fn generic_implements() {
 fn to_string_method() {
     check("tests/run/to_string_method.ts");
 }
+
+#[test]
+fn fill_isarray() {
+    check("tests/run/fill_isarray.ts");
+}

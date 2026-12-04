@@ -8,6 +8,8 @@ pub enum ListMethod {
     Slice,
     Concat,
     Reverse,
+    /// `fill(value, start, end)`: every slot holds the same value.
+    Fill,
     /// `sort()` with no function: the items compared as text.
     SortDefault,
     /// `splice(start, count, ...items)`

@@ -148,6 +148,7 @@ pub(crate) fn list_method(name: &str) -> Option<ListMethod> {
         "slice" => ListMethod::Slice,
         "concat" => ListMethod::Concat,
         "reverse" => ListMethod::Reverse,
+        "fill" => ListMethod::Fill,
         "lastIndexOf" => ListMethod::LastIndexOf,
         "flat" => ListMethod::Flat,
         "splice" => ListMethod::Splice,

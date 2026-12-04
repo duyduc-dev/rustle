@@ -39,6 +39,20 @@ impl Generator {
                 format!("concat(&[{}])", others.join(", "))
             }
             (ListMethod::Reverse, _) => "reverse()".to_string(),
+            (ListMethod::Fill, [value]) => {
+                format!("fill({}, 0.0, f64::INFINITY)", self.array_item(value))
+            }
+            (ListMethod::Fill, [value, start]) => {
+                format!(
+                    "fill({}, {}, f64::INFINITY)",
+                    self.array_item(value),
+                    self.whole(start)
+                )
+            }
+            (ListMethod::Fill, [value, start, end]) => {
+                let (start, end) = (self.whole(start), self.whole(end));
+                format!("fill({}, {start}, {end})", self.array_item(value))
+            }
             (ListMethod::SortDefault, _) => {
                 self.need(Need::Str);
                 if numbers {
@@ -72,7 +86,10 @@ impl Generator {
             }
             (ListMethod::At, [index]) => format!("at({})", self.whole(index)),
             (ListMethod::Lookup, [index]) => format!("lookup({})", self.whole(index)),
-            (ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice, _)
+            (
+                ListMethod::IndexOf | ListMethod::Includes | ListMethod::Splice | ListMethod::Fill,
+                _,
+            )
             | (ListMethod::LastIndexOf | ListMethod::At | ListMethod::Lookup, _) => {
                 unreachable!("the checker counts the arguments")
             }
