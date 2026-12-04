@@ -179,6 +179,9 @@ pub struct Arrow {
     /// The outer variables it uses, in the order first used.
     pub captures: Vec<(BindingId, String)>,
     pub uses_this: bool,
+    /// For a local function that calls itself, and is only ever called: the name
+    /// it is held by. Its own handle to itself need not keep it alive.
+    pub weak_self: Option<String>,
     pub pos: Pos,
 }
 

@@ -103,6 +103,7 @@ impl Checker {
                 body: body?,
                 captures,
                 uses_this: arrow.uses_this,
+                weak_self: arrow.weak_self.clone(),
             })),
         })
     }

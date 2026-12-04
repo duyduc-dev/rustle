@@ -241,3 +241,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M172 (`Math.floor`, `Number.isInteger` as function values: `value_arrow`) done. Still rejected from the seventh probe: `normalize`, `unknown`, a local `enum`, `copyWithin`. Next: those, or the closure-cycle leak of M169.
 
 **Update** (2026-12-05): the `cycles_are_freed` flake was a `wasm-pack` race (`wasm-opt: No such file or directory` when parallel builds fetch the tool); `build` in `crates/cli/tests/run/main.rs` now retries once on exactly that error. If another test flakes in a full run, read its output for this before suspecting tsrs.
+
+**Update** (2026-12-05): the M169 leak is fixed for local functions that are only called (`Arrow::weak_self`, `find_weak_locals`); used as a value they still leak. Still rejected from the seventh probe: `normalize`, `unknown`, a local `enum`, `copyWithin`.

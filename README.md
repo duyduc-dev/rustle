@@ -2923,9 +2923,10 @@ return values.map(|n: i32, _: i32| -> i32 {
   call might set it back to `null`. Copy it into a `const` first.
 - A function written inside a function (`function go(k: number): number { ... go(k - 1) }`) and an arrow
   function that calls itself (`const f = (k: number): number => ... f(k - 1)`) are kept in a variable
-  that the closure refers to, so each call of the enclosing function makes a reference cycle that is
-  **never freed** (the same leak as a function stored in what it captures, below). They need written
-  types, and are only there from their declaration on: JavaScript lifts a function to the top of its
+  that the closure refers to. When the function is only ever called (`go(x)`), never used as a value
+  (`return go`, `arr.map(go)`), its handle to itself is weak, so nothing leaks. If it is used as a value, each
+  call of the enclosing function makes a reference cycle that is **never freed** (the same leak as a function
+  stored in what it captures, below). They need written types, and are only there from their declaration on: JavaScript lifts a function to the top of its
   block, which tsrs does not, so a call above it is an error, and so is one function that calls
   another declared below it. For recursion that runs often, declare a top-level function.
 - **Memory leak:** a function stored inside something it captures, such as

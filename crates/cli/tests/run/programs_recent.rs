@@ -1063,3 +1063,28 @@ fn static_values_match_js() {
         "tests/run/static_values.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn local_leak_matches_js() {
+    compare_with_js("tests/run/local_leak.ts", "tests/run/local_leak.cases.json");
+}
+
+/// A local function that is only called does not keep what it captures alive.
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn local_functions_are_freed() {
+    let (root, name, work_dir) = super::build("tests/run/local_leak.ts", &[]);
+    for function in ["sumTo", "sumArrow"] {
+        super::run(
+            std::process::Command::new("node")
+                .arg(root.join("tests/run/leaks_calls.mjs"))
+                .arg(work_dir.join("build").join(&name).join("pkg"))
+                .arg(&name)
+                .arg(function)
+                .arg("3")
+                .arg("20000")
+                .arg("2"),
+        );
+    }
+}

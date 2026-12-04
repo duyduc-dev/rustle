@@ -190,6 +190,8 @@ pub(crate) struct Lowerer {
     pub(crate) captured: HashSet<BindingId>,
     pub(crate) assigned_by_closures: HashSet<BindingId>,
     pub(crate) arrow_count: usize,
+    /// Local functions that are only ever called (see `Arrow::weak_self`).
+    pub(crate) weak_locals: HashSet<BindingId>,
     /// Set once the page is mentioned. A `Cell` can be changed through `&self`,
     /// which lowering a type has.
     pub(crate) uses_dom: std::cell::Cell<bool>,

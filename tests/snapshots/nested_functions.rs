@@ -39,8 +39,9 @@ fn fact(n: f64) -> f64 {
         __throw("Error", &Str::literal(0, "a local function was called before its declaration"));
     })));
     go.set({
-        let go = Captured::new(Rc::clone(&go));
+        let go = Rc::downgrade(&go);
         Rc::new(move |k: f64| -> f64 {
+            let go = go.upgrade().expect("a local function outlived its variable");
             __stack_check();
             // from nested_functions.ts:5
             return if k <= 1.0 { 1.0 } else { k * go.get()(k - 1.0) };
@@ -71,8 +72,9 @@ fn fib(n: f64) -> f64 {
     })));
     f.set({
         let memo = memo.clone();
-        let f = Captured::new(Rc::clone(&f));
+        let f = Rc::downgrade(&f);
         Rc::new(move |k: f64| -> f64 {
+            let f = f.upgrade().expect("a local function outlived its variable");
             __stack_check();
             // from nested_functions.ts:13
             if k < 2.0 {
@@ -120,8 +122,9 @@ fn reach(n: f64) -> f64 {
     visit.set({
         let seen = seen.clone();
         let steps = Rc::clone(&steps);
-        let visit = Captured::new(Rc::clone(&visit));
+        let visit = Rc::downgrade(&visit);
         Rc::new(move |k: f64| {
+            let visit = visit.upgrade().expect("a local function outlived its variable");
             __stack_check();
             // from nested_functions.ts:27
             if k <= 0.0 || seen.has(&k) {
@@ -204,8 +207,9 @@ fn arrows(n: f64) -> f64 {
         __throw("Error", &Str::literal(0, "a local function was called before its declaration"));
     })));
     fact.set({
-        let fact = Captured::new(Rc::clone(&fact));
+        let fact = Rc::downgrade(&fact);
         Rc::new(move |k: f64| -> f64 {
+            let fact = fact.upgrade().expect("a local function outlived its variable");
             __stack_check();
             return if k <= 1.0 { 1.0 } else { k * fact.get()(k - 1.0) };
         })
@@ -216,8 +220,9 @@ fn arrows(n: f64) -> f64 {
         __throw("Error", &Str::literal(0, "a local function was called before its declaration"));
     })));
     sum.set({
-        let sum = Captured::new(Rc::clone(&sum));
+        let sum = Rc::downgrade(&sum);
         Rc::new(move |k: f64| -> f64 {
+            let sum = sum.upgrade().expect("a local function outlived its variable");
             __stack_check();
             return if k <= 0.0 { 0.0 } else { k + sum.get()(k - 1.0) };
         })

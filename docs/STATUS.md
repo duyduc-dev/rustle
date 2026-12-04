@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| (leak) a local function that is only called holds itself weakly: no more cycle | done |
 | M172 `Math.floor`, `Number.isInteger` as function values | done |
 | M171 `with`, `toSpliced` | done |
 | M170 `Array.of`, `void x;` as a statement | done |

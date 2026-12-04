@@ -42,6 +42,7 @@ impl Lowerer {
                 self.declare(id.name.as_str(), false, id.span)?;
             }
         }
+        self.find_weak_locals(statements);
         Ok(())
     }
 

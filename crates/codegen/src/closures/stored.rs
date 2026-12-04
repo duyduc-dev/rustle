@@ -31,6 +31,16 @@ impl Generator {
         let mut upgrades = Vec::new();
         for capture in &arrow.captures {
             let name = rust_name(&capture.name);
+            // A local function that is only called holds itself weakly: held
+            // strongly it would be a cycle, never freed. Its variable lives as long
+            // as anything that can call it.
+            if arrow.weak_self.as_deref() == Some(capture.name.as_str()) && capture.shared {
+                prelude.push(format!("let {name} = Rc::downgrade(&{name});"));
+                upgrades.push(format!(
+                    "let {name} = {name}.upgrade().expect(\"a local function outlived its variable\");"
+                ));
+                continue;
+            }
             if weak.contains(&name) {
                 prelude.push(format!("let {name} = {name}.downgrade();"));
                 upgrades.push(format!("let {name} = {name}.upgrade();"));

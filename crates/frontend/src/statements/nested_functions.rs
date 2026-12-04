@@ -6,10 +6,10 @@
 //! any closure does. It is only there from its declaration on: JavaScript lifts a
 //! function to the top of its block, which tsrs does not.
 
-use crate::ast::{Annotation, AssignOp, Stmt, StmtKind, Type};
+use crate::ast::{Annotation, AssignOp, BindingId, ExprKind, Stmt, StmtKind, Type};
 use crate::lower::{Body, Lowered, Lowerer};
 use oxc_ast::ast as js;
-use oxc_ast_visit::Visit;
+use oxc_ast_visit::{Visit, walk};
 
 impl Lowerer {
     pub(crate) fn nested_function(
@@ -82,6 +82,7 @@ impl Lowerer {
             },
         });
         let closure = self.closure_of(&node.params, Some(returns), Body::Block(body), node.span)?;
+        let closure = self.weak_when_called_only(closure, binding, name);
         let value = crate::ast::Expr { pos, kind: closure };
         let assign = self.assignment(name, id.span, AssignOp::Set, value)?;
         out.push(Stmt { pos, kind: assign });
@@ -151,6 +152,7 @@ impl Lowerer {
             },
         });
         let closure = self.closure_of(&arrow.params, returns, Body::of(&arrow.body), arrow.span)?;
+        let closure = self.weak_when_called_only(closure, binding, name);
         // Assigned once, though it is a constant: only this statement may.
         self.set_constant(name, false);
         let value = crate::ast::Expr { pos, kind: closure };
@@ -183,4 +185,93 @@ pub(crate) fn mentions(arrow: &js::ArrowFunctionExpression, name: &str) -> bool 
     let mut finder = Finder { name, found: false };
     finder.visit_arrow_function_expression(arrow);
     finder.found
+}
+
+impl Lowerer {
+    /// Which local functions of this block are only ever called, never used as a
+    /// value (so that nothing can keep one alive after its block, except what
+    /// keeps its variable alive too).
+    pub(crate) fn find_weak_locals(&mut self, statements: &[js::Statement]) {
+        for statement in statements {
+            let name = match statement {
+                js::Statement::FunctionDeclaration(node) => {
+                    node.id.as_ref().map(|id| id.name.as_str())
+                }
+                js::Statement::VariableDeclaration(declaration) => {
+                    match &declaration.declarations[..] {
+                        [declarator] => match (&declarator.id, &declarator.init) {
+                            (
+                                js::BindingPattern::BindingIdentifier(id),
+                                Some(js::Expression::ArrowFunctionExpression(arrow)),
+                            ) if mentions(arrow, id.name.as_str()) => Some(id.name.as_str()),
+                            _ => None,
+                        },
+                        _ => None,
+                    }
+                }
+                _ => None,
+            };
+            let Some(name) = name else { continue };
+            if !only_called(statements, name) {
+                continue;
+            }
+            if let Some(binding) = self.scopes.last().and_then(|scope| scope.get(name)) {
+                self.weak_locals.insert(binding.id);
+            }
+        }
+    }
+
+    /// Marks the closure of a local function that is only called.
+    fn weak_when_called_only(
+        &self,
+        mut closure: ExprKind,
+        binding: BindingId,
+        name: &str,
+    ) -> ExprKind {
+        if self.weak_locals.contains(&binding)
+            && let ExprKind::Arrow(arrow) = &mut closure
+        {
+            arrow.weak_self = Some(name.to_string());
+        }
+        closure
+    }
+}
+
+/// Is `name` in these statements only ever the function of a call, as in `name(x)`?
+fn only_called(statements: &[js::Statement], name: &str) -> bool {
+    struct Finder<'n> {
+        name: &'n str,
+        other_use: bool,
+    }
+    impl<'a> Visit<'a> for Finder<'_> {
+        fn visit_call_expression(&mut self, it: &js::CallExpression<'a>) {
+            let mut callee = &it.callee;
+            while let js::Expression::ParenthesizedExpression(inner) = callee {
+                callee = &inner.expression;
+            }
+            if let js::Expression::Identifier(id) = callee
+                && id.name == self.name
+            {
+                for argument in &it.arguments {
+                    self.visit_argument(argument);
+                }
+                return;
+            }
+            walk::walk_call_expression(self, it);
+        }
+
+        fn visit_identifier_reference(&mut self, it: &js::IdentifierReference<'a>) {
+            if it.name == self.name {
+                self.other_use = true;
+            }
+        }
+    }
+    let mut finder = Finder {
+        name,
+        other_use: false,
+    };
+    for statement in statements {
+        finder.visit_statement(statement);
+    }
+    !finder.other_use
 }

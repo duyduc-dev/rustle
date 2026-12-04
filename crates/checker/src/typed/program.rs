@@ -108,6 +108,9 @@ pub struct Arrow {
     /// The outer variables it uses.
     pub captures: Vec<Capture>,
     pub uses_this: bool,
+    /// The capture that is the arrow function itself, held weakly (see the same
+    /// field of the frontend's `Arrow`).
+    pub weak_self: Option<String>,
 }
 
 #[derive(Debug, Clone)]

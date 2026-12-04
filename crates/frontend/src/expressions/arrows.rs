@@ -63,6 +63,7 @@ impl Lowerer {
             body: statements,
             captures: closure.captures,
             uses_this: closure.uses_this,
+            weak_self: None,
             pos: self.position(span),
         })))
     }

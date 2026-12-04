@@ -165,6 +165,7 @@ impl Lowerer {
             }],
             captures: Vec::new(),
             uses_this: false,
+            weak_self: None,
             pos,
         })))
     }

@@ -76,6 +76,7 @@ impl Lowerer {
             captured: HashSet::new(),
             assigned_by_closures: HashSet::new(),
             arrow_count: 0,
+            weak_locals: HashSet::new(),
             uses_dom: std::cell::Cell::new(false),
         }
     }

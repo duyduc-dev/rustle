@@ -591,3 +591,8 @@ fn list_with() {
 fn static_values() {
     check("tests/run/static_values.ts");
 }
+
+#[test]
+fn local_leak() {
+    check("tests/run/local_leak.ts");
+}
