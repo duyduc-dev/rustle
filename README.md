@@ -1557,6 +1557,12 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## Generic arrow functions
+
+`const first = <T>(items: T[]): T => items[0];` at the top level is a generic function, as if written `function first<T>(...)`: copied for each
+set of types it is used with, with `T extends X` allowed. It needs its return type written, cannot be exported to
+JavaScript or have default or rest parameters, and a generic arrow written inside a function is still rejected.
+
 ## A value that may be empty, as text
 
 `${x}`, `"a" + x` and `String(x)` work for a `string`, `number` or `boolean` that may be `null` or `undefined`, and

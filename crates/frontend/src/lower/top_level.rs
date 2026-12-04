@@ -1,7 +1,7 @@
 //! What a file declares: its functions and types, found before any of them is
 //! lowered, so that code can use one declared later.
 
-use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS, static_steps};
+use crate::lower::{Lowered, Lowerer, RESERVED_EXPORTS, const_functions, static_steps};
 use crate::types::TypeSource;
 use oxc_ast::ast::{self as js, Statement};
 use oxc_span::{GetSpan, Span};
@@ -70,7 +70,19 @@ impl Lowerer {
                 // Followed once every file's names are known.
                 Statement::ImportDeclaration(_) => {}
                 Statement::VariableDeclaration(node) => {
-                    found.globals.push(Initial::Variables(node));
+                    // A generic arrow function cannot be a closure held in a
+                    // variable (a closure has one type), so it is a function.
+                    let generic = const_functions(node).filter(|functions| {
+                        functions
+                            .iter()
+                            .any(|(_, arrow)| arrow.type_parameters.is_some())
+                    });
+                    match generic {
+                        Some(functions) => {
+                            self.declare_consts(node, functions, false, &mut found)?
+                        }
+                        None => found.globals.push(Initial::Variables(node)),
+                    }
                 }
                 Statement::TSInterfaceDeclaration(node) => {
                     found.types.push(TypeSource::Interface(node));

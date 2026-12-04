@@ -661,3 +661,8 @@ fn const_tuple() {
 fn nullable_text() {
     check("tests/run/nullable_text.ts");
 }
+
+#[test]
+fn generic_arrows() {
+    check("tests/run/generic_arrows.ts");
+}

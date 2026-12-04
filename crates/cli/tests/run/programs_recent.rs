@@ -1190,3 +1190,12 @@ fn nullable_text_matches_js() {
         "tests/run/nullable_text.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_arrows_match_js() {
+    compare_with_js(
+        "tests/run/generic_arrows.ts",
+        "tests/run/generic_arrows.cases.json",
+    );
+}

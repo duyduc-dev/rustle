@@ -1,6 +1,6 @@
 //! What `export` is written before.
 
-use crate::lower::{DeclaredConst, Initial, Lowered, Lowerer, TopLevel, Written, const_functions};
+use crate::lower::{Initial, Lowered, Lowerer, TopLevel, const_functions};
 use crate::statements::bound_names;
 use crate::types::TypeSource;
 use oxc_ast::ast as js;
@@ -59,16 +59,7 @@ impl Lowerer {
             }
             js::Declaration::VariableDeclaration(node) => {
                 if let Some(functions) = const_functions(node) {
-                    for (id, arrow) in functions {
-                        let written = Written::Const(arrow, id.span);
-                        let name = self.declare_named(id, written, true, found)?;
-                        let declared = DeclaredConst {
-                            file: self.current,
-                            end: node.span.end,
-                            written: id.name.to_string(),
-                        };
-                        self.const_functions.insert(name, declared);
-                    }
+                    self.declare_consts(node, functions, true, found)?;
                 } else if entry {
                     return Err(self
                         .error(

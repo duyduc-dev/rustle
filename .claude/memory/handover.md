@@ -267,3 +267,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; `&&=` on numbers skipped (rare, against the boolean-only `&&`). Six realistic programs found three gaps; M183 (`includes` on enums, `[a, b] as const` as a tuple) done. Open: a default value using an earlier parameter (`b = a`), arrow defaults, `unknown`, `Math.max.apply`.
 
 **Update** (2026-12-05): the author said "ok"; a default using an earlier parameter was declined (see BRIEF M184 row); a tenth probe found `T | undefined` as text; M184 done (`${o.a}` gives "undefined"). Still open: arrow defaults, `unknown`/`any`, `asserts`, `new Error(m, { cause })`, `Error.stack`, `Object.values` of an untyped literal, generic arrow functions.
+
+**Update** (2026-12-05): the author said "ok"; `cause`/`stack` skipped (they need `unknown`). M185 (generic arrow functions in a top-level const) done. Open: arrow defaults, `unknown`/`any`, `asserts`, generic arrows inside functions.

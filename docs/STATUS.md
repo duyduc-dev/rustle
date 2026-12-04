@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M185 generic arrow functions in a top-level `const`: `const first = <T>(a: T[]): T => a[0]` (a function, not a closure; not exported) | done |
 | M184 a `T \| null` or `T \| undefined` as text (`${x}`, `"a" + x`, `String(x)`) is "null" or "undefined", as in JS | done |
 | M183 `includes`/`indexOf` on arrays of enum members; `[a, b] as const` with items of different types is a tuple (so `new Map(list.map(x => [k, x] as const))` works) | done |
 | M182 `switch (true)` with a condition in each `case` | done |

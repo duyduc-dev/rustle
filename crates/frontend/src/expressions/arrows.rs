@@ -80,6 +80,17 @@ impl Lowerer {
         if node.type_parameters.is_some() {
             return Err(self.error(node.span, "generic functions are not supported yet"));
         }
+        self.arrow_return(node)
+    }
+
+    /// The return type an arrow function writes, if it does.
+    pub(crate) fn arrow_return(
+        &mut self,
+        node: &js::ArrowFunctionExpression,
+    ) -> Lowered<Option<Type>> {
+        if node.r#async {
+            return Err(self.error(node.span, "async functions are not supported yet"));
+        }
         match &node.return_type {
             Some(annotation) => self.return_type(&annotation.type_annotation).map(Some),
             None => Ok(None),
