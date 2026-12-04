@@ -5,7 +5,34 @@ use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, TSType};
 
+/// `interface F { (a: A): R }`: an interface that is only a call signature, which is
+/// the same as the function type `(a: A) => R`.
+pub(crate) fn sole_call_signature<'a, 'b>(
+    node: &'b js::TSInterfaceDeclaration<'a>,
+) -> Option<&'b js::TSCallSignatureDeclaration<'a>> {
+    match &node.body.body[..] {
+        [js::TSSignature::TSCallSignatureDeclaration(call)] if node.extends.is_empty() => {
+            Some(call)
+        }
+        _ => None,
+    }
+}
+
 impl Lowerer {
+    /// The function type that an interface with only a call signature stands for.
+    pub(crate) fn call_signature_type(
+        &self,
+        call: &js::TSCallSignatureDeclaration,
+    ) -> Lowered<Type> {
+        if call.type_parameters.is_some() || call.this_param.is_some() {
+            return Err(self.error(call.span, "generic and `this` types are not supported"));
+        }
+        let Some(returns) = &call.return_type else {
+            return Err(self.error(call.span, "a call signature needs a return type"));
+        };
+        self.signature_type(&call.params, &returns.type_annotation)
+    }
+
     /// `(a: A) => R`
     pub(crate) fn function_type(&self, function: &js::TSFunctionType) -> Lowered<Type> {
         if function.type_parameters.is_some() || function.this_param.is_some() {

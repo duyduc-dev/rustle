@@ -416,3 +416,8 @@ fn static_blocks() {
 fn structured_clone() {
     check("tests/run/structured_clone.ts");
 }
+
+#[test]
+fn call_signatures() {
+    check("tests/run/call_signatures.ts");
+}

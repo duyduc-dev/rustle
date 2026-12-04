@@ -769,3 +769,12 @@ fn structured_clone_matches_js() {
         "tests/run/structured_clone.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn call_signatures_match_js() {
+    compare_with_js(
+        "tests/run/call_signatures.ts",
+        "tests/run/call_signatures.cases.json",
+    );
+}

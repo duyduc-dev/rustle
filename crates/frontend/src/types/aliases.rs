@@ -5,6 +5,7 @@ use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::RESERVED_TYPES;
 use crate::types::TypeSource;
+use crate::types::sole_call_signature;
 
 pub(crate) fn without_null(ty: &Type) -> &Type {
     match ty {
@@ -21,25 +22,40 @@ impl Lowerer {
             let mut progressed = false;
             let mut stuck = None;
             for &(file, source) in sources {
-                let TypeSource::Alias(node) = source else {
-                    continue;
+                let (id, parameters, annotation) = match source {
+                    TypeSource::Alias(node) => (
+                        &node.id,
+                        node.type_parameters.as_deref(),
+                        Some(&node.type_annotation),
+                    ),
+                    TypeSource::Interface(node) if sole_call_signature(node).is_some() => {
+                        (&node.id, node.type_parameters.as_deref(), None)
+                    }
+                    _ => continue,
                 };
                 // Its names mean what they mean in its own file.
                 self.current = file;
-                let written = node.id.name.as_str();
+                let written = id.name.as_str();
                 let name = self.own_name(written);
                 if !self.pending_aliases.contains(&name) {
                     continue;
                 }
                 self.waiting.set(false);
-                let generic = match node.type_parameters.as_deref() {
+                let generic = match parameters {
                     Some(parameters) => Some(self.parameter_names(parameters)?),
                     None => None,
                 };
                 // Its type parameters mean the holes to fill in at each use.
                 let outer =
                     std::mem::replace(&mut self.type_params, generic.clone().unwrap_or_default());
-                let lowered = self.value_type(&node.type_annotation);
+                let lowered = match (source, annotation) {
+                    (_, Some(annotation)) => self.value_type(annotation),
+                    (TypeSource::Interface(node), None) => {
+                        let call = sole_call_signature(node).expect("checked above");
+                        self.call_signature_type(call)
+                    }
+                    _ => unreachable!("an interface comes here only with a call signature"),
+                };
                 self.type_params = outer;
                 match lowered {
                     Ok(ty) if generic.is_some() => {
@@ -54,7 +70,7 @@ impl Lowerer {
                         {
                             let message = format!("`{written}` is a reserved type name");
                             let help = "the generated Rust already uses this name: pick another";
-                            return Err(self.error(node.id.span, message).with_help(help));
+                            return Err(self.error(id.span, message).with_help(help));
                         }
                         if let Type::Tagged(members) = without_null(&ty)
                             && !self.union_names.iter().any(|(_, known)| known == members)
@@ -66,7 +82,7 @@ impl Lowerer {
                         progressed = true;
                     }
                     // It uses a name that is not worked out yet.
-                    Err(_) if self.waiting.get() => stuck = Some((file, node.id.span, written)),
+                    Err(_) if self.waiting.get() => stuck = Some((file, id.span, written)),
                     Err(error) => return Err(error),
                 }
             }

@@ -6,6 +6,7 @@ use crate::lower::Lowerer;
 use crate::types::BUILT_IN_TYPES;
 use crate::types::RESERVED_TYPES;
 use crate::types::kind_tag;
+use crate::types::sole_call_signature;
 use oxc_ast::ast::{self as js, TSType};
 
 /// A type declaration as `oxc` parsed it.
@@ -54,8 +55,11 @@ impl Lowerer {
         self.check_name(name, id.span)?;
         // A name for another type does not appear in the generated Rust, unless
         // it names a union of objects, which is checked once that is known.
-        let only_names = matches!(source, TypeSource::Alias(node)
-            if !matches!(node.type_annotation, TSType::TSTypeLiteral(_)));
+        let only_names = match source {
+            TypeSource::Alias(node) => !matches!(node.type_annotation, TSType::TSTypeLiteral(_)),
+            TypeSource::Interface(node) => sole_call_signature(node).is_some(),
+            TypeSource::Class(_) => false,
+        };
         // A generic declaration is never written out: only its copies are, and
         // their names are made up.
         let reserved = if only_names || source.type_parameters().is_some() {
@@ -93,6 +97,10 @@ impl Lowerer {
                     return Ok(());
                 }
             },
+            TypeSource::Interface(node) if sole_call_signature(node).is_some() => {
+                self.pending_aliases.insert(program_name);
+                return Ok(());
+            }
             TypeSource::Interface(node) => Some(&node.body.body),
             TypeSource::Class(_) => None,
         };

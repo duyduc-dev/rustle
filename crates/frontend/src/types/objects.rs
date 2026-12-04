@@ -8,6 +8,7 @@ use crate::ast::TypeKind;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::TypeSource;
+use crate::types::sole_call_signature;
 use crate::types::without_null;
 use oxc_ast::ast::{self as js, PropertyKey, TSSignature, TSType};
 use oxc_span::{GetSpan, Span};
@@ -43,6 +44,9 @@ impl Lowerer {
     /// `None` for a `type` that only names another type.
     pub(crate) fn type_declaration(&mut self, source: &TypeSource) -> Lowered<Option<TypeDecl>> {
         let declaration = match source {
+            TypeSource::Interface(node) if sole_call_signature(node).is_some() => {
+                return Ok(None);
+            }
             TypeSource::Interface(node) => {
                 let parents = self.extended(node)?;
                 if node.declare {
@@ -144,6 +148,12 @@ impl Lowerer {
             if let TSSignature::TSMethodSignature(method) = member {
                 fields.push(self.method_signature(method, &mut names)?);
                 continue;
+            }
+            if let TSSignature::TSCallSignatureDeclaration(call) = member {
+                let message = "an interface with a call signature can have nothing else yet";
+                let help = "write the function type, `type F = (a: A) => R`, and put the \
+                            properties in another interface";
+                return Err(self.error(call.span, message).with_help(help));
             }
             let TSSignature::TSPropertySignature(property) = member else {
                 return Err(self.error(

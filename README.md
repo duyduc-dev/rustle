@@ -2200,6 +2200,10 @@ The checker, which knows the type of `size`, decides which.
 - As with a method, `this.value` cannot be used in a constructor before every
   field has a value.
 - Not yet: `static` getters and setters.
+- An interface that is only a call signature, `interface Op { (a: number, b: number): number }`,
+  is the function type `(a: number, b: number) => number` under another name, and is used
+  the same way. An interface that has a call signature and anything else (properties, or
+  more than one signature), a generic or `new` signature is an error.
 - `structuredClone(value)` gives an independent deep copy of anything `JSON.stringify` can write and
   `JSON.parse` can make (numbers, texts, booleans, `null`, arrays, tuples, `Record`s, interfaces,
   unions of objects with a `kind`, enums). It is done through text, so it differs from JS in
