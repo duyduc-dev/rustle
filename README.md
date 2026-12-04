@@ -1400,6 +1400,12 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## `toSorted` and `toReversed`
+
+`a.toSorted(compare)` and `a.toReversed()` give a changed copy and leave `a` alone: they are written as
+`a.slice().sort(compare)` and `a.slice().reverse()`, so `toSorted()` without a comparison sorts as texts,
+as `sort()` does. `toSpliced` and `with` are not supported yet.
+
 ## `never`
 
 A function or a method that always throws may be written `: never`, as in

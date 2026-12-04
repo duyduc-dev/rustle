@@ -988,3 +988,9 @@ fn tuple_spread_matches_js() {
 fn never_fn_matches_js() {
     compare_with_js("tests/run/never_fn.ts", "tests/run/never_fn.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn to_sorted_matches_js() {
+    compare_with_js("tests/run/to_sorted.ts", "tests/run/to_sorted.cases.json");
+}

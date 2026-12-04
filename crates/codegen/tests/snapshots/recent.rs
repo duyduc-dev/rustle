@@ -546,3 +546,8 @@ fn tuple_spread() {
 fn never_fn() {
     check("tests/run/never_fn.ts");
 }
+
+#[test]
+fn to_sorted() {
+    check("tests/run/to_sorted.ts");
+}

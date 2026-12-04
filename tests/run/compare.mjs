@@ -57,7 +57,7 @@ function transpiled(path) {
   const out = mkdtempSync(join(tmpdir(), "tsrs-tsc-"));
   execFileSync(
     "npx",
-    ["-p", "typescript", "tsc", "--ignoreConfig", "--target", "es2022", "--module", "es2022", "--rewriteRelativeImportExtensions", "--outDir", out, resolve(path), resolve(dirname(fileURLToPath(import.meta.url)), "../../types/tsrs.d.ts")],
+    ["-p", "typescript", "tsc", "--ignoreConfig", "--target", "es2023", "--module", "es2022", "--rewriteRelativeImportExtensions", "--outDir", out, resolve(path), resolve(dirname(fileURLToPath(import.meta.url)), "../../types/tsrs.d.ts")],
     { stdio: "inherit" },
   );
   writeFileSync(join(out, "package.json"), '{"type":"module"}');

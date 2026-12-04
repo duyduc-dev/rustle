@@ -199,6 +199,28 @@ impl Lowerer {
                 let object = Box::new(self.expression(&member.object)?);
                 // A list may be spread into the rest parameter of a method.
                 let args = self.spreadable(&node.arguments)?;
+                // `a.toSorted(f)` is `a.slice().sort(f)`, and `a.toReversed()` is
+                // `a.slice().reverse()`: a copy that is then changed.
+                if let Some(changing) = match method {
+                    "toSorted" => Some("sort"),
+                    "toReversed" => Some("reverse"),
+                    _ => None,
+                } {
+                    let pos = self.position(member.span);
+                    let copy = Expr {
+                        pos,
+                        kind: ExprKind::MethodCall {
+                            object,
+                            method: "slice".to_string(),
+                            args: Vec::new(),
+                        },
+                    };
+                    return Ok(ExprKind::MethodCall {
+                        object: Box::new(copy),
+                        method: changing.to_string(),
+                        args,
+                    });
+                }
                 Ok(ExprKind::MethodCall {
                     object,
                     method: method.to_string(),

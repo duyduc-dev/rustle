@@ -221,3 +221,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M162 (a tuple spread into a call: `spread_tuple` in `checker/expressions/calls.rs`) done. Next from the fifth probe: `never`; also `Math.max(...tuple)`.
 
 **Update** (2026-12-05): the author said "ok"; M163 (`never` return type: `Type::Never`, `diverging_key`, `convert` accepts it, codegen wraps the call) done. The fifth probe's list is finished except `bigint`, `unknown`, `as unknown as`, `Math.max(...tuple)`. Next: a sixth probe of everyday TS.
+
+**Update** (2026-12-05): the author said "ok"; a sixth probe (50 snippets) found gaps, most common first: a local function that calls itself (nested `function g` or `const g = (...) => ... g(...)`: needs lambda lifting of captured variables, or a cell with a cycle), computed keys `{ [k]: 1 }`, nested destructuring `{ p: { x } }`, number-literal unions `1 | 2 | 3`, `A & B`, `typeof x` types, overloads, `in` on a plain interface. M164 (`toSorted`, `toReversed`) done.

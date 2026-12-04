@@ -149,3 +149,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M161 (`Object.fromEntries`, `new Map(pairs)`).
 - 2026-12-05: said "ok": M162 (a tuple spread into a call).
 - 2026-12-05: said "ok": M163 (`never`).
+- 2026-12-05: said "ok": a sixth probe; M164 (`toSorted`, `toReversed`).

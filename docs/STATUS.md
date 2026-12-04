@@ -122,6 +122,7 @@ Last updated 2026-12-03.
 | M112 `===` and `!==` between dates (identity) | done |
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
+| M164 `toSorted`, `toReversed` | done |
 | M163 `never` as the return type of a function or a method | done |
 | M162 a tuple spread into a call (`f(...pair)`) | done |
 | M161 `Object.fromEntries(pairs)`, `new Map(pairs)` from a list | done |
