@@ -1557,6 +1557,12 @@ same field names and types are one type (`p = { x: 3, y: 4 }` fits the `p` above
 parameter of an interface that has the same fields (as before, write the type: `const n: Named = { ... }`),
 and `null` or `[]` as a value need a type written. A number in a literal is a `number`, never an `i32`.
 
+## A value that may be empty, as text
+
+`${x}`, `"a" + x` and `String(x)` work for a `string`, `number` or `boolean` that may be `null` or `undefined`, and
+give `"null"` or `"undefined"` for the empty value, as JavaScript does (`${o.a}` where `a?: number` is `"undefined"`
+when it is left out).
+
 ## `switch (true)`
 
 `switch (true) { case n > 90: return "A"; case n > 80: return "B"; default: return "C"; }` runs the first `case`

@@ -265,3 +265,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M182 (`switch (true)`: `frontend/src/statements/switch_true.rs`, lowered to an `if` chain) done. Next from the ninth probe: arrow defaults `(k = 2) =>`, `||=`/`&&=` on numbers, `Math.max.apply`, `unknown`.
 
 **Update** (2026-12-05): the author said "ok"; `&&=` on numbers skipped (rare, against the boolean-only `&&`). Six realistic programs found three gaps; M183 (`includes` on enums, `[a, b] as const` as a tuple) done. Open: a default value using an earlier parameter (`b = a`), arrow defaults, `unknown`, `Math.max.apply`.
+
+**Update** (2026-12-05): the author said "ok"; a default using an earlier parameter was declined (see BRIEF M184 row); a tenth probe found `T | undefined` as text; M184 done (`${o.a}` gives "undefined"). Still open: arrow defaults, `unknown`/`any`, `asserts`, `new Error(m, { cause })`, `Error.stack`, `Object.values` of an untyped literal, generic arrow functions.

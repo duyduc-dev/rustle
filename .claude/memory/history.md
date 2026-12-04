@@ -170,3 +170,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a ninth probe; M181 (regex replace with a function).
 - 2026-12-05: said "ok": M182 (`switch (true)`).
 - 2026-12-05: said "ok": realistic programs; M183 (enum `includes`, `as const` tuples).
+- 2026-12-05: said "ok": a default using an earlier parameter declined; M184 (nullable values as text).

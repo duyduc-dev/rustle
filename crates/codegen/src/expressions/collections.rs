@@ -3,7 +3,7 @@
 use crate::expressions::is_quiet;
 use crate::generator::Generator;
 use crate::needs::Need;
-use tsrs_checker::typed::{Expr, ExprKind, Type};
+use tsrs_checker::typed::{Expr, ExprKind, Nothing, Type};
 
 impl Generator {
     /// A value turned into text.
@@ -19,6 +19,10 @@ impl Generator {
             _ => inner,
         };
         match &inner.ty {
+            Type::Nullable(wrapped, nothing) => {
+                let value = self.expression(inner);
+                self.nullable_text(&value, wrapped, *nothing)
+            }
             Type::Union(members) => self.union_text(inner, members),
             _ => format!("Str::from({})", self.expression(inner)),
         }
@@ -86,6 +90,31 @@ impl Generator {
                 let start = self.expression(start);
                 format!("{object}.slice({start}, {})", self.expression(end))
             }
+        }
+    }
+}
+
+impl Generator {
+    /// An optional value as text: the value's own, or what JS writes for nothing.
+    fn nullable_text(&mut self, value: &str, inner: &Type, nothing: Nothing) -> String {
+        let own = match inner {
+            Type::String | Type::Text(_) => "__v".to_string(),
+            _ => "Str::from(__v)".to_string(),
+        };
+        let mut word = |word: &str| {
+            let units: Vec<u16> = word.encode_utf16().collect();
+            self.string_literal(&units)
+        };
+        let (null, undefined) = (word("null"), word("undefined"));
+        match nothing {
+            Nothing::Null => format!("match {value} {{ Some(__v) => {own}, None => {null} }}"),
+            Nothing::Undefined => {
+                format!("match {value} {{ Some(__v) => {own}, None => {undefined} }}")
+            }
+            // The outer `None` is `undefined`, and `Some(None)` is `null`.
+            Nothing::Both => format!(
+                "match {value} {{ Some(Some(__v)) => {own}, Some(None) => {null}, None => {undefined} }}"
+            ),
         }
     }
 }

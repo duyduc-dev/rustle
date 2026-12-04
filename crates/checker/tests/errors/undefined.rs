@@ -52,9 +52,10 @@ fn null_and_undefined_are_kept_apart() {
         "const a: i32 = p.x + 1;",
         "operator `+` needs numbers, found `i32 | undefined` and `i32`",
     );
+    // As text, an empty value is "undefined", as in JS.
     expect_one(
-        "const s: string = `${p.x}`;",
-        "cannot turn `i32 | undefined` into text",
+        "const s: number = `${p.x}`;",
+        "expected `number`, found `string`",
     );
     // Each side of `? :` must fit by itself.
     assert_eq!(

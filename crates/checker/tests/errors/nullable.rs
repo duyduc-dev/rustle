@@ -20,13 +20,10 @@ fn nullable_values_must_be_checked() {
         "x = n + 1;",
         "operator `+` needs numbers, found `number | null` and `number`",
     );
+    // As text, `null` is "null", as in JS.
     expect_null_error(
-        "let t: string = `${s}`;",
-        "cannot turn `string | null` into text",
-    );
-    expect_null_error(
-        "let t: string = \"a\" + s;",
-        "cannot turn `string | null` into text",
+        "let t: number = `${s}`;",
+        "expected `number`, found `string`",
     );
 }
 

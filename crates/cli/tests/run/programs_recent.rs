@@ -1181,3 +1181,12 @@ fn const_tuple_matches_js() {
         "tests/run/const_tuple.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn nullable_text_matches_js() {
+    compare_with_js(
+        "tests/run/nullable_text.ts",
+        "tests/run/nullable_text.cases.json",
+    );
+}

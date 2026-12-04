@@ -656,3 +656,8 @@ fn enum_includes() {
 fn const_tuple() {
     check("tests/run/const_tuple.ts");
 }
+
+#[test]
+fn nullable_text() {
+    check("tests/run/nullable_text.ts");
+}
