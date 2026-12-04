@@ -126,6 +126,13 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
             declaration.methods.extend(copies);
         }
     }
+    if let Some((written, pos)) = checker.generic_types.bad_key.clone() {
+        let message = format!(
+            "`{written}` cannot be made: a key of a `Map` or a member of a `Set` must be a \
+             string, a number, a boolean or an object"
+        );
+        checker.fail::<()>(pos, message);
+    }
     if let Some((name, pos)) = checker.generic_types.overflowed.clone() {
         let message = format!("`{name}` asks for more and more copies of itself");
         checker.fail::<()>(pos, message);

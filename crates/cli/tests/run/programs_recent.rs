@@ -901,3 +901,12 @@ fn nan_infinity_matches_js() {
 fn map_pairs_matches_js() {
     compare_with_js("tests/run/map_pairs.ts", "tests/run/map_pairs.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_keys_matches_js() {
+    compare_with_js(
+        "tests/run/generic_keys.ts",
+        "tests/run/generic_keys.cases.json",
+    );
+}

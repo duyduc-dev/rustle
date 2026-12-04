@@ -35,6 +35,8 @@ impl Lowerer {
                 | Type::Text(_)
                 | Type::Enum(_)
                 | Type::Object(_)
+                // The copy for each type settles it.
+                | Type::Param(_)
         );
         if !usable {
             let part = if set {

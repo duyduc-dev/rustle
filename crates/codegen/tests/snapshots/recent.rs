@@ -491,3 +491,8 @@ fn nan_infinity() {
 fn map_pairs() {
     check("tests/run/map_pairs.ts");
 }
+
+#[test]
+fn generic_keys() {
+    check("tests/run/generic_keys.ts");
+}

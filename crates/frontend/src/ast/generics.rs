@@ -28,6 +28,9 @@ pub struct Generics {
     arguments: HashMap<String, (String, Vec<Type>)>,
     /// The generic declaration that went over `LIMIT`, if one did.
     pub overflowed: Option<(String, Pos)>,
+    /// The first copy whose types make a key of a `Map` or `Set` that cannot be
+    /// one (`Counter<number[]>`), as it is written, and where it is declared.
+    pub bad_key: Option<(String, Pos)>,
     /// A class and an interface (both copies, or one of them) it implements, that
     /// have not yet been told of each other.
     links: Vec<(String, String)>,
@@ -171,6 +174,11 @@ impl Generics {
         declaration.type_params.clear();
         declaration.bounds.clear();
         Retype(&mut |ty| substituted(ty, &types)).declaration(&mut declaration);
+        if self.bad_key.is_none() && has_bad_key_in(&mut declaration.clone()) {
+            let shown: Vec<Type> = args.iter().map(|arg| self.shown(arg)).collect();
+            let written = type_name(&Type::Applied(name.to_string(), shown));
+            self.bad_key = Some((written, declaration.pos));
+        }
         // Written in source, an argument that is itself a copy shows as such.
         let shown: Vec<Type> = args.iter().map(|arg| self.shown(arg)).collect();
         self.written.push((
@@ -241,4 +249,52 @@ fn mangled(written: &str) -> String {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect()
+}
+
+/// Can this type be the key of a `Map` or a member of a `Set`?
+pub fn is_key(ty: &Type) -> bool {
+    matches!(
+        ty,
+        Type::Number
+            | Type::I32
+            | Type::Boolean
+            | Type::String
+            | Type::Text(_)
+            | Type::Enum(_)
+            | Type::Object(_)
+    )
+}
+
+/// Does a type hold a `Map` or `Set` that its key cannot be used for?
+pub fn has_bad_key(ty: &Type) -> bool {
+    let mut found = false;
+    map_type(ty, &mut |part| {
+        if let Type::Map(key, _) | Type::Set(key) = &part {
+            found |= !is_key(key);
+        }
+        part
+    });
+    found
+}
+
+fn has_bad_key_in(declaration: &mut TypeDecl) -> bool {
+    let mut found = false;
+    Retype(&mut |ty| {
+        found |= has_bad_key(ty);
+        ty.clone()
+    })
+    .declaration(declaration);
+    found
+}
+
+/// The same for what a copy of a function writes.
+pub fn function_has_bad_key(function: &Function) -> bool {
+    let mut found = false;
+    let mut copy = function.clone();
+    Retype(&mut |ty| {
+        found |= has_bad_key(ty);
+        ty.clone()
+    })
+    .function(&mut copy);
+    found
 }

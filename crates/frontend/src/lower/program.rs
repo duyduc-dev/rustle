@@ -118,6 +118,13 @@ impl Lowerer {
             let message = format!("`{name}` asks for more and more copies of itself");
             return Err(Diagnostic::new(&program.files.entry().path, *pos, message));
         }
+        if let Some((written, pos)) = &generics.bad_key {
+            let message = format!(
+                "`{written}` cannot be made: a key of a `Map` or a member of a `Set` must be a \
+                 string, a number, a boolean or an object"
+            );
+            return Err(Diagnostic::new(&program.files.entry().path, *pos, message));
+        }
         for (made, written) in generics.written() {
             self.renamed
                 .add_member(made.clone(), written.clone(), String::new());

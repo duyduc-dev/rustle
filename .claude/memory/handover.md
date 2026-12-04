@@ -199,3 +199,5 @@ one is fixed.
 **Update** (2026-12-04): the author said "ok"; M152 (the array as the last parameter of an array callback: `with_array` on `ArrayCall`) done. Still rejected from the probe: generic defaults `<T = number>`, `unknown`, `delete` as a value.
 
 **Update** (2026-12-04): the author said "ok"; a fourth probe passed 40 of 45 snippets; M153 (`NaN`/`Infinity`, a map as `[key, value]` pairs: `CollectionMethod::Entries`) done. Still rejected: generic defaults `<T = number>`, `unknown`, `delete` as a value, `Array(n)` without `new`, `substr`.
+
+**Update** (2026-12-05): the author said "ok"; larger programs were tried (LRU, graph, emitter, bank, tokenizer, inventory); M154 (a type parameter as a `Map`/`Set` key) done. Gaps found, next in order: getters/setters in a base class, `===` between functions, `(out[k] ??= []).push(x)` (`??=` as a value), `map.keys().next().value`. Lesson: run `cargo test --no-fail-fast` before pushing.

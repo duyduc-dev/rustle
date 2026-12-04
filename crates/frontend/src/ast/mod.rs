@@ -21,7 +21,7 @@ pub use console::*;
 pub use dom::*;
 pub use expressions::*;
 pub use files::*;
-pub use generics::Generics;
+pub use generics::{Generics, function_has_bad_key};
 pub use math::*;
 pub use numbers::*;
 pub use operators::*;

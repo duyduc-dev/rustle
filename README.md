@@ -1400,6 +1400,12 @@ or array would be shared, and tsrs would copy it differently. For those, write
 stops the program, as `RangeError` does. `new Array(n)` alone makes holes in JS, so it
 is an error.
 
+## Generic keys
+
+A generic class or function may key a `Map` or a `Set` by its type parameter
+(`class Counter<K> { seen = new Map<K, number>() }`). Each copy checks its own key: `Counter<string>`
+and `Counter<number>` are fine, `Counter<number[]>` is an error that names the copy.
+
 ## `NaN` and `Infinity`
 
 `NaN`, `Infinity` and `-Infinity` are numbers, and so are `Number.NaN`,

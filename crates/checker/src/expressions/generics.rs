@@ -97,6 +97,16 @@ impl Checker {
         let name = format!("{}__{}", generic.name, parts.join("__"));
         if self.instances.insert(name.clone()) {
             let mut copy = ast::instance(generic, name.clone(), found);
+            if tsrs_frontend::ast::function_has_bad_key(&copy) {
+                let shown: Vec<String> = types.iter().map(type_name).collect();
+                let message = format!(
+                    "`{}<{}>` cannot be made: a key of a `Map` or a member of a `Set` must be a \
+                     string, a number, a boolean or an object",
+                    generic.name,
+                    shown.join(", ")
+                );
+                self.fail::<()>(generic.pos, message);
+            }
             // `Box<T>` is `Box<number>` now, and needs its own class.
             self.generic_types.function(&mut copy);
             self.adopt_new_types();
