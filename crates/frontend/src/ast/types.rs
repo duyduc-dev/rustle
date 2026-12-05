@@ -87,6 +87,8 @@ pub enum Type {
     KeyboardEvent,
     /// `SubmitEvent`, what a `submit` listener receives.
     SubmitEvent,
+    /// `DOMRect`, what `getBoundingClientRect()` gives: a copy of the moment.
+    Rect,
     /// `Map<K, V>`
     Map(Box<Type>, Box<Type>),
     /// `Record<string, V>` or `Record<number, V>`: an object used as a dictionary.

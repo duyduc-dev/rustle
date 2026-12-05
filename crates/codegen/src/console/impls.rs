@@ -50,6 +50,18 @@ impl Generator {
                 "__console::object(\"KeyboardEvent\", fields, copier)".to_string(),
             ];
             self.log_impl("__web::KeyboardEvent", "copier", &event);
+            let names = [
+                "x", "y", "width", "height", "top", "right", "bottom", "left",
+            ];
+            let fields: Vec<String> = names
+                .iter()
+                .map(|n| format!("__console::field(\"{n}\", self.{n}())"))
+                .collect();
+            let rect = [
+                format!("let fields = vec![{}];", fields.join(", ")),
+                "__console::object(\"DOMRect\", fields, copier)".to_string(),
+            ];
+            self.log_impl("__web::DOMRect", "copier", &rect);
             let event = ["__console::object(\"SubmitEvent\", Vec::new(), copier)".to_string()];
             self.log_impl("__web::SubmitEvent", "copier", &event);
         }

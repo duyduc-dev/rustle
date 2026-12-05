@@ -113,6 +113,10 @@ impl Generator {
                 self.page_types.insert("KeyboardEvent");
                 "KeyboardEvent"
             }
+            Type::Rect => {
+                self.page_types.insert("DOMRect");
+                "DOMRect"
+            }
             Type::SubmitEvent => {
                 self.page_types.insert("SubmitEvent");
                 "SubmitEvent"

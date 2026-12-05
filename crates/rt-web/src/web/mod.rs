@@ -39,6 +39,7 @@ pub use calls::*;
 pub use document::*;
 pub use element::*;
 pub use events::{KeyboardEvent, SubmitEvent};
+pub use layout::DOMRect;
 pub use pending::*;
 pub use query::*;
 pub use storage::*;

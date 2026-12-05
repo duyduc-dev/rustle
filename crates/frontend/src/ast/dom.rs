@@ -8,6 +8,10 @@ pub enum DomOp {
     CreateElement,
     /// `document.body`
     Body,
+    /// `element.getBoundingClientRect()`
+    BoundingRect,
+    /// `rect.width` and the like.
+    RectPart(RectPart),
     /// `localStorage.getItem(k)`, `setItem(k, v)`, `removeItem(k)` or `clear()`;
     /// `sessionStorage` when `session`.
     Storage {
@@ -88,6 +92,19 @@ pub enum DomOp {
     ClearTimer {
         repeats: bool,
     },
+}
+
+/// A number of a `DOMRect`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RectPart {
+    X,
+    Y,
+    Width,
+    Height,
+    Top,
+    Right,
+    Bottom,
+    Left,
 }
 
 /// What is done to `localStorage` or `sessionStorage`.

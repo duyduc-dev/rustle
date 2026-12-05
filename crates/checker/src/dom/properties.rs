@@ -7,12 +7,13 @@ use crate::typed;
 use crate::typed::DomOp;
 use crate::typed::ElementProperty;
 use crate::typed::KeyFlag;
+use crate::typed::RectPart;
 use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `disabled`, `hidden`, `classList`, `style`, \
-     `parentElement`, `offsetWidth`, `offsetHeight`, `offsetTop`, `offsetLeft`, `clientWidth`, `clientHeight`, `scrollWidth`, `scrollHeight`, `scrollTop`, `scrollLeft`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `insertAdjacentHTML`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
+     `parentElement`, `offsetWidth`, `offsetHeight`, `offsetTop`, `offsetLeft`, `clientWidth`, `clientHeight`, `scrollWidth`, `scrollHeight`, `scrollTop`, `scrollLeft`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `getBoundingClientRect`, `insertAdjacentHTML`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
      `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
@@ -121,6 +122,32 @@ impl Checker {
             Type::Void,
             vec![element, value],
         )))
+    }
+
+    /// `rect.width` and the like, all numbers.
+    pub(crate) fn rect_property(
+        &mut self,
+        pos: Pos,
+        rect: typed::Expr,
+        name: &str,
+    ) -> Option<typed::Expr> {
+        let part = match name {
+            "x" => RectPart::X,
+            "y" => RectPart::Y,
+            "width" => RectPart::Width,
+            "height" => RectPart::Height,
+            "top" => RectPart::Top,
+            "right" => RectPart::Right,
+            "bottom" => RectPart::Bottom,
+            "left" => RectPart::Left,
+            _ => {
+                let message = format!("property `{name}` is not supported on `DOMRect`");
+                let help =
+                    "it has `x`, `y`, `width`, `height`, `top`, `right`, `bottom` and `left`";
+                return self.fail_with_help(pos, message, help);
+            }
+        };
+        Some(dom(DomOp::RectPart(part), Type::Number, vec![rect]))
     }
 
     /// `event.key`

@@ -142,6 +142,7 @@ impl Checker {
                 | Type::Input
                 | Type::KeyboardEvent
                 | Type::SubmitEvent
+                | Type::Rect
         );
         let both = Kinds::from([Kind::Null, Kind::Undefined]);
         let mut facts = self.check_of(id, both).negated();

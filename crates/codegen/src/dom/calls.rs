@@ -3,6 +3,7 @@
 use crate::dom::event_name;
 use crate::dom::flag_name;
 use crate::dom::methods;
+use crate::dom::rect_part_name;
 use crate::generator::Generator;
 use crate::needs::Need;
 use tsrs_checker::typed::{
@@ -160,6 +161,12 @@ impl Generator {
                 )
             }
             (DomOp::Key, [event]) => format!("{}.key()", self.borrowed(event)),
+            (DomOp::BoundingRect, [element]) => {
+                format!("{}.bounding_rect()", self.borrowed(element))
+            }
+            (DomOp::RectPart(part), [rect]) => {
+                format!("{}.{}()", self.borrowed(rect), rect_part_name(part))
+            }
             (DomOp::KeyFlag(flag), [event]) => {
                 format!("{}.{}()", self.borrowed(event), flag_name(flag))
             }

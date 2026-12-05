@@ -335,3 +335,21 @@ fn measures_are_numbers_to_read() {
         .collect();
     assert_eq!(found, ["`offsetWidth` cannot be assigned"]);
 }
+
+#[test]
+fn a_rectangle_has_eight_numbers() {
+    expect_accepted(
+        "function f(a: HTMLElement): number {\n\
+           const r: DOMRect = a.getBoundingClientRect();\n\
+           const all: DOMRect[] = [r, a.getBoundingClientRect()];\n\
+           return r.x + r.y + r.width + r.height + r.top + r.right + r.bottom + r.left + all.length;\n\
+         }",
+    );
+    let found: Vec<String> = errors(
+        "function f(a: HTMLElement): void { const r = a.getBoundingClientRect(); r.width = 1; const s: string = r.top; r.toJSON(); }",
+    )
+    .into_iter()
+    .map(|e| e.message)
+    .collect();
+    assert_eq!(found.len(), 3, "{found:?}");
+}

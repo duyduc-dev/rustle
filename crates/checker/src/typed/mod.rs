@@ -22,5 +22,6 @@ pub use statements::*;
 pub use strings::*;
 pub use tsrs_frontend::ast::{
     Access, Adding, AssignOp, BinaryOp, ConsoleMethod, DomOp, ElementProperty, EnumDecl, EnumValue,
-    EventKind, Files, KeyFlag, MathFn, Nothing, NumberFn, Renamed, StorageAction, Type, UnaryOp,
+    EventKind, Files, KeyFlag, MathFn, Nothing, NumberFn, RectPart, Renamed, StorageAction, Type,
+    UnaryOp,
 };

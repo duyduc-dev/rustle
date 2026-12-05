@@ -387,6 +387,22 @@ function measuring(box: HTMLElement, log: Log): void {
   log.line(`${loose.offsetWidth} ${loose.clientHeight}`);
 }
 
+function rectangles(box: HTMLElement, log: Log): void {
+  const block: HTMLElement = make("div", "", box);
+  block.style.setProperty("width", "80px");
+  block.style.setProperty("height", "20px");
+  const r: DOMRect = block.getBoundingClientRect();
+  log.line(`${r.width} ${r.height} ${r.right - r.left} ${r.bottom - r.top} ${r.x === r.left} ${r.y === r.top}`);
+  block.style.setProperty("height", "50px");
+  // A rectangle is a copy of the moment, not live.
+  log.line(`${r.height} ${block.getBoundingClientRect().height}`);
+  const wide: number = block.getBoundingClientRect().width;
+  log.line(`${wide > 0}`);
+  const loose: HTMLElement = document.createElement("div");
+  const none = loose.getBoundingClientRect();
+  log.line(`${none.width} ${none.top}`);
+}
+
 function navigation(box: HTMLElement, log: Log): void {
   const list: HTMLElement = make("ul", "", box);
   log.line(`${list.childElementCount} ${list.children.length} ${list.firstElementChild === null}`);
@@ -842,6 +858,7 @@ export function main(): void {
   insertion(app, log);
   storing(log);
   measuring(app, log);
+  rectangles(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

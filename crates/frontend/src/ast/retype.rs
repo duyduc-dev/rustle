@@ -42,6 +42,7 @@ pub(crate) fn map_type(ty: &Type, leaf: &mut dyn FnMut(Type) -> Type) -> Type {
         | Type::Input
         | Type::KeyboardEvent
         | Type::SubmitEvent
+        | Type::Rect
         | Type::Error
         | Type::RegExp
         | Type::Date

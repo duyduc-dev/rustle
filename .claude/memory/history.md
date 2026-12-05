@@ -204,3 +204,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: the DOM work went on: M215 (`insertAdjacentHTML`).
 - 2026-12-05: said "ok": M216 (`localStorage`, `sessionStorage`).
 - 2026-12-05: said "ok": M217 (layout reads).
+- 2026-12-05: said "ok": M218 (`getBoundingClientRect`).
