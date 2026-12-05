@@ -85,10 +85,16 @@ impl Checker {
                 id,
                 subject,
                 on_kind,
+                plain,
                 cases,
             } => {
                 if let Some(field) = on_kind {
-                    self.switch(pos, *id, subject, field, cases)?
+                    match plain {
+                        Some(hidden) if self.is_plain_object(subject) => {
+                            self.switch_on_property(pos, *id, subject, field, hidden, cases)?
+                        }
+                        _ => self.switch(pos, *id, subject, field, cases)?,
+                    }
                 } else {
                     self.text_switch(pos, *id, subject, cases)?
                 }

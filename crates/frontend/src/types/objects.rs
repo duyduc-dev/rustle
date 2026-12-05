@@ -9,7 +9,6 @@ use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::types::TypeSource;
 use crate::types::is_signature_alias;
-use crate::types::without_null;
 use oxc_ast::ast::{self as js, PropertyKey, TSSignature, TSType};
 use oxc_span::{GetSpan, Span};
 use std::collections::HashSet;
@@ -219,14 +218,6 @@ impl Lowerer {
                 }
                 ty
             };
-            if field_name == "kind" && matches!(without_null(&ty), Type::Text(_)) {
-                return Err(self
-                    .error(
-                        annotation.type_annotation.span(),
-                        "the `kind` of an object type is one literal, written in place",
-                    )
-                    .with_help("write `kind: \"circle\";`, and one object type for each kind"));
-            }
             fields.push(Field {
                 ty,
                 name: field_name,

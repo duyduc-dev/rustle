@@ -108,6 +108,9 @@ pub enum StmtKind {
         /// The property of the subject that is switched on (`kind`, `type`, ...),
         /// or `None` for the subject itself.
         on_kind: Option<String>,
+        /// With `on_kind`: a variable the checker may copy `subject.kind` into, when
+        /// the subject is no union but an object with a plain `kind` property.
+        plain: Option<(BindingId, String)>,
         cases: Vec<Case>,
     },
     Break,

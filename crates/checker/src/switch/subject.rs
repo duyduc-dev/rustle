@@ -2,6 +2,7 @@
 
 use crate::state::Checker;
 use crate::type_name::type_name;
+use crate::typed;
 use std::collections::BTreeSet;
 use tsrs_frontend::ast::{self, BindingId, ExprKind, Pos, Type};
 
@@ -78,5 +79,72 @@ impl Checker {
             possible,
             field: field.to_string(),
         })
+    }
+}
+
+impl Checker {
+    /// Is this a variable holding an object that is no member of a union, so that its
+    /// `kind` is a property like any other?
+    pub(crate) fn is_plain_object(&self, subject: &ast::Expr) -> bool {
+        let ExprKind::Variable { id, .. } = &subject.kind else {
+            return false;
+        };
+        let Some(declared) = self.variables.get(id) else {
+            return false;
+        };
+        let inner = match declared {
+            Type::Nullable(inner, _) => &**inner,
+            other => other,
+        };
+        matches!(inner, Type::Object(owner) if self.tag_of(owner).is_none())
+    }
+
+    /// `switch (t.kind)` on a plain property: `{ const __switch = t.kind; switch
+    /// (__switch) { ... } }`.
+    pub(crate) fn switch_on_property(
+        &mut self,
+        pos: Pos,
+        id: usize,
+        subject: &ast::Expr,
+        field: &str,
+        (hidden, name): &(BindingId, String),
+        cases: &[ast::Case],
+    ) -> Option<typed::StmtKind> {
+        let value = ast::Expr {
+            pos: subject.pos,
+            kind: ExprKind::Member {
+                object: Box::new(subject.clone()),
+                property: field.to_string(),
+            },
+        };
+        let variable = ast::Expr {
+            pos: subject.pos,
+            kind: ExprKind::Variable {
+                id: *hidden,
+                name: name.clone(),
+            },
+        };
+        let block = vec![
+            ast::Stmt {
+                pos,
+                kind: ast::StmtKind::Let {
+                    id: *hidden,
+                    name: name.clone(),
+                    ty: ast::Annotation::FromValue { constant: false },
+                    value,
+                },
+            },
+            ast::Stmt {
+                pos,
+                kind: ast::StmtKind::Switch {
+                    id,
+                    subject: Box::new(variable),
+                    on_kind: None,
+                    plain: None,
+                    cases: cases.to_vec(),
+                },
+            },
+        ];
+        Some(typed::StmtKind::Block(self.block(&block)))
     }
 }

@@ -311,3 +311,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M205 (`readonly [a, b]` as the plain tuple type) done. Still rejected from the twelfth probe: `interface C extends B<number>` (generic base), `this` in an object-literal method.
 
 **Update** (2026-12-05): the author said "ok"; M206 (interface `extends` of a generic interface: `parent_args`, `inherit` substitutes the parent's types; the child is not also its parent) done. The twelfth probe is finished except `this` in an object-literal method. Next: a thirteenth probe.
+
+**Update** (2026-12-05): the author said "ok"; a thirteenth probe (eight realistic programs: emitter, state machine, tokenizer/parser, inventory, matrix, LRU, graph, pipeline) built 6 and matched Node; M207 (`switch` on any value; a plain interface field `kind: "a" | "b"`) done. Still rejected: a rest parameter in a generic function. Next: that, then another probe.

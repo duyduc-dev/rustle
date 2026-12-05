@@ -1,8 +1,8 @@
 //! `switch`.
 
-use crate::ast::Case;
 use crate::ast::Label;
 use crate::ast::StmtKind;
+use crate::ast::{Annotation, BindingId, Case, Expr, ExprKind, Stmt};
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use oxc_ast::ast::{self as js, Expression};
@@ -32,14 +32,27 @@ impl Lowerer {
             _ => (None, None),
         };
         let Some(subject) = subject else {
-            return Err(self
-                .error(
-                    node.discriminant.span(),
-                    "`switch` is only supported on a variable, or the `kind` (or `type`, `tag`, ...) of one",
-                )
-                .with_help("copy the value into a `const` first, or use `if`"));
+            // Any other value is first put in a variable of its own.
+            return self.switch_on_value(node);
+        };
+        // `switch (t.kind)`: a union told apart by `kind`, or else a plain property
+        // that the checker copies into a variable, which is why one is made.
+        let plain = match on_kind {
+            Some(_) => Some(self.hidden_variable(node.discriminant.span())?),
+            None => None,
         };
         let subject = self.expression(subject)?;
+        self.switch_cases(node, subject, on_kind, plain)
+    }
+
+    /// The cases of a `switch` whose subject is lowered.
+    fn switch_cases(
+        &mut self,
+        node: &js::SwitchStatement,
+        subject: Expr,
+        on_kind: Option<String>,
+        plain: Option<(BindingId, String)>,
+    ) -> Lowered<StmtKind> {
         if node.cases.is_empty() {
             return Err(self.error(node.span, "this `switch` has no cases"));
         }
@@ -90,8 +103,44 @@ impl Lowerer {
             id,
             subject: Box::new(subject),
             on_kind,
+            plain,
             cases,
         })
+    }
+
+    /// A variable that no source can name.
+    fn hidden_variable(&mut self, _span: oxc_span::Span) -> Lowered<(BindingId, String)> {
+        let id = self.next_id;
+        self.next_id += 1;
+        Ok((id, "__switch".to_string()))
+    }
+
+    /// `switch (a.b)`, `switch (f())`: `{ const __switch = a.b; switch (__switch) { ... } }`.
+    fn switch_on_value(&mut self, node: &js::SwitchStatement) -> Lowered<StmtKind> {
+        let pos = self.position(node.span);
+        let value = self.expression(&node.discriminant)?;
+        let (id, name) = self.hidden_variable(node.discriminant.span())?;
+        let subject = Expr {
+            pos,
+            kind: ExprKind::Variable {
+                id,
+                name: name.clone(),
+            },
+        };
+        let switch = self.switch_cases(node, subject, None, None)?;
+        let declaration = StmtKind::Let {
+            id,
+            name,
+            ty: Annotation::FromValue { constant: false },
+            value,
+        };
+        Ok(StmtKind::Block(vec![
+            Stmt {
+                pos,
+                kind: declaration,
+            },
+            Stmt { pos, kind: switch },
+        ]))
     }
 }
 

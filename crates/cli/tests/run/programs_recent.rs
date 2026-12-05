@@ -1385,3 +1385,21 @@ fn generic_base_interface_matches_js() {
         "tests/run/generic_base_interface.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn kind_text_field_matches_js() {
+    compare_with_js(
+        "tests/run/kind_text_field.ts",
+        "tests/run/kind_text_field.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn switch_on_value_matches_js() {
+    compare_with_js(
+        "tests/run/switch_on_value.ts",
+        "tests/run/switch_on_value.cases.json",
+    );
+}

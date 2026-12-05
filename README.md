@@ -1636,6 +1636,14 @@ JavaScript or have default or rest parameters, and a generic arrow written insid
 give `"null"` or `"undefined"` for the empty value, as JavaScript does (`${o.a}` where `a?: number` is `"undefined"`
 when it is left out).
 
+## `switch` on a property or any value
+
+`switch (this.state)`, `switch (job.status)`, `switch (list.length)`, `switch (parity(n))`: the subject need not be a variable. A
+value that is not a variable is first put in one (`{ const __switch = this.state; switch (__switch) { ... } }`), so it is read
+once, as in JS. `switch (t.kind)` is a union told apart by `kind` when `t` holds a union, and an ordinary property when `t`
+holds one object type, so a field called `kind` or `type` may hold `"a" | "b"` in an interface that is no part of a union.
+(An interface that is in a union still needs one literal `kind` in each member.)
+
 ## `switch (true)`
 
 `switch (true) { case n > 90: return "A"; case n > 80: return "B"; default: return "C"; }` runs the first `case`

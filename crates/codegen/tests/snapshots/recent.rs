@@ -776,3 +776,13 @@ fn readonly_tuple() {
 fn generic_base_interface() {
     check("tests/run/generic_base_interface.ts");
 }
+
+#[test]
+fn kind_text_field() {
+    check("tests/run/kind_text_field.ts");
+}
+
+#[test]
+fn switch_on_value() {
+    check("tests/run/switch_on_value.ts");
+}

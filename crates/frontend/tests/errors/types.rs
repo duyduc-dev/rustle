@@ -90,8 +90,8 @@ fn rejects_unsupported_object_unions() {
             "only interfaces and object types can have a literal `kind`",
         ),
         (
-            "interface D { kind: \"d\" | \"e\"; }",
-            "the `kind` of an object type is one literal, written in place",
+            "interface D { kind: \"d\" | \"e\"; } interface E { kind: \"f\"; } type U = D | E;",
+            "`D` cannot be in a union without a `kind`",
         ),
         (
             "interface D { kind: \"d\"; } type NumberOrString = C | D;",

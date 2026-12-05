@@ -58,11 +58,6 @@ fn rejects_unsupported_closure_syntax() {
 
 #[test]
 fn rejects_unsupported_switch_syntax() {
-    let subject =
-        "`switch` is only supported on a variable, or the `kind` (or `type`, `tag`, ...) of one";
-    expect_body_error("switch (a.b) { default: break; }", subject);
-    expect_body_error("switch (n + 1) { default: break; }", subject);
-    expect_body_error("switch (a.b.kind) { default: break; }", subject);
     expect_body_error("switch (n.kind) {}", "this `switch` has no cases");
     for case in ["n", "n + 1", "-n", "true", "null", "`a`"] {
         expect_body_error(
