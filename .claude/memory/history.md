@@ -199,3 +199,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a fifteenth probe of DOM programs; M210 (`document.body`, `append`, `prepend`, `replaceChildren`).
 - 2026-12-05: said "ok": M211 (`disabled`, `hidden`, more element type names).
 - 2026-12-05: said "ok": M212 (timers on `window`).
+- 2026-12-05: said "continue work on missing you mention" (the DOM items): M213 (`after`, `before`, `cloneNode`).

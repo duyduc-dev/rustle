@@ -283,6 +283,51 @@ function flags(box: HTMLElement, log: Log): void {
   log.line(`${input.disabled}`);
 }
 
+function siblings(box: HTMLElement, log: Log): void {
+  const list: HTMLElement = make("ol", "", box);
+  const mid: HTMLElement = make("li", "mid", list);
+  const first: HTMLElement = document.createElement("li");
+  first.textContent = "first";
+  const last: HTMLElement = document.createElement("li");
+  last.textContent = "last";
+  mid.before(first);
+  mid.after(last);
+  log.line(list.innerHTML);
+  const x: HTMLElement = document.createElement("b");
+  const y: HTMLElement = document.createElement("i");
+  x.textContent = "x";
+  y.textContent = "y";
+  mid.after(x, y);
+  mid.before();
+  log.line(list.innerHTML);
+  // A copy of an element, with or without what is inside it.
+  const deep = mid.cloneNode(true) as HTMLElement;
+  const shallow = list.cloneNode(false) as HTMLElement;
+  deep.textContent = `${deep.textContent}!`;
+  log.line(`${deep.textContent} [${shallow.innerHTML}] ${deep.parentElement === null}`);
+  const wrapper: HTMLElement = make("div", "", box);
+  wrapper.className = "w";
+  const inner: HTMLElement = make("span", "in", wrapper);
+  inner.className = "i";
+  const copy = wrapper.cloneNode(true) as HTMLElement;
+  box.appendChild(copy);
+  log.line(`${copy.innerHTML} ${copy.className} ${copy === wrapper}`);
+  // A listener is not copied.
+  let clicks = 0;
+  inner.addEventListener("click", (): void => {
+    clicks++;
+  });
+  log.line(`${clicks}`);
+  // Moving: an element that is placed again moves.
+  last.before(first);
+  log.line(list.innerHTML);
+  // With no parent, nothing happens.
+  const lone: HTMLElement = document.createElement("p");
+  lone.after(first);
+  lone.before(last);
+  log.line(`${first.parentElement === list}`);
+}
+
 function removing(box: HTMLElement, log: Log): void {
   const parent: HTMLElement = make("div", "", box);
   const child: HTMLElement = make("span", "child", parent);
@@ -706,6 +751,7 @@ export function main(): void {
   markup(app, log);
   many(app, log);
   flags(app, log);
+  siblings(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

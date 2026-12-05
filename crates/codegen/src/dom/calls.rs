@@ -57,12 +57,21 @@ impl Generator {
                 let parent = self.borrowed(parent);
                 format!("{parent}.append_child(&{})", self.borrowed(child))
             }
+            (DomOp::Clone, [element, deep]) => {
+                format!(
+                    "{}.clone_node({})",
+                    self.borrowed(element),
+                    self.expression(deep)
+                )
+            }
             (DomOp::Body, []) => "__web::body()".to_string(),
             (DomOp::Children(adding), [parent, children @ ..]) => {
                 let name = match adding {
                     Adding::Append => "append_children",
                     Adding::Prepend => "prepend_children",
                     Adding::Replace => "replace_children",
+                    Adding::After => "after_children",
+                    Adding::Before => "before_children",
                 };
                 let children: Vec<String> = children
                     .iter()

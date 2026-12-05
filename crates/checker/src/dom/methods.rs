@@ -55,6 +55,9 @@ impl Checker {
             "append" => return self.children(element, Adding::Append, args),
             "prepend" => return self.children(element, Adding::Prepend, args),
             "replaceChildren" => return self.children(element, Adding::Replace, args),
+            "after" => return self.children(element, Adding::After, args),
+            "before" => return self.children(element, Adding::Before, args),
+            "cloneNode" => return self.clone_node(pos, element, args),
             "addEventListener" => return self.add_listener(pos, element, args),
             "querySelector" => return self.query(pos, Some(element), false, false, args),
             "querySelectorAll" => return self.needs_array_from(pos),
@@ -102,6 +105,28 @@ impl Checker {
             values.push(value?);
         }
         Some(dom(DomOp::Children(adding), Type::Void, values))
+    }
+
+    /// `cloneNode()` or `cloneNode(deep)`.
+    fn clone_node(
+        &mut self,
+        pos: Pos,
+        element: typed::Expr,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        if args.len() > 1 {
+            self.argument_range(pos, "cloneNode", args.len(), 0, 1)?;
+        }
+        let deep = match args {
+            [deep] => self.expect(deep, &Type::Boolean)?,
+            _ => typed::Expr {
+                ty: Type::Boolean,
+                kind: typed::ExprKind::Boolean(false),
+            },
+        };
+        // A copy of an input is an input.
+        let ty = element.ty.clone();
+        Some(dom(DomOp::Clone, ty, vec![element, deep]))
     }
 
     pub(crate) fn add_listener(

@@ -76,6 +76,9 @@ export function __tsrs_set_html(node, html) { node.innerHTML = html; }
 export function __tsrs_append(node, nodes) { node.append(...nodes); }
 export function __tsrs_prepend(node, nodes) { node.prepend(...nodes); }
 export function __tsrs_replace_children(node, nodes) { node.replaceChildren(...nodes); }
+export function __tsrs_after(node, nodes) { node.after(...nodes); }
+export function __tsrs_before(node, nodes) { node.before(...nodes); }
+export function __tsrs_clone(node, deep) { return node.cloneNode(deep); }
 export function __tsrs_remove(node) { node.remove(); }
 export function __tsrs_attribute(node, name) { return node.getAttribute(name); }
 export function __tsrs_set_attribute(node, name, value) { node.setAttribute(name, value); }
@@ -134,6 +137,21 @@ extern "C" {
         node: &web_sys::Element,
         nodes: &js_sys::Array,
     ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_after(
+        node: &web_sys::Element,
+        nodes: &js_sys::Array,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_before(
+        node: &web_sys::Element,
+        nodes: &js_sys::Array,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_clone(
+        node: &web_sys::Element,
+        deep: bool,
+    ) -> Result<web_sys::Element, JsValue>;
     #[wasm_bindgen(catch)]
     pub(super) fn __tsrs_remove(node: &web_sys::Element) -> Result<(), JsValue>;
     pub(super) fn __tsrs_attribute(

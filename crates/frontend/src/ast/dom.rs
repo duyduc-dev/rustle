@@ -8,6 +8,8 @@ pub enum DomOp {
     CreateElement,
     /// `document.body`
     Body,
+    /// `element.cloneNode(deep)`: a copy that is in no page, without its listeners.
+    Clone,
     /// `element.append(...)`, `prepend(...)`, or `replaceChildren(...)`: the element, then
     /// the elements.
     Children(Adding),
@@ -86,6 +88,9 @@ pub enum Adding {
     Append,
     Prepend,
     Replace,
+    /// `element.after(...)`: next to the element, not inside it.
+    After,
+    Before,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

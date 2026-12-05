@@ -1,6 +1,9 @@
 //! Putting elements into the page and taking them out.
 
+use super::__tsrs_after;
 use super::__tsrs_append;
+use super::__tsrs_before;
+use super::__tsrs_clone;
 use super::__tsrs_prepend;
 use super::__tsrs_remove;
 use super::__tsrs_replace_children;
@@ -39,6 +42,30 @@ impl HTMLElement {
         flush();
         let nodes = nodes_of(children);
         call_out(|| __tsrs_replace_children(&self.node, &nodes));
+    }
+
+    /// `element.after(a, b)`: the elements go next to this one, after it. Nothing
+    /// happens to an element that has no parent.
+    #[track_caller]
+    pub fn after_children(&self, children: &[&HTMLElement]) {
+        flush();
+        let nodes = nodes_of(children);
+        call_out(|| __tsrs_after(&self.node, &nodes));
+    }
+
+    /// `element.before(a, b)`: the elements go in front of this one.
+    #[track_caller]
+    pub fn before_children(&self, children: &[&HTMLElement]) {
+        flush();
+        let nodes = nodes_of(children);
+        call_out(|| __tsrs_before(&self.node, &nodes));
+    }
+
+    /// `element.cloneNode(deep)`: a copy that is in no page. It has no listeners.
+    #[track_caller]
+    pub fn clone_node(&self, deep: bool) -> HTMLElement {
+        flush();
+        HTMLElement::new(call_out(|| __tsrs_clone(&self.node, deep)))
     }
 
     /// `element.remove()`

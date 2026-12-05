@@ -241,3 +241,21 @@ fn flags_and_other_element_types() {
         .collect();
     assert_eq!(messages, ["expected `boolean`, found `number`"]);
 }
+
+#[test]
+fn siblings_and_copies() {
+    expect_accepted(
+        "function f(a: HTMLElement, b: HTMLInputElement): void {\n\
+           a.after(b); a.before(a, b); a.after(); a.before();\n\
+           const c: HTMLElement = a.cloneNode(true) as HTMLElement;\n\
+           const d: HTMLInputElement = b.cloneNode() as HTMLInputElement;\n\
+           const e = a.cloneNode(false); e.textContent = \"x\"; d.value = \"y\"; c.after(e);\n\
+         }",
+    );
+    let messages: Vec<String> =
+        errors("function f(a: HTMLElement): void { a.cloneNode(1); a.cloneNode(true, false); a.after(\"x\"); }")
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+    assert_eq!(messages.len(), 3, "{messages:?}");
+}
