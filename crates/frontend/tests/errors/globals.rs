@@ -243,12 +243,24 @@ fn implements_has_rules() {
             "`C` is a class: an interface can only extend an interface",
         ),
         (
-            "interface G<T> { x: T; } interface J extends G<number> { y: i32; }",
-            "extending a generic interface is not supported yet",
+            "interface G<T> { x: T; } interface J extends G { y: i32; }",
+            "`G` takes 1 type argument",
         ),
         (
-            "interface I { x: i32; } interface J<T> extends I { y: T; }",
-            "a generic interface cannot extend yet",
+            "interface G<T> { x: T; } interface J extends G<number, string> { y: i32; }",
+            "`G` takes 1 type argument",
+        ),
+        (
+            "interface I { x: i32; } interface J extends I<number> { y: i32; }",
+            "`I` is not generic",
+        ),
+        (
+            "interface G<T> { x: T; } interface H<T> { x: T; } interface J extends G<number>, H<number> { y: i32; }",
+            "interface `J` gets `x` from both `G` and `H`",
+        ),
+        (
+            "interface G<T> { x: T; } interface H<T> extends G<T> {} interface J extends G<string>, H<number> {}",
+            "interface `J` gets `x` with two different types",
         ),
         (
             "interface I { x: i32; } interface J extends I, I { y: i32; }",
@@ -443,5 +455,18 @@ fn updates_as_values_have_rules() {
         ),
     ] {
         expect_body_error(body, message);
+    }
+}
+
+#[test]
+fn an_interface_may_extend_a_generic_one() {
+    for source in [
+        "interface G<T> { x: T; } interface J extends G<number> { y: i32; }",
+        "interface G<T> { x: T; } interface J<U> extends G<U> { y: U; }",
+        "interface G<T> { x: T; } interface H<T> extends G<T> { z: i32; } interface J extends H<string>, G<string> {}",
+    ] {
+        if let Err(error) = tsrs_frontend::parse("t.ts", source) {
+            panic!("{source}: {}", error.message);
+        }
     }
 }

@@ -846,8 +846,11 @@ used as an `Rc<dyn Named>`. A class that `implements Aged` is a `Named` too. Sev
 (`extends Left, Right`) work, and so does a diamond (both extend `Base`); a member that two
 parents declare **separately** is an error (`interface C gets x from both A and B`), as it
 would be ambiguous in Rust. An interface that is a parent or a child works like one that a
-class implements, with the limits above. Not supported yet: `extends` of a generic interface,
-or on one, and an interface with a `kind` that takes part in `extends`.
+class implements, with the limits above. An interface may extend a
+generic one, `interface C extends Box<number>`, and a generic one may extend, `interface N<T> extends Box<T>`: the members of
+the parent are copied with its types filled in. Such a child is **not** also a `Box<number>`, so it cannot be passed where one
+is wanted; a generic parent is no type of its own. Not supported yet: an interface with a `kind` that takes part in
+`extends`.
 
 ## JSON
 

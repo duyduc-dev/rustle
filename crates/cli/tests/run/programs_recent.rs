@@ -1376,3 +1376,12 @@ fn readonly_tuple_matches_js() {
         "tests/run/readonly_tuple.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_base_interface_matches_js() {
+    compare_with_js(
+        "tests/run/generic_base_interface.ts",
+        "tests/run/generic_base_interface.cases.json",
+    );
+}

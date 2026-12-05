@@ -309,3 +309,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a twelfth probe (57 snippets) passed all but a few; M204 (a `switch` naming every member of a number enum is exhaustive) done. Still rejected: `readonly [a, b]` tuple types, `interface C extends B<number>` (generic base), `this` in an object-literal method.
 
 **Update** (2026-12-05): the author said "ok"; M205 (`readonly [a, b]` as the plain tuple type) done. Still rejected from the twelfth probe: `interface C extends B<number>` (generic base), `this` in an object-literal method.
+
+**Update** (2026-12-05): the author said "ok"; M206 (interface `extends` of a generic interface: `parent_args`, `inherit` substitutes the parent's types; the child is not also its parent) done. The twelfth probe is finished except `this` in an object-literal method. Next: a thirteenth probe.

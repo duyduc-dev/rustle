@@ -189,6 +189,9 @@ pub(crate) struct Lowerer {
     /// The generic `type` names that only name another type: their type
     /// parameters and what they stand for, with those in it.
     pub(crate) generic_aliases: HashMap<String, (Vec<String>, Type)>,
+    /// `interface C extends B<number>`: the types written after the parent, by
+    /// the names of the child and of the parent.
+    pub(crate) parent_args: HashMap<(String, String), Vec<Type>>,
     /// What each other `type` name stands for.
     pub(crate) aliases: HashMap<String, Type>,
     pub(crate) union_names: Vec<(String, Vec<String>)>,

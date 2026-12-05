@@ -771,3 +771,8 @@ fn enum_switch_exhaustive() {
 fn readonly_tuple() {
     check("tests/run/readonly_tuple.ts");
 }
+
+#[test]
+fn generic_base_interface() {
+    check("tests/run/generic_base_interface.ts");
+}

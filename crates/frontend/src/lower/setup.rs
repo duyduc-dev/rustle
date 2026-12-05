@@ -73,6 +73,7 @@ impl Lowerer {
             generic_types: HashMap::new(),
             generic_defaults: HashMap::new(),
             generic_aliases: HashMap::new(),
+            parent_args: HashMap::new(),
             aliases: HashMap::new(),
             union_names: Vec::new(),
             enums: Vec::new(),

@@ -1,13 +1,13 @@
 //! `extends`: an interface has the members of its parents, and is each of them.
 
-use crate::ast::{Field, Type, TypeDecl, type_name};
+use crate::ast::{Field, Type, TypeDecl, substituted, type_name};
 use crate::diagnostic::Diagnostic;
 use crate::lower::Lowered;
 use std::collections::HashMap;
 
 /// Gives each interface the members of what it extends, and every type the list
 /// of all the interfaces it is. `path` is for the errors.
-pub(crate) fn inherit(types: &mut [TypeDecl], path: &str) -> Lowered<()> {
+pub(crate) fn inherit(types: &mut [TypeDecl], args: &Args, path: &str) -> Lowered<()> {
     let index: HashMap<String, usize> = types
         .iter()
         .enumerate()
@@ -17,7 +17,7 @@ pub(crate) fn inherit(types: &mut [TypeDecl], path: &str) -> Lowered<()> {
     // The interface each member of each interface was first declared in.
     let mut owners: Vec<HashMap<String, String>> = vec![HashMap::new(); types.len()];
     for at in 0..types.len() {
-        visit(at, types, &index, &mut state, &mut owners, path)?;
+        visit(at, types, (&index, args), &mut state, &mut owners, path)?;
     }
     // A class is also what the interfaces it implements extend, all the way up.
     let direct: Vec<Vec<String>> = types
@@ -51,6 +51,9 @@ pub(crate) fn inherit(types: &mut [TypeDecl], path: &str) -> Lowered<()> {
     Ok(())
 }
 
+/// The types written after a parent (`B<number>`), by the names of child and parent.
+pub(crate) type Args = HashMap<(String, String), Vec<Type>>;
+
 #[derive(Clone, Copy, PartialEq)]
 enum Visit {
     New,
@@ -61,7 +64,7 @@ enum Visit {
 fn visit(
     at: usize,
     types: &mut [TypeDecl],
-    index: &HashMap<String, usize>,
+    (index, args): (&HashMap<String, usize>, &Args),
     state: &mut [Visit],
     owners: &mut [HashMap<String, String>],
     path: &str,
@@ -79,8 +82,28 @@ fn visit(
     let mut owner: HashMap<String, String> = HashMap::new();
     for parent in &parents {
         let up = index[parent];
-        visit(up, types, index, state, owners, path)?;
+        visit(up, types, (index, args), state, owners, path)?;
+        let given = args.get(&(name.clone(), parent.clone()));
+        let wanted = &types[up].type_params;
+        if given.map_or(0, Vec::len) != wanted.len() {
+            let message = match (given, wanted.is_empty()) {
+                (Some(_), true) => format!("`{parent}` is not generic"),
+                _ => format!(
+                    "`{parent}` takes {} type argument{}",
+                    wanted.len(),
+                    if wanted.len() == 1 { "" } else { "s" }
+                ),
+            };
+            return Err(Diagnostic::new(path, types[at].pos, message));
+        }
+        let types_of: HashMap<String, Type> = wanted
+            .iter()
+            .cloned()
+            .zip(given.cloned().unwrap_or_default())
+            .collect();
         for field in &types[up].fields {
+            let mut field = field.clone();
+            field.ty = substituted(&field.ty, &types_of);
             let from = owners[up][&field.name].clone();
             match owner.get(&field.name) {
                 Some(seen) if *seen != from => {
@@ -90,10 +113,22 @@ fn visit(
                     );
                     return Err(Diagnostic::new(path, types[at].pos, message));
                 }
+                // The same member by two ways, which may give it two types.
+                Some(_)
+                    if fields
+                        .iter()
+                        .any(|have| have.name == field.name && have.ty != field.ty) =>
+                {
+                    let message = format!(
+                        "interface `{name}` gets `{}` with two different types",
+                        field.name
+                    );
+                    return Err(Diagnostic::new(path, types[at].pos, message));
+                }
                 Some(_) => {}
                 None => {
                     owner.insert(field.name.clone(), from);
-                    fields.push(field.clone());
+                    fields.push(field);
                 }
             }
         }
@@ -124,6 +159,14 @@ fn visit(
         }
     }
     types[at].fields = fields;
+    // A generic parent is not a type of its own: its members were copied above, and
+    // `C extends B<number>` is not also a `B<number>`.
+    let kept: Vec<String> = parents
+        .iter()
+        .filter(|parent| types[index[*parent]].type_params.is_empty())
+        .cloned()
+        .collect();
+    types[at].parents = kept;
     owners[at] = owner;
     state[at] = Visit::Done;
     Ok(())
