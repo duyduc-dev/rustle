@@ -1510,6 +1510,14 @@ them: a getter alone for a `readonly` property, a getter and a setter for any ot
 must agree (`` `b` needs a setter ``, `` `a` is `string`, not `i32` `` are the errors). A subclass
 may override a getter.
 
+## Inline object types in generic code
+
+An object type written in place may name the type parameters around it:
+`private heap: { p: number; v: T }[] = []` inside `class Queue<T>`, or `{ index: number; item: A }[]` as the
+result of `function pairs<A>(...)`. It becomes an interface of those parameters (`__Obj1<T>` in the generated Rust),
+copied for each type it is used with like any generic interface. A `T extends X` bound on the class is not
+carried over to it.
+
 ## Generic keys
 
 A generic class or function may key a `Map` or a `Set` by its type parameter

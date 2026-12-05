@@ -295,3 +295,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M197 (`{ ... } as const`) done. Still rejected from the tenth probe: `Object.freeze`, overloads, property narrowing after `??=`. Next: `Object.freeze(literal)` as the same readonly object, or a fresh probe.
 
 **Update** (2026-12-05): the author said "ok"; M198 (`Object.freeze` of a literal, shallow) done. Next: overloads or property narrowing need a design; otherwise a fresh probe of everyday TS.
+
+**Update** (2026-12-05): the author said "ok"; an eleventh probe (scratchpad `p11`, 55 snippets) passed 42; M199 (inline object types naming a type parameter) done. Found but not yet done: `Array.from({ length: n }, () => ...)` rejects a callback with no parameters ("write `_`"), `for (const k in r) s += r[k]` gives `number | undefined`, `Object.values(Enum)`/`Object.keys(Enum)`, a generic helper called with an arrow that has no written result type. Next: those, in that order.

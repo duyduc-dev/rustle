@@ -731,3 +731,8 @@ fn const_object() {
 fn object_freeze() {
     check("tests/run/object_freeze.ts");
 }
+
+#[test]
+fn generic_inline() {
+    check("tests/run/generic_inline.ts");
+}

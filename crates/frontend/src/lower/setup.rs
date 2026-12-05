@@ -65,6 +65,7 @@ impl Lowerer {
             inline_shapes: HashMap::new(),
             inline_to_define: Vec::new(),
             inline_types: Vec::new(),
+            inline_generic: HashMap::new(),
             derived_names: HashMap::new(),
             derived: Vec::new(),
             key_names: HashMap::new(),

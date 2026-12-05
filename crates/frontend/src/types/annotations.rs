@@ -223,7 +223,13 @@ impl Lowerer {
                     .with_help("use `number`, `i32` or `boolean`")),
             },
             TSType::TSTypeLiteral(literal) => match self.file().inline.get(&literal.span.start) {
-                Some(name) => Ok(Type::Object(name.clone())),
+                Some(name) => match self.inline_generic.get(name) {
+                    Some(params) => Ok(Type::Applied(
+                        name.clone(),
+                        params.iter().cloned().map(Type::Param).collect(),
+                    )),
+                    None => Ok(Type::Object(name.clone())),
+                },
                 None => Err(self
                     .error(literal.span, "unsupported type")
                     .with_help("declare an interface for an object type")),
