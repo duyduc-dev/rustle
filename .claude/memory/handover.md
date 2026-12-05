@@ -327,3 +327,5 @@ one is fixed.
 **Flake note** (2026-12-05): `browser::page_matches_js_in_chrome` failed once in a full `--ignored` run (the harness hides the script message), then passed alone three times and in a second full run (228 ok). Probably load and the 5 ms / 150 ms timers; if it fails again, run it with `--nocapture` and read the real error before blaming the change.
 
 **Update** (2026-12-05): the author said "continue work on missing you mention"; M213 (`after`, `before`, `cloneNode`) done. Still missing from the DOM probe: `children`, `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
+
+**Update** (2026-12-05): M214 (`children` as a snapshot array, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`) done. Still missing from the DOM probe: `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.

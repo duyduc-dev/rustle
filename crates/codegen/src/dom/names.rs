@@ -15,6 +15,12 @@ pub(crate) fn methods(property: ElementProperty) -> (&'static str, &'static str)
         ElementProperty::Checked => ("checked", "set_checked"),
         // The checker allows no assignment.
         ElementProperty::Parent => ("parent_element", ""),
+        ElementProperty::FirstChild => ("first_element_child", ""),
+        ElementProperty::LastChild => ("last_element_child", ""),
+        ElementProperty::NextSibling => ("next_element_sibling", ""),
+        ElementProperty::PreviousSibling => ("previous_element_sibling", ""),
+        ElementProperty::ChildCount => ("child_element_count", ""),
+        ElementProperty::Children => ("children", ""),
     }
 }
 

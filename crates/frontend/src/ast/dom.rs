@@ -109,6 +109,32 @@ pub enum ElementProperty {
     Checked,
     /// `parentElement`, which can only be read.
     Parent,
+    /// `firstElementChild`, `lastElementChild`, `nextElementSibling` and
+    /// `previousElementSibling`: the element or none. Read only.
+    FirstChild,
+    LastChild,
+    NextSibling,
+    PreviousSibling,
+    /// `childElementCount`, read only.
+    ChildCount,
+    /// `children`, as an array of the elements at the time. Read only.
+    Children,
+}
+
+impl ElementProperty {
+    /// Can it only be read?
+    pub fn is_read_only(self) -> bool {
+        matches!(
+            self,
+            ElementProperty::Parent
+                | ElementProperty::FirstChild
+                | ElementProperty::LastChild
+                | ElementProperty::NextSibling
+                | ElementProperty::PreviousSibling
+                | ElementProperty::ChildCount
+                | ElementProperty::Children
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

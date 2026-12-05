@@ -328,6 +328,33 @@ function siblings(box: HTMLElement, log: Log): void {
   log.line(`${first.parentElement === list}`);
 }
 
+function navigation(box: HTMLElement, log: Log): void {
+  const list: HTMLElement = make("ul", "", box);
+  log.line(`${list.childElementCount} ${list.children.length} ${list.firstElementChild === null}`);
+  const a: HTMLElement = make("li", "a", list);
+  const b: HTMLElement = make("li", "b", list);
+  const c: HTMLElement = make("li", "c", list);
+  log.line(`${list.childElementCount} ${list.children.length}`);
+  log.line(`${list.firstElementChild === a} ${list.lastElementChild === c}`);
+  log.line(`${a.nextElementSibling === b} ${b.previousElementSibling === a}`);
+  log.line(`${a.previousElementSibling === null} ${c.nextElementSibling === null}`);
+  let text = "";
+  for (const child of list.children) text += child.textContent;
+  log.line(text);
+  const names: string[] = Array.from(list.children).map((e) => e.textContent);
+  log.line(names.join(","));
+  list.appendChild(make("li", "d", box));
+  log.line(`${list.children.length} ${list.childElementCount}`);
+  // Text is not an element.
+  const mixed: HTMLElement = make("p", "text ", box);
+  const em: HTMLElement = make("em", "em", mixed);
+  log.line(`${mixed.childElementCount} ${mixed.children[0] === em} ${mixed.firstElementChild === em}`);
+  // Walking by siblings.
+  let n = 0;
+  for (let e = list.firstElementChild; e !== null; e = e.nextElementSibling) n++;
+  log.line(`${n}`);
+}
+
 function removing(box: HTMLElement, log: Log): void {
   const parent: HTMLElement = make("div", "", box);
   const child: HTMLElement = make("span", "child", parent);
@@ -752,6 +779,7 @@ export function main(): void {
   many(app, log);
   flags(app, log);
   siblings(app, log);
+  navigation(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

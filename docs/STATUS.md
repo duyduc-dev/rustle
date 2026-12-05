@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M214 `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling` | done |
 | M213 `after`, `before`, `cloneNode` | done |
 | M212 `window.setTimeout` and the other timers on `window` | done |
 | M211 `disabled`, `hidden`, and the names of the other element types | done |

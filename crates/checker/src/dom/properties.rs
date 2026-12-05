@@ -7,11 +7,12 @@ use crate::typed;
 use crate::typed::DomOp;
 use crate::typed::ElementProperty;
 use crate::typed::KeyFlag;
+use tsrs_frontend::ast::Access;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `disabled`, `hidden`, `classList`, `style`, \
-     `parentElement`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
+     `parentElement`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
      `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
@@ -32,8 +33,22 @@ pub(crate) fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)
             let parent = Type::Nullable(Box::new(Type::Element), Nothing::Null);
             (ElementProperty::Parent, parent, false)
         }
+        "firstElementChild" => (ElementProperty::FirstChild, maybe_element(), false),
+        "lastElementChild" => (ElementProperty::LastChild, maybe_element(), false),
+        "nextElementSibling" => (ElementProperty::NextSibling, maybe_element(), false),
+        "previousElementSibling" => (ElementProperty::PreviousSibling, maybe_element(), false),
+        "childElementCount" => (ElementProperty::ChildCount, Type::Number, false),
+        "children" => (
+            ElementProperty::Children,
+            Type::Array(Box::new(Type::Element), Access::Full),
+            false,
+        ),
         _ => return None,
     })
+}
+
+fn maybe_element() -> Type {
+    Type::Nullable(Box::new(Type::Element), Nothing::Null)
 }
 
 impl Checker {
@@ -78,6 +93,10 @@ impl Checker {
         if property == ElementProperty::Parent {
             let help = "move an element with `appendChild`";
             return self.fail_with_help(pos, "`parentElement` cannot be assigned", help);
+        }
+        if property.is_read_only() {
+            let message = format!("`{name}` cannot be assigned");
+            return self.fail_with_help(pos, message, "it follows from the page: change the page");
         }
         let place = Place::Field(name.to_string());
         // For `+=`, what comes back is the text to add.

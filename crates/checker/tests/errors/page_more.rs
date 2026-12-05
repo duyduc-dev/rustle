@@ -259,3 +259,34 @@ fn siblings_and_copies() {
             .collect();
     assert_eq!(messages.len(), 3, "{messages:?}");
 }
+
+#[test]
+fn navigating_the_page() {
+    expect_accepted(
+        "function f(a: HTMLElement): void {\n\
+           const n: number = a.childElementCount;\n\
+           const kids: HTMLElement[] = a.children;\n\
+           for (const k of a.children) { k.hidden = true; }\n\
+           const first: HTMLElement | null = a.firstElementChild;\n\
+           for (let e = a.firstElementChild; e !== null; e = e.nextElementSibling) { e.hidden = false; }\n\
+           const last = a.lastElementChild ?? a; const prev = last.previousElementSibling;\n\
+         }",
+    );
+    for (body, message) in [
+        ("a.children = [];", "`children` cannot be assigned"),
+        (
+            "a.childElementCount = 1;",
+            "`childElementCount` cannot be assigned",
+        ),
+        (
+            "a.nextElementSibling = a;",
+            "`nextElementSibling` cannot be assigned",
+        ),
+    ] {
+        let found: Vec<String> = errors(&format!("function f(a: HTMLElement): void {{ {body} }}"))
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+        assert_eq!(found, [message], "{body}");
+    }
+}
