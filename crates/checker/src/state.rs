@@ -82,6 +82,12 @@ pub(crate) struct Checker {
     /// The loop counters that are kept as integers.
     pub(crate) counters: HashSet<BindingId>,
     pub(crate) reassigned: HashSet<BindingId>,
+    /// `(record, key)` while the body of `for (const key in record)` is checked:
+    /// `record[key]` is there.
+    pub(crate) present_keys: Vec<(BindingId, BindingId)>,
+    /// Set while the left side of `??` is checked: an element read there keeps
+    /// its `undefined`, as it did before `present_keys`.
+    pub(crate) reading_nullable: bool,
     /// Set inside the methods and constructor of a class.
     pub(crate) class: Option<String>,
     /// Set while checking a constructor.

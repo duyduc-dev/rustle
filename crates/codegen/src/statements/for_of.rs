@@ -5,7 +5,7 @@ use crate::names::rust_name;
 use crate::statements::Jump;
 use crate::statements::continues_in_switch;
 use crate::statements::jumps_to;
-use tsrs_checker::typed::{Expr, LoopVariable, Stmt, Type};
+use tsrs_checker::typed::{CollectionMethod, Expr, ExprKind, LoopVariable, Stmt, Type};
 
 impl Generator {
     pub(crate) fn for_of(
@@ -17,6 +17,17 @@ impl Generator {
         named: Option<&str>,
     ) {
         let iterable_type = iterable.ty.clone();
+        // `for (const k in record)` skips a key that was deleted before its turn.
+        let skip_deleted = match &iterable.kind {
+            ExprKind::CollectionCall {
+                object,
+                method: CollectionMethod::InKeys,
+                ..
+            } if matches!(object.kind, ExprKind::Variable(_) | ExprKind::This) => {
+                Some(self.borrowed(object))
+            }
+            _ => None,
+        };
         let iterable = self.borrowed(iterable);
         // Inside a `switch`, `continue` may have to name this loop.
         let named_jump = named
@@ -72,6 +83,12 @@ impl Generator {
         self.new_cell(first, &first_type);
         if let (Some(second), Some(ty)) = (second, second_type) {
             self.new_cell(second, &ty);
+        }
+        if let Some(record) = skip_deleted {
+            self.line(&format!(
+                "if !{record}.has(&{}) {{ continue; }}",
+                rust_name(&first.name)
+            ));
         }
         self.block(body);
         self.loops.pop();

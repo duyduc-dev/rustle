@@ -130,12 +130,23 @@ impl Checker {
         expected: Option<&Type>,
     ) -> Option<typed::Expr> {
         let object_ast = object;
+        let asks_if_there = std::mem::take(&mut self.reading_nullable);
         let object = self.value(object, None);
         if let Some(record) = &object
             && let Type::Record(value, kind) = &record.ty
         {
             let (value, kind) = ((**value).clone(), kind.clone());
             let key = self.record_key(index, &kind);
+            // In `for (const k in r)`, `r[k]` is there.
+            if let (
+                ast::ExprKind::Variable { id: record, .. },
+                ast::ExprKind::Variable { id: at, .. },
+            ) = (&object_ast.kind, &index.kind)
+                && !asks_if_there
+                && self.present_keys.contains(&(*record, *at))
+            {
+                return Some(self.record_get_present(object?, key?, &value));
+            }
             return Some(self.record_get(object?, key?, &value, &kind));
         }
         if let Some(tuple) = &object

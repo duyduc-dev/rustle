@@ -81,6 +81,7 @@ fn names(n: f64) -> Str {
     let mut out: Str = Str::ascii("");
     // from index_signature.ts:32
     for k in names.object_keys().iter() {
+    if !names.has(&k) { continue; }
         // from index_signature.ts:33
         out.append(Str::concat(&[&k, &Str::ascii("="), &names.get(&Str::from(k.to_number())).unwrap_or_else(|| Str::ascii("")), &Str::ascii(";")]));
     }

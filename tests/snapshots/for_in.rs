@@ -33,6 +33,7 @@ fn keysInOrder() -> Str {
     let mut out: Str = Str::ascii("");
     // from for_in.ts:7
     for key in r.object_keys().iter() {
+    if !r.has(&key) { continue; }
         // from for_in.ts:8
         out.append(Str::concat(&[&key, &Str::ascii("="), &Str::from(r.get(&key).unwrap_or_else(|| 0)), &Str::ascii(";")]));
     }
@@ -58,6 +59,7 @@ fn sumValues(a: i32, b: i32) -> f64 {
     let mut total: f64 = 0.0;
     // from for_in.ts:16
     for key in r.object_keys().iter() {
+    if !r.has(&key) { continue; }
         // from for_in.ts:17
         total += r.get(&key).unwrap_or_else(|| 0.0);
     }
@@ -83,6 +85,7 @@ fn emptyRecord() -> f64 {
     let mut count: f64 = 0.0;
     // from for_in.ts:25
     for key in r.object_keys().iter() {
+    if !r.has(&key) { continue; }
         // from for_in.ts:26
         count += f64::from(key.length() + 1);
     }
@@ -113,6 +116,7 @@ fn firstLong(words: Str) -> Str {
     let mut found: Str = Str::ascii("none");
     // from for_in.ts:38
     for key in r.object_keys().iter() {
+    if !r.has(&key) { continue; }
         // from for_in.ts:39
         if key.length() < 3 {
             // from for_in.ts:40
@@ -145,10 +149,12 @@ fn nested() -> Str {
     let mut out: Str = Str::ascii("");
     // from for_in.ts:53
     for a in outer.object_keys().iter() {
+    if !outer.has(&a) { continue; }
         // from for_in.ts:54
         let inner: Record<i32> = Record::<i32>::new().set(Str::ascii("p"), 1).set(Str::ascii("q"), 2);
         // from for_in.ts:55
         for b in inner.object_keys().iter() {
+        if !inner.has(&b) { continue; }
             // from for_in.ts:56
             out.append(Str::concat(&[&a, &b, &Str::ascii(",")]));
         }

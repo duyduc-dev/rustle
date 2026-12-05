@@ -1331,3 +1331,12 @@ fn zero_param_callbacks_match_js() {
         "tests/run/zero_param_callbacks.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn for_in_record_values_match_js() {
+    compare_with_js(
+        "tests/run/for_in_record_values.ts",
+        "tests/run/for_in_record_values.cases.json",
+    );
+}

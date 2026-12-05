@@ -71,7 +71,7 @@ impl Generator {
                 "entries_list()".to_string()
             }
             (Method::IndexKeys, _) => "index_keys()".to_string(),
-            (Method::ObjectKeys, _) => "object_keys()".to_string(),
+            (Method::ObjectKeys | Method::InKeys, _) => "object_keys()".to_string(),
             (Method::ObjectValues, _) => "object_values()".to_string(),
             (Method::ObjectEntries, _) => {
                 self.need(Need::Tuple);

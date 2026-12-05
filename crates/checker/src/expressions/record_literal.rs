@@ -106,9 +106,8 @@ impl Checker {
         };
         let (method, item) = match view {
             ObjectViewKind::Values => (Method::ObjectValues, held.clone()),
-            ObjectViewKind::Keys | ObjectViewKind::InKeys => {
-                (Method::ObjectKeys, Box::new(Type::String))
-            }
+            ObjectViewKind::Keys => (Method::ObjectKeys, Box::new(Type::String)),
+            ObjectViewKind::InKeys => (Method::InKeys, Box::new(Type::String)),
             ObjectViewKind::FromEntries => unreachable!("handled above"),
             ObjectViewKind::Entries => (
                 Method::ObjectEntries,

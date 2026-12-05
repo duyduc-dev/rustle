@@ -24,6 +24,9 @@ pub enum CollectionMethod {
     Entries,
     /// `Object.keys` and `Object.values` of a `Record`.
     ObjectKeys,
+    /// `for (const k in record)`: the keys, of which a loop skips those deleted
+    /// before their turn.
+    InKeys,
     /// `for (const i in array)`: the indexes, as text.
     IndexKeys,
     ObjectValues,

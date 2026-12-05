@@ -27,7 +27,10 @@ impl Checker {
         wanted: Option<&Type>,
     ) -> Option<typed::Expr> {
         let hint = wanted.filter(|ty| wants_text(Some(ty)));
+        // `r[key] ?? 0` asks whether the key is there, even inside `for (const key in r)`.
+        self.reading_nullable = matches!(left.kind, ast::ExprKind::Index { .. });
         let checked_left = self.raw_either(left, hint);
+        self.reading_nullable = false;
         // `find(...) ?? null` and the like: the search alone is the result, its
         // "nothing" being what is asked for.
         if let Some(written) = nothing_written(right)

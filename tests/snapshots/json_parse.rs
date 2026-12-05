@@ -162,6 +162,7 @@ fn dictionary(text: Str) -> Str {
     let mut out: Str = Str::ascii("");
     // from json_parse.ts:61
     for key in r.object_keys().iter() {
+    if !r.has(&key) { continue; }
         // from json_parse.ts:62
         out.append(Str::concat(&[&key, &Str::ascii("="), &Str::from(r.get(&key).unwrap_or_else(|| 0.0)), &Str::ascii(",")]));
     }

@@ -159,6 +159,28 @@ impl Checker {
         }
     }
 
+    /// `record[key]` where the key is known to be there, as inside
+    /// `for (const key in record)`: the value, and the program stops if it is not
+    /// (JS would give `undefined`, which the types say cannot happen).
+    pub(crate) fn record_get_present(
+        &mut self,
+        object: typed::Expr,
+        key: typed::Expr,
+        value: &Type,
+    ) -> typed::Expr {
+        let read = |ty| call(ty, object, Method::Get, vec![key]);
+        match value {
+            Type::Nullable(..) => read(value.clone()),
+            other => {
+                let read = read(Type::Nullable(Box::new(other.clone()), Nothing::Undefined));
+                typed::Expr {
+                    ty: other.clone(),
+                    kind: typed::ExprKind::Unwrap(Box::new(read)),
+                }
+            }
+        }
+    }
+
     /// `record[key] = value`, and `record.name = value`. `key_source` is the key as
     /// written, if it was.
     pub(crate) fn record_assignment(

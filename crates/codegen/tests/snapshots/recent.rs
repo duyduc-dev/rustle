@@ -746,3 +746,8 @@ fn array_from_length() {
 fn zero_param_callbacks() {
     check("tests/run/zero_param_callbacks.ts");
 }
+
+#[test]
+fn for_in_record_values() {
+    check("tests/run/for_in_record_values.ts");
+}

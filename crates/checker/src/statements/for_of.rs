@@ -20,6 +20,7 @@ impl Checker {
         iterable: &ast::Expr,
         body: &[ast::Stmt],
     ) -> Option<typed::StmtKind> {
+        let iterable_ast = iterable;
         let (iterable, item, second) = match second {
             None => {
                 let (iterable, item) = self.walked(iterable)?;
@@ -47,7 +48,28 @@ impl Checker {
         narrow::assigned(body, &mut in_loop);
         let entry = narrow::without(&self.narrowed, &in_loop);
         self.narrowed = entry.clone();
+        // Inside `for (const k in r)`, `r[k]` is there, if neither is changed.
+        let walked = match &iterable_ast.kind {
+            ExprKind::ObjectView {
+                object,
+                view: ast::ObjectViewKind::InKeys,
+            } => match &object.kind {
+                ExprKind::Variable { id: record, .. }
+                    if !self.reassigned.contains(&id)
+                        && !self.reassigned.contains(record)
+                        && !in_loop.contains(record) =>
+                {
+                    Some((*record, id))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        self.present_keys.extend(walked);
         let checked_body = self.block(body);
+        if walked.is_some() {
+            self.present_keys.pop();
+        }
         self.narrowed = entry;
         let first = self.loop_variable(id, name);
         Some(typed::StmtKind::ForOf {

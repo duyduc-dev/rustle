@@ -56,6 +56,8 @@ pub fn check(program: &ast::Program) -> Result<typed::Program, Vec<Diagnostic>> 
         inferring: false,
         variables: HashMap::new(),
         reassigned: HashSet::new(),
+        present_keys: Vec::new(),
+        reading_nullable: false,
         class: None,
         constructor: None,
         narrowed: narrow::Narrowed::new(),
