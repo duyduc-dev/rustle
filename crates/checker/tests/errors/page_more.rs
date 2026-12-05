@@ -226,3 +226,18 @@ fn many_children_and_the_body() {
         ]
     );
 }
+
+#[test]
+fn flags_and_other_element_types() {
+    expect_accepted(
+        "function f(b: HTMLButtonElement, form: HTMLFormElement, d: HTMLDivElement, i: HTMLInputElement): void {\n\
+           b.disabled = true; b.hidden = !b.hidden; form.hidden = b.disabled;\n\
+           i.disabled = d.hidden; const e: HTMLElement = b; const s: HTMLSpanElement = e;\n\
+         }",
+    );
+    let messages: Vec<String> = errors("function f(b: HTMLElement): void { b.disabled = 1; }")
+        .into_iter()
+        .map(|e| e.message)
+        .collect();
+    assert_eq!(messages, ["expected `boolean`, found `number`"]);
+}

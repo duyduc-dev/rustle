@@ -260,6 +260,29 @@ function many(box: HTMLElement, log: Log): void {
   mark.remove();
 }
 
+function flags(box: HTMLElement, log: Log): void {
+  const button = document.createElement("button") as HTMLButtonElement;
+  button.textContent = "go";
+  box.appendChild(button);
+  log.line(`${button.disabled} ${button.hidden}`);
+  button.disabled = true;
+  button.hidden = true;
+  log.line(`${button.disabled} ${button.hidden} ${button.getAttribute("disabled") !== null}`);
+  button.addEventListener("click", (): void => {
+    log.line("clicked");
+  });
+  button.disabled = false;
+  button.hidden = !button.hidden;
+  log.line(`${button.disabled} ${button.hidden}`);
+  const form: HTMLFormElement = document.createElement("form");
+  form.hidden = true;
+  box.appendChild(form);
+  log.line(`${form.hidden} ${form.getAttribute("hidden") !== null}`);
+  const input: HTMLInputElement = document.createElement("input");
+  input.disabled = true;
+  log.line(`${input.disabled}`);
+}
+
 function removing(box: HTMLElement, log: Log): void {
   const parent: HTMLElement = make("div", "", box);
   const child: HTMLElement = make("span", "child", parent);
@@ -682,6 +705,7 @@ export function main(): void {
   attributes(app, log);
   markup(app, log);
   many(app, log);
+  flags(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

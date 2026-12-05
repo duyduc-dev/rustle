@@ -95,6 +95,9 @@ pub enum ElementProperty {
     InnerHtml,
     ClassName,
     Id,
+    /// `disabled` and `hidden`, which `tsc` allows on the elements that have them.
+    Disabled,
+    Hidden,
     /// Of an input.
     Value,
     /// Of an input.

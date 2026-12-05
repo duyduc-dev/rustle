@@ -13,6 +13,15 @@ use oxc_span::GetSpan;
 pub(crate) fn page_type(reference: &js::TSTypeReference) -> Option<Type> {
     [
         ("HTMLElement", Type::Element),
+        // Other elements are all one type here: `tsc` knows which has what.
+        ("HTMLButtonElement", Type::Element),
+        ("HTMLFormElement", Type::Element),
+        ("HTMLDivElement", Type::Element),
+        ("HTMLSpanElement", Type::Element),
+        ("HTMLParagraphElement", Type::Element),
+        ("HTMLAnchorElement", Type::Element),
+        ("HTMLUListElement", Type::Element),
+        ("HTMLLIElement", Type::Element),
         ("HTMLInputElement", Type::Input),
         ("KeyboardEvent", Type::KeyboardEvent),
         ("SubmitEvent", Type::SubmitEvent),

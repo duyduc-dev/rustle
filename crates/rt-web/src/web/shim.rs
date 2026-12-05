@@ -82,6 +82,10 @@ export function __tsrs_set_attribute(node, name, value) { node.setAttribute(name
 export function __tsrs_remove_attribute(node, name) { node.removeAttribute(name); }
 export function __tsrs_value(node) { return node.value; }
 export function __tsrs_set_value(node, value) { node.value = value; }
+export function __tsrs_disabled(node) { return node.disabled === true; }
+export function __tsrs_set_disabled(node, flag) { node.disabled = flag; }
+export function __tsrs_hidden(node) { return node.hidden === true; }
+export function __tsrs_set_hidden(node, flag) { node.hidden = flag; }
 export function __tsrs_checked(node) { return node.checked; }
 export function __tsrs_set_checked(node, checked) { node.checked = checked; }
 "#)]
@@ -153,6 +157,12 @@ extern "C" {
         node: &web_sys::Element,
         value: js_sys::JsString,
     ) -> Result<(), JsValue>;
+    pub(super) fn __tsrs_disabled(node: &web_sys::Element) -> bool;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_set_disabled(node: &web_sys::Element, flag: bool) -> Result<(), JsValue>;
+    pub(super) fn __tsrs_hidden(node: &web_sys::Element) -> bool;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_set_hidden(node: &web_sys::Element, flag: bool) -> Result<(), JsValue>;
     pub(super) fn __tsrs_checked(node: &web_sys::Element) -> bool;
     pub(super) fn __tsrs_set_checked(node: &web_sys::Element, checked: bool);
 }

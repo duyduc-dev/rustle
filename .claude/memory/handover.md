@@ -319,3 +319,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a fourteenth probe (reducer, game of life, text wrap, bank, DOM todo) matched Node on four; M209 (`innerHTML`) done. Next candidates: `replaceChildren`, `insertAdjacentHTML`, more DOM probes, then a fifteenth probe.
 
 **Update** (2026-12-05): the author said "ok"; a fifteenth probe of DOM programs (form, tabs, modal, table; scratchpad `p15`) found many missing everyday DOM members; M210 (`document.body`, `append`, `prepend`, `replaceChildren`) done. Next, by how common: `disabled`/`hidden`/`dataset` and `HTMLButtonElement`/`HTMLFormElement`, `children`, `cloneNode`, `after`/`before`, `window.setTimeout`, `getBoundingClientRect`, `localStorage`.
+
+**Update** (2026-12-05): the author said "ok"; M211 (`disabled`, `hidden`, other element type names as `HTMLElement`) done. Still missing from the DOM probe: `children`, `cloneNode`, `after`/`before`, `dataset`, `window.setTimeout`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.

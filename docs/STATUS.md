@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M211 `disabled`, `hidden`, and the names of the other element types | done |
 | M210 `document.body`, `append`, `prepend`, `replaceChildren` | done |
 | M209 `innerHTML` read and write on elements | done |
 | M208 a rest parameter in a generic function | done |

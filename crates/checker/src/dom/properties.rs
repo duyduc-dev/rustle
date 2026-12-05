@@ -10,7 +10,7 @@ use crate::typed::KeyFlag;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
-pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `classList`, `style`, \
+pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `disabled`, `hidden`, `classList`, `style`, \
      `parentElement`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `querySelector`, `querySelectorAll`, `closest`, \
      `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
@@ -24,6 +24,8 @@ pub(crate) fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)
         "innerHTML" => (ElementProperty::InnerHtml, Type::String, false),
         "className" => (ElementProperty::ClassName, Type::String, false),
         "id" => (ElementProperty::Id, Type::String, false),
+        "disabled" => (ElementProperty::Disabled, Type::Boolean, false),
+        "hidden" => (ElementProperty::Hidden, Type::Boolean, false),
         "value" => (ElementProperty::Value, Type::String, true),
         "checked" => (ElementProperty::Checked, Type::Boolean, true),
         "parentElement" => {

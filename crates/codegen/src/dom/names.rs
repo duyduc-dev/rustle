@@ -9,6 +9,8 @@ pub(crate) fn methods(property: ElementProperty) -> (&'static str, &'static str)
         ElementProperty::InnerHtml => ("inner_html", "set_inner_html"),
         ElementProperty::ClassName => ("class_name", "set_class_name"),
         ElementProperty::Id => ("id", "set_id"),
+        ElementProperty::Disabled => ("disabled", "set_disabled"),
+        ElementProperty::Hidden => ("hidden", "set_hidden"),
         ElementProperty::Value => ("value", "set_value"),
         ElementProperty::Checked => ("checked", "set_checked"),
         // The checker allows no assignment.

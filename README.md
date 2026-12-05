@@ -3136,6 +3136,7 @@ input.on_keydown({
 | `a.appendChild(b)`, `e.remove()` | `a.append_child(&b)`, `e.remove()` | `appendChild` returns nothing |
 | `e.textContent`, `e.textContent = s` | `e.text_content()`, `e.set_text_content(s)` | the same for `className`, `id`, `value`, `checked` |
 | `e.append(a, b)`, `e.prepend(a, b)`, `e.replaceChildren(a, b)` | `e.append_children(&[&a, &b])`, `prepend_children`, `replace_children` | any number of elements, also none (`replaceChildren()` empties it); an element that is in the page already moves. Not text: `e.append("x")` is refused, make an element or use `textContent` |
+| `e.disabled`, `e.hidden` (read and write) | `e.disabled()`, `e.set_disabled(b)`, `hidden` | booleans, on any element (`tsc` knows which elements have them). `HTMLButtonElement`, `HTMLFormElement`, `HTMLDivElement`, `HTMLSpanElement`, `HTMLParagraphElement`, `HTMLAnchorElement`, `HTMLUListElement` and `HTMLLIElement` are other names for `HTMLElement` here, so none is checked against the actual tag (only `HTMLInputElement` is, and `value` and `checked` stay on it) |
 | `document.body` | `__web::body()` | an element, never `null` |
 | `e.innerHTML`, `e.innerHTML = html` | `e.inner_html()`, `e.set_inner_html(html)` | the page inside as text; `e.innerHTML = ""` clears an element, `+=` appends markup. A write goes through `call_out`, as the elements it replaces may run listeners; text still waiting to be written is written first |
 | `e.getAttribute(n)` | `e.get_attribute(&n)` | gives `Option<Str>`: check for `null` |

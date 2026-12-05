@@ -1,8 +1,12 @@
 //! Attributes, `className` and `id`.
 
 use super::__tsrs_attribute;
+use super::__tsrs_disabled;
+use super::__tsrs_hidden;
 use super::__tsrs_remove_attribute;
 use super::__tsrs_set_attribute;
+use super::__tsrs_set_disabled;
+use super::__tsrs_set_hidden;
 use super::HTMLElement;
 use super::call_out;
 use super::flush;
@@ -52,5 +56,28 @@ impl HTMLElement {
     #[track_caller]
     pub fn set_id(&self, value: Str) {
         self.set_attribute(&Str::new("id"), value);
+    }
+
+    /// `element.disabled`
+    pub fn disabled(&self) -> bool {
+        __tsrs_disabled(&self.node)
+    }
+
+    /// Disabling the element that has the focus can run its `blur` listeners.
+    #[track_caller]
+    pub fn set_disabled(&self, flag: bool) {
+        flush();
+        call_out(|| __tsrs_set_disabled(&self.node, flag));
+    }
+
+    /// `element.hidden`
+    pub fn hidden(&self) -> bool {
+        __tsrs_hidden(&self.node)
+    }
+
+    #[track_caller]
+    pub fn set_hidden(&self, flag: bool) {
+        flush();
+        call_out(|| __tsrs_set_hidden(&self.node, flag));
     }
 }
