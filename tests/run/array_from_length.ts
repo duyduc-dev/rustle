@@ -1,36 +1,25 @@
-// `Array.from({ length: n }, (_, i) => item)`.
+// `Array.from({ length: n }, callback)`: the callback may take no parameter at all.
 
-export function squares(n: i32): string {
-  const list: number[] = Array.from({ length: n }, (_, i) => i * i);
-  return list.join(",");
+export function zeros(n: number): number[] {
+  return Array.from({ length: n }, () => 0);
 }
 
-export function labels(n: i32): string {
-  return Array.from({ length: n }, (_x, i) => `item${i}`).join(" ");
+export function grid(rows: number, cols: number): number {
+  const g = Array.from({ length: rows }, () => new Array(cols).fill(0));
+  g[rows - 1][cols - 1] = 5;
+  return g.length * 100 + g[0].length * 10 + g[rows - 1][cols - 1];
 }
 
-export function grid(rows: i32, columns: i32): number {
-  const cells: number[][] = Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: columns }, (_, column) => row * 10 + column),
-  );
-  let total = 0;
-  for (const line of cells) {
-    for (const cell of line) {
-      total += cell;
-    }
-  }
-  return total;
+export function lists(n: number): number {
+  const lists = Array.from({ length: n }, () => [1, 2]);
+  lists[0].push(3);
+  return lists[0].length * 10 + lists[1].length;
 }
 
-export function sized(n: number): number {
-  return Array.from({ length: n }, (_, i) => i).length;
+export function squares(n: number): string {
+  return Array.from({ length: n }, (_, i) => i * i).join();
 }
 
-export function counted(): number {
-  let calls = 0;
-  const list = Array.from({ length: 4 }, (_, i) => {
-    calls += 1;
-    return i + calls;
-  });
-  return list[3] * 100 + calls;
+export function text(n: number): string {
+  return Array.from({ length: n }, () => "ab").join("");
 }

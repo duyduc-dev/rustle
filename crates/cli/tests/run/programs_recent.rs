@@ -1313,3 +1313,21 @@ fn generic_inline_matches_js() {
         "tests/run/generic_inline.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_from_length_matches_js() {
+    compare_with_js(
+        "tests/run/array_from_length.ts",
+        "tests/run/array_from_length.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn zero_param_callbacks_match_js() {
+    compare_with_js(
+        "tests/run/zero_param_callbacks.ts",
+        "tests/run/zero_param_callbacks.cases.json",
+    );
+}

@@ -68,7 +68,7 @@ fn closures_are_checked() {
             "the callback of `map` takes `number`, but the items are `i32`",
         ),
         (
-            "a.map((): i32 => 1);",
+            "a.map((x: i32, i: i32, all: i32[], more: i32): i32 => 1);",
             "the callback of `map` should take (item), (item, index) or (item, index, array)",
         ),
         (

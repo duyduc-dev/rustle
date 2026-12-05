@@ -736,3 +736,13 @@ fn object_freeze() {
 fn generic_inline() {
     check("tests/run/generic_inline.ts");
 }
+
+#[test]
+fn array_from_length() {
+    check("tests/run/array_from_length.ts");
+}
+
+#[test]
+fn zero_param_callbacks() {
+    check("tests/run/zero_param_callbacks.ts");
+}

@@ -57,6 +57,12 @@ impl Checker {
             wanted,
         );
         let callback = self.callback(callback_ast, context)?;
+        // `a.map(() => 0)`: a callback may leave out the parameters it does not use.
+        let callback = if reduce {
+            callback
+        } else {
+            with_item_param(callback, &element)
+        };
         let Type::Function { params, returns } = callback.ty.clone() else {
             let found = type_name(&callback.ty);
             return self.fail(
@@ -193,4 +199,23 @@ fn callback_result(
         }
         Method::Sort | Method::EachEntry => unreachable!("these are checked by themselves"),
     }
+}
+
+/// An arrow function with no parameters, given an unused one for the item, so that it
+/// is called like any other callback.
+fn with_item_param(mut callback: typed::Expr, element: &Type) -> typed::Expr {
+    if let typed::ExprKind::Arrow(arrow) = &mut callback.kind
+        && arrow.params.is_empty()
+        && let Type::Function { params, .. } = &mut callback.ty
+    {
+        arrow.params.push(typed::Param {
+            name: "__item".to_string(),
+            ty: element.clone(),
+            mutable: false,
+            shared: false,
+            default: None,
+        });
+        params.push(element.clone());
+    }
+    callback
 }

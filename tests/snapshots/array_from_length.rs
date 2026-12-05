@@ -3,9 +3,6 @@
 #![allow(unreachable_code, unused_comparisons)]
 #![allow(arithmetic_overflow, unconditional_panic)]
 
-use std::cell::Cell;
-use std::rc::Rc;
-
 mod __rt;
 use __rt::Array;
 use __rt::Str;
@@ -18,130 +15,99 @@ use wasm_bindgen::prelude::*;
 
 // from array_from_length.ts:3
 // Called from JavaScript: checks and converts the values.
-#[wasm_bindgen(js_name = "squares")]
-pub fn __export_squares(n: f64) -> js_sys::JsString {
+#[wasm_bindgen(js_name = "zeros", unchecked_return_type = "number[]")]
+pub fn __export_zeros(n: f64) -> JsValue {
     __stops::enter();
-    let __result = __js::str_to_js(&squares(__exact_i32(n)));
+    let __result = __js::returned(zeros(n), &[]);
     __stops::leave();
     __result
 }
 
 // from array_from_length.ts:3
-fn squares(n: i32) -> Str {
+fn zeros(n: f64) -> Array<f64> {
     // from array_from_length.ts:4
-    let list: Array<f64> = Array::range(f64::from(n)).map(|___: i32, __index: i32| -> f64 {
+    return Array::range(n).map(|__item: i32, _: i32| -> f64 {
+        return 0.0;
+    });
+}
+
+// from array_from_length.ts:7
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "grid")]
+pub fn __export_grid(rows: f64, cols: f64) -> f64 {
+    __stops::enter();
+    let __result = grid(rows, cols);
+    __stops::leave();
+    __result
+}
+
+// from array_from_length.ts:7
+fn grid(rows: f64, cols: f64) -> f64 {
+    // from array_from_length.ts:8
+    let g: Array<Array<f64>> = Array::range(rows).map(|__item: i32, _: i32| -> Array<f64> {
+        return Array::filled(cols, 0.0);
+    });
+    // from array_from_length.ts:9
+    g.get(rows - 1.0).set(cols - 1.0, 5.0);
+    // from array_from_length.ts:10
+    return f64::from(g.length() * 100 + g.with_item(0, |__item1| __item1.length()) * 10) + g.with_item(rows - 1.0, |__item2| __item2.get(cols - 1.0));
+}
+
+// from array_from_length.ts:13
+// Called from JavaScript.
+#[wasm_bindgen(js_name = "lists")]
+pub fn __export_lists(n: f64) -> f64 {
+    __stops::enter();
+    let __result = lists(n);
+    __stops::leave();
+    __result
+}
+
+// from array_from_length.ts:13
+fn lists(n: f64) -> f64 {
+    // from array_from_length.ts:14
+    let lists: Array<Array<f64>> = Array::range(n).map(|__item: i32, _: i32| -> Array<f64> {
+        return Array::from_vec(vec![1.0, 2.0]);
+    });
+    // from array_from_length.ts:15
+    lists.get(0).push(3.0);
+    // from array_from_length.ts:16
+    return f64::from(lists.with_item(0, |__item3| __item3.length()) * 10 + lists.with_item(1, |__item4| __item4.length()));
+}
+
+// from array_from_length.ts:19
+// Called from JavaScript: checks and converts the values.
+#[wasm_bindgen(js_name = "squares")]
+pub fn __export_squares(n: f64) -> js_sys::JsString {
+    __stops::enter();
+    let __result = __js::str_to_js(&squares(n));
+    __stops::leave();
+    __result
+}
+
+// from array_from_length.ts:19
+fn squares(n: f64) -> Str {
+    // from array_from_length.ts:20
+    return Array::range(n).map(|___: i32, __index: i32| -> f64 {
         let i: f64 = f64::from(__index);
         return i * i;
-    });
-    // from array_from_length.ts:5
-    return list.join(&Str::ascii(","));
+    }).join(&Str::ascii(","));
 }
 
-// from array_from_length.ts:8
+// from array_from_length.ts:23
 // Called from JavaScript: checks and converts the values.
-#[wasm_bindgen(js_name = "labels")]
-pub fn __export_labels(n: f64) -> js_sys::JsString {
+#[wasm_bindgen(js_name = "text")]
+pub fn __export_text(n: f64) -> js_sys::JsString {
     __stops::enter();
-    let __result = __js::str_to_js(&labels(__exact_i32(n)));
+    let __result = __js::str_to_js(&text(n));
     __stops::leave();
     __result
 }
 
-// from array_from_length.ts:8
-fn labels(n: i32) -> Str {
-    // from array_from_length.ts:9
-    return Array::range(f64::from(n)).map(|_x: i32, __index: i32| -> Str {
-        let i: f64 = f64::from(__index);
-        return Str::concat(&[&Str::ascii("item"), &Str::from(i)]);
-    }).join(&Str::ascii(" "));
-}
-
-// from array_from_length.ts:12
-// Called from JavaScript: checks and converts the values.
-#[wasm_bindgen(js_name = "grid")]
-pub fn __export_grid(rows: f64, columns: f64) -> f64 {
-    __stops::enter();
-    let __result = grid(__exact_i32(rows), __exact_i32(columns));
-    __stops::leave();
-    __result
-}
-
-// from array_from_length.ts:12
-fn grid(rows: i32, columns: i32) -> f64 {
-    // from array_from_length.ts:13
-    let cells: Array<Array<f64>> = Array::range(f64::from(rows)).map(|___: i32, __index: i32| -> Array<f64> {
-        let row: f64 = f64::from(__index);
-        // from array_from_length.ts:14
-        return Array::range(f64::from(columns)).map(|___: i32, __index: i32| -> f64 {
-            let column: f64 = f64::from(__index);
-            return row * 10.0 + column;
-        });
-    });
-    // from array_from_length.ts:16
-    let mut total: f64 = 0.0;
-    // from array_from_length.ts:17
-    for line in cells.iter() {
-        // from array_from_length.ts:18
-        for cell in line.iter() {
-            // from array_from_length.ts:19
-            total += cell;
-        }
-    }
-    // from array_from_length.ts:22
-    return total;
-}
-
-// from array_from_length.ts:25
-// Called from JavaScript.
-#[wasm_bindgen(js_name = "sized")]
-pub fn __export_sized(n: f64) -> f64 {
-    __stops::enter();
-    let __result = sized(n);
-    __stops::leave();
-    __result
-}
-
-// from array_from_length.ts:25
-fn sized(n: f64) -> f64 {
-    // from array_from_length.ts:26
-    return f64::from(Array::range(n).map(|___: i32, __index: i32| -> f64 {
-        let i: f64 = f64::from(__index);
-        return i;
-    }).length());
-}
-
-// from array_from_length.ts:29
-// Called from JavaScript.
-#[wasm_bindgen(js_name = "counted")]
-pub fn __export_counted() -> f64 {
-    __stops::enter();
-    let __result = counted();
-    __stops::leave();
-    __result
-}
-
-// from array_from_length.ts:29
-fn counted() -> f64 {
-    // from array_from_length.ts:30
-    let calls: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
-    // from array_from_length.ts:31
-    let list: Array<f64> = Array::range(4.0).map(|___: i32, __index: i32| -> f64 {
-        let i: f64 = f64::from(__index);
-        // from array_from_length.ts:32
-        calls.set(calls.get() + 1.0);
-        // from array_from_length.ts:33
-        return i + calls.get();
-    });
-    // from array_from_length.ts:35
-    return list.get(3) * 100.0 + calls.get();
-}
-
-/// Checks a number arriving from JavaScript: it must already be an exact `i32`.
-#[track_caller]
-fn __exact_i32(value: f64) -> i32 {
-    if value.fract() == 0.0 && value >= -2147483648.0 && value <= 2147483647.0 {
-        value as i32
-    } else {
-        panic!("expected an i32, got {value}");
-    }
+// from array_from_length.ts:23
+fn text(n: f64) -> Str {
+    // from array_from_length.ts:24
+    return Array::range(n).map(|__item: i32, _: i32| -> Str {
+        return Str::ascii("ab");
+    }).join(&Str::ascii(""));
 }

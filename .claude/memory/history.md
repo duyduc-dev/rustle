@@ -186,3 +186,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M197 (`as const` on objects).
 - 2026-12-05: said "ok": M198 (`Object.freeze`).
 - 2026-12-05: said "ok": an eleventh probe; M199 (inline object types in generic classes).
+- 2026-12-05: said "ok": M200 (callbacks with no parameters).

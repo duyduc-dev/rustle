@@ -67,7 +67,7 @@ impl Lowerer {
             matches!(&param.pattern, js::BindingPattern::BindingIdentifier(id)
                 if id.name.starts_with('_'))
         });
-        if !ignored {
+        if !ignored && !arrow.params.items.is_empty() {
             let message = "the first parameter of the callback is always `undefined`: write `_`";
             return Err(self.error(arrow.span, message));
         }

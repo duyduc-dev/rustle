@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M200 callbacks of array methods with no parameters (`a.map(() => 0)`, `Array.from({ length: n }, () => [])`) | done |
 | M199 an inline object type that names a type parameter (`{ p: number; v: T }[]` in `class Q<T>`) | done |
 | M198 `Object.freeze({ ... })` and `Object.freeze([ ... ])` (shallow) | done |
 | M197 `{ ... } as const`: an object with `readonly` fields and literal texts | done |

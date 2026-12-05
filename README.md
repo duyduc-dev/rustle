@@ -1510,6 +1510,13 @@ them: a getter alone for a `readonly` property, a getter and a setter for any ot
 must agree (`` `b` needs a setter ``, `` `a` is `string`, not `i32` `` are the errors). A subclass
 may override a getter.
 
+## Callbacks that take fewer parameters
+
+A callback of `map`, `filter`, `forEach`, `some`, `every`, `find`, `findIndex`, `flatMap` and the like may leave out
+the parameters it does not use, all the way to none: `a.map(() => 0)`, `a.forEach(() => { n++; })`,
+`Array.from({ length: n }, () => [])`. (`reduce` still needs its total and item.) A callback that is not written as an
+arrow function (a variable holding a function with no parameters) must still take the item.
+
 ## Inline object types in generic code
 
 An object type written in place may name the type parameters around it:
