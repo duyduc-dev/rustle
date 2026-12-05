@@ -659,6 +659,8 @@ it is a type of its own, as in TS: it has no `get` or `set`.
 
 ## Tuples
 
+`readonly [a, b]` is the same tuple: `tsc` refuses a write to it, and tsrs does not check that a second time.
+
 `[number, string]` is a fixed list of two to four items, each of its own type.
 
 ```ts
@@ -677,7 +679,7 @@ for (const [name, value] of pairs) { ... }
 | `console.log(p)` | | printed as `[ 1, 'a' ]` |
 
 - Tuples of two to four items. Not supported: optional (`[a, b?]`), `...` and named items,
-  `readonly [a, b]`, `p.length` and array methods on a tuple (it is not an array),
+  `p.length` and array methods on a tuple (it is not an array),
   `for (const x of p)`, a `...` in a tuple literal, comparing two tuples with `===` (as for
   arrays), and a tuple in an exported function.
 - A tuple is never emptied by the cycle collector, so a cycle of objects that goes through

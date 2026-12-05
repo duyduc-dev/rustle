@@ -65,6 +65,8 @@ impl Lowerer {
             {
                 match self.value_type(&operator.type_annotation)? {
                     Type::Array(element, _) => Ok(Type::Array(element, Access::ReadOnly)),
+                    // `tsc` refuses a write to it; tsrs has one kind of tuple.
+                    tuple @ Type::Tuple(_) => Ok(tuple),
                     _ => Err(self.error(
                         operator.span,
                         "`readonly` can only be written before an array type",

@@ -766,3 +766,8 @@ fn enum_object() {
 fn enum_switch_exhaustive() {
     check("tests/run/enum_switch_exhaustive.ts");
 }
+
+#[test]
+fn readonly_tuple() {
+    check("tests/run/readonly_tuple.ts");
+}

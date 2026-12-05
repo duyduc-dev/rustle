@@ -95,8 +95,8 @@ fn tuple_types_have_rules() {
             "a tuple has 2 to 4 items",
         ),
         (
-            "let t: readonly [number, number] = [1, 2];",
-            "`readonly` can only be written before an array type",
+            "let t: readonly number = 1;",
+            "'readonly' type modifier is only permitted on array and tuple literal types.",
         ),
     ] {
         match tsrs_frontend::parse("t.ts", source) {

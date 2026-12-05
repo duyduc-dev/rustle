@@ -191,3 +191,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M202 (arrows with no result type passed to generic functions).
 - 2026-12-05: said "ok": M203 (`Object.keys`/`values` of an enum).
 - 2026-12-05: said "ok": a twelfth probe; M204 (exhaustive `switch` on a number enum).
+- 2026-12-05: said "ok": M205 (`readonly` tuples).

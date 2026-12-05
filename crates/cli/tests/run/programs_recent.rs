@@ -1367,3 +1367,12 @@ fn enum_switch_exhaustive_matches_js() {
         "tests/run/enum_switch_exhaustive.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn readonly_tuple_matches_js() {
+    compare_with_js(
+        "tests/run/readonly_tuple.ts",
+        "tests/run/readonly_tuple.cases.json",
+    );
+}
