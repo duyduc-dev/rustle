@@ -6,6 +6,11 @@
 pub enum DomOp {
     GetElementById,
     CreateElement,
+    /// `document.body`
+    Body,
+    /// `element.append(...)`, `prepend(...)`, or `replaceChildren(...)`: the element, then
+    /// the elements.
+    Children(Adding),
     /// `querySelector`, or `querySelectorAll` when `all`, on `document` or on an
     /// element when `within`. `input` is set when what is found must be an
     /// `<input>`.
@@ -73,6 +78,14 @@ pub enum DomOp {
     ClearTimer {
         repeats: bool,
     },
+}
+
+/// Where `append`, `prepend` and `replaceChildren` put the elements.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Adding {
+    Append,
+    Prepend,
+    Replace,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

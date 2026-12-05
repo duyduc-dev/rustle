@@ -229,6 +229,37 @@ function markup(box: HTMLElement, log: Log): void {
   log.line(`${list.innerHTML}`);
 }
 
+function many(box: HTMLElement, log: Log): void {
+  const list: HTMLElement = make("div", "", box);
+  const a: HTMLElement = document.createElement("i");
+  const b: HTMLElement = document.createElement("b");
+  const c: HTMLElement = document.createElement("u");
+  a.textContent = "a";
+  b.textContent = "b";
+  c.textContent = "c";
+  list.append(a, b);
+  log.line(list.innerHTML);
+  list.prepend(c);
+  log.line(list.innerHTML);
+  list.prepend();
+  list.append();
+  // An element that is added again moves.
+  list.append(c, a);
+  log.line(list.innerHTML);
+  list.replaceChildren(b, a);
+  log.line(`${list.innerHTML} ${c.parentElement === null}`);
+  list.replaceChildren();
+  log.line(`[${list.innerHTML}] ${a.parentElement === null}`);
+  // The body is the page's own.
+  document.body.classList.add("seen");
+  log.line(`${document.body.classList.contains("seen")} ${box.parentElement !== null}`);
+  document.body.classList.remove("seen");
+  const mark: HTMLElement = document.createElement("hr");
+  document.body.append(mark);
+  log.line(`${mark.parentElement === document.body}`);
+  mark.remove();
+}
+
 function removing(box: HTMLElement, log: Log): void {
   const parent: HTMLElement = make("div", "", box);
   const child: HTMLElement = make("span", "child", parent);
@@ -650,6 +681,7 @@ export function main(): void {
   clicking(app, log);
   attributes(app, log);
   markup(app, log);
+  many(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

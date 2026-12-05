@@ -21,6 +21,6 @@ pub use program::*;
 pub use statements::*;
 pub use strings::*;
 pub use tsrs_frontend::ast::{
-    Access, AssignOp, BinaryOp, ConsoleMethod, DomOp, ElementProperty, EnumDecl, EnumValue,
+    Access, Adding, AssignOp, BinaryOp, ConsoleMethod, DomOp, ElementProperty, EnumDecl, EnumValue,
     EventKind, Files, KeyFlag, MathFn, Nothing, NumberFn, Renamed, Type, UnaryOp,
 };

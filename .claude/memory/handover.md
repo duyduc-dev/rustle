@@ -317,3 +317,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M208 (a rest parameter in a generic function: `paired` in `checker/expressions/generics.rs`) done; the thirteenth probe is finished. Next: a fourteenth probe of realistic programs (parsers, reducers, a todo app with the DOM, a game loop).
 
 **Update** (2026-12-05): the author said "ok"; a fourteenth probe (reducer, game of life, text wrap, bank, DOM todo) matched Node on four; M209 (`innerHTML`) done. Next candidates: `replaceChildren`, `insertAdjacentHTML`, more DOM probes, then a fifteenth probe.
+
+**Update** (2026-12-05): the author said "ok"; a fifteenth probe of DOM programs (form, tabs, modal, table; scratchpad `p15`) found many missing everyday DOM members; M210 (`document.body`, `append`, `prepend`, `replaceChildren`) done. Next, by how common: `disabled`/`hidden`/`dataset` and `HTMLButtonElement`/`HTMLFormElement`, `children`, `cloneNode`, `after`/`before`, `window.setTimeout`, `getBoundingClientRect`, `localStorage`.

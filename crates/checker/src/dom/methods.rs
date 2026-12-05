@@ -5,6 +5,7 @@ use crate::dom::dom;
 use crate::dom::literal;
 use crate::state::Checker;
 use crate::typed;
+use crate::typed::Adding;
 use crate::typed::DomOp;
 use crate::typed::EventKind;
 use tsrs_frontend::ast::Nothing;
@@ -51,6 +52,9 @@ impl Checker {
                 Type::Void,
             ),
             "removeAttribute" => (DomOp::RemoveAttribute, vec![Type::String], Type::Void),
+            "append" => return self.children(element, Adding::Append, args),
+            "prepend" => return self.children(element, Adding::Prepend, args),
+            "replaceChildren" => return self.children(element, Adding::Replace, args),
             "addEventListener" => return self.add_listener(pos, element, args),
             "querySelector" => return self.query(pos, Some(element), false, false, args),
             "querySelectorAll" => return self.needs_array_from(pos),
@@ -79,6 +83,25 @@ impl Checker {
             values.push(value?);
         }
         Some(dom(op, result, values))
+    }
+
+    /// `append(a, b)`, `prepend(a, b)` and `replaceChildren(a, b)`: any number of
+    /// elements.
+    fn children(
+        &mut self,
+        element: typed::Expr,
+        adding: Adding,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let checked: Vec<Option<typed::Expr>> = args
+            .iter()
+            .map(|arg| self.expect(arg, &Type::Element))
+            .collect();
+        let mut values = vec![element];
+        for value in checked {
+            values.push(value?);
+        }
+        Some(dom(DomOp::Children(adding), Type::Void, values))
     }
 
     pub(crate) fn add_listener(

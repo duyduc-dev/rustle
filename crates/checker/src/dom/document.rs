@@ -25,6 +25,7 @@ impl Checker {
             }
             DomOp::SetTimer { repeats } => return self.set_timer(pos, repeats, args),
             DomOp::ClearTimer { repeats } => return self.clear_timer(pos, repeats, args),
+            DomOp::Body => return Some(dom(op, Type::Element, Vec::new())),
             _ => {}
         }
         let (name, ty) = match op {

@@ -203,3 +203,26 @@ fn timers_and_events_are_checked() {
          }",
     );
 }
+
+#[test]
+fn many_children_and_the_body() {
+    expect_accepted(
+        "function f(a: HTMLElement, b: HTMLInputElement): void {\n\
+           document.body.append(a, b); a.prepend(b); a.replaceChildren(); a.append();\n\
+           const body: HTMLElement = document.body;\n\
+           body.classList.add(\"x\");\n\
+         }",
+    );
+    let messages: Vec<String> =
+        errors("function f(a: HTMLElement): void { a.append(\"text\"); a.prepend(1); }")
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+    assert_eq!(
+        messages,
+        [
+            "expected `HTMLElement`, found `string`",
+            "expected `HTMLElement`, found `number`"
+        ]
+    );
+}

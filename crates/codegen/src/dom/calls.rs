@@ -5,7 +5,7 @@ use crate::dom::flag_name;
 use crate::dom::methods;
 use crate::generator::Generator;
 use crate::needs::Need;
-use tsrs_checker::typed::{DomOp, ElementProperty, EventKind, Expr, ExprKind, Type};
+use tsrs_checker::typed::{Adding, DomOp, ElementProperty, EventKind, Expr, ExprKind, Type};
 
 impl Generator {
     pub(crate) fn dom(&mut self, op: DomOp, args: &[Expr]) -> String {
@@ -56,6 +56,23 @@ impl Generator {
             (DomOp::AppendChild, [parent, child]) => {
                 let parent = self.borrowed(parent);
                 format!("{parent}.append_child(&{})", self.borrowed(child))
+            }
+            (DomOp::Body, []) => "__web::body()".to_string(),
+            (DomOp::Children(adding), [parent, children @ ..]) => {
+                let name = match adding {
+                    Adding::Append => "append_children",
+                    Adding::Prepend => "prepend_children",
+                    Adding::Replace => "replace_children",
+                };
+                let children: Vec<String> = children
+                    .iter()
+                    .map(|child| format!("&{}", self.borrowed(child)))
+                    .collect();
+                format!(
+                    "{}.{name}(&[{}])",
+                    self.borrowed(parent),
+                    children.join(", ")
+                )
             }
             (DomOp::Remove, [element]) => format!("{}.remove()", self.borrowed(element)),
             (DomOp::GetAttribute, [element, name]) => {

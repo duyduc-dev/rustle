@@ -28,3 +28,10 @@ pub fn create_element(tag: &Str) -> HTMLElement {
     let created = call_out(|| DOCUMENT.with(|document| document.create_element(&tag)));
     HTMLElement::new(created)
 }
+
+/// `document.body`
+pub fn body() -> HTMLElement {
+    flush();
+    let found = DOCUMENT.with(|document| document.query_selector("body").ok().flatten());
+    HTMLElement::new(found.expect("the page has a body"))
+}

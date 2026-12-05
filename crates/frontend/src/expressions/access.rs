@@ -52,6 +52,13 @@ impl Lowerer {
                 member: property.to_string(),
             });
         }
+        if self.is_document(&node.object) && property == "body" {
+            self.uses_dom.set(true);
+            return Ok(ExprKind::Document {
+                op: crate::ast::DomOp::Body,
+                args: Vec::new(),
+            });
+        }
         if self.is_document(&node.object) {
             return Err(self
                 .error(span, format!("`document.{property}` is not supported"))
