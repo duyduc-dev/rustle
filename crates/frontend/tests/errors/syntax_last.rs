@@ -8,12 +8,12 @@ fn built_in_calls_with_types() {
     for (body, expected) in [
         (
             "Array.keys(n);",
-            "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)`, \
+            "of `Array`, only `Array.from(items)`, `Array.from(items, fn)`, `Array.from({ length: n }, (_, i) => ...)`, \
              `Array.of(a, b)` and `Array.isArray(x)` are supported",
         ),
         (
-            "Array.from(n, n);",
-            "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)`, \
+            "Array.from(n, n, n);",
+            "of `Array`, only `Array.from(items)`, `Array.from(items, fn)`, `Array.from({ length: n }, (_, i) => ...)`, \
              `Array.of(a, b)` and `Array.isArray(x)` are supported",
         ),
         (

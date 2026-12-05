@@ -219,3 +219,19 @@ fn the_depth_of_flat_is_written_out() {
     assert_eq!(found.len(), 3, "{found:?}");
     assert!(found[0].contains("depth of `flat`"), "{found:?}");
 }
+
+#[test]
+fn array_from_takes_a_function() {
+    expect_accepted(
+        "function f(m: Map<string, number>, s: Set<number>): string[] {\n\
+           const a: number[] = Array.from(s, (x) => x + 1);\n\
+           return Array.from(m, ([k, v]) => `${k}${v}${a.length}`);\n\
+         }",
+    );
+    let found: Vec<String> =
+        errors("function f(s: Set<number>): string[] { return Array.from(s, (x) => x + 1); }")
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+}

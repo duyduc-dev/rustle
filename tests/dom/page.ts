@@ -788,7 +788,7 @@ function timing(box: HTMLElement): void {
     }, 5);
     pending = window.setTimeout((): void => {
       log.textContent += `late after ${ticks} `;
-    }, 150);
+    }, 1000);
     setTimeout((): void => {
       log.textContent += "soon ";
     });

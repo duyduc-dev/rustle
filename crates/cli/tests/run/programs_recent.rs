@@ -1445,3 +1445,12 @@ fn enum_literal_name_matches_js() {
         "tests/run/enum_literal_name.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn array_from_map_matches_js() {
+    compare_with_js(
+        "tests/run/array_from_map.ts",
+        "tests/run/array_from_map.cases.json",
+    );
+}

@@ -324,7 +324,7 @@ one is fixed.
 
 **Update** (2026-12-05): the author said "ok"; M212 (`window.setTimeout` and the other timers) done. Still missing from the DOM probe: `children`, `cloneNode`, `after`/`before`, `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
 
-**Flake note** (2026-12-05): `browser::page_matches_js_in_chrome` failed once in a full `--ignored` run (the harness hides the script message), then passed alone three times and in a second full run (228 ok). Probably load and the 5 ms / 150 ms timers; if it fails again, run it with `--nocapture` and read the real error before blaming the change.
+**Flake note, resolved** (2026-12-05): `browser::page_matches_js_in_chrome` failed in two full `--ignored` runs (M212 and M224) and never alone. Cause found in the saved output (the harness shows the script's message in the cargo output, not in the panic): step 42, `settle .start`, the JS page ran the 150 ms timeout after only 2 of the 3 quick 5 ms ticks, the Wasm page after all 3: on a busy machine two independent timers change order. The late timer in `tests/dom/page.ts` is now 1000 ms and the two `settle` waits 1300 ms. If a step of this test differs again, read the `expected`/`actual` lines near `page, step N` in the cargo output before blaming a change.
 
 **Update** (2026-12-05): the author said "continue work on missing you mention"; M213 (`after`, `before`, `cloneNode`) done. Still missing from the DOM probe: `children`, `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
 
@@ -345,3 +345,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M222 (`flat(depth)`: `flat_deep` in `checker/expressions/array_methods.rs`) done. Still rejected from the sixteenth probe: `static` in a generic class, overloads, getters in an object literal, generators, tagged templates, `Intl`, enum reverse lookup.
 
 **Update** (2026-12-05): the author said "ok"; M223 (`Level[1]` with a literal that a member has is a `string`: `is_member_value` in `checker/expressions/enums.rs`) done; reverse lookup itself existed since M70. Still rejected from the sixteenth probe: `static` in a generic class, overloads, getters in an object literal, generators, tagged templates, `Intl`.
+
+**Update** (2026-12-05): the author said "ok"; a seventeenth probe (scratchpad `p17`, `p17b`: 15 realistic programs, 10 compared and all matched Node) found few gaps; M224 (`Array.from(items, fn)`) done. Still rejected from it: a mixed array literal `[1, "a"]` (a `(number | string)[]`), a generic arrow function inside a function, typed arrays (`Float64Array`), `this` in a default parameter.

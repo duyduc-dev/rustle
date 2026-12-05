@@ -18,7 +18,7 @@ impl Lowerer {
         node: &js::CallExpression,
         method: &str,
     ) -> Lowered<ExprKind> {
-        let message = "of `Array`, only `Array.from(items)`, `Array.from({ length: n }, (_, i) => ...)`, \
+        let message = "of `Array`, only `Array.from(items)`, `Array.from(items, fn)`, `Array.from({ length: n }, (_, i) => ...)`, \
                        `Array.of(a, b)` and `Array.isArray(x)` are supported";
         // `Array.of(a, b)` is `[a, b]`.
         if method == "of" {
@@ -37,15 +37,29 @@ impl Lowerer {
                 args,
             });
         }
-        if method != "from" || node.arguments.len() != 1 {
+        if method != "from" || !(1..=2).contains(&node.arguments.len()) {
             return Err(self.error(node.span, message));
         }
         let mut args = self.arguments(&node.arguments)?;
+        let callback = (args.len() == 2).then(|| args.pop().expect("there are two"));
         let items = args.pop().expect("there is one");
-        Ok(ExprKind::Array(vec![Expr {
+        let copy = Expr {
             pos: items.pos,
-            kind: ExprKind::Spread(Box::new(items)),
-        }]))
+            kind: ExprKind::Array(vec![Expr {
+                pos: items.pos,
+                kind: ExprKind::Spread(Box::new(items)),
+            }]),
+        };
+        // `Array.from(items, fn)` is `[...items].map(fn)`: `fn` gets the item and
+        // its place, as `map` does.
+        Ok(match callback {
+            None => copy.kind,
+            Some(callback) => ExprKind::MethodCall {
+                object: Box::new(copy),
+                method: "map".to_string(),
+                args: vec![callback],
+            },
+        })
     }
 
     /// `Array.from({ length: n }, (_, i) => item)`: the numbers from 0 to `n`

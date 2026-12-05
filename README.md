@@ -1713,6 +1713,12 @@ program (as `list[i]` does), since it cannot be caught.
 `Array.of(a, b)` is the array `[a, b]`. `void x;` and `void f();` as a statement evaluate their operand and
 drop it (`void` as a value, which is always `undefined`, is not supported).
 
+## `Array.from(items, fn)`
+
+`Array.from(items, fn)` is `[...items].map(fn)`: the items of an array, a string, a `Set`, or a `Map` (as
+`[key, value]` pairs), or of `map.keys()`, `map.values()` and the like, each made into something by `fn`,
+which gets the item and its place, as in JS. `Array.from(map, ([k, v]) => ...)` is the usual form.
+
 ## `Array.from({ length: n }, ...)`
 
 ```ts

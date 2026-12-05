@@ -811,3 +811,8 @@ fn flat_depth() {
 fn enum_literal_name() {
     check("tests/run/enum_literal_name.ts");
 }
+
+#[test]
+fn array_from_map() {
+    check("tests/run/array_from_map.ts");
+}

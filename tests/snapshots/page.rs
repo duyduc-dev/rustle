@@ -1688,7 +1688,7 @@ fn timing(r#box: HTMLElement) {
                     // from page.ts:790
                     log.set_text_content(Str::concat(&[&log.text_content(), &Str::concat(&[&Str::literal(54, "late after "), &Str::from(ticks.get()), &Str::ascii(" ")])]));
                 })
-            } as Rc<dyn Fn()>, 150.0));
+            } as Rc<dyn Fn()>, 1000.0));
             // from page.ts:792
             __web::set_timeout({
                 let log = log.clone();

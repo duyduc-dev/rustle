@@ -17,8 +17,10 @@ export const scripts = {
     ["call", "drop", "m"], ["call", "read", "host"],
     ["press", "article:last-of-type #printed", "z"], ["press", "article:last-of-type #printed", "Enter"],
     ["tap", "aside:last-of-type button"], ["tap", "aside:last-of-type button"], ["tap", "aside:last-of-type button"],
-    // Each of these waits until the timers it started have run.
-    ["settle", "footer:last-of-type .start", 600], ["settle", "footer:last-of-type .cancel", 600],
+    // Each of these waits until the timers it started have run. The late timer
+    // (1000 ms) is far after the three quick ones (5 ms each), so that a busy
+    // machine cannot change which runs first.
+    ["settle", "footer:last-of-type .start", 1300], ["settle", "footer:last-of-type .cancel", 1300],
     ["type", "footer:last-of-type input", "first"], ["tap", "footer:last-of-type .send"],
     ["type", "footer:last-of-type input", "second"], ["press", "footer:last-of-type input", "Enter"],
     ["press", "footer:last-of-type input", "q"],

@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M224 `Array.from(items, fn)` | done |
 | M223 `Level[1]`: a written-out number that a member has names it (a `string`) | done |
 | M222 `flat(depth)` | done |
 | M221 a rest parameter after parameters with a default or optional | done |
