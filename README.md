@@ -1602,6 +1602,12 @@ longer would leave holes, which tsrs cannot hold, so that stops the program wher
 generic classes, and a class that extends the one with the method gets itself back (`new Derived().bump().double()`).
 `this` is only allowed as the return type of a method, not for a parameter or a property.
 
+## Arrow functions passed to generic functions
+
+`uniq(words, (s) => s.toLowerCase())`, `mapAll(nums, (n) => n > 2)`, `fold(nums, 0, (acc, x) => acc + x)`: the arrow need not
+write its result type. The types of the other arguments fix the type of its parameters, and the result is worked out
+from its body. Where a parameter's type is only fixed by the arrow itself, the result type must still be written.
+
 ## Generic arrow functions
 
 `const first = <T>(items: T[]): T => items[0];` at the top level is a generic function, as if written `function first<T>(...)`: copied for each

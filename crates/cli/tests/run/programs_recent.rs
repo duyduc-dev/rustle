@@ -1340,3 +1340,12 @@ fn for_in_record_values_match_js() {
         "tests/run/for_in_record_values.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_arrow_result_matches_js() {
+    compare_with_js(
+        "tests/run/generic_arrow_result.ts",
+        "tests/run/generic_arrow_result.cases.json",
+    );
+}

@@ -56,3 +56,20 @@ fn generic_calls_are_accepted() {
          const g = same<string>(t, \"b\"); n = first(ns) + first<number>(ns);",
     ));
 }
+
+#[test]
+fn an_arrow_may_leave_its_result_to_the_body() {
+    expect_accepted(&source(
+        "const a = convert(ns, (x) => x > 1); const b = convert(ts, (s) => s.length); \
+         const c = convert(ns, (x) => `${x}`); const d: boolean[] = a; const e: number[] = b;",
+    ));
+    // The result must still fit what is wanted.
+    let found: Vec<String> = errors(&source("const a: string[] = convert(ns, (x) => x + 1);"))
+        .into_iter()
+        .map(|e| e.message)
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    // Where the parameter's type is not known yet, the result must be written.
+    let found = errors(&source("const a = convert(ns, (x) => x, 1);"));
+    assert!(!found.is_empty());
+}

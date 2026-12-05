@@ -6,6 +6,7 @@
 //! name of its own. That copy is checked like any other function, so everything
 //! after this point sees only functions with concrete types.
 
+use crate::closures::Context;
 use crate::objects::signature_of;
 use crate::state::Checker;
 use crate::type_name::type_name;
@@ -156,14 +157,23 @@ impl Checker {
             let ExprKind::Arrow(arrow) = &arg.kind else {
                 continue;
             };
-            let (Some(returns), false) = (&arrow.return_type, arrow.params.is_empty() && false)
-            else {
-                let message = "an arrow function passed to a generic function needs its return \
-                               type written";
-                return self.fail_with_help(arg.pos, message, "as in `(x: number): string => ...`");
+            let expected = ast::substituted(param, found);
+            let returns = match &arrow.return_type {
+                Some(returns) => returns.clone(),
+                None => match self.arrow_result(arrow, &expected) {
+                    Some(returns) => returns,
+                    None => {
+                        let message = "an arrow function passed to a generic function needs its \
+                                       return type written";
+                        return self.fail_with_help(
+                            arg.pos,
+                            message,
+                            "as in `(x: number): string => ...`",
+                        );
+                    }
+                },
             };
             let mut params = Vec::new();
-            let expected = ast::substituted(param, found);
             for (at, written) in arrow.params.iter().enumerate() {
                 let ty = if arrow.untyped.contains(&written.id) {
                     match &expected {
@@ -177,11 +187,34 @@ impl Checker {
             }
             let function = Type::Function {
                 params,
-                returns: Box::new(returns.clone()),
+                returns: Box::new(returns),
             };
             self.unify(callee, param, &function, arg.pos, found)?;
         }
         Some(())
+    }
+
+    /// What an arrow function with no written result type gives, worked out from its
+    /// body once the types of its parameters are known. Nothing is kept: the call
+    /// checks the arrow again against the copy.
+    fn arrow_result(&mut self, arrow: &ast::Arrow, expected: &Type) -> Option<Type> {
+        let Type::Function { params, .. } = expected else {
+            return None;
+        };
+        if params.iter().any(|p| p.has_param()) {
+            return None;
+        }
+        let errors = self.errors.len();
+        let context = Context {
+            params: params.clone(),
+            returns: None,
+        };
+        let checked = self.arrow(arrow, context);
+        self.errors.truncate(errors);
+        match checked?.ty {
+            Type::Function { returns, .. } if !returns.has_param() => Some(*returns),
+            _ => None,
+        }
     }
 
     /// Makes `param` and `arg` the same type by deciding what the type parameters

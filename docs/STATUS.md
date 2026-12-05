@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M202 an arrow passed to a generic function need not write its result type (`Checker::arrow_result`) | done |
 | M201 `r[k]` is a value inside `for (const k in r)`; the loop skips keys deleted before their turn | done |
 | M200 callbacks of array methods with no parameters (`a.map(() => 0)`, `Array.from({ length: n }, () => [])`) | done |
 | M199 an inline object type that names a type parameter (`{ p: number; v: T }[]` in `class Q<T>`) | done |

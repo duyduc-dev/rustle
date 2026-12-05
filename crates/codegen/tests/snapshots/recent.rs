@@ -751,3 +751,8 @@ fn zero_param_callbacks() {
 fn for_in_record_values() {
     check("tests/run/for_in_record_values.ts");
 }
+
+#[test]
+fn generic_arrow_result() {
+    check("tests/run/generic_arrow_result.ts");
+}
