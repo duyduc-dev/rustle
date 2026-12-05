@@ -801,3 +801,8 @@ fn never_param() {
 fn rest_after_default() {
     check("tests/run/rest_after_default.ts");
 }
+
+#[test]
+fn flat_depth() {
+    check("tests/run/flat_depth.ts");
+}

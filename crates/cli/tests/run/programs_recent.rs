@@ -1430,3 +1430,9 @@ fn rest_after_default_matches_js() {
         "tests/run/rest_after_default.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn flat_depth_matches_js() {
+    compare_with_js("tests/run/flat_depth.ts", "tests/run/flat_depth.cases.json");
+}

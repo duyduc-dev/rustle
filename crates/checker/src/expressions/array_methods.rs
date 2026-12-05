@@ -43,6 +43,9 @@ impl Checker {
         if let Some(method) = callback_method(name) {
             return self.array_call(pos, object, element, (name, method), args, wanted);
         }
+        if name == "flat" && args.len() == 1 {
+            return self.flat_deep(pos, object, element, &args[0]);
+        }
         if let Some(method) = list_method(name) {
             return self.list_call(pos, object, element, name, method, args);
         }
@@ -65,6 +68,47 @@ impl Checker {
                 self.fail_with_help(pos, message, METHODS)
             }
         }
+    }
+
+    /// `flat(depth)` is `flat()` that many times, as far as there are arrays inside
+    /// arrays: the depth is a number written out, or `Infinity`.
+    fn flat_deep(
+        &mut self,
+        pos: Pos,
+        object: typed::Expr,
+        element: Type,
+        depth: &ast::Expr,
+    ) -> Option<typed::Expr> {
+        let levels = match &depth.kind {
+            ast::ExprKind::Number(n) if *n >= 0.0 && n.fract() == 0.0 && *n <= 1e6 => *n as usize,
+            ast::ExprKind::NumberOp {
+                func: tsrs_frontend::ast::NumberFn::PositiveInfinity,
+                ..
+            } => usize::MAX,
+            _ => {
+                let message =
+                    "the depth of `flat` must be a whole number written out, or `Infinity`";
+                return self.fail_with_help(
+                    depth.pos,
+                    message,
+                    "the type of the result follows from it",
+                );
+            }
+        };
+        if levels == 0 {
+            // Nothing is opened, but the result is a new array.
+            return self.list_call(pos, object, element, "slice", ListMethod::Slice, &[]);
+        }
+        let (mut result, mut item) = (object, element);
+        for _ in 0..levels {
+            let Type::Array(inner, _) = &item else {
+                break;
+            };
+            let inner = (**inner).clone();
+            result = self.list_call(pos, result, item, "flat", ListMethod::Flat, &[])?;
+            item = inner;
+        }
+        Some(result)
     }
 
     /// `push` adds at the end, `unshift` at the start.

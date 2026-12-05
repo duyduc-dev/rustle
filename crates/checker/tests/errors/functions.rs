@@ -205,3 +205,17 @@ fn a_rest_may_follow_defaults() {
     .collect();
     assert_eq!(found, ["`g` expects at least 1 argument, found 0"]);
 }
+
+#[test]
+fn the_depth_of_flat_is_written_out() {
+    expect_accepted(
+        "function f(a: number[][][]): number { return a.flat(2).length + a.flat(Infinity).length + a.flat(0).length + a.flat(1).length; }",
+    );
+    let found: Vec<String> =
+        errors("function f(a: number[][][], d: number): number { return a.flat(d).length + a.flat(-1).length + a.flat(1.5).length; }")
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+    assert_eq!(found.len(), 3, "{found:?}");
+    assert!(found[0].contains("depth of `flat`"), "{found:?}");
+}

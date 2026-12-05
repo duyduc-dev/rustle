@@ -2340,6 +2340,7 @@ or a change to the page between the brackets reads the item the other way.
 | `find(f)`, `findLast(f)` | `find`, `find_last` | gives an item or `undefined` |
 | `at(i)` | `at` | gives an item or `undefined`; a negative `i` counts from the end |
 | `flat()` | `flat` | one level: an array of arrays into one array |
+| `flat(depth)` | `flat` as many times | the depth is a whole number written out (`flat(2)`) or `Infinity`, since the type of the result follows from it; `flat(0)` is a copy, and a depth larger than the nesting stops at the items. With `Infinity` `tsc` types the result loosely, so write `as number[]` |
 | `sort(compare)` | `sort` | |
 | `sort()` | `sort_by_text` | numbers and strings: compared as text, as JS does (`10` before `9`) |
 | `indexOf`, `lastIndexOf`, `includes` | `index_of`, `last_index_of`, `includes` | numbers, booleans, strings, objects and elements, each also `\| null` |
