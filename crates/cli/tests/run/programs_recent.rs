@@ -1403,3 +1403,12 @@ fn switch_on_value_matches_js() {
         "tests/run/switch_on_value.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn generic_rest_matches_js() {
+    compare_with_js(
+        "tests/run/generic_rest.ts",
+        "tests/run/generic_rest.cases.json",
+    );
+}

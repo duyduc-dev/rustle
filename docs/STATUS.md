@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M208 a rest parameter in a generic function | done |
 | M207 `switch` on a property or any value; a field `kind: "a" | "b"` in a plain interface | done |
 | M206 `interface C extends B<number>` and `interface N<T> extends B<T>` (members copied) | done |
 | M205 `readonly [a, b]` tuple types | done |

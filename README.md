@@ -726,8 +726,10 @@ templates or of Rust generics will know the idea; it is called *monomorphization
   was asked for) and is not checked further.
 - Not supported: defaults (`T = number`), exporting a generic function to
   JavaScript (it has no one type), using one as a value (`const g = first`), default
-  values and rest parameters in it, and working out `T` from the type the result goes to
+  values in it, and working out `T` from the type the result goes to
   (`const x: string[] = make()`: write `make<string>()`).
+- A generic function may have a rest parameter: `function pipe<T>(x: T, ...fs: ((v: T) => T)[]): T`.
+  Each argument that fills it tells what `T` is, as a fixed one does, and `...list` fills it with a whole list.
 
 ## Generic classes and interfaces
 

@@ -107,7 +107,7 @@ impl Lowerer {
     fn type_parameters(
         &self,
         node: &js::Function,
-        name: &str,
+        _name: &str,
         exported: bool,
         kind: FunctionKind,
     ) -> Lowered<Parameters> {
@@ -130,10 +130,6 @@ impl Lowerer {
             .any(|param| param.initializer.is_some() || param.optional);
         if has_default {
             let message = "a generic function cannot have default values yet";
-            return Err(self.error(node.params.span, message));
-        }
-        if node.params.rest.is_some() {
-            let message = format!("generic function `{name}` cannot have a rest parameter yet");
             return Err(self.error(node.params.span, message));
         }
         Ok((names, bounds))

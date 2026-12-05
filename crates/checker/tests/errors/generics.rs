@@ -73,3 +73,30 @@ fn an_arrow_may_leave_its_result_to_the_body() {
     let found = errors(&source("const a = convert(ns, (x) => x, 1);"));
     assert!(!found.is_empty());
 }
+
+#[test]
+fn a_generic_function_may_have_a_rest_parameter() {
+    let source = |body: &str| {
+        format!(
+            "function all<T>(first: T, ...more: T[]): T[] {{ return [first, ...more]; }}\n\
+             function g(n: number, t: string, ns: number[]): void {{ {body} }}"
+        )
+    };
+    expect_accepted(&source(
+        "const a: number[] = all(n); const b: number[] = all(n, 1, 2); const c: number[] = all(n, ...ns);",
+    ));
+    let found = |body: &str| -> Vec<String> {
+        errors(&source(body))
+            .into_iter()
+            .map(|e| e.message)
+            .collect()
+    };
+    assert_eq!(
+        found("all();"),
+        ["`all` expects at least 1 arguments, found 0"]
+    );
+    assert_eq!(
+        found("all(n, t);"),
+        ["type argument `T` of `all` is `number`, but this is a `string`"]
+    );
+}

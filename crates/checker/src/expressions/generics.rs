@@ -38,8 +38,19 @@ impl Checker {
             );
             return self.fail(expr.pos, message);
         }
-        if args.len() != generic.params.len() {
-            self.wrong_argument_count(expr.pos, callee, generic.params.len(), args.len());
+        let fixed =
+            generic.params.len() - usize::from(generic.params.last().is_some_and(|p| p.rest));
+        let has_rest = fixed != generic.params.len();
+        if args.len() < fixed || (!has_rest && args.len() != fixed) {
+            if has_rest {
+                let message = format!(
+                    "`{callee}` expects at least {fixed} arguments, found {}",
+                    args.len()
+                );
+                self.fail::<()>(expr.pos, message);
+            } else {
+                self.wrong_argument_count(expr.pos, callee, generic.params.len(), args.len());
+            }
             for arg in args {
                 self.value(arg, None);
             }
@@ -129,25 +140,25 @@ impl Checker {
         let mut arrows = Vec::new();
         // Arguments that say nothing alone, such as `[]`: the others may decide.
         let mut later = Vec::new();
-        for (param, arg) in generic.params.iter().zip(args) {
+        for (param_ty, arg) in paired(generic, args) {
             if matches!(arg.kind, ExprKind::Arrow(_)) {
-                arrows.push((&param.ty, arg));
+                arrows.push((param_ty, arg));
                 continue;
             }
             let errors = self.errors.len();
             let checked = self.value(arg, None);
             self.errors.truncate(errors);
             let Some(checked) = checked else {
-                later.push((&param.ty, arg));
+                later.push((param_ty, arg));
                 continue;
             };
             let ty = literal_as_number(arg, checked.ty);
-            self.unify(callee, &param.ty, &ty, arg.pos, found)?;
+            self.unify(callee, &param_ty, &ty, arg.pos, found)?;
         }
         for (param, arg) in later {
             // With every type parameter in it known, the call checks it against
             // the copy's parameter, which says what is wrong if anything is.
-            if ast::substituted(param, found).has_param() {
+            if ast::substituted(&param, found).has_param() {
                 self.value(arg, None);
                 return None;
             }
@@ -157,7 +168,7 @@ impl Checker {
             let ExprKind::Arrow(arrow) = &arg.kind else {
                 continue;
             };
-            let expected = ast::substituted(param, found);
+            let expected = ast::substituted(&param, found);
             let returns = match &arrow.return_type {
                 Some(returns) => returns.clone(),
                 None => match self.arrow_result(arrow, &expected) {
@@ -189,7 +200,7 @@ impl Checker {
                 params,
                 returns: Box::new(returns),
             };
-            self.unify(callee, param, &function, arg.pos, found)?;
+            self.unify(callee, &param, &function, arg.pos, found)?;
         }
         Some(())
     }
@@ -349,4 +360,30 @@ pub(crate) fn mangled(written: &str) -> String {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect()
+}
+
+/// Each argument with the type of the parameter it fills. Those that fill the rest
+/// parameter `...items: T[]` go with `T`, and a spread `...list` with `T[]`, as the
+/// list inside it.
+fn paired<'a>(generic: &ast::Function, args: &'a [ast::Expr]) -> Vec<(Type, &'a ast::Expr)> {
+    let rest = generic.params.last().filter(|param| param.rest);
+    let fixed = generic.params.len() - usize::from(rest.is_some());
+    let mut pairs = Vec::new();
+    for (at, arg) in args.iter().enumerate() {
+        match (generic.params.get(at), rest) {
+            (Some(param), _) if at < fixed => pairs.push((param.ty.clone(), arg)),
+            (_, Some(rest)) => match &arg.kind {
+                ExprKind::Spread(inner) => pairs.push((rest.ty.clone(), &**inner)),
+                _ => {
+                    let item = match &rest.ty {
+                        Type::Array(item, _) => (**item).clone(),
+                        other => other.clone(),
+                    };
+                    pairs.push((item, arg));
+                }
+            },
+            _ => {}
+        }
+    }
+    pairs
 }

@@ -786,3 +786,8 @@ fn kind_text_field() {
 fn switch_on_value() {
     check("tests/run/switch_on_value.ts");
 }
+
+#[test]
+fn generic_rest() {
+    check("tests/run/generic_rest.ts");
+}
