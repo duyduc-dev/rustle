@@ -387,6 +387,34 @@ function measuring(box: HTMLElement, log: Log): void {
   log.line(`${loose.offsetWidth} ${loose.clientHeight}`);
 }
 
+function scrolling(box: HTMLElement, log: Log): void {
+  const pane: HTMLElement = make("div", "", box);
+  pane.style.setProperty("height", "40px");
+  pane.style.setProperty("width", "100px");
+  pane.style.setProperty("overflow", "auto");
+  const rows: HTMLElement[] = [];
+  for (let i = 0; i < 10; i++) {
+    const row: HTMLElement = make("div", `row ${i}`, pane);
+    row.style.setProperty("height", "20px");
+    rows.push(row);
+  }
+  log.line(`${pane.scrollTop}`);
+  pane.scrollTop = 30;
+  log.line(`${pane.scrollTop}`);
+  pane.scrollTop = pane.scrollTop + 10;
+  pane.scrollLeft = 5;
+  log.line(`${pane.scrollTop} ${pane.scrollLeft}`);
+  pane.scrollTop = 0;
+  rows[9].scrollIntoView();
+  log.line(`${pane.scrollTop > 0}`);
+  rows[0].scrollIntoView();
+  log.line(`${pane.scrollTop}`);
+  pane.scrollTop = 100000;
+  log.line(`${pane.scrollTop === pane.scrollHeight - pane.clientHeight}`);
+  pane.scrollTop = 0;
+  log.line(`${pane.scrollTop}`);
+}
+
 function rectangles(box: HTMLElement, log: Log): void {
   const block: HTMLElement = make("div", "", box);
   block.style.setProperty("width", "80px");
@@ -859,6 +887,7 @@ export function main(): void {
   storing(log);
   measuring(app, log);
   rectangles(app, log);
+  scrolling(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

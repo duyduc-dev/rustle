@@ -353,3 +353,20 @@ fn a_rectangle_has_eight_numbers() {
     .collect();
     assert_eq!(found.len(), 3, "{found:?}");
 }
+
+#[test]
+fn scrolling() {
+    expect_accepted(
+        "function f(a: HTMLElement): void {\n\
+           a.scrollTop = 0; a.scrollLeft = a.scrollLeft + 5; a.scrollIntoView();\n\
+         }",
+    );
+    let found: Vec<String> = errors(
+        "function f(a: HTMLElement): void { a.scrollTop += 5; a.scrollIntoView(true); a.scrollTop = \"x\"; a.scrollWidth = 1; }",
+    )
+    .into_iter()
+    .map(|e| e.message)
+    .collect();
+    assert_eq!(found.len(), 4, "{found:?}");
+    assert_eq!(found[0], "`scrollTop` can only be assigned with `=`");
+}

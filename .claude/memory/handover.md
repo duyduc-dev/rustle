@@ -337,3 +337,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M217 (layout reads: `offsetWidth`, `clientHeight`, `scrollTop` and the like, read only) done. Still missing from the DOM probe: `getBoundingClientRect` (needs a rectangle type like `KeyboardEvent`: `Type::KeyboardEvent` is the model), assigning `scrollTop`, `scrollIntoView`, `dataset`.
 
 **Update** (2026-12-05): the author said "ok"; M218 (`getBoundingClientRect`, `DOMRect`: `Type::Rect`) done. Still missing from the DOM probe: assigning `scrollTop`, `scrollIntoView`, `dataset`.
+
+**Update** (2026-12-05): the author said "ok"; M219 (`scrollTop`/`scrollLeft` writes, `scrollIntoView()`) done. The DOM probe list is finished except `dataset` (left out on purpose). Next: a fresh probe of everyday TS that is not about the DOM.

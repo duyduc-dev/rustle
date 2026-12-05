@@ -20,6 +20,8 @@ pub enum DomOp {
     },
     /// `element.insertAdjacentHTML(where, html)`
     InsertHtml,
+    /// `element.scrollIntoView()`
+    ScrollIntoView,
     /// `element.cloneNode(deep)`: a copy that is in no page, without its listeners.
     Clone,
     /// `element.append(...)`, `prepend(...)`, or `replaceChildren(...)`: the element, then
@@ -186,8 +188,6 @@ impl ElementProperty {
                 | ElementProperty::ClientHeight
                 | ElementProperty::ScrollWidth
                 | ElementProperty::ScrollHeight
-                | ElementProperty::ScrollTop
-                | ElementProperty::ScrollLeft
         )
     }
 }

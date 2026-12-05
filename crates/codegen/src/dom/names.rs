@@ -29,8 +29,8 @@ pub(crate) fn methods(property: ElementProperty) -> (&'static str, &'static str)
         ElementProperty::ClientHeight => ("client_height", ""),
         ElementProperty::ScrollWidth => ("scroll_width", ""),
         ElementProperty::ScrollHeight => ("scroll_height", ""),
-        ElementProperty::ScrollTop => ("scroll_top", ""),
-        ElementProperty::ScrollLeft => ("scroll_left", ""),
+        ElementProperty::ScrollTop => ("scroll_top", "set_scroll_top"),
+        ElementProperty::ScrollLeft => ("scroll_left", "set_scroll_left"),
     }
 }
 

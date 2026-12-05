@@ -45,6 +45,7 @@ impl Checker {
             // JS returns the child. Nothing is returned here.
             "appendChild" => (DomOp::AppendChild, vec![Type::Element], Type::Void),
             "remove" => (DomOp::Remove, vec![], Type::Void),
+            "scrollIntoView" => (DomOp::ScrollIntoView, vec![], Type::Void),
             "getBoundingClientRect" => (DomOp::BoundingRect, vec![], Type::Rect),
             "getAttribute" => (DomOp::GetAttribute, vec![Type::String], text_or_null),
             "setAttribute" => (

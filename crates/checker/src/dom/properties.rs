@@ -13,7 +13,7 @@ use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `disabled`, `hidden`, `classList`, `style`, \
-     `parentElement`, `offsetWidth`, `offsetHeight`, `offsetTop`, `offsetLeft`, `clientWidth`, `clientHeight`, `scrollWidth`, `scrollHeight`, `scrollTop`, `scrollLeft`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `getBoundingClientRect`, `insertAdjacentHTML`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
+     `parentElement`, `offsetWidth`, `offsetHeight`, `offsetTop`, `offsetLeft`, `clientWidth`, `clientHeight`, `scrollWidth`, `scrollHeight`, `scrollTop`, `scrollLeft`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `scrollIntoView`, `getBoundingClientRect`, `insertAdjacentHTML`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
      `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \
@@ -108,6 +108,16 @@ impl Checker {
         if property.is_read_only() {
             let message = format!("`{name}` cannot be assigned");
             return self.fail_with_help(pos, message, "it follows from the page: change the page");
+        }
+        if op != AssignOp::Set
+            && matches!(
+                property,
+                ElementProperty::ScrollTop | ElementProperty::ScrollLeft
+            )
+        {
+            let message = format!("`{name}` can only be assigned with `=`");
+            let help = format!("write `e.{name} = e.{name} + n`");
+            return self.fail_with_help(pos, message, &help);
         }
         let place = Place::Field(name.to_string());
         // For `+=`, what comes back is the text to add.

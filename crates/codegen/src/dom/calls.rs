@@ -98,6 +98,9 @@ impl Generator {
                     children.join(", ")
                 )
             }
+            (DomOp::ScrollIntoView, [element]) => {
+                format!("{}.scroll_into_view()", self.borrowed(element))
+            }
             (DomOp::Remove, [element]) => format!("{}.remove()", self.borrowed(element)),
             (DomOp::GetAttribute, [element, name]) => {
                 let element = self.borrowed(element);

@@ -1,11 +1,14 @@
 //! `offsetWidth`, `clientHeight`, `scrollTop` and the other measures of the layout.
 
 use super::HTMLElement;
+use super::call_out;
 use super::flush;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(inline_js = r#"
 export function __tsrs_measure(node, name) { return node[name]; }
+export function __tsrs_scroll_to(node, name, value) { node[name] = value; }
+export function __tsrs_scroll_into_view(node) { node.scrollIntoView(); }
 export function __tsrs_rect(node) {
   const r = node.getBoundingClientRect();
   return [r.x, r.y, r.width, r.height, r.top, r.right, r.bottom, r.left];
@@ -14,6 +17,10 @@ export function __tsrs_rect(node) {
 extern "C" {
     fn __tsrs_measure(node: &web_sys::Element, name: &str) -> f64;
     fn __tsrs_rect(node: &web_sys::Element) -> Vec<f64>;
+    #[wasm_bindgen(catch)]
+    fn __tsrs_scroll_to(node: &web_sys::Element, name: &str, value: f64) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    fn __tsrs_scroll_into_view(node: &web_sys::Element) -> Result<(), JsValue>;
 }
 
 /// What `getBoundingClientRect()` gave at one moment: a copy, as in JS.
@@ -57,6 +64,27 @@ impl DOMRect {
 }
 
 impl HTMLElement {
+    /// `element.scrollTop = value`. Scrolling can run the listeners of the page.
+    #[track_caller]
+    pub fn set_scroll_top(&self, value: f64) {
+        flush();
+        call_out(|| __tsrs_scroll_to(&self.node, "scrollTop", value));
+    }
+
+    /// `element.scrollLeft = value`
+    #[track_caller]
+    pub fn set_scroll_left(&self, value: f64) {
+        flush();
+        call_out(|| __tsrs_scroll_to(&self.node, "scrollLeft", value));
+    }
+
+    /// `element.scrollIntoView()`
+    #[track_caller]
+    pub fn scroll_into_view(&self) {
+        flush();
+        call_out(|| __tsrs_scroll_into_view(&self.node));
+    }
+
     /// `element.getBoundingClientRect()`
     pub fn bounding_rect(&self) -> DOMRect {
         flush();
