@@ -1421,3 +1421,12 @@ fn never_param_matches_js() {
         "tests/run/never_param.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn rest_after_default_matches_js() {
+    compare_with_js(
+        "tests/run/rest_after_default.ts",
+        "tests/run/rest_after_default.cases.json",
+    );
+}

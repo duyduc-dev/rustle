@@ -796,3 +796,8 @@ fn generic_rest() {
 fn never_param() {
     check("tests/run/never_param.ts");
 }
+
+#[test]
+fn rest_after_default() {
+    check("tests/run/rest_after_default.ts");
+}

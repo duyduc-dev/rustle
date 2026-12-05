@@ -154,12 +154,15 @@ impl Checker {
         args: &[ast::Expr],
     ) -> Option<Vec<typed::Expr>> {
         let fixed = signature.params.len() - 1;
+        // The fixed parameters with a default may be left out.
+        let required = fixed - signature.defaults.len();
+        let given = args.len().min(fixed);
         let spread = |arg: &ast::Expr| matches!(arg.kind, ExprKind::Spread(_));
-        if args.len() < fixed || args[..fixed].iter().any(spread) {
-            let plural = if fixed == 1 { "" } else { "s" };
-            let message = if args.len() < fixed {
+        if args.len() < required || args[..given].iter().any(spread) {
+            let plural = if required == 1 { "" } else { "s" };
+            let message = if args.len() < required {
                 format!(
-                    "`{callee}` expects at least {fixed} argument{plural}, found {}",
+                    "`{callee}` expects at least {required} argument{plural}, found {}",
                     args.len()
                 )
             } else {
@@ -172,14 +175,27 @@ impl Checker {
             return None;
         }
         // Check every argument before giving up on any of them.
-        let mut checked: Vec<Option<typed::Expr>> = args[..fixed]
+        let mut checked: Vec<Option<typed::Expr>> = args[..given]
             .iter()
             .zip(&signature.params)
-            .map(|(arg, param)| self.expect(arg, param))
+            .map(|(arg, param)| self.argument(arg, param))
             .collect();
+        // What is left out gets its default.
+        let defaults = signature.defaults[given - required..]
+            .iter()
+            .zip(&signature.params[given..fixed]);
+        for (function, param) in defaults {
+            checked.push(Some(typed::Expr {
+                ty: param.clone(),
+                kind: typed::ExprKind::Call {
+                    callee: function.clone(),
+                    args: Vec::new(),
+                },
+            }));
+        }
         checked.push(self.array_literal(
             pos,
-            &args[fixed..],
+            &args[given..],
             Some(&signature.params[fixed]),
             false,
         ));

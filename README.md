@@ -1454,6 +1454,13 @@ wherever any type is wanted: `return fail("no")`, `m.get(k) ?? fail("missing")`,
 `never` is only supported on functions and on methods of classes that nothing extends or implements
 (not on arrows, function types, interfaces or abstract methods yet).
 
+A **parameter** may be `never`, as in `function assertNever(x: never): never`, the usual way to make `tsc`
+check that a `switch` or an `if` chain covers every case: `default: return assertNever(s);`. It takes
+an argument of any type, since `tsc` has already seen that it is `never` there, and in the generated Rust
+it is a `()` that nothing reads. The value cannot be used, but it may stand in a template (`${x}`): its text is
+empty, because the call is never reached. Only functions that stay inside the program can take one
+(an `export`ed function cannot).
+
 ## A tuple spread into a call
 
 `f(...pair)` with `pair: [number, string]` gives the function the items, one for each parameter, as
@@ -1745,9 +1752,11 @@ on functions, methods, static methods and constructors; `...` in a call may also
 fill it from an array, a set or a string, as in an array literal.
 
 - A call that gives fewer arguments than there are parameters before it is an
-  error, as is a `...` that would fill one of those.
-- Not yet: on an exported function, after a parameter with a default value, on
-  an arrow function or in a function type, and a function with a rest parameter
+  error, as is a `...` that would fill one of those. Parameters before the rest
+  may have a default value or be optional (`function sum(base = 10, ...more:
+  number[])`): `sum()` uses the default and an empty array, and `sum(1, 2, 3)`
+  gives `base` the `1`. A default is used only when the argument is left out.
+- Not yet: on an exported function, on an arrow function or in a function type, and a function with a rest parameter
   used as a value (`const g = sum`).
 - Spread arguments are supported for these, for `push` and `unshift`, and for
   `Math.max` and `Math.min` (`Math.max(...list)`, a list of `number` or `i32`;

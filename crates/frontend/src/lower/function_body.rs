@@ -59,7 +59,7 @@ impl Lowerer {
             params.push(self.param(param, default.clone(), &mut statements, None)?);
         }
         if let Some(rest) = &written.rest {
-            params.push(self.rest_param(rest, &defaults, head.exported)?);
+            params.push(self.rest_param(rest, head.exported)?);
         }
 
         // Parameters and the body's top-level variables share one scope.

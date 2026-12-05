@@ -272,7 +272,6 @@ impl Lowerer {
     pub(crate) fn rest_param(
         &mut self,
         rest: &js::FormalParameterRest,
-        defaults: &[Option<String>],
         exported: bool,
     ) -> Lowered<Param> {
         let BindingPattern::BindingIdentifier(id) = &rest.rest.argument else {
@@ -280,8 +279,6 @@ impl Lowerer {
         };
         let unsupported = if exported {
             Some("an exported function cannot have a rest parameter yet")
-        } else if defaults.iter().any(Option::is_some) {
-            Some("a rest parameter cannot follow parameters with default values yet")
         } else if !rest.decorators.is_empty() {
             Some("decorators are not supported")
         } else {

@@ -189,3 +189,19 @@ fn throwing_ends_a_path() {
     let found = errors("function f(n: i32): i32 { if (n > 0) { throw new Error(); } }");
     assert_eq!(found.len(), 1);
 }
+
+#[test]
+fn a_rest_may_follow_defaults() {
+    expect_accepted(
+        "function sum(base: number = 10, mid?: number, ...more: number[]): number { return base + more.length; }\n\
+         function f(): number { return sum() + sum(1) + sum(1, 2) + sum(1, 2, 3, 4); }",
+    );
+    let found: Vec<String> = errors(
+        "function g(a: number, b: number = 1, ...r: number[]): number { return a; }\n\
+         function f(): number { return g(); }",
+    )
+    .into_iter()
+    .map(|e| e.message)
+    .collect();
+    assert_eq!(found, ["`g` expects at least 1 argument, found 0"]);
+}

@@ -111,10 +111,6 @@ fn rest_parameters_have_rules() {
             "an exported function cannot have a rest parameter yet",
         ),
         (
-            "function f(a: i32 = 1, ...b: i32[]): void {}",
-            "a rest parameter cannot follow parameters with default values yet",
-        ),
-        (
             "function f(...b: i32): void {}",
             "rest parameter `b` must be an array, as in `...b: i32[]`",
         ),
