@@ -305,3 +305,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M202 (a generic helper called with an arrow that has no written result type: `arrow_result` in `checker/expressions/generics.rs`) done. Next from the eleventh probe: `Object.values(Enum)`/`Object.keys(Enum)`; then a fresh probe.
 
 **Update** (2026-12-05): the author said "ok"; M203 (`Object.keys`/`Object.values` of a text enum: `enum_listing` in `frontend/expressions/object_global.rs`) done; the eleventh probe is finished. Next: a twelfth probe of everyday TS. A run test with an `enum` needs `"transpile": true` in its cases file.
+
+**Update** (2026-12-05): the author said "ok"; a twelfth probe (57 snippets) passed all but a few; M204 (a `switch` naming every member of a number enum is exhaustive) done. Still rejected: `readonly [a, b]` tuple types, `interface C extends B<number>` (generic base), `this` in an object-literal method.

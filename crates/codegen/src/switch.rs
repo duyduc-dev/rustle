@@ -28,7 +28,7 @@ impl Generator {
             return self.text_switch(subject, cases, exhaustive);
         }
         if matches!(subject.ty, Type::Number | Type::I32) {
-            return self.number_switch(subject, cases);
+            return self.number_switch(subject, cases, exhaustive);
         }
         let (inner, nullable) = match &subject.ty {
             Type::Nullable(inner, _) => (&**inner, true),

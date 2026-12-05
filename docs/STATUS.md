@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M204 a `switch` naming every member of a number enum is exhaustive | done |
 | M203 `Object.keys`/`Object.values` of a text enum | done |
 | M202 an arrow passed to a generic function need not write its result type (`Checker::arrow_result`) | done |
 | M201 `r[k]` is a value inside `for (const k in r)`; the loop skips keys deleted before their turn | done |

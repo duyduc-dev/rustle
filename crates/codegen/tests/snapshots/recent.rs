@@ -761,3 +761,8 @@ fn generic_arrow_result() {
 fn enum_object() {
     check("tests/run/enum_object.ts");
 }
+
+#[test]
+fn enum_switch_exhaustive() {
+    check("tests/run/enum_switch_exhaustive.ts");
+}

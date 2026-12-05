@@ -24,6 +24,25 @@ impl Checker {
             return self.fail(pos, "`switch` is only supported on a variable");
         };
         let value = self.read(*variable, name);
+        // The numbers of an enum that has them: a switch naming all is exhaustive.
+        let members = match &value.ty {
+            Type::Enum(of) => {
+                self.enums
+                    .get(of)
+                    .filter(|declared| !declared.text)
+                    .map(|declared| {
+                        declared
+                            .members
+                            .iter()
+                            .filter_map(|member| match member.value {
+                                tsrs_frontend::ast::EnumValue::Number(n) => Some(f64::from(n)),
+                                _ => None,
+                            })
+                            .collect::<Vec<f64>>()
+                    })
+            }
+            _ => None,
+        };
         // An enum is switched on as its numbers, or as the texts it has.
         let value = match &value.ty {
             Type::Enum(of) => match self.enums.get(of) {
@@ -46,7 +65,7 @@ impl Checker {
             _ => value,
         };
         if matches!(value.ty, Type::Number | Type::I32) {
-            return self.number_switch(id, value, name, cases);
+            return self.number_switch(id, value, name, cases, members);
         }
         let texts = self.text_subject(pos, subject, name, &value.ty)?;
         let listed = self.case_texts(name, &texts, cases);

@@ -4,7 +4,7 @@ use crate::generator::Generator;
 use tsrs_checker::typed::{Case, Expr, Type};
 
 impl Generator {
-    pub(crate) fn number_switch(&mut self, subject: &Expr, cases: &[Case]) {
+    pub(crate) fn number_switch(&mut self, subject: &Expr, cases: &[Case], exhaustive: bool) {
         let (bodies, label) = self.open_switch(cases);
         let value = self.borrowed(subject);
         self.line(&format!("match {value} {{"));
@@ -28,7 +28,12 @@ impl Generator {
             self.line("}");
         }
         if !has_rest {
-            self.line("_ => {}");
+            // When exhaustive, the checker has proved that a case matches.
+            self.line(if exhaustive {
+                "_ => unreachable!(),"
+            } else {
+                "_ => {}"
+            });
         }
         self.depth -= 1;
         self.line("}");

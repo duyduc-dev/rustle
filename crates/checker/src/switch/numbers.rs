@@ -15,9 +15,13 @@ impl Checker {
         subject: typed::Expr,
         name: &str,
         cases: &[ast::Case],
+        // The numbers of the enum switched on, if it is one.
+        members: Option<Vec<f64>>,
     ) -> Option<typed::StmtKind> {
         let numbers = self.case_numbers(name, &subject.ty, cases);
-        let exhaustive = cases.iter().any(|case| case.is_default);
+        let covered =
+            members.is_some_and(|all| all.iter().all(|m| numbers.iter().flatten().any(|n| n == m)));
+        let exhaustive = covered || cases.iter().any(|case| case.is_default);
         if exhaustive {
             self.exhaustive.insert(id);
         }

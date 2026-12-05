@@ -1602,6 +1602,11 @@ longer would leave holes, which tsrs cannot hold, so that stops the program wher
 generic classes, and a class that extends the one with the method gets itself back (`new Derived().bump().double()`).
 `this` is only allowed as the return type of a method, not for a parameter or a property.
 
+## `switch` over every member of an enum
+
+A `switch` on a number enum whose cases name every member is exhaustive, as in TypeScript: the function needs no `default` and
+no `return` after it. (A text enum and a union already were.) Leave one member out and the function is refused as before.
+
 ## `Object.keys` and `Object.values` of an enum
 
 `Object.keys(Dir)` is the member names as `string[]`, and `Object.values(Dir)` the members as `Dir[]`, for a text enum, in the

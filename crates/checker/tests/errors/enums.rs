@@ -74,3 +74,24 @@ fn enums_are_accepted() {
          switch (d) { case Dir.Up: t = \"u\"; break; case Dir.Down: t = \"d\"; break; }",
     ));
 }
+
+#[test]
+fn a_switch_naming_every_member_returns() {
+    let function =
+        |cases: &str| format!("{SETUP}\nfunction g(c: Color): i32 {{ switch (c) {{ {cases} }} }}");
+    expect_accepted(&function(
+        "case Color.Red: return 1; case Color.Green: case Color.Blue: return 2;",
+    ));
+    expect_accepted(&function("case Color.Red: return 1; default: return 2;"));
+    // One member left out: some value falls through.
+    let found: Vec<String> = errors(&function(
+        "case Color.Red: return 1; case Color.Blue: return 2;",
+    ))
+    .into_iter()
+    .map(|e| e.message)
+    .collect();
+    assert_eq!(
+        found,
+        ["function `g` does not return a value on every path"]
+    );
+}

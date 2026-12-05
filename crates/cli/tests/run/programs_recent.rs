@@ -1358,3 +1358,12 @@ fn enum_object_matches_js() {
         "tests/run/enum_object.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn enum_switch_exhaustive_matches_js() {
+    compare_with_js(
+        "tests/run/enum_switch_exhaustive.ts",
+        "tests/run/enum_switch_exhaustive.cases.json",
+    );
+}
