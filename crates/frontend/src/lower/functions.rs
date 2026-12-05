@@ -223,6 +223,16 @@ impl Lowerer {
             Some(annotation) if param.optional => {
                 self.optional_type(&annotation.type_annotation)?
             }
+            // `assertNever(x: never)`: the argument is whatever `tsc` has narrowed
+            // to nothing, so the function can never really be called.
+            Some(annotation)
+                if matches!(
+                    annotation.type_annotation,
+                    oxc_ast::ast::TSType::TSNeverKeyword(_)
+                ) =>
+            {
+                Type::Never
+            }
             Some(annotation) => self.value_type(&annotation.type_annotation)?,
             None if let Some(ty) = literal_default_type(param) => ty,
             // The checker gives it one.

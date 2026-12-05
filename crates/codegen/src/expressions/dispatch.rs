@@ -24,7 +24,7 @@ impl Generator {
         if expr.ty == Type::Never {
             // The call of a function that never returns: the block has the type
             // `!`, which fits wherever a value of any type is wanted.
-            return format!("{{ {text}; unreachable!() }}");
+            return format!("{{ let _ = {text}; unreachable!() }}");
         }
         text
     }

@@ -106,6 +106,11 @@ impl Checker {
     /// An expression turned into a string.
     pub(crate) fn text(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
+        // A `never` value (what an `assertNever(x: never)` message is made of) is
+        // never there to print: its text is empty.
+        if checked.ty == Type::Never {
+            return Some(string_literal(Vec::new()));
+        }
         let checked = self.with_to_string(expr.pos, checked)?;
         let checked = self.enum_as_value(checked);
         let checked = self.list_as_text(expr.pos, checked)?;
@@ -139,6 +144,9 @@ impl Checker {
     /// member has a text.
     pub(crate) fn in_template(&mut self, expr: &ast::Expr) -> Option<typed::Expr> {
         let checked = self.value(expr, None)?;
+        if checked.ty == Type::Never {
+            return Some(string_literal(Vec::new()));
+        }
         let checked = self.with_to_string(expr.pos, checked)?;
         let checked = self.enum_as_value(checked);
         let checked = self.list_as_text(expr.pos, checked)?;

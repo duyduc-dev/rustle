@@ -113,7 +113,7 @@ impl Checker {
         let checked: Vec<Option<typed::Expr>> = args
             .iter()
             .zip(params)
-            .map(|(arg, param)| self.expect(arg, param))
+            .map(|(arg, param)| self.argument(arg, param))
             .collect();
         let defaults = signature.defaults[args.len() - required..]
             .iter()
@@ -129,6 +129,19 @@ impl Checker {
             });
         // A list of `Option`s becomes `None` if any item is `None`.
         checked.into_iter().chain(defaults).collect()
+    }
+
+    /// One argument. For a `never` parameter it may be of any type: `tsc` has seen
+    /// that it is `never` here, and the call is never reached.
+    fn argument(&mut self, arg: &ast::Expr, param: &Type) -> Option<typed::Expr> {
+        if *param != Type::Never {
+            return self.expect(arg, param);
+        }
+        let value = self.value(arg, None)?;
+        Some(typed::Expr {
+            ty: Type::Never,
+            kind: value.kind,
+        })
     }
 
     /// The arguments of a call of a function with `...rest: T[]`: those after the

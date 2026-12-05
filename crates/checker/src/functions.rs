@@ -106,7 +106,11 @@ impl Checker {
                 let shared = self.shared.contains(&param.id);
                 typed::Param {
                     name: param.name.clone(),
-                    ty: param.ty.clone(),
+                    // In Rust a `never` parameter is a `()`, which nothing reads.
+                    ty: match param.ty {
+                        Type::Never => Type::Void,
+                        _ => param.ty.clone(),
+                    },
                     mutable: self.reassigned.contains(&param.id) && !shared,
                     shared,
                     default: param.default.clone(),

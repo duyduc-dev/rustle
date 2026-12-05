@@ -25,3 +25,15 @@ fn a_never_function_must_throw() {
         assert!(found[0].message.contains(expected), "{source}: {found:?}");
     }
 }
+
+#[test]
+fn a_never_parameter_takes_what_tsc_has_ruled_out() {
+    expect_accepted(
+        "type K = \"a\" | \"b\";\n\
+         function unexpected(x: never, where: string): never { throw new Error(`${where}: ${x}`); }\n\
+         function f(k: K): number { if (k === \"a\") return 1; if (k === \"b\") return 2; return unexpected(k, \"f\"); }",
+    );
+    // Only a function that stays inside the program can take one.
+    let found = errors("export function f(x: never): void { throw new Error(\"x\"); }");
+    assert_eq!(found.len(), 1, "{found:?}");
+}

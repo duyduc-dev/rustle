@@ -791,3 +791,8 @@ fn switch_on_value() {
 fn generic_rest() {
     check("tests/run/generic_rest.ts");
 }
+
+#[test]
+fn never_param() {
+    check("tests/run/never_param.ts");
+}

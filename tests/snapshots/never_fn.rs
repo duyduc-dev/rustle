@@ -32,7 +32,7 @@ impl Guard {
     fn check(self: &Rc<Self>, ok: bool) -> Result<f64, Error> {
         // from never_fn.ts:24
         if !ok {
-            let _ = { self.stop(Str::ascii("bad"))?; unreachable!() };
+            let _ = { let _ = self.stop(Str::ascii("bad"))?; unreachable!() };
         }
         // from never_fn.ts:25
         return Ok(1.0);
@@ -60,13 +60,13 @@ fn positive(n: f64) -> Result<f64, Error> {
         return Ok(n);
     }
     // from never_fn.ts:9
-    return Ok({ fail(Str::literal(0, "not positive"))?; unreachable!() });
+    return Ok({ let _ = fail(Str::literal(0, "not positive"))?; unreachable!() });
 }
 
 // from never_fn.ts:12
 fn lookup(m: Map<Str, f64>, k: Str) -> Result<f64, Error> {
     // from never_fn.ts:13
-    return Ok(match m.get(&k) { Some(__value) => __value, None => { fail(Str::concat(&[&Str::literal(1, "missing "), &k]))?; unreachable!() } });
+    return Ok(match m.get(&k) { Some(__value) => __value, None => { let _ = fail(Str::concat(&[&Str::literal(1, "missing "), &k]))?; unreachable!() } });
 }
 
 // from never_fn.ts:16
@@ -80,7 +80,7 @@ fn sign(n: f64) -> Result<Str, Error> {
         return Ok(Str::ascii("-"));
     }
     // from never_fn.ts:19
-    let _ = { fail(Str::ascii("zero"))?; unreachable!() };
+    let _ = { let _ = fail(Str::ascii("zero"))?; unreachable!() };
 }
 
 // from never_fn.ts:32
@@ -197,7 +197,7 @@ fn guard(ok: bool) -> f64 {
 fn need(n: Option<f64>) -> Result<f64, Error> {
     // from never_fn.ts:66
     if n.is_none() {
-        let _ = { fail(Str::ascii("null!"))?; unreachable!() };
+        let _ = { let _ = fail(Str::ascii("null!"))?; unreachable!() };
     }
     // from never_fn.ts:67
     return Ok(n.unwrap() + 1.0);
@@ -245,7 +245,7 @@ fn ternary(n: f64) -> Str {
     // from never_fn.ts:79
     let __caught_6: Option<Error> = '__try_6: {
         // from never_fn.ts:80
-        let v: f64 = if n > 0.0 { n } else { { (match fail(Str::ascii("nope")) { Ok(value) => value, Err(error) => break '__try_6 Some(error) }); unreachable!() } };
+        let v: f64 = if n > 0.0 { n } else { { let _ = (match fail(Str::ascii("nope")) { Ok(value) => value, Err(error) => break '__try_6 Some(error) }); unreachable!() } };
         // from never_fn.ts:81
         return Str::from(v);
         None
