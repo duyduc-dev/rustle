@@ -303,3 +303,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; M201 (`r[k]` inside `for (const k in r)` is a value; the loop skips deleted keys) done. Next from the eleventh probe: `Object.values(Enum)`/`Object.keys(Enum)`, a generic helper called with an arrow that has no written result type.
 
 **Update** (2026-12-05): the author said "ok"; M202 (a generic helper called with an arrow that has no written result type: `arrow_result` in `checker/expressions/generics.rs`) done. Next from the eleventh probe: `Object.values(Enum)`/`Object.keys(Enum)`; then a fresh probe.
+
+**Update** (2026-12-05): the author said "ok"; M203 (`Object.keys`/`Object.values` of a text enum: `enum_listing` in `frontend/expressions/object_global.rs`) done; the eleventh probe is finished. Next: a twelfth probe of everyday TS. A run test with an `enum` needs `"transpile": true` in its cases file.

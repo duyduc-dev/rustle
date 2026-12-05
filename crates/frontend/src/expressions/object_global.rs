@@ -91,6 +91,48 @@ impl Lowerer {
         Ok(ExprKind::Freeze(Box::new(self.expression(value)?)))
     }
 
+    /// `Object.keys(Color)` and `Object.values(Color)` of an enum written out as an
+    /// array of its names, or of its members. Only for a text enum: a number enum
+    /// also lists the numbers back to the names in JS, in an order of its own.
+    fn enum_listing(
+        &mut self,
+        callee: &js::StaticMemberExpression,
+        name: &str,
+        object: &Expression,
+    ) -> Lowered<Option<ExprKind>> {
+        let Some(enum_name) = self.enum_object(object) else {
+            return Ok(None);
+        };
+        let declared = self
+            .enum_declared(&enum_name)
+            .expect("an enum that was found");
+        if !declared.text {
+            let message = format!(
+                "`Object.{name}` of the number enum `{}` is not supported: JS lists the numbers too",
+                declared.name
+            );
+            return Err(self
+                .error(callee.span, message)
+                .with_help("write the members out: `[Color.Red, Color.Green]`"));
+        }
+        let pos = self.position(callee.span);
+        let items = declared
+            .members
+            .iter()
+            .map(|member| Expr {
+                pos,
+                kind: match name {
+                    "keys" => ExprKind::String(member.name.encode_utf16().collect()),
+                    _ => ExprKind::EnumMember {
+                        name: enum_name.clone(),
+                        member: member.name.clone(),
+                    },
+                },
+            })
+            .collect();
+        Ok(Some(ExprKind::Array(items)))
+    }
+
     /// `Object.name(arguments)`
     pub(crate) fn object_call(
         &mut self,
@@ -117,6 +159,13 @@ impl Lowerer {
                 key: Box::new(self.expression(key)?),
                 object: Box::new(self.expression(object)?),
             });
+        }
+        if matches!(name, "keys" | "values")
+            && let [argument] = arguments
+            && let Some(object) = argument.as_expression()
+            && let Some(listed) = self.enum_listing(callee, name, object)?
+        {
+            return Ok(listed);
         }
         let view = match name {
             "keys" => ObjectViewKind::Keys,

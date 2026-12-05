@@ -1602,6 +1602,12 @@ longer would leave holes, which tsrs cannot hold, so that stops the program wher
 generic classes, and a class that extends the one with the method gets itself back (`new Derived().bump().double()`).
 `this` is only allowed as the return type of a method, not for a parameter or a property.
 
+## `Object.keys` and `Object.values` of an enum
+
+`Object.keys(Dir)` is the member names as `string[]`, and `Object.values(Dir)` the members as `Dir[]`, for a text enum, in the
+order written. A number enum is refused: in JS it also lists the numbers back to the names (`Object.keys(Color)` is
+`["0", "1", "Red", "Green"]`), which no type can say; write the members out.
+
 ## Arrow functions passed to generic functions
 
 `uniq(words, (s) => s.toLowerCase())`, `mapAll(nums, (n) => n > 2)`, `fold(nums, 0, (acc, x) => acc + x)`: the arrow need not

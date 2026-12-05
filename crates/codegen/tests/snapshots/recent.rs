@@ -756,3 +756,8 @@ fn for_in_record_values() {
 fn generic_arrow_result() {
     check("tests/run/generic_arrow_result.ts");
 }
+
+#[test]
+fn enum_object() {
+    check("tests/run/enum_object.ts");
+}

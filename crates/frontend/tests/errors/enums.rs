@@ -46,6 +46,14 @@ fn rejects_unsupported_enums() {
             "enum A { X = \"x\" } function f(n: number): void { const s = A[n]; }",
             "a string enum has no reverse lookup, as in `Dir[value]`",
         ),
+        (
+            "enum A { X } function f(): void { const k = Object.keys(A); }",
+            "`Object.keys` of the number enum `A` is not supported: JS lists the numbers too",
+        ),
+        (
+            "enum A { X } function f(): void { const k = Object.values(A); }",
+            "`Object.values` of the number enum `A` is not supported: JS lists the numbers too",
+        ),
         ("declare enum A { X }", "`declare` is not supported"),
         (
             "enum A { X } function f(): void { enum A { Y } }",

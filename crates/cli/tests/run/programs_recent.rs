@@ -1349,3 +1349,12 @@ fn generic_arrow_result_matches_js() {
         "tests/run/generic_arrow_result.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn enum_object_matches_js() {
+    compare_with_js(
+        "tests/run/enum_object.ts",
+        "tests/run/enum_object.cases.json",
+    );
+}
