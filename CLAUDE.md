@@ -45,6 +45,7 @@ no path is committed.
 @.claude/memory/working-lessons.md
 @.claude/memory/follow-js-ts-behavior.md
 @.claude/memory/long-commands-in-herdr.md
+@.claude/memory/project-source-target.md
 @.claude/memory/history.md
 
 ## Commits

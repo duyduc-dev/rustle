@@ -284,6 +284,10 @@ failing test first.
 Next candidates, by how much everyday TypeScript meets them: speed: string
 allocations, arrays across the boundary, DOM-heavy code.
 
+**Target stated by the author (2026-12-05):** compile a whole source tree (a vanilla JS
+or TS project of many files), not one file. Not started; see `docs/BRIEF.md` (section 1 and
+the decisions table) and `.claude/memory/project-source-target.md`.
+
 `enum` is common too, but Node 26 runs no file with one (its type stripping
 refuses it, and the flag that translated it is gone), so tests could only compare
 with a build by `tsc`.

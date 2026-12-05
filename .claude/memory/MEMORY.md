@@ -6,4 +6,5 @@
 - [Working lessons](working-lessons.md) — mistakes made before and how to avoid them
 - [Follow JS/TS behavior first](follow-js-ts-behavior.md) — new features start from what JS and tsc do; deviate only when Rust forces it, and say so
 - [Long commands in Herdr](long-commands-in-herdr.md) — run them in the background, in the shells tab
+- [Source target](project-source-target.md) — goal: compile a whole source tree (vanilla JS or TS), not one file
 - [History of requests](history.md) — what the user asked for and chose, in order
