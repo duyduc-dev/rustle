@@ -201,3 +201,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M212 (timers on `window`).
 - 2026-12-05: said "continue work on missing you mention" (the DOM items): M213 (`after`, `before`, `cloneNode`).
 - 2026-12-05: the DOM work went on: M214 (element navigation).
+- 2026-12-05: the DOM work went on: M215 (`insertAdjacentHTML`).

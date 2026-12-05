@@ -328,6 +328,22 @@ function siblings(box: HTMLElement, log: Log): void {
   log.line(`${first.parentElement === list}`);
 }
 
+function insertion(box: HTMLElement, log: Log): void {
+  const host: HTMLElement = make("div", "", box);
+  const core: HTMLElement = make("p", "core", host);
+  core.insertAdjacentHTML("beforebegin", "<i>one</i>");
+  core.insertAdjacentHTML("afterbegin", "<b>two</b>");
+  core.insertAdjacentHTML("beforeend", "<b>three</b>");
+  core.insertAdjacentHTML("afterend", "<u>four</u> text");
+  log.line(host.innerHTML);
+  core.textContent = "wiped";
+  core.insertAdjacentHTML("beforeend", "<em>kept</em>");
+  log.line(`${core.innerHTML} ${core.childElementCount}`);
+  const where = "afterend";
+  core.insertAdjacentHTML(where, "");
+  log.line(`${host.childElementCount}`);
+}
+
 function navigation(box: HTMLElement, log: Log): void {
   const list: HTMLElement = make("ul", "", box);
   log.line(`${list.childElementCount} ${list.children.length} ${list.firstElementChild === null}`);
@@ -780,6 +796,7 @@ export function main(): void {
   flags(app, log);
   siblings(app, log);
   navigation(app, log);
+  insertion(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

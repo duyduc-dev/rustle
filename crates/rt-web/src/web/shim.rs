@@ -73,6 +73,7 @@ export function __tsrs_has_elements(node) { return node.firstElementChild !== nu
 export function __tsrs_set_text(node, text) { node.textContent = text; }
 export function __tsrs_html(node) { return node.innerHTML; }
 export function __tsrs_set_html(node, html) { node.innerHTML = html; }
+export function __tsrs_insert_html(node, place, html) { node.insertAdjacentHTML(place, html); }
 export function __tsrs_append(node, nodes) { node.append(...nodes); }
 export function __tsrs_prepend(node, nodes) { node.prepend(...nodes); }
 export function __tsrs_replace_children(node, nodes) { node.replaceChildren(...nodes); }
@@ -120,6 +121,12 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub(super) fn __tsrs_set_html(
         node: &web_sys::Element,
+        html: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_insert_html(
+        node: &web_sys::Element,
+        place: js_sys::JsString,
         html: js_sys::JsString,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(catch)]

@@ -12,7 +12,7 @@ use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
 pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `disabled`, `hidden`, `classList`, `style`, \
-     `parentElement`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
+     `parentElement`, `children`, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`, `appendChild`, `append`, `prepend`, `replaceChildren`, `remove`, `insertAdjacentHTML`, `after`, `before`, `cloneNode`, `querySelector`, `querySelectorAll`, `closest`, \
      `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
 pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create one with \

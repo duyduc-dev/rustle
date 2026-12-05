@@ -8,6 +8,8 @@ pub enum DomOp {
     CreateElement,
     /// `document.body`
     Body,
+    /// `element.insertAdjacentHTML(where, html)`
+    InsertHtml,
     /// `element.cloneNode(deep)`: a copy that is in no page, without its listeners.
     Clone,
     /// `element.append(...)`, `prepend(...)`, or `replaceChildren(...)`: the element, then

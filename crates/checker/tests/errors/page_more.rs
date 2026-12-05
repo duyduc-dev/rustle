@@ -290,3 +290,16 @@ fn navigating_the_page() {
         assert_eq!(found, [message], "{body}");
     }
 }
+
+#[test]
+fn inserting_html() {
+    expect_accepted(
+        "function f(a: HTMLElement): void { a.insertAdjacentHTML(\"beforeend\", \"<b>x</b>\"); }",
+    );
+    let found: Vec<String> =
+        errors("function f(a: HTMLElement): void { a.insertAdjacentHTML(\"beforeend\"); }")
+            .into_iter()
+            .map(|e| e.message)
+            .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+}

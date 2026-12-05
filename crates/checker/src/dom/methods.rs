@@ -51,6 +51,11 @@ impl Checker {
                 vec![Type::String, Type::String],
                 Type::Void,
             ),
+            "insertAdjacentHTML" => (
+                DomOp::InsertHtml,
+                vec![Type::String, Type::String],
+                Type::Void,
+            ),
             "removeAttribute" => (DomOp::RemoveAttribute, vec![Type::String], Type::Void),
             "append" => return self.children(element, Adding::Append, args),
             "prepend" => return self.children(element, Adding::Prepend, args),

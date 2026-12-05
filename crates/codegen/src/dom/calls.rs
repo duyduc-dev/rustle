@@ -94,6 +94,12 @@ impl Generator {
                 let value = self.expression(value);
                 format!("{element}.set_attribute(&{name}, {value})")
             }
+            (DomOp::InsertHtml, [element, place, html]) => {
+                let element = self.borrowed(element);
+                let place = self.borrowed(place);
+                let html = self.expression(html);
+                format!("{element}.insert_html(&{place}, {html})")
+            }
             (DomOp::RemoveAttribute, [element, name]) => {
                 let element = self.borrowed(element);
                 format!("{element}.remove_attribute(&{})", self.borrowed(name))

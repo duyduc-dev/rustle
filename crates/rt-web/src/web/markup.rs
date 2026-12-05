@@ -1,6 +1,7 @@
-//! `innerHTML`.
+//! `innerHTML` and `insertAdjacentHTML`.
 
 use super::__tsrs_html;
+use super::__tsrs_insert_html;
 use super::__tsrs_set_html;
 use super::HTMLElement;
 use super::call_out;
@@ -23,5 +24,14 @@ impl HTMLElement {
         flush();
         let html = str_to_js(&html);
         call_out(|| __tsrs_set_html(&self.node, html));
+    }
+
+    /// `element.insertAdjacentHTML(place, html)`. A place that is not one of the
+    /// four stops the program, as JS throws. Like `innerHTML`, it is a call out.
+    #[track_caller]
+    pub fn insert_html(&self, place: &Str, html: Str) {
+        flush();
+        let (place, html) = (str_to_js(place), str_to_js(&html));
+        call_out(|| __tsrs_insert_html(&self.node, place, html));
     }
 }

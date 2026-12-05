@@ -329,3 +329,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "continue work on missing you mention"; M213 (`after`, `before`, `cloneNode`) done. Still missing from the DOM probe: `children`, `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
 
 **Update** (2026-12-05): M214 (`children` as a snapshot array, `childElementCount`, `firstElementChild`, `lastElementChild`, `nextElementSibling`, `previousElementSibling`) done. Still missing from the DOM probe: `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
+
+**Update** (2026-12-05): M215 (`insertAdjacentHTML`) done. Still missing from the DOM probe: `dataset`, `getBoundingClientRect`, `localStorage`.
