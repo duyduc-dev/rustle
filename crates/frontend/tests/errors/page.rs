@@ -72,3 +72,17 @@ fn only_programs_that_mention_the_page_need_one() {
         "function f(document: number): number { return document; }"
     ));
 }
+
+#[test]
+fn timers_may_be_called_on_window() {
+    for source in [
+        "function f(): void { const id: number = window.setTimeout((): void => {}, 5); window.clearTimeout(id); }",
+        "function f(): void { globalThis.setInterval((): void => {}, 5); }",
+    ] {
+        if let Err(error) = parse("t.ts", source) {
+            panic!("{source}: {}", error.message);
+        }
+    }
+    // Only the timers, and only where `window` is the browser's.
+    expect_body_error("window.alert(\"x\");", "`window.alert` is not supported");
+}

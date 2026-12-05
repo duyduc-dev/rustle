@@ -3148,6 +3148,7 @@ input.on_keydown({
 | `event.preventDefault()` | `event.prevent_default()` | on `keydown`, `keyup` and `submit` events |
 | `event.key`, `shiftKey`, `ctrlKey`, `altKey`, `metaKey`, `repeat` | `event.key()`, `shift_key()`, ... | of a `keydown` or `keyup` event |
 | `e.focus()`, `e.blur()` | `e.focus()`, `e.blur()` | run `focus` and `blur` listeners at once |
+| `window.setTimeout(f, ms)`, `globalThis.setInterval(f, ms)` | the same | `window.` or `globalThis.` in front of a timer function changes nothing; no other member of `window` is supported yet |
 | `setTimeout(f, ms)`, `setInterval(f, ms)` | `__web::set_timeout(f, ms)`, `set_interval` | give a `number`; `f` is any `() => void` |
 | `clearTimeout(id)`, `clearInterval(id)` | `__web::clear_timeout(id)`, `clear_interval` | |
 | `document.querySelector(s)`, `e.querySelector(s)` | `__web::query_selector(&s)`, `e.query_selector(&s)` | gives `Option<HTMLElement>` |

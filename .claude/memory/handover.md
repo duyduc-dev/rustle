@@ -321,3 +321,7 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a fifteenth probe of DOM programs (form, tabs, modal, table; scratchpad `p15`) found many missing everyday DOM members; M210 (`document.body`, `append`, `prepend`, `replaceChildren`) done. Next, by how common: `disabled`/`hidden`/`dataset` and `HTMLButtonElement`/`HTMLFormElement`, `children`, `cloneNode`, `after`/`before`, `window.setTimeout`, `getBoundingClientRect`, `localStorage`.
 
 **Update** (2026-12-05): the author said "ok"; M211 (`disabled`, `hidden`, other element type names as `HTMLElement`) done. Still missing from the DOM probe: `children`, `cloneNode`, `after`/`before`, `dataset`, `window.setTimeout`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
+
+**Update** (2026-12-05): the author said "ok"; M212 (`window.setTimeout` and the other timers) done. Still missing from the DOM probe: `children`, `cloneNode`, `after`/`before`, `dataset`, `getBoundingClientRect`, `localStorage`, `insertAdjacentHTML`.
+
+**Flake note** (2026-12-05): `browser::page_matches_js_in_chrome` failed once in a full `--ignored` run (the harness hides the script message), then passed alone three times and in a second full run (228 ok). Probably load and the 5 ms / 150 ms timers; if it fails again, run it with `--nocapture` and read the real error before blaming the change.

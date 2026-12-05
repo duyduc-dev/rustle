@@ -116,6 +116,21 @@ impl Lowerer {
             {
                 self.named_call(node, callee)
             }
+            // `window.setTimeout(...)` is `setTimeout(...)`.
+            Expression::StaticMemberExpression(member)
+                if !member.optional
+                    && self.is_window(&member.object)
+                    && self.timer(member.property.name.as_str()).is_some() =>
+            {
+                let op = self
+                    .timer(member.property.name.as_str())
+                    .expect("checked above");
+                self.uses_dom.set(true);
+                Ok(ExprKind::Document {
+                    op,
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
             Expression::StaticMemberExpression(member)
                 if !member.optional && self.is_document(&member.object) =>
             {

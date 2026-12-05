@@ -602,16 +602,16 @@ function timing(box: HTMLElement): void {
     log.textContent += "[";
     let own: i32 = 0;
     let every: number = 0;
-    every = setInterval((): void => {
+    every = window.setInterval((): void => {
       own++;
       ticks++;
       log.textContent += `tick ${own} `;
       if (own === 3) {
-        clearInterval(every);
+        window.clearInterval(every);
         log.textContent += "]";
       }
     }, 5);
-    pending = setTimeout((): void => {
+    pending = window.setTimeout((): void => {
       log.textContent += `late after ${ticks} `;
     }, 150);
     setTimeout((): void => {
@@ -620,7 +620,7 @@ function timing(box: HTMLElement): void {
     const cancelled: number = setTimeout((): void => {
       log.textContent += "never ";
     }, 1);
-    clearTimeout(cancelled);
+    window.clearTimeout(cancelled);
     log.textContent += "set ";
   };
   start.addEventListener("click", (): void => {

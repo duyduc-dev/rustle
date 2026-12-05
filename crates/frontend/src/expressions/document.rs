@@ -14,6 +14,15 @@ impl Lowerer {
                 && !self.has_value("document"))
     }
 
+    /// Is this the browser's `window` (or `globalThis`), not something of the same
+    /// name that the file declares?
+    pub(crate) fn is_window(&self, expression: &Expression) -> bool {
+        matches!(expression, Expression::Identifier(id)
+            if (id.name == "window" || id.name == "globalThis")
+                && self.find(id.name.as_str()).is_none()
+                && !self.has_value(id.name.as_str()))
+    }
+
     /// The timer function of this name, unless the file declares its own.
     pub(crate) fn timer(&self, name: &str) -> Option<DomOp> {
         if self.has_value(name) {

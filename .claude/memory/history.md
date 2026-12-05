@@ -198,3 +198,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a fourteenth probe of realistic programs; M209 (`innerHTML`).
 - 2026-12-05: said "ok": a fifteenth probe of DOM programs; M210 (`document.body`, `append`, `prepend`, `replaceChildren`).
 - 2026-12-05: said "ok": M211 (`disabled`, `hidden`, more element type names).
+- 2026-12-05: said "ok": M212 (timers on `window`).
