@@ -39,9 +39,11 @@ impl Lowerer {
                 Some(annotation) => {
                     Annotation::Written(self.value_type(&annotation.type_annotation)?)
                 }
-                None => Annotation::FromValue {
-                    constant: declaration.kind == VariableDeclarationKind::Const,
-                },
+                None => self
+                    .null_start(declarator)
+                    .unwrap_or(Annotation::FromValue {
+                        constant: declaration.kind == VariableDeclarationKind::Const,
+                    }),
             };
             let Some(init) = &declarator.init else {
                 return Err(self.error(

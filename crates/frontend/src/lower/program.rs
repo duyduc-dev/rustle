@@ -222,6 +222,7 @@ impl Lowerer {
                 });
             }
         }
+        functions.extend(self.value_getters());
         Ok((types, functions))
     }
 }

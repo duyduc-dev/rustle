@@ -214,3 +214,7 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: after M224, said "note it": the autonomous run is paused until they say continue.
 - 2026-12-05: while paused, asked to note the target: compile a whole source tree (vanilla JS or TS), not one file ([[project-source-target]]).
 - 2026-12-05: while paused, asked for the basic `const x = 5; console.log(x);` to work: M225 (statements at the top level).
+- 2026-12-05: asked for `build --watch`, then pasted snippets to make work (`let a = null`, unions of assigned kinds, a function with no return type, top-level destructuring, `export const a = 5`): M226 to M229, each "base on js/ts".
+- 2026-12-05: said "please don't auto commit at currently until I ask": see [[feedback-no-auto-commit]].
+- 2026-12-05: asked what is still missing; then "note it": the run is paused, nothing from M225 on is committed except M225 itself.
+

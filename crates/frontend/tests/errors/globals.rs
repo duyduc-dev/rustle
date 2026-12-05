@@ -6,8 +6,12 @@ fn top_level_variables_have_rules() {
         ("var x: number = 1;", "use `const` or `let`"),
         ("let x: number;", "variable `x` needs an initial value"),
         (
-            "const [a]: number[] = [1];",
-            "destructuring is not supported yet",
+            "let [a]: number[] = [1];",
+            "destructuring at the top level needs `const`",
+        ),
+        (
+            "const a: number = 1; const { a } = { a: 2 };",
+            "`a` is declared twice",
         ),
         ("declare const x: number;", "`declare` is not supported"),
         (
@@ -37,8 +41,24 @@ fn top_level_variables_have_rules() {
             "`a` is used before its declaration",
         ),
         (
-            "export const x: number = 1;",
-            "only functions can be exported to JavaScript for now",
+            "export let x: number = 1;",
+            "only `const` values can be exported to JavaScript for now",
+        ),
+        (
+            "export const x: number[] = [1];",
+            "only a number, a text or a boolean can be exported as a value",
+        ),
+        (
+            "export const wasm: number = 1;",
+            "`wasm` is a reserved name and cannot be exported",
+        ),
+        (
+            "export const x = f();",
+            "cannot tell the type of this exported value",
+        ),
+        (
+            "export const { x } = { x: 1 };",
+            "a destructuring cannot be exported to JavaScript for now",
         ),
     ] {
         match tsrs_frontend::parse("t.ts", source) {

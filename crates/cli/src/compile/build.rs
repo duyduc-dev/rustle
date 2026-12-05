@@ -8,6 +8,7 @@ use super::page::page;
 use super::paths::build_dir;
 use super::sources::Sources;
 use super::translate::translate;
+use super::values::patch_package;
 use super::wasm_pack::wasm_pack;
 
 /// Translates `file.ts`, with what it imports, into a Rust crate in
@@ -43,6 +44,7 @@ pub fn build(
             rust_path.display()
         ));
     }
+    patch_package(&crate_dir.join("pkg"), &name)?;
     // Written last, so the page never describes a package that failed to build.
     write(&crate_dir.join("index.html"), &page(&program, &name))?;
     Ok(crate_dir)

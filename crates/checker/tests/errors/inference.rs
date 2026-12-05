@@ -66,11 +66,11 @@ fn whole_numbers_are_never_i32_unless_written() {
 fn some_values_do_not_say_their_type() {
     for (body, message) in [
         (
-            "let x = null;",
+            "let x = null; x = take(1);",
             "cannot tell the type of the variable from this value",
         ),
         (
-            "let x = undefined;",
+            "let x = undefined; x = take(1);",
             "cannot tell the type of the variable from this value",
         ),
         (
@@ -93,9 +93,47 @@ fn some_values_do_not_say_their_type() {
 
 #[test]
 fn a_variable_with_a_wrong_value_is_reported_once() {
+    let body = "let x = null; x += 2; const y: number = x; take(x); x.go();";
+    assert_eq!(
+        messages(body),
+        ["cannot tell the type of the variable from this value"],
+        "{body}"
+    );
+    let globals = "let g = null; function f(): number { g = 2; g += 1; return g; }";
+    assert_eq!(errors(globals).len(), 1, "{:?}", errors(globals));
+}
+
+#[test]
+fn a_variable_that_starts_empty_takes_the_type_assigned_later() {
+    // As in TS, from what is assigned in the same scope.
     for body in [
-        "let x = null; x = 1; x += 2; const y: number = x; take(x); x.go();",
-        "const x = null; const f = (): number => x.size + x; switch (x.kind) { case \"a\": break; }",
+        "let x = null; x = 1; const y: number | null = x;",
+        "let x = undefined; x = \"a\"; const y: string | undefined = x;",
+        "let x = null; if (true) { x = 2 * 3; } const y: number | null = x;",
+        "let x = null; x = i > 1; const y: boolean | null = x;",
+        "let x = null; x = 1; x = \"a\"; const y: number | string | null = x;",
+        "let x = undefined; x = true; x = 2; x = 3; const y: number | boolean | undefined = x;",
+        // `null` and `undefined` both assigned.
+        "let x = null; x = 1; x = undefined; const y: number | null | undefined = x;",
+        "let x = undefined; x = null; x = \"a\"; const y: string | null | undefined = x;",
+        "let x = null; x = \"a\" + s; const y: string | null = x;",
+    ] {
+        assert_eq!(messages(body), Vec::<String>::new(), "{body}");
+    }
+    // The type found is the one the variable has.
+    assert_eq!(
+        messages("let x = null; x = 1; const y: string | null = x;"),
+        ["expected `string`, found `number | null`"]
+    );
+}
+
+#[test]
+fn a_variable_that_starts_empty_still_needs_a_type_when_unclear() {
+    for body in [
+        // Assigned only by a function (`tsc` reports that too).
+        "let x = null; const f = (): void => { x = 1; };",
+        // A value whose type is not told by its shape.
+        "let x = null; x = take(1);",
     ] {
         assert_eq!(
             messages(body),
@@ -103,6 +141,21 @@ fn a_variable_with_a_wrong_value_is_reported_once() {
             "{body}"
         );
     }
-    let globals = "let g = null; function f(): number { g = 2; g += 1; return g; }";
-    assert_eq!(errors(globals).len(), 1, "{:?}", errors(globals));
+}
+
+#[test]
+fn a_variable_that_is_only_ever_null_is_accepted() {
+    // As in TS: nothing is assigned, so it stays empty.
+    for body in [
+        "let x = null;",
+        "let x = undefined; const same = x === undefined;",
+        "let x = null; if (x === null) { take(1); }",
+    ] {
+        assert_eq!(messages(body), Vec::<String>::new(), "{body}");
+    }
+    // What `tsc` says of a `const` that is null.
+    assert_eq!(
+        messages("const x = null; const f = (): number => x.size + x;"),
+        ["`x` may be `null`"]
+    );
 }

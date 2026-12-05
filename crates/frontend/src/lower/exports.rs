@@ -1,10 +1,13 @@
 //! What `export` is written before.
 
-use crate::lower::{Initial, Lowered, Lowerer, TopLevel, const_functions};
+use crate::ast::{Expr, ExprKind, Function, Stmt, StmtKind, Type};
+use crate::lower::{Initial, Lowered, Lowerer, RESERVED_EXPORTS, TopLevel, const_functions};
 use crate::statements::bound_names;
+use crate::statements::plain_type;
 use crate::types::TypeSource;
 use oxc_ast::ast as js;
 use oxc_span::GetSpan;
+use std::collections::HashSet;
 
 impl Lowerer {
     /// Records what `export` is written before.
@@ -61,15 +64,8 @@ impl Lowerer {
                 if let Some(functions) = const_functions(node) {
                     self.declare_consts(node, functions, true, found)?;
                 } else if entry {
-                    return Err(self
-                        .error(
-                            node.span,
-                            "only functions can be exported to JavaScript for now",
-                        )
-                        .with_help(
-                            "a function is `export const name = (x: number): number => ...`, \
-                             with the types on the arrow function",
-                        ));
+                    self.exported_value(node)?;
+                    found.globals.push(Initial::Variables(node));
                 } else {
                     for declarator in &node.declarations {
                         for id in bound_names(&declarator.id) {
@@ -90,5 +86,89 @@ impl Lowerer {
             }
         }
         Ok(())
+    }
+
+    /// `export const a = 5;` in the file being built: JavaScript reads `a` as a
+    /// name of the module, which the loader fills in when the program has
+    /// started. The Wasm side is a function that gives the value, and the CLI
+    /// makes the loader call it.
+    fn exported_value(&mut self, node: &js::VariableDeclaration) -> Lowered<()> {
+        if node.kind != js::VariableDeclarationKind::Const {
+            let message = "only `const` values can be exported to JavaScript for now";
+            return Err(self
+                .error(node.span, message)
+                .with_help("a name that changes can be read through an exported function"));
+        }
+        for declarator in &node.declarations {
+            let js::BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                let message = "a destructuring cannot be exported to JavaScript for now";
+                return Err(self
+                    .error(declarator.span, message)
+                    .with_help("export each name: `export const a = ...;`"));
+            };
+            if matches!(
+                declarator.init,
+                Some(
+                    js::Expression::ArrowFunctionExpression(_)
+                        | js::Expression::FunctionExpression(_)
+                )
+            ) {
+                let message = "an exported function needs an `export const` of its own";
+                return Err(self.error(declarator.span, message).with_help(
+                    "write `export const f = (n: number): number => ...;` alone, apart from values",
+                ));
+            }
+            let name = id.name.as_str();
+            if RESERVED_EXPORTS.contains(&name) || name.starts_with("wasm_bindgen_") {
+                let message = format!("`{name}` is a reserved name and cannot be exported");
+                return Err(self.error(id.span, message));
+            }
+            let ty = match (&declarator.type_annotation, &declarator.init) {
+                (Some(annotation), _) => self.value_type(&annotation.type_annotation)?,
+                (None, Some(init)) => plain_type(init).ok_or_else(|| {
+                    self.error(id.span, "cannot tell the type of this exported value")
+                        .with_help("write it: `export const a: number = ...;`")
+                })?,
+                (None, None) => return Ok(()),
+            };
+            if !matches!(
+                ty,
+                Type::Number | Type::I32 | Type::String | Type::Boolean | Type::Text(_)
+            ) {
+                let message = "only a number, a text or a boolean can be exported as a value";
+                return Err(self
+                    .error(id.span, message)
+                    .with_help("export a function that returns it"));
+            }
+            let pos = self.position(id.span);
+            self.value_exports.push((id.name.to_string(), ty, pos));
+        }
+        Ok(())
+    }
+
+    /// The functions that give the values exported by `exported_value`.
+    pub(crate) fn value_getters(&self) -> Vec<Function> {
+        self.value_exports
+            .iter()
+            .map(|(written, ty, pos)| Function {
+                name: format!("__tsrs_value_{written}"),
+                type_params: Vec::new(),
+                bounds: Vec::new(),
+                exported: true,
+                params: Vec::new(),
+                return_type: ty.clone(),
+                body: vec![Stmt {
+                    pos: *pos,
+                    kind: StmtKind::Return(Some(Expr {
+                        pos: *pos,
+                        kind: ExprKind::Global(self.own_name(written)),
+                    })),
+                }],
+                pos: *pos,
+                reassigned: HashSet::new(),
+                captured: HashSet::new(),
+                assigned_by_closures: HashSet::new(),
+            })
+            .collect()
     }
 }

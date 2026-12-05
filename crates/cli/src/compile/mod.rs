@@ -9,6 +9,7 @@ mod paths;
 mod runtime;
 mod sources;
 mod translate;
+mod values;
 mod wasm_pack;
 
 pub use build::build;

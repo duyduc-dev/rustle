@@ -1,6 +1,7 @@
 //! Programs whose Wasm must agree with plain JS in Node: the newest ones.
 
-use super::compare_with_js;
+use super::{build, compare_with_js, run};
+use std::process::Command;
 
 #[test]
 #[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
@@ -1462,4 +1463,50 @@ fn top_level_statements_match_js() {
         "tests/run/top_level_statements.ts",
         "tests/run/top_level_statements.cases.json",
     );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn inferred_void_matches_js() {
+    compare_with_js(
+        "tests/run/inferred_void.ts",
+        "tests/run/inferred_void.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn null_start_matches_js() {
+    compare_with_js("tests/run/null_start.ts", "tests/run/null_start.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn null_only_matches_js() {
+    compare_with_js("tests/run/null_only.ts", "tests/run/null_only.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn union_both_matches_js() {
+    compare_with_js("tests/run/union_both.ts", "tests/run/union_both.cases.json");
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn top_destructure_matches_js() {
+    compare_with_js(
+        "tests/run/top_destructure.ts",
+        "tests/run/top_destructure.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn exported_values_match_js() {
+    let (root, name, work_dir) = build("tests/run/exported_values.ts", &[]);
+    run(Command::new("node")
+        .arg(root.join("tests/run/exported_values.mjs"))
+        .arg(root.join("tests/run/exported_values.ts"))
+        .arg(work_dir.join("build").join(&name).join("pkg")));
 }

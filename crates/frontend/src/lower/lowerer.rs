@@ -89,6 +89,12 @@ pub(crate) struct Lowerer {
     pub(crate) substitutes: Vec<(Span, BindingId)>,
     /// Set while lowering the initializers.
     pub(crate) in_initializer: bool,
+    /// `let a = null;` with no type: the type found from what is assigned later,
+    /// by the file and the place of the declarator.
+    pub(crate) null_starts: HashMap<(usize, u32), Type>,
+    /// `export const a = 5;` in the file being built: the written name, its type
+    /// and where it is.
+    pub(crate) value_exports: Vec<(String, Type, Pos)>,
     /// The local copies of top-level constants that the function being lowered
     /// begins with.
     pub(crate) copies: Vec<Stmt>,

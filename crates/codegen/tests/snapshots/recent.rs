@@ -821,3 +821,28 @@ fn array_from_map() {
 fn top_level_statements() {
     check("tests/run/top_level_statements.ts");
 }
+
+#[test]
+fn inferred_void() {
+    check("tests/run/inferred_void.ts");
+}
+
+#[test]
+fn null_start() {
+    check("tests/run/null_start.ts");
+}
+
+#[test]
+fn null_only() {
+    check("tests/run/null_only.ts");
+}
+
+#[test]
+fn union_both() {
+    check("tests/run/union_both.ts");
+}
+
+#[test]
+fn top_destructure() {
+    check("tests/run/top_destructure.ts");
+}

@@ -11,7 +11,7 @@ fn requires_annotations() {
         "t.ts:1:12: error: parameter `n` needs a type annotation",
     );
     expect_error(
-        "function f() {}",
+        "function f() { return 1; }",
         "t.ts:1:1: error: function `f` needs a return type annotation",
     );
     expect_body_error("let x: number;", "variable `x` needs an initial value");
@@ -167,5 +167,26 @@ fn statements_may_stand_at_the_top_level() {
     expect_error(
         "return;",
         "t.ts:1:1: error: A 'return' statement can only be used within a function body.",
+    );
+}
+
+#[test]
+fn a_function_that_returns_no_value_is_void() {
+    // As in TS: no `return value` anywhere in it (not counting inner functions).
+    for source in [
+        "function hello() { console.log(\"hi\"); }\nhello();",
+        "function f() {}",
+        "function f(n: number) { if (n > 1) { return; } }",
+        "function f() { const g = (): number => { return 1; }; g(); }",
+        "class A { run() { console.log(1); } }",
+    ] {
+        if let Err(error) = parse("t.ts", source) {
+            panic!("{source}: {}", error.message);
+        }
+    }
+    // A value is returned, so the type must be written.
+    expect_error(
+        "function f() { if (true) { return 1; } }",
+        "t.ts:1:1: error: function `f` needs a return type annotation",
     );
 }

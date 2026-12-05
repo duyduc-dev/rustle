@@ -8,3 +8,4 @@
 - [Long commands in Herdr](long-commands-in-herdr.md) — run them in the background, in the shells tab
 - [Source target](project-source-target.md) — goal: compile a whole source tree (vanilla JS or TS), not one file
 - [History of requests](history.md) — what the user asked for and chose, in order
+- [No auto commit](feedback-no-auto-commit.md) — do not commit or push until the author asks

@@ -25,6 +25,14 @@ impl Log for i32 {
     }
 }
 
+/// The type of a variable that only ever holds `null`, once it is not `null`:
+/// it never is, but the code has to name the type.
+impl Log for () {
+    fn copy(&self, _: &mut Copier) -> JsValue {
+        JsValue::UNDEFINED
+    }
+}
+
 impl Log for bool {
     fn copy(&self, _: &mut Copier) -> JsValue {
         JsValue::from_bool(*self)

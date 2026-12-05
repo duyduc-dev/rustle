@@ -4,10 +4,11 @@ use std::path::PathBuf;
 
 pub const USAGE: &str = "usage:
   tsrs build <file.ts> [--quick]                       compile to Wasm, in build/<file>/
-  tsrs watch <file.ts> [--release]                     build again after each change
+  tsrs build <file.ts> --watch [--release]             build again after each change
+  tsrs watch <file.ts> [--release]                     the same as build --watch
   tsrs serve <file.ts> [--release] [--port <number>]   also serve the page and reload it
 
-`watch` and `serve` make quick builds, which run slower, unless given --release.";
+`--watch`, `watch` and `serve` make quick builds, which run slower, unless given --release.";
 
 pub const DEFAULT_PORT: u16 = 8080;
 
@@ -35,19 +36,26 @@ pub fn task(args: &[String]) -> Option<Task> {
     let mut file = None;
     let mut quick = false;
     let mut release = false;
+    let mut watching = false;
     let mut port = None;
     let mut rest = rest.iter();
     while let Some(arg) = rest.next() {
         match arg.as_str() {
             "--quick" if command == "build" => quick = true,
-            "--release" if command != "build" => release = true,
+            "--watch" if command == "build" => watching = true,
+            "--release" => release = true,
             "--port" if command == "serve" => port = Some(rest.next()?.parse().ok()?),
             other if other.starts_with('-') || file.is_some() => return None,
             other => file = Some(PathBuf::from(other)),
         }
     }
     let file = file?;
+    // `--release` is for a build that is rebuilt (`--watch`), and it cannot go with `--quick`.
+    if command == "build" && release && (!watching || quick) {
+        return None;
+    }
     match command.as_str() {
+        "build" if watching => Some(Task::Watch { file, release }),
         "build" => Some(Task::Build { file, quick }),
         "watch" => Some(Task::Watch { file, release }),
         "serve" => Some(Task::Serve {
@@ -86,6 +94,18 @@ mod tests {
                 release: true
             })
         );
+        // `build --watch` is `watch`: quick builds, unless `--release`.
+        let watched = |release| {
+            Some(Task::Watch {
+                file: file.clone(),
+                release,
+            })
+        };
+        assert_eq!(parsed("build a.ts --watch"), watched(false));
+        assert_eq!(parsed("build --watch a.ts"), watched(false));
+        assert_eq!(parsed("build a.ts --watch --quick"), watched(false));
+        assert_eq!(parsed("build a.ts --watch --release"), watched(true));
+        assert_eq!(parsed("build a.ts --release --watch"), watched(true));
         assert_eq!(
             parsed("serve a.ts --port 0"),
             Some(Task::Serve {
@@ -100,6 +120,9 @@ mod tests {
             "run a.ts",
             "build a.ts b.ts",
             "build a.ts --release",
+            "build a.ts --watch --quick --release",
+            "watch a.ts --watch",
+            "serve a.ts --watch",
             "watch a.ts --quick",
             "watch a.ts --port 1",
             "serve a.ts --port",

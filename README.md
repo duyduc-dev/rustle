@@ -58,7 +58,7 @@ cargo tsrs serve examples/counter.ts     # open http://127.0.0.1:8080
 
 `serve` builds the file, serves the page, and after each saved change to it, or to
 a file it imports, builds again and reloads the page. A mistake is shown in the terminal, and the page stays as it
-was. `--port 0` picks a free port. `cargo tsrs watch <file>` does the same without
+was. `--port 0` picks a free port. `cargo tsrs build <file> --watch` (or `cargo tsrs watch <file>`) does the same without
 a server.
 
 Both make **quick builds**. `cargo tsrs build --quick` makes one too, and
@@ -404,6 +404,51 @@ parameters, and in the file you build it follows the rules of
   a function checks a flag on each call; it only needs to where a value above it
   calls something and other code of yours uses it.
 
+## Destructuring at the top level
+
+```ts
+const { a: v, b } = { a: 1, b: "x" };
+const [first, second] = [10, 20];
+```
+
+Each name is a variable of the file, given its value when the program loads, and
+functions may use it. Objects, arrays and patterns inside patterns work as inside
+functions. It must be `const`: `let { a } = ...` at the top level is an error (write
+one `let` for each name).
+
+## `let a = null;` with no type
+
+As in TypeScript, a `let` that starts as `null` or `undefined` takes its type from
+what is assigned to it later **in the same scope**:
+
+```ts
+let a = null;      // number | null
+a = 8;
+```
+
+The assignment must say its type by its shape: a number, text or boolean literal,
+arithmetic (`n * 2`), a comparison, or a `+` with a text. When two assignments
+are of different kinds the variable gets their union (`number | string | null`); when the value is a call or a name, write the type
+(`let a: number | null = null;`). An assignment inside another function does not
+count: `tsc` reports a use there too. `null` or `undefined` assigned later joins the type
+(`let a = null; a = 3; a = undefined;` is `number | null | undefined`). A `let a = null;` that is **never assigned** is
+accepted, as in TS: it stays `null`.
+
+## A function that returns nothing
+
+As in TypeScript, a function or method with no `return value` in it is `void`, so
+the type may be left out:
+
+```ts
+function hello() {
+  console.log("hi");
+}
+```
+
+One that returns a value still needs its type (`function f(): number`): tsrs
+does not infer it. Arrow functions follow their own rules (see [Arrow functions
+without types](#arrow-functions-without-types)).
+
 ## Statements at the top level
 
 A file may have statements among its declarations, as a script does:
@@ -421,6 +466,33 @@ after the files it imports, as in Node. A variable cannot be used before the lin
 the `throw`, and loading fails, as it does in JS. A `return` outside a function is refused by the
 parser, and `await` stays off with `async`. A program that uses the page runs these statements
 before any listener is called.
+
+## `export const` values
+
+As in JavaScript, a `const` of the file you build may be exported, and importing it gives
+its value:
+
+```ts
+export const version = 5;
+export const title: string = "tsrs";
+export const debug: boolean = false;
+```
+
+```js
+import init, { version, title } from "./pkg/app.js";
+await init();
+console.log(version, title);   // 5 "tsrs"
+```
+
+The names are **live bindings that the loader fills in when `init()` has finished**, and
+again if the program is restarted after a stop: before that they are `undefined`, so read them
+after `await init()`. Only a number, `i32`, text or boolean `const` can be exported; its type
+is written, or told by the value (`5`, `"x"`, `true`, `-2.5`, `n * 2`). Not yet: `let` (a
+name that changes: export a function that reads it), arrays, objects, and a destructuring. The
+name must not be one the loader uses (`wasm`, `Object`...). Between the files of a program, any
+`export const` works as before. How: each export is a function `__tsrs_value_name` in the Wasm,
+and the build adds `export let name;` to the loader and its types and calls that function after each
+start of the program (`cli/src/compile/values.rs`).
 
 ## Top-level variables
 

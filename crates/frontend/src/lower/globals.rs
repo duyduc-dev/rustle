@@ -2,6 +2,7 @@
 
 use crate::ast::{Annotation, Expr, ExprKind, Stmt, StmtKind};
 use crate::lower::{Binding, GlobalName, Lowered, Lowerer};
+use crate::statements::bound_names;
 use oxc_ast::ast::{self as js, BindingPattern, VariableDeclarationKind};
 
 impl Lowerer {
@@ -16,25 +17,36 @@ impl Lowerer {
             return Err(self.error(node.span, "`declare` is not supported"));
         }
         for declarator in &node.declarations {
-            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-                return Err(self.error(declarator.span, "destructuring is not supported yet"));
-            };
-            let name = id.name.as_str();
-            self.check_name(name, id.span)?;
-            let program_name = self.claim(name);
-            if self.function_names.contains(&program_name) {
-                return Err(self.error(id.span, format!("`{name}` is declared twice")));
+            if !matches!(declarator.id, BindingPattern::BindingIdentifier(_)) && !constant {
+                let message = "destructuring at the top level needs `const`";
+                return Err(self
+                    .error(declarator.span, message)
+                    .with_help("write `const { a, b } = value;`, or one `let` for each name"));
             }
-            let global = GlobalName {
-                constant,
-                ready: false,
-            };
-            if self.globals.insert(program_name.clone(), global).is_some() {
-                return Err(self.error(id.span, format!("`{name}` is declared twice")));
+            for id in bound_names(&declarator.id) {
+                self.declare_global(id, constant)?;
             }
-            let values = &mut self.file_mut().values;
-            values.insert(name.to_string(), program_name);
         }
+        Ok(())
+    }
+
+    /// One name at the top of the file.
+    fn declare_global(&mut self, id: &js::BindingIdentifier, constant: bool) -> Lowered<()> {
+        let name = id.name.as_str();
+        self.check_name(name, id.span)?;
+        let program_name = self.claim(name);
+        if self.function_names.contains(&program_name) {
+            return Err(self.error(id.span, format!("`{name}` is declared twice")));
+        }
+        let global = GlobalName {
+            constant,
+            ready: false,
+        };
+        if self.globals.insert(program_name.clone(), global).is_some() {
+            return Err(self.error(id.span, format!("`{name}` is declared twice")));
+        }
+        let values = &mut self.file_mut().values;
+        values.insert(name.to_string(), program_name);
         Ok(())
     }
 

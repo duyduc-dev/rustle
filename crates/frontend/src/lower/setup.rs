@@ -26,6 +26,8 @@ impl Lowerer {
             global_types: HashMap::new(),
             substitutes: Vec::new(),
             in_initializer: false,
+            null_starts: HashMap::new(),
+            value_exports: Vec::new(),
             copies: Vec::new(),
             default_functions: Vec::new(),
             types: HashMap::new(),

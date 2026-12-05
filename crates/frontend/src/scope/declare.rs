@@ -30,6 +30,7 @@ impl Lowerer {
     /// every name up front lets us reject early uses, instead of letting Rust
     /// silently pick up an outer variable with the same name.
     pub(crate) fn predeclare_all(&mut self, statements: &[Statement]) -> Lowered<()> {
+        self.find_null_starts(statements);
         for statement in statements {
             if let Statement::VariableDeclaration(declaration) = statement {
                 self.predeclare(declaration)?;

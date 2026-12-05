@@ -65,9 +65,15 @@ impl Generator {
                 };
                 self.converted_text(present, inner, to)
             }
-            (from, Type::Nullable(to, _)) => {
+            (from, Type::Nullable(to, nothing)) => {
                 let value = self.expression(value);
-                format!("Some({})", self.converted_text(value, from, to))
+                let value = self.converted_text(value, from, to);
+                // A `T | null | undefined` is an `Option` inside an `Option`.
+                if *nothing == Nothing::Both {
+                    format!("Some(Some({value}))")
+                } else {
+                    format!("Some({value})")
+                }
             }
             (from, to) => {
                 // Taking a member out only reads the enum.

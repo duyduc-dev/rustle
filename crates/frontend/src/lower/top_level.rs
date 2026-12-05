@@ -85,6 +85,7 @@ impl Lowerer {
             types: Vec::new(),
             globals: Vec::new(),
         };
+        self.find_null_starts(statements);
         for statement in statements {
             match statement {
                 Statement::FunctionDeclaration(function) => {

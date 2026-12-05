@@ -5,6 +5,7 @@ use crate::ast::{
     Annotation, AssignOp, Expr, ExprKind, Function, Global, Pos, Stmt, StmtKind, Type, TypeKind,
 };
 use crate::lower::{Initial, Initials, Lowered, Lowerer, StaticStep, static_steps};
+use crate::statements::bound_names;
 use oxc_ast::ast::{self as js, BindingPattern, PropertyKey};
 use oxc_span::GetSpan;
 use std::collections::HashMap;
@@ -22,6 +23,8 @@ enum One<'a, 'b> {
     Block(&'b js::Class<'a>, &'b js::StaticBlock<'a>),
     /// A statement written at the top level.
     Run(&'b js::Statement<'a>),
+    /// `const { a, b } = value;`: several variables from one value.
+    Pattern(&'b js::VariableDeclarator<'a>),
 }
 
 /// The variable, its type, its first value and where that is written.
@@ -59,7 +62,14 @@ impl Lowerer {
         self.scopes.push(HashMap::new());
         for &(file, initial) in declarations {
             let each: Vec<One> = match initial {
-                Initial::Variables(node) => node.declarations.iter().map(One::Declared).collect(),
+                Initial::Variables(node) => node
+                    .declarations
+                    .iter()
+                    .map(|declarator| match declarator.id {
+                        BindingPattern::BindingIdentifier(_) => One::Declared(declarator),
+                        _ => One::Pattern(declarator),
+                    })
+                    .collect(),
                 Initial::Run(statement) => vec![One::Run(statement)],
                 Initial::Statics(class) => static_steps(class)
                     .map(|step| match step {
@@ -76,6 +86,15 @@ impl Lowerer {
                         // It runs where it stands, between the variables.
                         let place = (file, statement.span().start);
                         self.statement(statement, &mut body)?;
+                        initials.places.push(place);
+                        if self.initializer_calls {
+                            initials.calling.push(place);
+                        }
+                        continue;
+                    }
+                    One::Pattern(node) => {
+                        let place = (file, node.span.start);
+                        self.global_pattern(node, &mut body, &mut globals)?;
                         initials.places.push(place);
                         if self.initializer_calls {
                             initials.calling.push(place);
@@ -122,6 +141,58 @@ impl Lowerer {
         Ok((globals, Some(initializer), initials))
     }
 
+    /// `const { a, b: c } = value;`: the value is held in a local of the
+    /// initializer, each name takes its part there, and the variable of the
+    /// file is given the same value.
+    fn global_pattern(
+        &mut self,
+        declarator: &js::VariableDeclarator,
+        body: &mut Vec<Stmt>,
+        globals: &mut Vec<Global>,
+    ) -> Lowered<()> {
+        // The names are locals of the initializer, as a pattern needs.
+        for id in bound_names(&declarator.id) {
+            self.declare(id.name.as_str(), true, id.span)?;
+        }
+        let mut statements = Vec::new();
+        self.destructured(declarator, &mut statements)?;
+        let names: Vec<String> = bound_names(&declarator.id)
+            .iter()
+            .map(|id| id.name.to_string())
+            .collect();
+        for statement in statements {
+            let given = match &statement.kind {
+                StmtKind::Part { id, name, .. } if names.contains(name) => {
+                    Some((*id, name.clone(), statement.pos))
+                }
+                _ => None,
+            };
+            body.push(statement);
+            if let Some((id, name, pos)) = given {
+                let program_name = self.own_name(&name);
+                if let Some(global) = self.globals.get_mut(&program_name) {
+                    global.ready = true;
+                }
+                body.push(Stmt {
+                    pos,
+                    kind: StmtKind::AssignGlobal {
+                        name: program_name.clone(),
+                        op: AssignOp::Set,
+                        value: Expr {
+                            pos,
+                            kind: ExprKind::Variable { id, name },
+                        },
+                    },
+                });
+                globals.push(Global {
+                    name: program_name,
+                    ty: Annotation::FromValue { constant: true },
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// `name: T = value` of a `const` or `let`.
     fn declared_value(&mut self, declarator: &js::VariableDeclarator) -> Lowered<Given> {
         let BindingPattern::BindingIdentifier(id) = &declarator.id else {
@@ -139,9 +210,16 @@ impl Lowerer {
                 let ty = self.value_type(&annotation.type_annotation)?;
                 self.written_type(&name, ty)
             }
-            None => Annotation::FromValue {
-                constant: self.globals[&name].constant,
-            },
+            None => self
+                .null_start(declarator)
+                .inspect(|found| {
+                    if let Annotation::Written(ty) = found {
+                        self.global_types.insert(name.clone(), ty.clone());
+                    }
+                })
+                .unwrap_or(Annotation::FromValue {
+                    constant: self.globals[&name].constant,
+                }),
         };
         let Some(init) = &declarator.init else {
             let message = format!("variable `{written}` needs an initial value");

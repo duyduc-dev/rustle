@@ -11,6 +11,7 @@ use crate::lower::Head;
 use crate::lower::Lowered;
 use crate::lower::Lowerer;
 use crate::lower::defaults::literal_default_type;
+use crate::lower::returns_value;
 use oxc_ast::ast::{self as js, BindingPattern};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
@@ -76,6 +77,8 @@ impl Lowerer {
             None if kind == FunctionKind::Setter => Type::Void,
             _ if kind == FunctionKind::Constructor => Type::Void,
             Some(annotation) => self.declared_return_type(&annotation.type_annotation)?,
+            // As in TS: a body with no `return value` gives `void`.
+            None if node.body.as_ref().is_some_and(|body| !returns_value(body)) => Type::Void,
             None => {
                 return Err(self.error(
                     node.span,

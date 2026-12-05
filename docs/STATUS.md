@@ -123,6 +123,10 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M229 `export const a = 5` exported to JavaScript as a live binding filled in after `init()` | done (not committed yet) |
+| M228 destructuring at the top level (`const { a: v } = ...`, `const [x, y] = ...`) | done (not committed yet) |
+| M227 `let a = null;` takes its type from a later assignment in the same scope | done (not committed yet) |
+| M226 a function with no `return value` is `void`; its return type may be left out | done (not committed yet) |
 | M225 statements at the top level, run in order when the program loads | done |
 | M224 `Array.from(items, fn)` | done |
 | M223 `Level[1]`: a written-out number that a member has names it (a `string`) | done |

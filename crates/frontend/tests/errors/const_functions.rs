@@ -18,11 +18,14 @@ const d: number = b(2);";
 
 #[test]
 fn exported_const_functions_have_rules() {
-    let only = "only functions can be exported to JavaScript for now";
+    let own = "an exported function needs an `export const` of its own";
     for (source, message) in [
-        ("export let a = (): void => {};", only),
-        ("export const a: () => void = (): void => {};", only),
-        ("export const a = (): void => {}, b = 1;", only),
+        (
+            "export let a = (): void => {};",
+            "only `const` values can be exported to JavaScript for now",
+        ),
+        ("export const a: () => void = (): void => {};", own),
+        ("export const a = (): void => {}, b = 1;", own),
         (
             "export const a = (n: number) => n;",
             "this arrow function needs a return type annotation",
@@ -60,7 +63,7 @@ fn exported_const_functions_have_rules() {
             "const x: () => number = a; export const a = (): number => 1;",
             "`a` is used before its declaration",
         ),
-        ("export const a = (): number => 1, b: number = 2;", only),
+        ("export const a = (): number => 1, b: number = 2;", own),
     ] {
         match parse("t.ts", source) {
             Ok(_) => panic!("expected an error for: {source}"),
