@@ -21,6 +21,16 @@ pub(crate) fn methods(property: ElementProperty) -> (&'static str, &'static str)
         ElementProperty::PreviousSibling => ("previous_element_sibling", ""),
         ElementProperty::ChildCount => ("child_element_count", ""),
         ElementProperty::Children => ("children", ""),
+        ElementProperty::OffsetWidth => ("offset_width", ""),
+        ElementProperty::OffsetHeight => ("offset_height", ""),
+        ElementProperty::OffsetTop => ("offset_top", ""),
+        ElementProperty::OffsetLeft => ("offset_left", ""),
+        ElementProperty::ClientWidth => ("client_width", ""),
+        ElementProperty::ClientHeight => ("client_height", ""),
+        ElementProperty::ScrollWidth => ("scroll_width", ""),
+        ElementProperty::ScrollHeight => ("scroll_height", ""),
+        ElementProperty::ScrollTop => ("scroll_top", ""),
+        ElementProperty::ScrollLeft => ("scroll_left", ""),
     }
 }
 

@@ -333,3 +333,5 @@ one is fixed.
 **Update** (2026-12-05): M215 (`insertAdjacentHTML`) done. Still missing from the DOM probe: `dataset`, `getBoundingClientRect`, `localStorage`.
 
 **Update** (2026-12-05): the author said "ok"; M216 (`localStorage`, `sessionStorage`) done. Still missing from the DOM probe: `dataset`, `getBoundingClientRect`/`offsetHeight`.
+
+**Update** (2026-12-05): the author said "ok"; M217 (layout reads: `offsetWidth`, `clientHeight`, `scrollTop` and the like, read only) done. Still missing from the DOM probe: `getBoundingClientRect` (needs a rectangle type like `KeyboardEvent`: `Type::KeyboardEvent` is the model), assigning `scrollTop`, `scrollIntoView`, `dataset`.

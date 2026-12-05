@@ -320,3 +320,18 @@ fn storage_takes_and_gives_text() {
     .collect();
     assert_eq!(found.len(), 2, "{found:?}");
 }
+
+#[test]
+fn measures_are_numbers_to_read() {
+    expect_accepted(
+        "function f(a: HTMLElement): number {\n\
+           const w: number = a.offsetWidth + a.clientHeight + a.scrollTop;\n\
+           return w + a.offsetTop + a.offsetLeft + a.offsetHeight + a.clientWidth + a.scrollWidth + a.scrollHeight + a.scrollLeft;\n\
+         }",
+    );
+    let found: Vec<String> = errors("function f(a: HTMLElement): void { a.offsetWidth = 5; }")
+        .into_iter()
+        .map(|e| e.message)
+        .collect();
+    assert_eq!(found, ["`offsetWidth` cannot be assigned"]);
+}

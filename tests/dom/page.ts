@@ -361,6 +361,32 @@ function storing(log: Log): void {
   log.line(`${sessionStorage.getItem("s")} ${localStorage.getItem("name")}`);
 }
 
+function measuring(box: HTMLElement, log: Log): void {
+  const block: HTMLElement = make("div", "", box);
+  block.className = "measured";
+  block.style.setProperty("width", "120px");
+  block.style.setProperty("height", "30px");
+  block.style.setProperty("padding", "5px");
+  block.style.setProperty("overflow", "auto");
+  log.line(`${block.offsetWidth} ${block.offsetHeight} ${block.clientWidth} ${block.clientHeight}`);
+  const inner: HTMLElement = make("div", "", block);
+  inner.style.setProperty("height", "100px");
+  log.line(`${block.scrollHeight} ${block.scrollWidth} ${block.scrollTop} ${block.scrollLeft}`);
+  log.line(`${inner.offsetTop} ${inner.offsetLeft} ${block.clientHeight < block.scrollHeight}`);
+  // Text that is waiting to be written counts.
+  const line: HTMLElement = make("p", "", box);
+  line.style.setProperty("margin", "0");
+  line.style.setProperty("font-size", "10px");
+  line.style.setProperty("line-height", "10px");
+  const empty: number = line.offsetHeight;
+  line.textContent = "one";
+  const full: number = line.offsetHeight;
+  log.line(`${empty} ${full}`);
+  // Not in the page: nothing to measure.
+  const loose: HTMLElement = document.createElement("div");
+  log.line(`${loose.offsetWidth} ${loose.clientHeight}`);
+}
+
 function navigation(box: HTMLElement, log: Log): void {
   const list: HTMLElement = make("ul", "", box);
   log.line(`${list.childElementCount} ${list.children.length} ${list.firstElementChild === null}`);
@@ -815,6 +841,7 @@ export function main(): void {
   navigation(app, log);
   insertion(app, log);
   storing(log);
+  measuring(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

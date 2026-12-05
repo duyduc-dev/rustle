@@ -15,6 +15,7 @@ mod element;
 mod events;
 mod focus;
 mod inputs;
+mod layout;
 mod markup;
 mod pending;
 mod query;

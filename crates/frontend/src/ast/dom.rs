@@ -136,6 +136,17 @@ pub enum ElementProperty {
     ChildCount,
     /// `children`, as an array of the elements at the time. Read only.
     Children,
+    /// Sizes and places that the page lays out, as numbers. Read only.
+    OffsetWidth,
+    OffsetHeight,
+    OffsetTop,
+    OffsetLeft,
+    ClientWidth,
+    ClientHeight,
+    ScrollWidth,
+    ScrollHeight,
+    ScrollTop,
+    ScrollLeft,
 }
 
 impl ElementProperty {
@@ -150,6 +161,16 @@ impl ElementProperty {
                 | ElementProperty::PreviousSibling
                 | ElementProperty::ChildCount
                 | ElementProperty::Children
+                | ElementProperty::OffsetWidth
+                | ElementProperty::OffsetHeight
+                | ElementProperty::OffsetTop
+                | ElementProperty::OffsetLeft
+                | ElementProperty::ClientWidth
+                | ElementProperty::ClientHeight
+                | ElementProperty::ScrollWidth
+                | ElementProperty::ScrollHeight
+                | ElementProperty::ScrollTop
+                | ElementProperty::ScrollLeft
         )
     }
 }
