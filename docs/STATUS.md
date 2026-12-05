@@ -123,6 +123,8 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M231 export lists `export { a, b as c }`; `export const x: User` now gives the right error | done (not committed yet) |
+| M230 default imports (`export default`, `import x from`) and namespace imports (`import * as m`) | done (not committed yet) |
 | M229 `export const a = 5` exported to JavaScript as a live binding filled in after `init()` | done (not committed yet) |
 | M228 destructuring at the top level (`const { a: v } = ...`, `const [x, y] = ...`) | done (not committed yet) |
 | M227 `let a = null;` takes its type from a later assignment in the same scope | done (not committed yet) |

@@ -9,9 +9,11 @@
 //! none has to be written.
 
 mod const_functions;
+mod default_export;
 pub(crate) mod defaults;
 mod early_calls;
 mod enums;
+mod export_lists;
 mod exports;
 mod function_body;
 mod functions;

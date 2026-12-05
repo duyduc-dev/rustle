@@ -101,11 +101,7 @@ fn imports_have_rules() {
         ),
         (
             "import f from \"./lib\";",
-            "main.ts:1:8: error: default imports are not supported",
-        ),
-        (
-            "import * as lib from \"./lib\";",
-            "main.ts:1:8: error: `import * as` is not supported",
+            "main.ts:1:8: error: \"./lib\" has no default export",
         ),
         (
             "import \"./lib\";",
@@ -204,11 +200,11 @@ fn what_cannot_be_exported_yet() {
     for (source, message) in [
         (
             "export default function f(): void {}",
-            "default exports are not supported",
+            "a default export cannot be called from JavaScript yet",
         ),
         (
-            "function f(): void {}\nexport { f };",
-            "export lists and re-exports are not supported",
+            "export default 5;",
+            "a default export must be a function, a class or a name",
         ),
         (
             "export * from \"./lib\";",
@@ -322,5 +318,162 @@ fn an_enum_import_has_rules() {
             .err()
             .unwrap_or_else(|| panic!("no error for {main}"));
         assert_eq!(error, message, "{main}");
+    }
+}
+
+#[test]
+fn a_default_export_is_imported_by_any_name() {
+    let lib = "export default function twice(n: number): number { return n * 2; }";
+    let main = "import double from \"./lib\";\nexport function run(): number { return double(2); }";
+    read(&[("main.ts", main), ("lib.ts", lib)]).unwrap();
+    // A class, as a value and as a type; a name given after the declaration.
+    let lib = "export default class Box { n: number = 1; }\nexport function f(): void {}";
+    let main = "import B, { f } from \"./lib\";\nexport function run(): number { f(); const b: B = new B(); return b.n; }";
+    read(&[("main.ts", main), ("lib.ts", lib)]).unwrap();
+    let lib = "const limit: number = 3;\nexport default limit;";
+    let main = "import max from \"./lib\";\nexport function run(): number { return max; }";
+    read(&[("main.ts", main), ("lib.ts", lib)]).unwrap();
+}
+
+#[test]
+fn a_default_export_has_rules() {
+    let main = "import d from \"./lib\";";
+    for (lib, message) in [
+        (
+            "export function f(): void {}",
+            "main.ts:1:8: error: \"./lib\" has no default export",
+        ),
+        (
+            "export default function (): void {}",
+            "lib.ts:1:16: error: a default export needs a name",
+        ),
+        (
+            "export default function f(): void {}\nexport default class C {}",
+            "lib.ts:2:1: error: a file has one default export",
+        ),
+    ] {
+        let error = read(&[("main.ts", main), ("lib.ts", lib)]).unwrap_err();
+        assert_eq!(error, message, "{lib}");
+    }
+    // A name of its own, as with a named import.
+    let lib = "export default function f(): void {}";
+    let main = "function d(): void {}\nimport d from \"./lib\";";
+    assert!(read(&[("main.ts", main), ("lib.ts", lib)]).is_err());
+}
+
+#[test]
+fn a_namespace_import_names_what_a_file_exports() {
+    let lib = "export function f(): number { return 1; }
+export class C { n: number = 1; }
+export interface P { x: number }
+export const limit: number = 3;";
+    let main = "import * as lib from \"./lib\";
+export function run(p: lib.P): number {
+  const c: lib.C = new lib.C();
+  return lib.f() + lib.limit + c.n + p.x;
+}";
+    let parsed = read(&[("main.ts", main), ("lib.ts", lib)]).unwrap();
+    assert_eq!(parsed.sources.len(), 2);
+    // Nothing used from it: the file still runs.
+    let main = "import * as lib from \"./lib\";\nexport function run(): void {}";
+    read(&[("main.ts", main), ("lib.ts", lib)]).unwrap();
+}
+
+#[test]
+fn a_namespace_import_has_rules() {
+    let head = "import * as lib from \"./lib\";\n";
+    for (body, message) in [
+        (
+            "export function run(): void { lib.g(); }",
+            "main.ts:2:35: error: \"./lib\" declares no `g`",
+        ),
+        (
+            "export function run(): void { lib.hidden(); }",
+            "main.ts:2:35: error: `hidden` is not exported by \"./lib\"",
+        ),
+        (
+            "const x = lib;",
+            "main.ts:2:11: error: `lib` can only be used as `lib.name`",
+        ),
+        (
+            "const x = lib[\"f\"];",
+            "main.ts:2:11: error: `lib` can only be used as `lib.name`",
+        ),
+        (
+            "function run(lib: number): void {}",
+            "main.ts:2:14: error: `lib` is already the name of a namespace import",
+        ),
+        (
+            "export function run(p: lib.f): void {}",
+            "main.ts:2:28: error: `f` is not a type",
+        ),
+    ] {
+        let main = format!("{head}{body}");
+        let lib = "export function f(): void {}\nfunction hidden(): void {}";
+        let error = read(&[("main.ts", &main), ("lib.ts", lib)]).unwrap_err();
+        assert_eq!(error, message, "{body}");
+    }
+}
+
+#[test]
+fn an_export_list_exports_what_it_names() {
+    let lib = "function f(): void {}
+class C { n: number = 1; }
+const limit: number = 1;
+interface P { x: number }
+function inner(): void {}
+export { f, C, limit, P, inner as outer };";
+    let main = "import { f, C, limit, outer } from \"./lib\";
+import type { P } from \"./lib\";
+export function run(p: P): number { f(); outer(); const c: C = new C(); return limit + c.n + p.x; }";
+    read(&[("main.ts", main), ("lib.ts", lib)]).unwrap();
+    // In the file being built, a function in the list is exported to JavaScript.
+    let main = "function f(): void {}\nfunction g(): void {}\nexport { f };";
+    let parsed = read(&[("main.ts", main)]).unwrap();
+    let exported: Vec<&str> = parsed
+        .program
+        .functions
+        .iter()
+        .filter(|function| function.exported)
+        .map(|function| function.name.as_str())
+        .collect();
+    assert_eq!(exported, ["f"]);
+}
+
+#[test]
+fn an_export_list_has_rules() {
+    let lib = "export function a(): void {}";
+    for (source, message) in [
+        (
+            "export { missing };",
+            "main.ts:1:10: error: `missing` is not declared in this file",
+        ),
+        (
+            "import { a } from \"./lib\";\nexport { a };",
+            "main.ts:2:10: error: `a` is imported, and re-exports are not supported",
+        ),
+        (
+            "function f(): void {}\nexport { f as default };",
+            "main.ts:2:10: error: `export { ... as default }` is not supported",
+        ),
+        (
+            "function f(): void {}\nexport { f as g };",
+            "main.ts:2:10: error: an export to JavaScript cannot be renamed yet",
+        ),
+        (
+            "function f(): void {}\nexport { f, f };",
+            "main.ts:2:13: error: `f` is exported twice",
+        ),
+        (
+            "function f(): void {}\nexport function g(): void {}\nexport { g };",
+            "main.ts:3:10: error: `g` is exported twice",
+        ),
+        (
+            "export { a } from \"./lib\";",
+            "main.ts:1:1: error: export lists and re-exports are not supported",
+        ),
+    ] {
+        let error = read(&[("main.ts", source), ("lib.ts", lib)]).unwrap_err();
+        assert_eq!(error, message, "{source}");
     }
 }

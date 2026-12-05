@@ -5,6 +5,7 @@ mod diagnostic;
 mod expressions;
 mod lower;
 mod modules;
+mod namespaces;
 mod parse;
 mod private_names;
 mod scope;

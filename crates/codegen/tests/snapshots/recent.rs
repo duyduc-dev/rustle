@@ -846,3 +846,18 @@ fn union_both() {
 fn top_destructure() {
     check("tests/run/top_destructure.ts");
 }
+
+#[test]
+fn default_imports() {
+    check("tests/run/default_import.ts");
+}
+
+#[test]
+fn namespace_imports() {
+    check("tests/run/namespace_import.ts");
+}
+
+#[test]
+fn export_lists() {
+    check("tests/run/export_list.ts");
+}

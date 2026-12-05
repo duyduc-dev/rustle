@@ -1510,3 +1510,30 @@ fn exported_values_match_js() {
         .arg(root.join("tests/run/exported_values.ts"))
         .arg(work_dir.join("build").join(&name).join("pkg")));
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn default_imports_match_js() {
+    compare_with_js(
+        "tests/run/default_import.ts",
+        "tests/run/default_import.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn namespace_imports_match_js() {
+    compare_with_js(
+        "tests/run/namespace_import.ts",
+        "tests/run/namespace_import.cases.json",
+    );
+}
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn export_lists_match_js() {
+    compare_with_js(
+        "tests/run/export_list.ts",
+        "tests/run/export_list.cases.json",
+    );
+}

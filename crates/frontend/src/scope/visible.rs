@@ -26,6 +26,8 @@ pub(crate) struct FileScope {
     /// What other files can import, as values and as types.
     pub(crate) exported_values: HashSet<String>,
     pub(crate) exported_types: HashSet<String>,
+    /// The name written for `export default`, if the file has one.
+    pub(crate) default_export: Option<String>,
     /// Classes imported with `import type`.
     pub(crate) type_only: HashSet<String>,
 }
@@ -41,6 +43,7 @@ impl FileScope {
             inline: HashMap::new(),
             exported_values: HashSet::new(),
             exported_types: HashSet::new(),
+            default_export: None,
             type_only: HashSet::new(),
         }
     }

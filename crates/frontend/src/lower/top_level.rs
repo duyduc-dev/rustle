@@ -86,7 +86,12 @@ impl Lowerer {
             globals: Vec::new(),
         };
         self.find_null_starts(statements);
+        let listed = self.export_lists(statements)?;
         for statement in statements {
+            if let Some(declaration) = self.listed_declaration(statement, &listed)? {
+                self.exported(declaration, &mut found)?;
+                continue;
+            }
             match statement {
                 Statement::FunctionDeclaration(function) => {
                     self.declare_function(function, false, &mut found)?;
@@ -117,16 +122,15 @@ impl Lowerer {
                 Statement::TSEnumDeclaration(node) => self.declare_enum(node)?,
                 Statement::ClassDeclaration(node) => found.class(node),
                 Statement::ExportDeclaration(export) => {
+                    self.check_not_listed(&export.declaration, &listed)?;
                     self.exported(&export.declaration, &mut found)?;
                 }
                 Statement::ExportDefaultDeclaration(node) => {
-                    return Err(self
-                        .error(node.span, "default exports are not supported")
-                        .with_help("export by name: `export function name(...)`"));
+                    self.default_export(node, &mut found)?;
                 }
-                Statement::ExportNamedDeclaration(_)
-                | Statement::ExportFromDeclaration(_)
-                | Statement::ExportAllDeclaration(_) => {
+                // Read before the declarations.
+                Statement::ExportNamedDeclaration(_) => {}
+                Statement::ExportFromDeclaration(_) | Statement::ExportAllDeclaration(_) => {
                     return Err(self
                         .error(
                             statement.span(),
@@ -144,6 +148,7 @@ impl Lowerer {
                 }
             }
         }
+        self.finish_export_lists(statements, &listed)?;
         // After the functions, so that a clash is reported at the variable.
         for initial in &found.globals {
             if let Initial::Variables(declaration) = initial {

@@ -78,6 +78,9 @@ pub(crate) fn parse_script<'a>(
     }
     let mut program = parsed.program;
     crate::private_names::rewrite(allocator, &mut program);
+    if let Err(mistake) = crate::namespaces::rewrite(allocator, &mut program) {
+        return Err(positions.diagnostic(mistake.offset as usize, mistake.message));
+    }
     Ok((positions, program))
 }
 

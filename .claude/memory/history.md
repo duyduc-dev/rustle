@@ -218,3 +218,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "please don't auto commit at currently until I ask": see [[feedback-no-auto-commit]].
 - 2026-12-05: asked what is still missing; then "note it": the run is paused, nothing from M225 on is committed except M225 itself.
 
+- 2026-12-05: committed M226 to M229 on request ("commit push"); asked what next, said "ok" to the plan: default and namespace imports (M230), then `tsrs check`.

@@ -228,6 +228,9 @@ code does not need them: tsrs has already worked out what each name means.
 | `export` in the file you build | JavaScript can call the function (see [exports](#exports-that-may-be-empty)) |
 | `export` in any other file | only your files see it, so it may take arrays, objects and functions; classes and variables can be exported too |
 | `import { a, b as c }` | the same |
+| `export { a, b as c }` | the same, as if `export` were written before each declaration (all names of one `const a = 1, b = 2` together). In the file being built, functions and `const` numbers, text and booleans reach JavaScript (no renaming yet); a value of another type (an object, an array) stays inside the program and JavaScript does not see it. Plain JS would export it |
+| `export default function f() {}`, `class C`, or `export default name;` in another file | `import any from "./file"` takes it under any name; the file being built cannot export a default to JavaScript yet |
+| `import * as lib from "./file"` | `lib.f()`, `new lib.C()`, `lib.value` and the types `lib.T` work; `lib` alone (`const x = lib`, `lib["f"]`) is an error |
 | `"./math.ts"` or `"./math"` | both work. Node runs only the first |
 | `import { SomeInterface }` | an error: write `import type`, as Node needs |
 | `import type { X }` | the other file does not run for it |
@@ -265,9 +268,11 @@ fn __m2_helper(n: f64) -> Str {
 
 ### Not supported yet
 
-- Default imports, `import * as`, `import "./file"`, export lists
-  (`export { a }`), `export ... from`, `export default`, `import()` and packages
-  from `node_modules`.
+- `import "./file"`, `export ... from` and `export * from` (a name must be
+  declared in the file that exports it),
+  `export default` of a value that is not a name, `import()` and packages from
+  `node_modules`. A name that hides a namespace (`function f(lib: number)` with
+  `import * as lib`) is an error.
 - **A circle of imports**, which JavaScript allows. It is an error unless some
   link of it is `import type`.
 

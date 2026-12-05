@@ -124,6 +124,13 @@ impl Lowerer {
                 return Err(self.error(id.span, message));
             }
             let ty = match (&declarator.type_annotation, &declarator.init) {
+                // The program's own types are not known yet, and none of them
+                // can cross to JavaScript: the value stays in the program.
+                (Some(annotation), _) if is_own_type(&annotation.type_annotation) => continue,
+                (
+                    None,
+                    Some(js::Expression::ObjectExpression(_) | js::Expression::ArrayExpression(_)),
+                ) => continue,
                 (Some(annotation), _) => self.value_type(&annotation.type_annotation)?,
                 (None, Some(init)) => plain_type(init).ok_or_else(|| {
                     self.error(id.span, "cannot tell the type of this exported value")
@@ -135,10 +142,7 @@ impl Lowerer {
                 ty,
                 Type::Number | Type::I32 | Type::String | Type::Boolean | Type::Text(_)
             ) {
-                let message = "only a number, a text or a boolean can be exported as a value";
-                return Err(self
-                    .error(id.span, message)
-                    .with_help("export a function that returns it"));
+                continue;
             }
             let pos = self.position(id.span);
             self.value_exports.push((id.name.to_string(), ty, pos));
@@ -171,4 +175,11 @@ impl Lowerer {
             })
             .collect()
     }
+}
+
+/// Is this a name that the program declares, as `User` in `const u: User`?
+fn is_own_type(annotation: &js::TSType) -> bool {
+    matches!(annotation, js::TSType::TSTypeReference(reference)
+        if !matches!(&reference.type_name, js::TSTypeName::IdentifierReference(id)
+            if matches!(id.name.as_str(), "i32" | "string" | "number" | "boolean")))
 }

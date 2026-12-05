@@ -45,10 +45,6 @@ fn top_level_variables_have_rules() {
             "only `const` values can be exported to JavaScript for now",
         ),
         (
-            "export const x: number[] = [1];",
-            "only a number, a text or a boolean can be exported as a value",
-        ),
-        (
             "export const wasm: number = 1;",
             "`wasm` is a reserved name and cannot be exported",
         ),
@@ -489,4 +485,33 @@ fn an_interface_may_extend_a_generic_one() {
             panic!("{source}: {}", error.message);
         }
     }
+}
+
+#[test]
+fn a_value_that_cannot_cross_stays_in_the_program() {
+    let getters = |source: &str| -> Vec<String> {
+        let parsed = tsrs_frontend::parse("t.ts", source).unwrap();
+        let mut names: Vec<String> = parsed
+            .functions
+            .iter()
+            .filter(|function| function.name.starts_with("__tsrs_value_"))
+            .map(|function| function.name.clone())
+            .collect();
+        names.sort();
+        names
+    };
+    for source in [
+        "interface U { a: number }\nexport const x: U = { a: 1 };",
+        "type U = { a: number };\nconst x: U = { a: 1 };\nexport { x };",
+        "export const x: number[] = [1];",
+        "export const x = { a: 1 };",
+        "export const x = [1, 2];",
+    ] {
+        assert_eq!(getters(source), Vec::<String>::new(), "{source}");
+    }
+    // The others still cross.
+    assert_eq!(
+        getters("export const a: number = 1;\nexport const b: number[] = [1];"),
+        ["__tsrs_value_a"]
+    );
 }
