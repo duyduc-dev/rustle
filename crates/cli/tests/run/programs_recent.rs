@@ -1454,3 +1454,12 @@ fn array_from_map_matches_js() {
         "tests/run/array_from_map.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn top_level_statements_match_js() {
+    compare_with_js(
+        "tests/run/top_level_statements.ts",
+        "tests/run/top_level_statements.cases.json",
+    );
+}

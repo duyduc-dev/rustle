@@ -213,3 +213,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a seventeenth probe of realistic programs; M224 (`Array.from(items, fn)`).
 - 2026-12-05: after M224, said "note it": the autonomous run is paused until they say continue.
 - 2026-12-05: while paused, asked to note the target: compile a whole source tree (vanilla JS or TS), not one file ([[project-source-target]]).
+- 2026-12-05: while paused, asked for the basic `const x = 5; console.log(x);` to work: M225 (statements at the top level).

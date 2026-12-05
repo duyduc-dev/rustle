@@ -816,3 +816,8 @@ fn enum_literal_name() {
 fn array_from_map() {
     check("tests/run/array_from_map.ts");
 }
+
+#[test]
+fn top_level_statements() {
+    check("tests/run/top_level_statements.ts");
+}

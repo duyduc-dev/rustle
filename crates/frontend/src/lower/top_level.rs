@@ -23,6 +23,29 @@ pub(crate) enum Initial<'a, 'b> {
     Variables(&'b js::VariableDeclaration<'a>),
     /// The `static` fields of a class.
     Statics(&'b js::Class<'a>),
+    /// A statement written among the declarations: `console.log(x);`, an `if`,
+    /// a loop. It runs in its place when the program loads.
+    Run(&'b Statement<'a>),
+}
+
+/// Can this statement stand at the top level, where it runs when the program loads?
+fn runs_at_load(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::ExpressionStatement(_)
+            | Statement::IfStatement(_)
+            | Statement::ForStatement(_)
+            | Statement::ForInStatement(_)
+            | Statement::ForOfStatement(_)
+            | Statement::WhileStatement(_)
+            | Statement::DoWhileStatement(_)
+            | Statement::SwitchStatement(_)
+            | Statement::TryStatement(_)
+            | Statement::ThrowStatement(_)
+            | Statement::BlockStatement(_)
+            | Statement::LabeledStatement(_)
+            | Statement::EmptyStatement(_)
+    )
 }
 
 /// A function at the top level.
@@ -110,11 +133,12 @@ impl Lowerer {
                         )
                         .with_help("write `export` before the declaration itself"));
                 }
+                other if runs_at_load(other) => found.globals.push(Initial::Run(other)),
                 other => {
                     return Err(self.error(
                         other.span(),
-                        "only imports, functions, interfaces, classes and variables are allowed \
-                         at the top level",
+                        "only imports, declarations and plain statements (calls, `if`, loops, \
+                         `try`) are allowed at the top level",
                     ));
                 }
             }

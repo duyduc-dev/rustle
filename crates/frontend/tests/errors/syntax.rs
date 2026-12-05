@@ -2,6 +2,7 @@
 
 use super::expect_body_error;
 use super::expect_error;
+use tsrs_frontend::parse;
 
 #[test]
 fn requires_annotations() {
@@ -136,8 +137,8 @@ fn rejects_unsupported_syntax() {
         "a generic function inside a function is not supported yet",
     );
     expect_error(
-        "if (true) {}",
-        "t.ts:1:1: error: only imports, functions, interfaces, classes and variables are allowed at the top level",
+        "debugger;",
+        "t.ts:1:1: error: only imports, declarations and plain statements (calls, `if`, loops, `try`) are allowed at the top level",
     );
     expect_error(
         "async function f(): void {}",
@@ -148,4 +149,23 @@ fn rejects_unsupported_syntax() {
 #[test]
 fn rejects_unsupported_string_syntax() {
     expect_body_error("n = tag`x`;", "tagged templates are not supported");
+}
+
+#[test]
+fn statements_may_stand_at_the_top_level() {
+    for source in [
+        "const x = 5;\nconsole.log(x);",
+        "let n = 0;\nfor (let i = 0; i < 3; i++) { n += i; }\nif (n > 1) { n = 0; } else { n = 1; }",
+        "const names: string[] = [];\nnames.push(\"a\");\ntry { throw new Error(\"x\"); } catch (e) { names.push(\"b\"); }",
+        "function f(): void {}\nf();\nwhile (false) {}\nlabel: for (;;) { break label; }",
+    ] {
+        if let Err(error) = parse("t.ts", source) {
+            panic!("{source}: {}", error.message);
+        }
+    }
+    // oxc refuses a `return` outside a function itself.
+    expect_error(
+        "return;",
+        "t.ts:1:1: error: A 'return' statement can only be used within a function body.",
+    );
 }

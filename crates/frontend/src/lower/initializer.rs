@@ -20,6 +20,8 @@ enum One<'a, 'b> {
     Static(&'b js::Class<'a>, &'b js::PropertyDefinition<'a>),
     /// A `static { ... }` block, with its class.
     Block(&'b js::Class<'a>, &'b js::StaticBlock<'a>),
+    /// A statement written at the top level.
+    Run(&'b js::Statement<'a>),
 }
 
 /// The variable, its type, its first value and where that is written.
@@ -49,6 +51,7 @@ impl Lowerer {
         let pos = self.position(match first {
             Initial::Variables(node) => node.span,
             Initial::Statics(class) => class.span,
+            Initial::Run(statement) => statement.span(),
         });
         // The initializers are the body of a function of their own.
         self.in_initializer = true;
@@ -57,6 +60,7 @@ impl Lowerer {
         for &(file, initial) in declarations {
             let each: Vec<One> = match initial {
                 Initial::Variables(node) => node.declarations.iter().map(One::Declared).collect(),
+                Initial::Run(statement) => vec![One::Run(statement)],
                 Initial::Statics(class) => static_steps(class)
                     .map(|step| match step {
                         StaticStep::Field(field) => One::Static(class, field),
@@ -68,6 +72,16 @@ impl Lowerer {
                 self.current = file;
                 self.initializer_calls = false;
                 let given = match one {
+                    One::Run(statement) => {
+                        // It runs where it stands, between the variables.
+                        let place = (file, statement.span().start);
+                        self.statement(statement, &mut body)?;
+                        initials.places.push(place);
+                        if self.initializer_calls {
+                            initials.calling.push(place);
+                        }
+                        continue;
+                    }
                     One::Declared(node) => self.declared_value(node)?,
                     One::Static(class, field) => self.static_first_value(class, field)?,
                     One::Block(class, block) => {

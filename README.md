@@ -147,8 +147,9 @@ fn sumTo(n: f64) -> f64 {
 
 - Top level: [`import`](#programs-of-more-than-one-file), functions (optionally
   `export`ed, also written [`export const`](#export-const-functions)),
-  interfaces, `type` aliases, classes, and
-  [`const` and `let`](#top-level-variables).
+  interfaces, `type` aliases, classes,
+  [`const` and `let`](#top-level-variables), and [statements](#statements-at-the-top-level)
+  that run when the program loads.
 - Types: `number`, `i32`, `boolean`, `string`, arrays (`T[]` or `Array<T>`,
   also [`readonly`](#readonly-arrays)),
   interfaces, classes, function types (`(x: number) => string`), `T | null`,
@@ -402,6 +403,24 @@ parameters, and in the file you build it follows the rules of
   **stops** the program, where JS throws a `ReferenceError`. To notice this, such
   a function checks a flag on each call; it only needs to where a value above it
   calls something and other code of yours uses it.
+
+## Statements at the top level
+
+A file may have statements among its declarations, as a script does:
+
+```ts
+const x = 5;
+console.log(x);          // prints 5 when the program loads
+```
+
+Calls, assignments, `if`, `for`, `for...of`, `for...in`, `while`, `do...while`, `switch`, `try`, `throw`, labels and blocks
+run **in the order written, when the program loads**, together with the initial values of the
+variables (they are lowered into the one function that gives those their first values). A file runs
+after the files it imports, as in Node. A variable cannot be used before the line that declares it
+(an error, where JS has a `ReferenceError`). An uncaught `throw` stops the program with the line of
+the `throw`, and loading fails, as it does in JS. A `return` outside a function is refused by the
+parser, and `await` stays off with `async`. A program that uses the page runs these statements
+before any listener is called.
 
 ## Top-level variables
 
@@ -3571,8 +3590,8 @@ once `rustc` ships a fixed LLVM.
 
 ## Known gaps
 
-- Not yet: other integer types, regular expressions, and the remaining
-  array and string methods (`keys` of an array, `codePointAt` and so on). For
+- Not yet: other integer types, `bigint`, typed arrays, and some array and string
+  methods. Regular expressions, `Date`, `JSON`, `keys` of an array and `codePointAt` are done. For
   imports, see [Programs of more than one
   file](#programs-of-more-than-one-file).
 - A `throw` inside an arrow function is not caught by a
