@@ -3,6 +3,7 @@
 use crate::ast::DomOp;
 use crate::ast::Expr;
 use crate::ast::ExprKind;
+use crate::ast::StorageAction;
 use crate::expressions::query_method;
 use crate::lower::DOCUMENT_HELP;
 use crate::lower::Lowered;
@@ -128,6 +129,34 @@ impl Lowerer {
                 self.uses_dom.set(true);
                 Ok(ExprKind::Document {
                     op,
+                    args: self.arguments(&node.arguments)?,
+                })
+            }
+            Expression::StaticMemberExpression(member)
+                if !member.optional && self.storage_area(&member.object).is_some() =>
+            {
+                let session = self.storage_area(&member.object).unwrap_or(false);
+                let action = match member.property.name.as_str() {
+                    "getItem" => StorageAction::Get,
+                    "setItem" => StorageAction::Set,
+                    "removeItem" => StorageAction::Remove,
+                    "clear" => StorageAction::Clear,
+                    other => {
+                        let name = if session {
+                            "sessionStorage"
+                        } else {
+                            "localStorage"
+                        };
+                        return Err(self
+                            .error(member.span, format!("`{name}.{other}` is not supported"))
+                            .with_help(
+                                "storage supports `getItem`, `setItem`, `removeItem` and `clear`",
+                            ));
+                    }
+                };
+                self.uses_dom.set(true);
+                Ok(ExprKind::Document {
+                    op: DomOp::Storage { action, session },
                     args: self.arguments(&node.arguments)?,
                 })
             }

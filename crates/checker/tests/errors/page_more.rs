@@ -303,3 +303,20 @@ fn inserting_html() {
             .collect();
     assert_eq!(found.len(), 1, "{found:?}");
 }
+
+#[test]
+fn storage_takes_and_gives_text() {
+    expect_accepted(
+        "function f(): void {\n\
+           localStorage.setItem(\"a\", \"b\"); sessionStorage.removeItem(\"a\");\n\
+           const v: string | null = localStorage.getItem(\"a\"); localStorage.clear();\n\
+         }",
+    );
+    let found: Vec<String> = errors(
+        "function f(): void { localStorage.setItem(\"a\", 1); const n: string = localStorage.getItem(\"a\"); }",
+    )
+    .into_iter()
+    .map(|e| e.message)
+    .collect();
+    assert_eq!(found.len(), 2, "{found:?}");
+}

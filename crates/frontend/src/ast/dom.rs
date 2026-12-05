@@ -8,6 +8,12 @@ pub enum DomOp {
     CreateElement,
     /// `document.body`
     Body,
+    /// `localStorage.getItem(k)`, `setItem(k, v)`, `removeItem(k)` or `clear()`;
+    /// `sessionStorage` when `session`.
+    Storage {
+        action: StorageAction,
+        session: bool,
+    },
     /// `element.insertAdjacentHTML(where, html)`
     InsertHtml,
     /// `element.cloneNode(deep)`: a copy that is in no page, without its listeners.
@@ -82,6 +88,15 @@ pub enum DomOp {
     ClearTimer {
         repeats: bool,
     },
+}
+
+/// What is done to `localStorage` or `sessionStorage`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum StorageAction {
+    Get,
+    Set,
+    Remove,
+    Clear,
 }
 
 /// Where `append`, `prepend` and `replaceChildren` put the elements.

@@ -30,6 +30,10 @@ pub const WEB: &[(&str, &str)] = &[
         include_str!("../../../../rt-web/src/web/classes.rs"),
     ),
     (
+        "__web/storage.rs",
+        include_str!("../../../../rt-web/src/web/storage.rs"),
+    ),
+    (
         "__web/markup.rs",
         include_str!("../../../../rt-web/src/web/markup.rs"),
     ),

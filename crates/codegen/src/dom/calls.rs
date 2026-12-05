@@ -5,11 +5,25 @@ use crate::dom::flag_name;
 use crate::dom::methods;
 use crate::generator::Generator;
 use crate::needs::Need;
-use tsrs_checker::typed::{Adding, DomOp, ElementProperty, EventKind, Expr, ExprKind, Type};
+use tsrs_checker::typed::{
+    Adding, DomOp, ElementProperty, EventKind, Expr, ExprKind, StorageAction, Type,
+};
 
 impl Generator {
     pub(crate) fn dom(&mut self, op: DomOp, args: &[Expr]) -> String {
         match (op, args) {
+            (DomOp::Storage { action, session }, args) => {
+                let arguments: Vec<String> = args.iter().map(|arg| self.lent(arg)).collect();
+                let name = match action {
+                    StorageAction::Get => "storage_get",
+                    StorageAction::Set => "storage_set",
+                    StorageAction::Remove => "storage_remove",
+                    StorageAction::Clear => "storage_clear",
+                };
+                let mut all = vec![session.to_string()];
+                all.extend(arguments);
+                format!("__web::{name}({})", all.join(", "))
+            }
             (DomOp::GetElementById, [id]) => {
                 format!("__web::get_element_by_id(&{})", self.borrowed(id))
             }

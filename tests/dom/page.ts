@@ -344,6 +344,23 @@ function insertion(box: HTMLElement, log: Log): void {
   log.line(`${host.childElementCount}`);
 }
 
+function storing(log: Log): void {
+  localStorage.clear();
+  log.line(`${localStorage.getItem("name")}`);
+  localStorage.setItem("name", "ann");
+  localStorage.setItem("count", `${1 + 1}`);
+  const name: string | null = localStorage.getItem("name");
+  log.line(`${name} ${localStorage.getItem("count")} ${localStorage.getItem("none") === null}`);
+  localStorage.setItem("name", "bo");
+  localStorage.removeItem("count");
+  log.line(`${localStorage.getItem("name")} ${localStorage.getItem("count")}`);
+  sessionStorage.setItem("s", "x");
+  log.line(`${sessionStorage.getItem("s")} ${localStorage.getItem("s")}`);
+  sessionStorage.clear();
+  localStorage.clear();
+  log.line(`${sessionStorage.getItem("s")} ${localStorage.getItem("name")}`);
+}
+
 function navigation(box: HTMLElement, log: Log): void {
   const list: HTMLElement = make("ul", "", box);
   log.line(`${list.childElementCount} ${list.children.length} ${list.firstElementChild === null}`);
@@ -797,6 +814,7 @@ export function main(): void {
   siblings(app, log);
   navigation(app, log);
   insertion(app, log);
+  storing(log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

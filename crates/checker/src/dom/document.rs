@@ -5,10 +5,41 @@ use crate::dom::literal;
 use crate::state::Checker;
 use crate::typed;
 use crate::typed::DomOp;
+use crate::typed::StorageAction;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, Pos, Type};
 
 impl Checker {
+    /// `localStorage.getItem(key)` and the rest. Keys and values are texts.
+    fn storage_call(
+        &mut self,
+        pos: Pos,
+        op: DomOp,
+        action: StorageAction,
+        args: &[ast::Expr],
+    ) -> Option<typed::Expr> {
+        let (name, count, ty) = match action {
+            StorageAction::Get => (
+                "getItem",
+                1,
+                Type::Nullable(Box::new(Type::String), Nothing::Null),
+            ),
+            StorageAction::Set => ("setItem", 2, Type::Void),
+            StorageAction::Remove => ("removeItem", 1, Type::Void),
+            StorageAction::Clear => ("clear", 0, Type::Void),
+        };
+        if args.len() != count {
+            self.wrong_argument_count(pos, name, count, args.len());
+            return None;
+        }
+        let checked: Vec<Option<typed::Expr>> = args
+            .iter()
+            .map(|arg| self.expect(arg, &Type::String))
+            .collect();
+        let args = checked.into_iter().collect::<Option<Vec<_>>>()?;
+        Some(dom(op, ty, args))
+    }
+
     /// `document.getElementById(id)`, `createElement(tag)` or
     /// `querySelector(selector)`.
     pub(crate) fn document_call(
@@ -25,6 +56,7 @@ impl Checker {
             }
             DomOp::SetTimer { repeats } => return self.set_timer(pos, repeats, args),
             DomOp::ClearTimer { repeats } => return self.clear_timer(pos, repeats, args),
+            DomOp::Storage { action, .. } => return self.storage_call(pos, op, action, args),
             DomOp::Body => return Some(dom(op, Type::Element, Vec::new())),
             _ => {}
         }

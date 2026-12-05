@@ -86,3 +86,11 @@ fn timers_may_be_called_on_window() {
     // Only the timers, and only where `window` is the browser's.
     expect_body_error("window.alert(\"x\");", "`window.alert` is not supported");
 }
+
+#[test]
+fn storage_has_four_methods() {
+    expect_body_error(
+        "localStorage.key(0);",
+        "`localStorage.key` is not supported",
+    );
+}
