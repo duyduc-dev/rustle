@@ -343,3 +343,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a sixteenth probe (scratchpad `p16`, 49 snippets) found gaps; M220 (`x: never` parameters) done. M221 (a rest parameter after a default or optional parameter: `arguments_with_rest` fills the left-out defaults) done. Still rejected from the probe, by how common: `flat(depth)`, `static` in a generic class, overloads, getters in an object literal, generators, tagged templates, `Intl`, enum reverse lookup.
 
 **Update** (2026-12-05): the author said "ok"; M222 (`flat(depth)`: `flat_deep` in `checker/expressions/array_methods.rs`) done. Still rejected from the sixteenth probe: `static` in a generic class, overloads, getters in an object literal, generators, tagged templates, `Intl`, enum reverse lookup.
+
+**Update** (2026-12-05): the author said "ok"; M223 (`Level[1]` with a literal that a member has is a `string`: `is_member_value` in `checker/expressions/enums.rs`) done; reverse lookup itself existed since M70. Still rejected from the sixteenth probe: `static` in a generic class, overloads, getters in an object literal, generators, tagged templates, `Intl`.

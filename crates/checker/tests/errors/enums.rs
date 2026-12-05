@@ -62,7 +62,7 @@ fn enums_are_accepted() {
     expect_accepted(&source(
         "const a: Color = Color.Green; c = Color.Blue; const same: boolean = c === a && c !== Color.Red; \
          const less: boolean = c < Color.Blue; x = c + 1; n = c; x = Color.Red * 2; const flags: number = Color.Red | Color.Blue; \
-         const name: string = Color[c]; const maybe: string | undefined = Color[n]; const other: string | undefined = Color[7]; \
+         const name: string = Color[c]; const maybe: string | undefined = Color[n]; const other: string | undefined = Color[7]; const first: string = Color[0]; \
          const word: Dir = Dir.Down; d = Dir.Up; const text: string = d; t = d + \"!\"; t = `${c}${d}`; \
          const same2: boolean = d === Dir.Up; const items: Color[] = [Color.Red, c]; const m: Map<Color, Dir> = new Map(); m.set(c, d); \
          const q: Color | null = null; const w: Color | null = c; \

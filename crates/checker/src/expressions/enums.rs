@@ -30,6 +30,21 @@ impl Checker {
         })
     }
 
+    /// Is this a number written out that some member of the enum has?
+    fn is_member_value(&self, name: &str, index: &typed::Expr) -> bool {
+        let written = match index.kind {
+            typed::ExprKind::Integer(n) => f64::from(n),
+            typed::ExprKind::Number(n) => n,
+            _ => return false,
+        };
+        self.enums.get(name).is_some_and(|declared| {
+            declared
+                .members
+                .iter()
+                .any(|m| matches!(m.value, EnumValue::Number(v) if f64::from(v) == written))
+        })
+    }
+
     /// `Color[value]`: where `value` is a member there is a name, and where it is any
     /// other number there may not be, as in JS.
     pub(crate) fn enum_name(
@@ -41,6 +56,10 @@ impl Checker {
         let checked = self.value(index, Some(&Type::Number))?;
         let (ty, always, index) = match &checked.ty {
             Type::Enum(of) if of == name => (Type::String, true, retyped(checked, Type::I32)),
+            // A number written out that is the value of a member has its name.
+            Type::I32 | Type::Number if self.is_member_value(name, &checked) => {
+                (Type::String, true, checked)
+            }
             Type::I32 | Type::Number => (
                 Type::Nullable(Box::new(Type::String), Nothing::Undefined),
                 false,

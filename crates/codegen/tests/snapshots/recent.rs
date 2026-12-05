@@ -806,3 +806,8 @@ fn rest_after_default() {
 fn flat_depth() {
     check("tests/run/flat_depth.ts");
 }
+
+#[test]
+fn enum_literal_name() {
+    check("tests/run/enum_literal_name.ts");
+}

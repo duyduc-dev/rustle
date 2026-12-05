@@ -209,3 +209,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": a sixteenth probe; M220 (`never` parameters).
 - 2026-12-05: said "ok": M221 (rest parameter after a default).
 - 2026-12-05: said "ok": M222 (`flat(depth)`).
+- 2026-12-05: said "ok": M223 (`Level[1]` as a `string`).

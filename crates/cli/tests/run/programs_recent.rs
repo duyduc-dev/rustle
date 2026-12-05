@@ -1436,3 +1436,12 @@ fn rest_after_default_matches_js() {
 fn flat_depth_matches_js() {
     compare_with_js("tests/run/flat_depth.ts", "tests/run/flat_depth.cases.json");
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn enum_literal_name_matches_js() {
+    compare_with_js(
+        "tests/run/enum_literal_name.ts",
+        "tests/run/enum_literal_name.cases.json",
+    );
+}

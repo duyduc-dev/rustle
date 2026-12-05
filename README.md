@@ -3417,7 +3417,8 @@ plain number, and Rust sees an `i32` (or a string for a text enum). As in TypeSc
   `` `${c}` ``, `"UP" + d`), and `===`, `<` and `switch` work on them. A `switch` on a text enum
   with all its members and no `default` is complete, as for a union of texts.
 - **Reverse lookup:** `Color[c]` is the name of the member that has the value: a `string` for a
-  member, and a `string | undefined` for any other number (`Color[7]`), as in JS. A text enum has
+  member and for a number written out that a member has (`Color[1]`, `Color[10]`), and a
+  `string | undefined` for any other number (`Color[7]`, `Color[n]`), as in JS. A text enum has
   none (`Dir[d]` is an error, as in TS).
 - Two enums cannot be compared (`Color.Red === Shape.Circle`), nor a text enum with other text
   (`d === "UP"`); both are errors in TS too.
