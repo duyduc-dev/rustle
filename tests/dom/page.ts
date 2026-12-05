@@ -201,6 +201,34 @@ function attributes(box: HTMLElement, log: Log): void {
   log.line(`${e.textContent} ${e.className}`);
 }
 
+function markup(box: HTMLElement, log: Log): void {
+  const list: HTMLElement = make("ul", "", box);
+  log.line(`[${list.innerHTML}]`);
+  list.innerHTML = "<li>a</li><li class='x'>b &amp; c</li>";
+  log.line(list.innerHTML);
+  let items = 0;
+  for (const _li of list.querySelectorAll("li")) items++;
+  log.line(`${items} ${list.textContent}`);
+  // Text that is waiting is seen by the read, and a write replaces what was there.
+  list.textContent = "later";
+  log.line(list.innerHTML);
+  list.innerHTML = `<b>${list.textContent}</b>`;
+  log.line(list.innerHTML);
+  const item: HTMLElement = make("li", "kept", list);
+  list.innerHTML = "";
+  log.line(`[${list.innerHTML}] [${list.textContent}] ${item.parentElement === null}`);
+  list.innerHTML += "<i>1</i>";
+  list.innerHTML += "<i>2</i>";
+  log.line(list.innerHTML);
+  // A listener on an element that is replaced does not run again.
+  const old: HTMLElement = make("button", "old", list);
+  old.addEventListener("click", (): void => {
+    log.line("old clicked");
+  });
+  list.innerHTML = "<button>new</button>";
+  log.line(`${list.innerHTML}`);
+}
+
 function removing(box: HTMLElement, log: Log): void {
   const parent: HTMLElement = make("div", "", box);
   const child: HTMLElement = make("span", "child", parent);
@@ -621,6 +649,7 @@ export function main(): void {
   text(app, log);
   clicking(app, log);
   attributes(app, log);
+  markup(app, log);
   removing(app, log);
   inputs(make("section", "", app), log);
   printing(make("article", "", app));

@@ -6,6 +6,7 @@ use tsrs_checker::typed::{ElementProperty, EventKind, KeyFlag};
 pub(crate) fn methods(property: ElementProperty) -> (&'static str, &'static str) {
     match property {
         ElementProperty::TextContent => ("text_content", "set_text_content"),
+        ElementProperty::InnerHtml => ("inner_html", "set_inner_html"),
         ElementProperty::ClassName => ("class_name", "set_class_name"),
         ElementProperty::Id => ("id", "set_id"),
         ElementProperty::Value => ("value", "set_value"),

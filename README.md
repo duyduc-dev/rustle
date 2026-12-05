@@ -3135,6 +3135,7 @@ input.on_keydown({
 | `document.createElement(tag)` | `__web::create_element(&tag)` | an input when `"input"` is written there |
 | `a.appendChild(b)`, `e.remove()` | `a.append_child(&b)`, `e.remove()` | `appendChild` returns nothing |
 | `e.textContent`, `e.textContent = s` | `e.text_content()`, `e.set_text_content(s)` | the same for `className`, `id`, `value`, `checked` |
+| `e.innerHTML`, `e.innerHTML = html` | `e.inner_html()`, `e.set_inner_html(html)` | the page inside as text; `e.innerHTML = ""` clears an element, `+=` appends markup. A write goes through `call_out`, as the elements it replaces may run listeners; text still waiting to be written is written first |
 | `e.getAttribute(n)` | `e.get_attribute(&n)` | gives `Option<Str>`: check for `null` |
 | `e.setAttribute(n, v)`, `e.removeAttribute(n)` | `e.set_attribute(&n, v)`, `e.remove_attribute(&n)` | |
 | `e.addEventListener("click", f)` | `e.on("click", f)` | `f` runs later, called by the browser |

@@ -71,6 +71,8 @@ export function __tsrs_keep(target, other) { (target.__tsrsKept ??= []).push(oth
 export function __tsrs_text(node) { return node.textContent; }
 export function __tsrs_has_elements(node) { return node.firstElementChild !== null; }
 export function __tsrs_set_text(node, text) { node.textContent = text; }
+export function __tsrs_html(node) { return node.innerHTML; }
+export function __tsrs_set_html(node, html) { node.innerHTML = html; }
 export function __tsrs_remove(node) { node.remove(); }
 export function __tsrs_attribute(node, name) { return node.getAttribute(name); }
 export function __tsrs_set_attribute(node, name, value) { node.setAttribute(name, value); }
@@ -103,6 +105,12 @@ extern "C" {
     pub(super) fn __tsrs_set_text(
         node: &web_sys::Element,
         text: js_sys::JsString,
+    ) -> Result<(), JsValue>;
+    pub(super) fn __tsrs_html(node: &web_sys::Element) -> js_sys::JsString;
+    #[wasm_bindgen(catch)]
+    pub(super) fn __tsrs_set_html(
+        node: &web_sys::Element,
+        html: js_sys::JsString,
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(catch)]
     pub(super) fn __tsrs_remove(node: &web_sys::Element) -> Result<(), JsValue>;

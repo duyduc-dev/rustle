@@ -10,7 +10,7 @@ use crate::typed::KeyFlag;
 use tsrs_frontend::ast::Nothing;
 use tsrs_frontend::ast::{self, AssignOp, Pos, Type};
 
-pub(crate) const MEMBERS: &str = "elements support `textContent`, `className`, `id`, `classList`, `style`, \
+pub(crate) const MEMBERS: &str = "elements support `textContent`, `innerHTML`, `className`, `id`, `classList`, `style`, \
      `parentElement`, `appendChild`, `remove`, `querySelector`, `querySelectorAll`, `closest`, \
      `matches`, `focus`, `blur`, `getAttribute`, `setAttribute`, `removeAttribute` and `addEventListener` so far";
 
@@ -21,6 +21,7 @@ pub(crate) const INPUT_HELP: &str = "only an `HTMLInputElement` has it: create o
 pub(crate) fn property_named(name: &str) -> Option<(ElementProperty, Type, bool)> {
     Some(match name {
         "textContent" => (ElementProperty::TextContent, Type::String, false),
+        "innerHTML" => (ElementProperty::InnerHtml, Type::String, false),
         "className" => (ElementProperty::ClassName, Type::String, false),
         "id" => (ElementProperty::Id, Type::String, false),
         "value" => (ElementProperty::Value, Type::String, true),

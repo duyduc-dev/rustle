@@ -195,3 +195,4 @@ decisions table would not explain. See [[handover]].
 - 2026-12-05: said "ok": M206 (interface `extends` a generic interface).
 - 2026-12-05: said "ok": a thirteenth probe of realistic programs; M207 (`switch` on a property or any value).
 - 2026-12-05: said "ok": M208 (rest parameter in a generic function).
+- 2026-12-05: said "ok": a fourteenth probe of realistic programs; M209 (`innerHTML`).

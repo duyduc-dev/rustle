@@ -315,3 +315,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a thirteenth probe (eight realistic programs: emitter, state machine, tokenizer/parser, inventory, matrix, LRU, graph, pipeline) built 6 and matched Node; M207 (`switch` on any value; a plain interface field `kind: "a" | "b"`) done. Still rejected: a rest parameter in a generic function. Next: that, then another probe.
 
 **Update** (2026-12-05): the author said "ok"; M208 (a rest parameter in a generic function: `paired` in `checker/expressions/generics.rs`) done; the thirteenth probe is finished. Next: a fourteenth probe of realistic programs (parsers, reducers, a todo app with the DOM, a game loop).
+
+**Update** (2026-12-05): the author said "ok"; a fourteenth probe (reducer, game of life, text wrap, bank, DOM todo) matched Node on four; M209 (`innerHTML`) done. Next candidates: `replaceChildren`, `insertAdjacentHTML`, more DOM probes, then a fifteenth probe.

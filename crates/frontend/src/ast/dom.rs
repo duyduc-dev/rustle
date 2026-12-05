@@ -78,6 +78,8 @@ pub enum DomOp {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ElementProperty {
     TextContent,
+    /// The page inside, as HTML text.
+    InnerHtml,
     ClassName,
     Id,
     /// Of an input.
