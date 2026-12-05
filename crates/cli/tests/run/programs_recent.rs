@@ -1295,3 +1295,12 @@ fn const_object_matches_js() {
         "tests/run/const_object.cases.json",
     );
 }
+
+#[test]
+#[ignore = "needs wasm-pack and Node: cargo test -- --ignored"]
+fn object_freeze_matches_js() {
+    compare_with_js(
+        "tests/run/object_freeze.ts",
+        "tests/run/object_freeze.cases.json",
+    );
+}

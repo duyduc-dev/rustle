@@ -3,7 +3,17 @@
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed;
-use tsrs_frontend::ast::{Field, Pos, Property, Type, TypeDecl, TypeKind};
+use tsrs_frontend::ast::{ExprKind, Field, Pos, Property, Type, TypeDecl, TypeKind};
+
+/// How far the fields of a literal are `readonly`.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Freeze {
+    No,
+    /// `Object.freeze({ ... })`: its own fields.
+    Shallow,
+    /// `{ ... } as const`: and what is inside them.
+    Deep,
+}
 
 impl Checker {
     /// `{ a: 1, b: "x" }` where nothing says what it is. It is an interface of its
@@ -14,7 +24,7 @@ impl Checker {
         pos: Pos,
         properties: &[Property],
     ) -> Option<typed::Expr> {
-        self.shaped_literal(pos, properties, false)
+        self.shaped_literal(pos, properties, Freeze::No)
     }
 
     /// The same, for `{ ... } as const` when `frozen`: the fields are `readonly`,
@@ -24,8 +34,9 @@ impl Checker {
         &mut self,
         pos: Pos,
         properties: &[Property],
-        frozen: bool,
+        freeze: Freeze,
     ) -> Option<typed::Expr> {
+        let frozen = freeze != Freeze::No;
         let unknown = |this: &mut Checker, pos: Pos| {
             this.fail_with_help(
                 pos,
@@ -43,7 +54,13 @@ impl Checker {
         let mut fields: Vec<Field> = Vec::new();
         let mut failed = false;
         for property in properties {
-            let value = if frozen {
+            // `Object.freeze` keeps the literal of a text or number, as `as const`
+            // does, but leaves an object or list inside as it is.
+            let scalar = matches!(
+                property.value.kind,
+                ExprKind::String(_) | ExprKind::Number(_) | ExprKind::Boolean(_)
+            );
+            let value = if freeze == Freeze::Deep || (frozen && scalar) {
                 self.as_const(&property.value, None)
             } else {
                 self.value(&property.value, None)

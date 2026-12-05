@@ -40,6 +40,14 @@ fn an_assertion_cannot_say_just_anything() {
             "`push` changes the array, which a `readonly number[]` does not allow",
         ),
         (
+            "const x = Object.freeze({ a: 1 }); x.a = 2;",
+            "`a` is readonly",
+        ),
+        (
+            "const x = Object.freeze([1, 2]); x.push(3);",
+            "`push` changes the array, which a `readonly number[]` does not allow",
+        ),
+        (
             "const x = { a: { b: 1 } } as const; x.a.b = 2;",
             "`b` is readonly",
         ),

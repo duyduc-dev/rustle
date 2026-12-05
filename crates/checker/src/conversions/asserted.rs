@@ -3,6 +3,7 @@
 
 use crate::conversions::{converted, fits, involves_union, retyped, without_null, wrap};
 use crate::dom::{as_input_query, dom};
+use crate::objects::Freeze;
 use crate::state::Checker;
 use crate::type_name::type_name;
 use crate::typed::{self, DomOp};
@@ -134,7 +135,7 @@ impl Checker {
             // An object written out, where no type says what it is: its fields are
             // `readonly`, and so are the lists and objects in it.
             ExprKind::Object(properties) if !matches!(expected, Some(Type::Object(_))) => {
-                self.shaped_literal(value.pos, properties, true)
+                self.shaped_literal(value.pos, properties, Freeze::Deep)
             }
             ExprKind::Object(_) => self.value(value, expected),
             _ => self.fail(
@@ -189,5 +190,30 @@ fn frozen(ty: &Type) -> Type {
     match ty {
         Type::Array(element, _) => Type::Array(Box::new(frozen(element)), Access::ReadOnly),
         other => other.clone(),
+    }
+}
+
+impl Checker {
+    /// `Object.freeze({ ... })` and `Object.freeze([ ... ])`: the fields or items
+    /// cannot be assigned. As in JS, an object or list inside can still change.
+    pub(crate) fn frozen_value(
+        &mut self,
+        value: &ast::Expr,
+        expected: Option<&Type>,
+    ) -> Option<typed::Expr> {
+        match &value.kind {
+            ExprKind::Object(properties) if !matches!(expected, Some(Type::Object(_))) => {
+                self.shaped_literal(value.pos, properties, Freeze::Shallow)
+            }
+            ExprKind::Array(_) => {
+                let checked = self.value(value, expected)?;
+                let ty = match &checked.ty {
+                    Type::Array(element, _) => Type::Array(element.clone(), Access::ReadOnly),
+                    other => other.clone(),
+                };
+                Some(retyped(checked, &ty))
+            }
+            _ => self.value(value, expected),
+        }
     }
 }

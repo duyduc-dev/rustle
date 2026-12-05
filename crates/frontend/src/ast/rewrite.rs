@@ -107,6 +107,7 @@ impl Rewrite<'_> {
             ExprKind::Spread(inner)
             | ExprKind::Present(inner)
             | ExprKind::AsConst(inner)
+            | ExprKind::Freeze(inner)
             | ExprKind::ObjectView { object: inner, .. }
             | ExprKind::EnumName { index: inner, .. }
             | ExprKind::NewError { message: inner, .. }

@@ -61,6 +61,36 @@ impl Lowerer {
         Ok(ExprKind::Object(properties))
     }
 
+    /// `Object.freeze({ ... })` and `Object.freeze([ ... ])`. Only a value written out
+    /// can be frozen, as nothing could stop the other handles to a variable's object.
+    fn object_freeze(
+        &mut self,
+        callee: &js::StaticMemberExpression,
+        arguments: &[js::Argument],
+    ) -> Lowered<ExprKind> {
+        let written_out = |argument: &js::Argument| {
+            matches!(
+                argument.as_expression(),
+                Some(js::Expression::ObjectExpression(_) | js::Expression::ArrayExpression(_))
+            )
+        };
+        let [argument] = arguments else {
+            return Err(self.error(callee.span, "`Object.freeze` takes one argument"));
+        };
+        if !written_out(argument) {
+            return Err(self
+                .error(
+                    callee.span,
+                    "`Object.freeze` takes an object or a list written out",
+                )
+                .with_help("`Object.freeze({ ... })` or `Object.freeze([ ... ])`"));
+        }
+        let Some(value) = argument.as_expression() else {
+            unreachable!("checked above");
+        };
+        Ok(ExprKind::Freeze(Box::new(self.expression(value)?)))
+    }
+
     /// `Object.name(arguments)`
     pub(crate) fn object_call(
         &mut self,
@@ -70,6 +100,9 @@ impl Lowerer {
         let name = callee.property.name.as_str();
         if name == "assign" {
             return self.object_assign(callee, arguments);
+        }
+        if name == "freeze" {
+            return self.object_freeze(callee, arguments);
         }
         // `Object.hasOwn(record, key)` is `key in record`.
         if name == "hasOwn" {

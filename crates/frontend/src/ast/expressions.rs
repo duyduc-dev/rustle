@@ -128,6 +128,9 @@ pub enum ExprKind {
     },
     /// `value as const`
     AsConst(Box<Expr>),
+    /// `Object.freeze(value)` of an object or list written out: the fields (or
+    /// items) cannot change, but what is inside them can.
+    Freeze(Box<Expr>),
     /// `value satisfies T`: checked against `T`; the value keeps its own type.
     Satisfies {
         value: Box<Expr>,

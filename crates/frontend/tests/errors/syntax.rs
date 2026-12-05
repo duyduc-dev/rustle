@@ -55,8 +55,8 @@ fn only_part_of_math_is_supported() {
     for (body, message) in [
         ("n = Math.asinh(n);", "`Math.asinh` is not supported"),
         (
-            "const k = Object.freeze({});",
-            "`Object.freeze` is not supported",
+            "const k = Object.freeze(n);",
+            "`Object.freeze` takes an object or a list written out",
         ),
         (
             "const k = Object.hasOwn({});",

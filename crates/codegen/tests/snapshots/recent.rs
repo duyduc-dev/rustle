@@ -726,3 +726,8 @@ fn or_assign() {
 fn const_object() {
     check("tests/run/const_object.ts");
 }
+
+#[test]
+fn object_freeze() {
+    check("tests/run/object_freeze.ts");
+}

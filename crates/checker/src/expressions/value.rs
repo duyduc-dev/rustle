@@ -95,6 +95,7 @@ impl Checker {
             ExprKind::As { value, ty } => self.asserted(value, ty),
             ExprKind::Satisfies { value, ty } => self.satisfied(value, ty),
             ExprKind::AsConst(value) => self.as_const(value, expected),
+            ExprKind::Freeze(value) => self.frozen_value(value, expected),
             ExprKind::Defaulted {
                 value,
                 fallback,

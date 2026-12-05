@@ -123,6 +123,7 @@ Last updated 2026-12-03.
 | M113 `T | null | undefined` (`Nothing::Both`, `Option<Option<T>>`, `Kind::Undefined`) | done |
 | M114 `x?: T | null` (property and parameter) | done |
 | (test helper) a build that fails only because `wasm-opt` was not yet installed (parallel builds race) is tried once more | done |
+| M198 `Object.freeze({ ... })` and `Object.freeze([ ... ])` (shallow) | done |
 | M197 `{ ... } as const`: an object with `readonly` fields and literal texts | done |
 | M196 `x ||= []` (a list, object or `new` on the right) as `??=`, also as a value; a template-literal key may be repeated | done |
 | M195 `regexp.lastIndex = n` | done |

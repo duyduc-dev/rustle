@@ -293,3 +293,5 @@ one is fixed.
 **Update** (2026-12-05): the author said "ok"; a tenth probe (scratchpad `p10`) found `(m[k] ||= []).push(x)`; M196 (`||=` with a list/object/new as `??=`) done. Still rejected from it, by how common: `as const` on objects and `Object.freeze`, overloads, property narrowing after `??=`. Next: `as const` objects.
 
 **Update** (2026-12-05): the author said "ok"; M197 (`{ ... } as const`) done. Still rejected from the tenth probe: `Object.freeze`, overloads, property narrowing after `??=`. Next: `Object.freeze(literal)` as the same readonly object, or a fresh probe.
+
+**Update** (2026-12-05): the author said "ok"; M198 (`Object.freeze` of a literal, shallow) done. Next: overloads or property narrowing need a design; otherwise a fresh probe of everyday TS.

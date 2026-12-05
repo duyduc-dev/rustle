@@ -1990,6 +1990,7 @@ no `<input>`. JavaScript would carry on until something used it, if anything did
 | `"on" as const` | the text stays `"on"` |
 | `value satisfies T` | the value is checked against `T`: an object or list written out takes the type `T`; any other value keeps its own type (a `number` that satisfies `number \| string` is still a `number`) |
 | `[2, 3, 5] as const` | a `readonly` list (and the lists inside it): reading, `for ... of`, `map`, `join` and so on work; `push` and `a[0] = 1` are errors, as in TS |
+| `Object.freeze({ ... })`, `Object.freeze([ ... ])` | the same for the fields or items it has itself: as in JS, an object or list inside stays changeable; only a value written out can be frozen |
 | `{ mode: "fast", n: 3 } as const` | an object whose fields are `readonly`, as are the lists and objects inside it; a text keeps its literal type, so `DEFAULTS.mode` can be passed where `"fast" \| "slow"` is wanted |
 
 Other assertions, such as `as` from a `string` to a `number`, are errors. Not yet: `<T>value`,

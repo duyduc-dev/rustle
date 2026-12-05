@@ -15,5 +15,6 @@ mod spread;
 mod tagged;
 
 pub(crate) use accessors::*;
+pub(crate) use anonymous::Freeze;
 pub(crate) use construction::*;
 pub(crate) use info::*;
